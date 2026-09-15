@@ -826,7 +826,7 @@ internal static class SoundEffects
 
     // GHIDRA: FUN_80060144 @ 0x80060144 (VS.EXE)
     // 408 bytes. THE VOICE-LINE STATE MACHINE, three states over the workspace pair at +0x15C
-    // (state) and +0x15E (pitch/pending). AnimCmdSound.cs's FUN_8003ef04 drives it from three call
+    // (state) and +0x15E (pitch/pending). AnimCmdSound.cs's AnimCmd_CharVoiceLine drives it from three call
     // sites and branches on its result; SoundState already names both fields.
     //
     // THE THREE STATES:
@@ -857,7 +857,7 @@ internal static class SoundEffects
     //     low 14 bits are passed to FUN_8005ff5c.
     //
     // AnimCmdSound.cs:600 carries an EMPTY `private static int FUN_80060144(uint)` for this address
-    // and calls it at lines 443, 455 and 466 -- all three inside FUN_8003ef04.
+    // and calls it at lines 443, 455 and 466 -- all three inside AnimCmd_CharVoiceLine.
     internal static int FUN_80060144(uint param_1)
     {
         ushort uVar1;

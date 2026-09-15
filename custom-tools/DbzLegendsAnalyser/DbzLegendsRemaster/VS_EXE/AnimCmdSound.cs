@@ -28,15 +28,14 @@ namespace DbzLegendsRemaster.VS_EXE;
 //
 // Index 49 is 0x8003BF2C / "base_culP", index 44 is "cheff_wait"; neither is in this slice. Index
 // 50 is the 51st and last handler pointer and it is past the end of the name table, which is why
-// 0x8003EF04 has no name. IT IS NOT NAMED BY NEIGHBOURHOOD HERE. What it does is described below
-// and its C# name stays the raw address.
+// 0x8003EF04 has no name. IT IS NOT NAMED BY NEIGHBOURHOOD HERE. What it does is described below,
+// and its name, AnimCmd_CharVoiceLine, is taken from that role, not from the image.
 //
-// GHIDRA FUNCTIONS. Each of the five is reached only by the DATA reference from its dispatch slot.
-// The VS.EXE Ghidra pass creates them as functions under the image's names: chse_call and chse_vol
-// are AnimCmd_ChseCall and AnimCmd_ChseVol. voice_call, atse_call and 0x8003EF04 are not functions
-// yet; their decompilation still comes back as an undefined-function preview named
-// UndefinedFunction_<addr>, and that is what their `GHIDRA:` lines spell. The C# names come from
-// the image's own name table, which is evidence, not decoration.
+// GHIDRA FUNCTIONS. Each of the five is reached only by the DATA reference from its dispatch slot,
+// and the VS.EXE Ghidra pass created all five as functions. The four the image names carry those
+// names: AnimCmd_ChseCall, AnimCmd_ChseVol, AnimCmd_VoiceCall and AnimCmd_AtseCall. The C# names
+// come from the image's own name table, which is evidence, not decoration. 0x8003EF04 carries
+// AnimCmd_CharVoiceLine, a role name explained at its definition.
 //
 // HANDLER SIGNATURE. The interpreter calls with two arguments, `(puVar2, iVar6 >> 0x10)`, but all
 // five of these handlers read only the first: the decompiler prints `ushort *f(ushort *param_1)`
@@ -251,9 +250,10 @@ internal static class AnimCmdSound
         return streamPtr + 4;
     }
 
-    // GHIDRA: UndefinedFunction_8003ed84 @ 0x8003ED84 (VS.EXE)
-    // Opcode 47, which the image's name table calls `voice_call` (0x800826B0). Ghidra has not
-    // promoted this address; the only reference is the DATA reference from slot 0x800823B0.
+    // GHIDRA: AnimCmd_VoiceCall @ 0x8003ED84 (VS.EXE)
+    // Opcode 47, which the image's name table calls `voice_call` (0x800826B0). Created as a function
+    // by the VS.EXE Ghidra pass under that name; the only reference is the DATA reference from slot
+    // 0x800823B0.
     //
     // FOUR SUB-OPCODES, selected by bits 6-7 of h0's high byte, and they do not all consume the
     // same number of halfwords. That is the original's shape and it is preserved exactly:
@@ -346,9 +346,10 @@ internal static class AnimCmdSound
         return streamPtr + 4;
     }
 
-    // GHIDRA: UndefinedFunction_8003f044 @ 0x8003F044 (VS.EXE)
-    // Opcode 48, which the image's name table calls `atse_call` (0x800826C0). Ghidra has not
-    // promoted this address; the only reference is the DATA reference from slot 0x800823B4.
+    // GHIDRA: AnimCmd_AtseCall @ 0x8003F044 (VS.EXE)
+    // Opcode 48, which the image's name table calls `atse_call` (0x800826C0). Created as a function
+    // by the VS.EXE Ghidra pass under that name; the only reference is the DATA reference from slot
+    // 0x800823B4.
     //
     // Byte for byte the same body as AnimCmd_ChseCall above — same operand decode, same clearing of
     // the ramp quad, same widths — with one difference: it calls FUN_8005fd9c instead of
@@ -394,14 +395,15 @@ internal static class AnimCmdSound
         return streamPtr + 4;
     }
 
-    // GHIDRA: UndefinedFunction_8003ef04 @ 0x8003EF04 (VS.EXE)
+    // GHIDRA: AnimCmd_CharVoiceLine @ 0x8003EF04 (VS.EXE)
     // Opcode 50 — dispatch slot 0x800823BC, the 51st and last handler pointer, and THE ONLY ONE OF
-    // THE 51 WITH NO ENTRY IN THE IMAGE'S NAME TABLE, which stops at index 49. Ghidra has not
-    // promoted this address either; the only reference to it is that DATA reference.
+    // THE 51 WITH NO ENTRY IN THE IMAGE'S NAME TABLE, which stops at index 49. Created as a function
+    // by the VS.EXE Ghidra pass; the only reference to it is that DATA reference.
     //
-    // NO NAME IS GIVEN TO IT HERE. Sitting between voice_call (0x8003ED84) and atse_call
-    // (0x8003F044) in address order is a neighbourhood argument, not evidence, and it is not used.
-    // The C# name is the raw address.
+    // THE NAME IS A ROLE NAME, NOT AN IMAGE NAME. Sitting between voice_call (0x8003ED84) and
+    // atse_call (0x8003F044) in address order is a neighbourhood argument, not evidence, and it is
+    // not used. The name states what the body closes below: it starts, or waits out, a voice line
+    // of the scene's lead character.
     //
     // WHAT IT DOES, which IS closed from the body: it drives FUN_80060144 @ 0x80060144, the same
     // voice-line state machine that ends up calling voice_call's FUN_8005ff5c. Its argument on two
@@ -409,8 +411,13 @@ internal static class AnimCmdSound
     //     *(ushort *)**(undefined4 **)(DAT_8008d16c + 8) & 0x7f
     // that is: the current task node's context pointer at +0x08, dereferenced once more, and the
     // first halfword there masked to 7 bits. FUN_80060144 then indexes DAT_80084AD4 at that value
-    // times 6 — a table of three halfwords per entry. So the operand is a 0..127 id taken from the
-    // running actor rather than from the stream. Three sub-opcodes, again on bits 6-7 of h0's high
+    // times 6 — a table of three halfwords per entry. WHOSE ID IT IS: ExecuteAnimStreamBatch is
+    // called only by RunBattleSceneTask, so the context is the battle scene workspace, whose +0x00
+    // FUN_80035030 fills with the fighter task node of the slot that battle context +0x2DC2 names.
+    // The halfword is that node's id, which ActivateFighterInSlot sets to the character id, and
+    // FUN_80035030 reads the same id as a per-character index when it picks the scene. So the
+    // operand is the lead character's id, taken from the scene rather than from the stream. Three
+    // sub-opcodes, again on bits 6-7 of h0's high
     // byte:
     //   0x00  fire, with bit 15 of the argument clear      consumes 1 halfword
     //   0x40  fire, with bit 15 of the argument set        consumes 1 halfword
@@ -419,15 +426,14 @@ internal static class AnimCmdSound
     // and a fourth encoding, 0xC0, which falls out through `if (uVar3 != 0x80) return puVar4;` and
     // consumes 1 halfword doing nothing.
     //
-    // BLOCKED: what bit 15 of the argument selects inside FUN_80060144 is only half legible — it
-    // reaches `if ((param_1 >> 0xe & 2) == 0)`, choosing the third halfword of the character's
-    // table entry instead of the alternating first/second pair — and the meaning of those three
-    // halfwords is not closed by this slice. The control flow is transcribed anyway; nothing about
-    // it is guessed.
+    // BIT 15 OF THE ARGUMENT is closed in SoundEffects.FUN_80060144: set, the state machine plays
+    // the third halfword of the character's row; clear, it cycles the first two. The low 14 bits of
+    // the chosen halfword are the clip id handed to FUN_8005ff5c, the player voice_call calls
+    // directly, and bit 14 chains a second clip.
     //
     // PARTIAL: with AnimVm.DAT_800b305a bit 0 set, the original runs the `else if` and consumes 1 halfword
     // for everything except 0x80, which consumes 2 without polling. Transcribed as written.
-    internal static int FUN_8003ef04(int streamPtr)
+    internal static int AnimCmd_CharVoiceLine(int streamPtr)
     {
         ushort uVar1;
         int iVar2;

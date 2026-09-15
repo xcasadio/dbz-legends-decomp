@@ -103,7 +103,7 @@ internal static class AnimVmInterpreter
         /* 47 voice_call   */ (s, i) => AnimCmdSound.AnimCmd_VoiceCall(s),
         /* 48 atse_call    */ (s, i) => AnimCmdSound.AnimCmd_AtseCall(s),
         /* 49 base_culP    */ (s, i) => AnimCmdTransform.AnimCmd_BaseCulP(s),
-        /* 50 (no name)    */ (s, i) => AnimCmdSound.FUN_8003ef04(s),
+        /* 50 (no name)    */ (s, i) => AnimCmdSound.AnimCmd_CharVoiceLine(s),
     };
 
     // GHIDRA: ExecuteAnimStreamBatch @ 0x80036768 (VS.EXE)
