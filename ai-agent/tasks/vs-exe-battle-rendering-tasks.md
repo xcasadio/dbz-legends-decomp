@@ -159,7 +159,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 
 ## Phase 2 — Décor
 
-### ⏳ T2.1 — Armer les régions de StageBackdrop avant l'écriture de la grille
+### ✅ T2.1 — Armer les régions de StageBackdrop avant l'écriture de la grille
 
 - Objectif : sol, bande de montagnes et nuages dessinés dès l'intro.
 - Fichiers : `VS_EXE/StageBackdrop.cs`, `VS_EXE/VS_EXE_exe.cs` (commentaire d'`ArmRegions`).
@@ -172,6 +172,11 @@ Arbitrages de l'agent, à valider par l'auteur :
   - environ 150 cases et les 8 quads de la bande sont chaînés au seau 0x78 ;
   - recette.
 - Commit : `fix(vs): arm the stage backdrop regions before the grid is seeded`
+- Note de validation :
+  - **Code.** `static StageBackdrop() { }` est déclaré, et les commentaires d'`EnsureRegions` et d'`ArmRegions` sont corrigés. Le second dit maintenant qu'une classe à région atteinte par tâche a besoin de ce constructeur. L'initialiseur de `VS_EXE_exe` tourne avant que `FUN_800414ec` n'écrive `DAT_8008d394` (`VS_EXE_exe.cs:1178`), donc avant la boucle de la grille.
+  - **Build et banc.** Build 0 erreur. `--diag-vs 300` sans Start, `DBZ_VRAM_DUMP=240` : la table d'ordre contient 139 primitives (131 en 0x800Bxxxx et 8 en 0x800Cxxxx, la queue de la grille), sans lien coupé ; l'image montre ciel, nuages, montagnes et sol.
+  - **Grille.** La sonde du diagnostic, sans rien forcer, lit la case 0 : v3 = (0x100, 0, 0x100), code 0x2E, tpage 0x000B, clut 0x7880, et le drapeau 0x800B7216 vaut 1. Ce sont les valeurs lues sur la console.
+  - **Recette.** `vs_acceptance.sh` : 14/14, 5/5, 49396, témoins `--diag-vs` inchangés.
 
 ### ⏳ T2.2 — Les 14 autres classes à région
 

@@ -36,14 +36,28 @@ namespace DbzLegendsRemaster.VS_EXE;
 internal static class StageBackdrop
 {
     // JUSTIFICATION: C# language bridge only
-    // RELATION: forces this class's static constructor, and with it the two LibGpu.RamRegion rows
-    // below. C# runs a static constructor lazily -- on the first access to the class -- and for a
-    // task body that first access is the DISPATCH, not the RegisterCallback that merely takes the
-    // method group. VS_EXE_exe.FUN_800414EC writes twelve halfwords per grid cell through PsxRam
-    // before any of these bodies runs, so the regions have to exist first. VS_EXE_exe.ArmRegions
-    // calls this from the resolver's own class initialiser, which is the earliest point every one
-    // of those stores must already pass through.
+    // RELATION: runs this class's type initializer, and with it the two LibGpu.RamRegion rows
+    // below -- but only because the class declares the explicit static constructor that follows.
+    // For a task body the first access to the class would otherwise be the DISPATCH, not the
+    // RegisterCallback that merely takes the method group, and VS_EXE_exe.FUN_800414EC writes
+    // twelve halfwords per grid cell through PsxRam before any of these bodies runs, so the regions
+    // have to exist first. VS_EXE_exe.ArmRegions calls this from the resolver's own class
+    // initialiser, which runs before FUN_800414EC's first store to one of that class's fields and
+    // therefore before its grid loop.
     internal static void EnsureRegions()
+    {
+    }
+
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: declared for its PRESENCE, not its body. A class without an explicit static
+    // constructor is compiled beforefieldinit, and the runtime may then run its field initializers
+    // at the first access to a static FIELD instead of at the first call: the empty EnsureRegions
+    // above guaranteed nothing. Measured on 2026-09-15 with a probe on the headless boot: both
+    // regions registered only after FUN_800414EC had written the grid, all 529 cells kept zero
+    // vertices, code, tpage and clut, and the strip's handshake bit at 0x800B7216 was lost, so
+    // neither the ground nor the mountain strip was ever drawn. With this constructor declared, the
+    // initializer runs at the first access to ANY member of the class, which is that call.
+    static StageBackdrop()
     {
     }
 

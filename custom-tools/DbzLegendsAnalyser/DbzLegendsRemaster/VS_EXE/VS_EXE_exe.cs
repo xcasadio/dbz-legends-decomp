@@ -95,7 +95,10 @@ internal sealed class VS_EXE_exe
     // stores goes through.
     //
     // Any future file that declares a RamRegion and is reached only through a task callback needs
-    // its own line in ArmRegions.
+    // its own line in ArmRegions AND an explicit static constructor. Without one the class is
+    // beforefieldinit, a call to an empty method runs none of its field initializers, and the line
+    // here arms nothing -- which is how StageBackdrop's grid and strip went undrawn until the
+    // constructor was added (2026-09-15).
     private static readonly bool s_regionsArmed = ArmRegions();
 
     private static bool ArmRegions()
