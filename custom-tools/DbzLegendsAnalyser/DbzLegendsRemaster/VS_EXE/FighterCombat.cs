@@ -1604,19 +1604,22 @@ internal static class FighterCombat
     // and start cells, the step signs and the ground node push. Lot 2, 0x80043E4C..0x800443BF: the
     // ground node's move to the cell centre, the node filter (the current cell, then within 0x400 of
     // origin on x, z and y), and for each face the plane test and the edge arrays, up to the edge loop
-    // at 0x800443C0.
+    // at 0x800443C0. Lot 3, 0x800443C0..0x800448A7: the edge tests, the crossing and its squared
+    // distance, the nearest-hit update, and the step to the next face.
     //
     // FRAME SLOTS, by s8 offset, under Ghidra's names where it gives the slot one: 92/94/96 originX/Y/Z
     // and 98/100/102 deltaX/Y/Z, never written again; 120/122 walkX/walkZ, which start as
     // originX/originZ; 104/106 cellX/cellZ, which start as deltaX/deltaZ, feed the slopes, and then take
     // the start cell; 108/110 endCellX/endCellZ; 124/126 stepX/stepZ; 44/48 slopeZX/slopeXZ;
     // 136 hitDistSq; 160 local_28; 176 node; 184 firstNode; 56 noHit; 128 face; 54 faceIndex;
-    // 52 vertexIndex; 28/36 local_ac/local_a4 and 40 local_a0. The other slots take Ghidra's stack
-    // naming, local_XX with XX = 0xC8 minus the offset: 66 local_86, the hull's faceCount; 32 local_a8,
-    // the node's pos.vy (Ghidra's iVar6); 64 local_88, the face's vertexCount; 58/60/62
-    // local_8e/local_8c/local_8a, its normal (Ghidra's sVar8/sVar9/sVar1); 68/72/76
-    // local_84/local_80/local_7c and 80/84/88 local_78/local_74/local_70, its vertex and edge arrays;
-    // 16 local_b8; 20 local_b4 and 24 local_b0 (Ghidra's iVar2 and iVar3).
+    // 52 vertexIndex; 28/36 local_ac/local_a4 and 40 local_a0; 180 hitNode; 164/168/172 hitX/hitY/hitZ.
+    // The other slots take Ghidra's stack naming, local_XX with XX = 0xC8 minus the offset: 66 local_86,
+    // the hull's faceCount; 32 local_a8, the node's pos.vy (Ghidra's iVar6); 64 local_88, the face's
+    // vertexCount; 58/60/62 local_8e/local_8c/local_8a, its normal (Ghidra's sVar8/sVar9/sVar1);
+    // 68/72/76 local_84/local_80/local_7c and 80/84/88 local_78/local_74/local_70, its vertex and edge
+    // arrays; 16 local_b8; 20 local_b4 and 24 local_b0 (Ghidra's iVar2 and iVar3); 156 local_2c, the
+    // crossing's parameter (Ghidra's iVar10); 144/148/152 local_38/local_34/local_30, the crossing
+    // (Ghidra's iVar4, iVar5 and iVar2); 140 local_3c, its squared distance (Ghidra's iVar3).
     //
     // THE `break` AFTER EACH `div` IS IN THE IMAGE (0x0007000D, 0x0006000D), so it is thrown here,
     // ahead of the C# division, which would throw by itself: break 7 for a zero divisor, break 6 for
@@ -1843,7 +1846,6 @@ internal static class FighterCombat
         firstNode = node;
 
         // The discards keep the compiler from flagging the locals that only the later lots read.
-        _ = local_28;
         _ = noHit;
         _ = stepX;
         _ = stepZ;
@@ -1869,6 +1871,15 @@ internal static class FighterCombat
         int local_74;
         int local_70;
         ushort vertexIndex;
+        int local_2c;
+        int local_38;
+        int local_34;
+        int local_30;
+        int local_3c;
+        int hitNode;
+        int hitX;
+        int hitY;
+        int hitZ;
 
         // 0x80043E4C `j 0x80043E5C`; the `j 0x80045080` at 0x80043E54 after it is reached by no branch.
         // 0x80043E5C: the ground node moves to the centre of cell (cellX, cellZ).
@@ -1974,6 +1985,7 @@ internal static class FighterCombat
         // 0x80044190
         faceIndex = 0;
 
+    LAB_80044194:
         // 0x80044194: the face loop.
         if (faceIndex >= local_86)
         {
@@ -2012,22 +2024,131 @@ internal static class FighterCombat
         local_70 = face + 48;
         vertexIndex = 0;
 
-        // 0x800443C0: the edge loop.
-        // BLOCKED: 0x800443C0..0x8004512F is lots 3 to 5 (plan T5.6i to T5.6k).
-        _ = vertexIndex;
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x800443C0 onward is not ported yet (BLOCKED, plan T5.6i to T5.6k)");
+    LAB_800443c0:
+        // 0x800443C0: the edge loop. The crossing must lie inside every edge.
+        if (vertexIndex >= local_88)
+        {
+            goto LAB_80044618;
+        }
+
+        // 0x800443E0
+        if (((short)PsxRam.ReadU16(local_70 + vertexIndex * 2) * deltaY
+             - (short)PsxRam.ReadU16(local_74 + vertexIndex * 2) * (short)deltaZ)
+            * ((short)originX - ((short)PsxRam.ReadU16(local_84 + vertexIndex * 2) + local_ac))
+            + ((short)PsxRam.ReadU16(local_78 + vertexIndex * 2) * (short)deltaZ
+               - (short)PsxRam.ReadU16(local_70 + vertexIndex * 2) * (short)deltaX)
+            * (originY - ((short)PsxRam.ReadU16(local_80 + vertexIndex * 2) + local_a8))
+            + ((short)PsxRam.ReadU16(local_74 + vertexIndex * 2) * (short)deltaX
+               - (short)PsxRam.ReadU16(local_78 + vertexIndex * 2) * deltaY)
+            * ((short)originZ - ((short)PsxRam.ReadU16(local_7c + vertexIndex * 2) + local_a4))
+            < 0)
+        {
+            goto LAB_80044878;
+        }
+
+        // 0x800445FC
+        vertexIndex = (ushort)(vertexIndex + 1);
+        goto LAB_800443c0;
+
+    LAB_80044618:
+        // 0x80044618: the crossing's parameter along delta.
+        iVar6 = -local_b4;
+        if (local_b0 == 0)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: zero divisor at 0x8004462C (the image traps with break 7)");
+        }
+
+        if (local_b0 == -1 && iVar6 == int.MinValue)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: INT_MIN / -1 at 0x8004462C (the image traps with break 6)");
+        }
+
+        local_2c = iVar6 / local_b0;
+
+        // 0x80044664: 0x80044874, the target when the crossing is too far, is a nop before 0x80044878.
+        if (local_28 < local_2c)
+        {
+            goto LAB_80044878;
+        }
+
+        // 0x80044678: the crossing point.
+        iVar6 = (short)deltaX * -local_b4;
+        if (local_b0 == 0)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: zero divisor at 0x8004469C (the image traps with break 7)");
+        }
+
+        if (local_b0 == -1 && iVar6 == int.MinValue)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: INT_MIN / -1 at 0x8004469C (the image traps with break 6)");
+        }
+
+        local_38 = (short)originX + iVar6 / local_b0;
+
+        // 0x800446D4
+        iVar6 = deltaY * -local_b4;
+        if (local_b0 == 0)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: zero divisor at 0x800446F8 (the image traps with break 7)");
+        }
+
+        if (local_b0 == -1 && iVar6 == int.MinValue)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: INT_MIN / -1 at 0x800446F8 (the image traps with break 6)");
+        }
+
+        local_34 = originY + iVar6 / local_b0;
+
+        // 0x80044730
+        iVar6 = (short)deltaZ * -local_b4;
+        if (local_b0 == 0)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: zero divisor at 0x80044754 (the image traps with break 7)");
+        }
+
+        if (local_b0 == -1 && iVar6 == int.MinValue)
+        {
+            throw new System.InvalidOperationException(
+                "FUN_800438c0: INT_MIN / -1 at 0x80044754 (the image traps with break 6)");
+        }
+
+        local_30 = (short)originZ + iVar6 / local_b0;
+
+        // 0x8004478C: its squared distance from origin.
+        local_3c = (local_38 - (short)originX) * (local_38 - (short)originX)
+                   + (local_34 - originY) * (local_34 - originY)
+                   + (local_30 - (short)originZ) * (local_30 - (short)originZ);
+
+        // 0x80044810
+        if (hitDistSq < local_3c)
+        {
+            goto LAB_80044878;
+        }
+
+        // 0x80044828: the nearest crossing so far.
+        noHit = false;
+        hitNode = node;
+        local_28 = local_2c;
+        hitDistSq = local_3c;
+        hitX = local_38;
+        hitY = local_34;
+        hitZ = local_30;
 
     LAB_80044878:
-        // 0x80044878: the next face. BLOCKED: lot 3 (plan T5.6i).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80044878 is not ported yet (BLOCKED, plan T5.6i)");
+        // 0x80044878: the next face.
+        face = face + 0x38;
+        faceIndex = (ushort)(faceIndex + 1);
+        goto LAB_80044194;
 
     LAB_800448a4:
-        // 0x800448A4: the face loop's exit, a nop before the next node at 0x800448A8.
-        // BLOCKED: lot 3 (plan T5.6i).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x800448A4 is not ported yet (BLOCKED, plan T5.6i)");
+        // 0x800448A4, like the delay slot before it, is a nop; the next node follows.
 
     LAB_800448a8:
         // 0x800448A8: the next node. BLOCKED: lot 4 (plan T5.6j).

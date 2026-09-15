@@ -800,13 +800,22 @@ Gabarit commun à toutes les tâches de la phase :
   - **Sorties.** 0x800443C0 (en tombant), 0x80044878, 0x800448A4, 0x800448A8 et 0x800448C4 lèvent BLOCKED. Le `j 0x80045080` de 0x80043E54 n'est atteint par aucun branchement.
   - **Recette.** Build 0 erreur, sans avertissement dans `FighterCombat.cs` ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
 
-### ⏳ T5.6i — FUN_800438c0, lot 3 : 0x800443C0..0x800448A7 (1 256 octets)
+### ✅ T5.6i — FUN_800438c0, lot 3 : 0x800443C0..0x800448A7 (1 256 octets)
 
 - Objectif : translittérer le troisième bloc ; le reste lève BLOCKED.
 - Fichiers : `VS_EXE/FighterCombat.cs`.
 - Étapes : 1. Confirmer la coupe à la cible de branchement 0x800448A8. 2. Translittérer.
 - Validation : build 0 erreur ; recette.
 - Commit : `feat(vs): port FUN_800438c0, part 3`
+- Note de validation (2026-09-15) :
+  - **Coupe.** 0x800448A8 est une cible de branchement : les filtres de nœuds de 0x80043F2C, 0x80044044, 0x80044120 et 0x80044184 y sautent. Le lot finit sur le `nop` de 0x800448A4, où sort la boucle de faces (`j` à 0x800441AC).
+  - **Corps.**
+    - Le test des arêtes.
+    - Le paramètre du croisement (`-local_b4 / local_b0`), ses trois coordonnées et sa distance au carré ; chaque division lève ses `break 7` et `break 6` avant la division C#.
+    - La mise à jour du coup le plus proche : `noHit`, `hitNode`, `local_28`, `hitDistSq`, `hitX`, `hitY` et `hitZ`.
+    - La face suivante, `face` + 0x38.
+  - **Sorties.** 0x800448A8 et 0x800448C4 lèvent BLOCKED. Les boucles de faces (0x80044194) et d'arêtes (0x800443C0) tournent désormais dans la fonction.
+  - **Recette.** Build 0 erreur, sans avertissement dans `FighterCombat.cs` ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
 
 ### ⏳ T5.6j — FUN_800438c0, lot 4 : 0x800448A8..0x80044DFB (1 364 octets)
 
