@@ -60,6 +60,8 @@ namespace DbzLegendsRemaster.VS_EXE;
 // global is declared ONCE, below, as HitboxNode_ARRAY_80083c78Address; AnimCmdEffects.cs,
 // FighterTask.cs and FighterSubstitution.cs reach it by qualified name, per this project's
 // duplicate-symbol rule: compare addresses, not names.
+// FUN_800438c0, the segment cast through those lists, sits with them (plan P10): AnimCmd_AttSet and
+// the two stream-VM hit tests call it from other files. It is ported in lots, T5.6g to T5.6k.
 //
 // TWO OF THE EIGHT ARE NOT ACTUALLY LEAVES, once decompiled — the workflow that named them as such
 // could not see this without decompiling them, which this port now has:
@@ -1571,6 +1573,283 @@ internal static class FighterCombat
         {
             PsxRam.WriteI32(prev, next);
         }
+    }
+
+    // GHIDRA: g_groundCellNode @ 0x80082DE8 (VS.EXE)
+    // A HitboxNode in .data, whose ownTaskNode is -1 in the image. FUN_800438c0 pushes it onto its list
+    // in every mode but 1 and moves it to the centre of each grid cell it walks.
+    private const int g_groundCellNodeAddress = unchecked((int)0x80082DE8);
+
+    // GHIDRA: g_groundCellHull @ 0x80082D74 (VS.EXE)
+    // The CollisionHull FUN_800438c0 gives g_groundCellNode.
+    private const int g_groundCellHullAddress = unchecked((int)0x80082D74);
+
+    // GHIDRA: FUN_800438c0 @ 0x800438C0 (VS.EXE)
+    // 0x800438C0..0x8004512F, 6256 bytes of -O0 code with an s8 frame pointer: every local is a slot of
+    // the 200-byte frame, stored and read back there. `HitboxNode *FUN_800438c0(HitboxNode *list,
+    // SVECTOR *origin, SVECTOR *delta, SVECTOR *hit, int mode)`. Callees: FUN_80045998 and FUN_80045a38
+    // above, and libgte's SquareRoot0. Callers: AnimCmd_AttSet (AnimCmdEffects.cs, jal at 0x8003D1A0),
+    // AnimStreamOp_HitTestProximityLists (0x80054320) and AnimStreamOp_HitTestBoundNode (0x800547C4).
+    //
+    // THE SEGMENT CAST. It returns the node of `list` whose CollisionHull the segment origin ->
+    // origin + delta crosses nearest to origin, with the crossing point in hit->vx/vy/vz and its
+    // distance in hit->pad, or 0. Mode 1 walks the whole list. Any other mode pushes g_groundCellNode
+    // onto the list and walks the 512-unit grid cells from origin toward origin + delta, and mode 0
+    // unlinks that node before returning (docs/types/DbzLegendsTypes.h, HitboxNode).
+    //
+    // PORTED IN LOTS of at most 1500 bytes (plan T5.6g to T5.6k, P7), in instruction order; an address
+    // in a comment marks the instruction a statement starts at. Lot 1, 0x800438C0..0x80043E4B: the
+    // empty-list return, the frame copies of origin and delta, the squared length of delta, the two
+    // slopes, the end and start cells, the step signs and the ground node push. Its two exits, the cell
+    // step at 0x80043E4C (reached again by `j` from 0x80045078) and the node loop at 0x80043F38, throw
+    // until the next lots land.
+    //
+    // FRAME SLOTS, by s8 offset, under Ghidra's names: 92/94/96 originX/Y/Z and 98/100/102
+    // deltaX/Y/Z, never written again; 120/122 walkX/walkZ, which start as originX/originZ;
+    // 104/106 cellX/cellZ, which start as deltaX/deltaZ, feed the slopes, and then take the start
+    // cell; 108/110 endCellX/endCellZ; 124/126 stepX/stepZ; 44/48 slopeZX/slopeXZ; 136 hitDistSq;
+    // 160 local_28; 176 node; 184 firstNode; 56 noHit.
+    //
+    // THE `break` AFTER EACH `div` IS IN THE IMAGE (0x0007000D, 0x0006000D), so it is thrown here,
+    // ahead of the C# division, which would throw by itself: break 7 for a zero divisor, break 6 for
+    // INT_MIN / -1. In lot 1 the `cellX * cellZ != 0` test rules out break 7 but not break 6
+    // (delta->vz = -0x8000 with delta->vx = -1, or the other way round).
+    internal static int FUN_800438c0(int list, int origin, int delta, int hit, int mode)
+    {
+        int iVar6;
+
+        // 0x800438E0
+        if (PsxRam.ReadI32(list + 4) == 0 && PsxRam.ReadI32(list) == 0 && mode == 1)
+        {
+            return 0;
+        }
+
+        // 0x8004392C
+        ushort originX = PsxRam.ReadU16(origin);
+        ushort walkX = originX;
+        ushort originZ = PsxRam.ReadU16(origin + 4);
+        ushort walkZ = originZ;
+        short originY = (short)PsxRam.ReadU16(origin + 2);
+        ushort deltaX = PsxRam.ReadU16(delta);
+        ushort cellX = deltaX;
+        ushort deltaZ = PsxRam.ReadU16(delta + 4);
+        ushort cellZ = deltaZ;
+        short deltaY = (short)PsxRam.ReadU16(delta + 2);
+
+        // 0x800439B4
+        int hitDistSq = (short)deltaX * (short)deltaX + deltaY * deltaY + (short)deltaZ * (short)deltaZ;
+        int local_28 = 0x7fff;
+        int node = PsxRam.ReadI32(list + 4);
+        int firstNode = node;
+        bool noHit = true;
+
+        if (mode == 1)
+        {
+            goto LAB_80043f38;
+        }
+
+        // 0x80043A3C: both slopes read the cellX/cellZ slots, which still hold deltaX/deltaZ.
+        int slopeZX;
+        int slopeXZ;
+        if ((short)cellX * (short)cellZ != 0)
+        {
+            slopeZX = (short)cellZ << 16;
+            if ((short)cellX == 0)
+            {
+                throw new System.InvalidOperationException(
+                    "FUN_800438c0: zero divisor at 0x80043A78 (the image traps with break 7)");
+            }
+
+            if ((short)cellX == -1 && slopeZX == int.MinValue)
+            {
+                throw new System.InvalidOperationException(
+                    "FUN_800438c0: INT_MIN / -1 at 0x80043A78 (the image traps with break 6)");
+            }
+
+            slopeZX = slopeZX / (short)cellX;
+
+            // 0x80043AAC
+            slopeXZ = (short)cellX << 16;
+            if ((short)cellZ == 0)
+            {
+                throw new System.InvalidOperationException(
+                    "FUN_800438c0: zero divisor at 0x80043ACC (the image traps with break 7)");
+            }
+
+            if ((short)cellZ == -1 && slopeXZ == int.MinValue)
+            {
+                throw new System.InvalidOperationException(
+                    "FUN_800438c0: INT_MIN / -1 at 0x80043ACC (the image traps with break 6)");
+            }
+
+            slopeXZ = slopeXZ / (short)cellZ;
+        }
+
+        // 0x80043B00: the end cell on x, from walkX + cellX, that is originX + deltaX.
+        ushort endCellX;
+        if ((short)(walkX + cellX) < 0)
+        {
+            iVar6 = (short)walkX + (short)cellX - 0x1ff;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            endCellX = (ushort)(iVar6 >> 9);
+            if ((short)endCellX < -0x40)
+            {
+                endCellX = (ushort)(endCellX + 0x80);
+            }
+        }
+        else
+        {
+            // 0x80043B7C
+            iVar6 = (short)(walkX + cellX);
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            endCellX = (ushort)(iVar6 >> 9);
+        }
+
+        // 0x80043BAC: the end cell on z, from walkZ + cellZ.
+        ushort endCellZ;
+        if ((short)(walkZ + cellZ) < 0)
+        {
+            iVar6 = (short)walkZ + (short)cellZ - 0x1ff;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            endCellZ = (ushort)(iVar6 >> 9);
+            if ((short)endCellZ < -0x40)
+            {
+                endCellZ = (ushort)(endCellZ + 0x80);
+            }
+        }
+        else
+        {
+            // 0x80043C28
+            iVar6 = (short)(walkZ + cellZ);
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            endCellZ = (ushort)(iVar6 >> 9);
+        }
+
+        // 0x80043C58: the start cell on x, from walkX, into the cellX slot.
+        if ((short)walkX < 0)
+        {
+            iVar6 = (short)walkX - 0x1ff;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            cellX = (ushort)(iVar6 >> 9);
+            if ((short)cellX < -0x40)
+            {
+                cellX = (ushort)(cellX + 0x80);
+            }
+        }
+        else
+        {
+            // 0x80043CBC
+            iVar6 = (short)walkX;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            cellX = (ushort)(iVar6 >> 9);
+        }
+
+        // 0x80043CDC: the start cell on z, from walkZ, into the cellZ slot.
+        if ((short)walkZ < 0)
+        {
+            iVar6 = (short)walkZ - 0x1ff;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            cellZ = (ushort)(iVar6 >> 9);
+            if ((short)cellZ < -0x40)
+            {
+                cellZ = (ushort)(cellZ + 0x80);
+            }
+        }
+        else
+        {
+            // 0x80043D40
+            iVar6 = (short)walkZ;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            cellZ = (ushort)(iVar6 >> 9);
+        }
+
+        // 0x80043D60: the step signs, read again through delta rather than from the frame.
+        short stepX;
+        if ((short)PsxRam.ReadU16(delta) > 0)
+        {
+            stepX = 1;
+        }
+        else if ((short)PsxRam.ReadU16(delta) == 0)
+        {
+            // 0x80043D88 reads delta->vx a second time.
+            stepX = 0;
+        }
+        else
+        {
+            stepX = -1;
+        }
+
+        // 0x80043DB4
+        short stepZ;
+        if ((short)PsxRam.ReadU16(delta + 4) > 0)
+        {
+            stepZ = 1;
+        }
+        else if ((short)PsxRam.ReadU16(delta + 4) == 0)
+        {
+            // 0x80043DDC
+            stepZ = 0;
+        }
+        else
+        {
+            stepZ = -1;
+        }
+
+        // 0x80043E08: hitStamp (+0x18) and pos.vy (+0x1E) of the ground node.
+        FUN_80045998(list, g_groundCellNodeAddress, g_groundCellHullAddress);
+        PsxRam.WriteU16(g_groundCellNodeAddress + 0x18, 0);
+        PsxRam.WriteU16(g_groundCellNodeAddress + 0x1e, 0);
+        node = PsxRam.ReadI32(list + 4);
+        firstNode = node;
+
+        // 0x80043E4C, `j 0x80043E5C`: the ground node moves to the centre of cell (cellX, cellZ), then
+        // the node loop starts.
+        // BLOCKED: 0x80043E4C..0x8004512F is lots 2 to 5 (plan T5.6h to T5.6k). The discards keep the
+        // compiler from flagging the locals that only those lots read.
+        _ = local_28;
+        _ = noHit;
+        _ = stepX;
+        _ = stepZ;
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x80043E4C onward is not ported yet (BLOCKED, plan T5.6h to T5.6k)");
+
+    LAB_80043f38:
+        // 0x80043F38: the node loop, entered at once in mode 1.
+        // BLOCKED: lots 2 to 5 (plan T5.6h to T5.6k).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x80043F38 onward is not ported yet (BLOCKED, plan T5.6h to T5.6k)");
     }
 
     // GHIDRA: StepAnimStream @ 0x800539D0 (VS.EXE)

@@ -574,7 +574,7 @@ internal static class AnimCmdEffects
     // PARTIAL — the combat semantics belong to a later slice, and are NOT claimed here. What the
     // control flow closes: it resolves the position `origin` with FUN_8003f228, hands it plus the
     // three DAT_801faa84/88/8c values (the delta) to the segment cast FUN_800438c0 @ 0x800438C0
-    // (6248 bytes, BLOCKED below) together with anchor `mode` of HitboxNode_ARRAY_80083c78, and
+    // (FighterCombat.cs, ported in lots) together with anchor `mode` of HitboxNode_ARRAY_80083c78, and
     // turns the hit node into a bit ORed onto g_animSharedVarTable. In mode 0 the bit is word 2 as
     // given, or word 2 shifted left once when the hit node's ownTaskNode (+0x0C) is -1, the ground
     // cell node. In mode 1 the bit is shifted once per character slot until the hit node's
@@ -602,20 +602,19 @@ internal static class AnimCmdEffects
             {
                 uint mode = (uint)((unchecked((int)((uint)uVar1 << 0x10)) >> 0x18) & 1);
 
-                // JUSTIFICATION: C# language bridge only
-                // RELATION: `SVECTOR SStack_30` and `SVECTOR SStack_28` are two LOCALS the original
-                // passes to FUN_800438c0 by address, the delta in and the hit out. C# cannot take
-                // the address of a local, and an array reference is the language's own way of
-                // passing one. Same storage, same lifetime, same two arguments.
-                short[] SStack_30 = new short[3];
-                short[] SStack_28 = new short[3];
+                // Ghidra's SStack_30 (the delta, sp+32) and SStack_28 (the hit point, sp+40) are the
+                // two SVECTORs of RAM_attSetFrame below. The delta goes in through the array, in the
+                // image's store order: vz, vx, vy.
+                MipsMemory.WriteU16(RAM_attSetFrame, SStack_30Offset + 4,
+                    (ushort)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa8c)));
+                MipsMemory.WriteU16(RAM_attSetFrame, SStack_30Offset,
+                    (ushort)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa84)));
+                MipsMemory.WriteU16(RAM_attSetFrame, SStack_30Offset + 2,
+                    (ushort)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa88)));
 
-                SStack_30[2] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa8c));
-                SStack_30[0] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa84));
-                SStack_30[1] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa88));
-
-                int hitNode = FUN_800438c0(
-                    FighterCombat.HitboxNode_ARRAY_80083c78Address + ((int)mode * 0x3c), origin, SStack_30, SStack_28, mode);
+                int hitNode = FighterCombat.FUN_800438c0(
+                    FighterCombat.HitboxNode_ARRAY_80083c78Address + ((int)mode * 0x3c), origin,
+                    AttSetFrameAddress + SStack_30Offset, AttSetFrameAddress + SStack_28Offset, (int)mode);
 
                 PsxRam.WriteU8(hitNode + 0x18, 1);
 
@@ -663,9 +662,9 @@ internal static class AnimCmdEffects
                         PsxRam.WriteI32(AnimStreamBlockBase + (Off_801faa8c), 0);
                         PsxRam.WriteI32(AnimStreamBlockBase + (Off_801faa88), 0);
                         PsxRam.WriteI32(AnimStreamBlockBase + (Off_801faa84), 0);
-                        PsxRam.WriteU16(origin, (ushort)SStack_28[0]);
-                        PsxRam.WriteU16(origin + 2, (ushort)SStack_28[1]);
-                        PsxRam.WriteU16(origin + 4, (ushort)SStack_28[2]);
+                        PsxRam.WriteU16(origin, MipsMemory.ReadU16(RAM_attSetFrame, SStack_28Offset));
+                        PsxRam.WriteU16(origin + 2, MipsMemory.ReadU16(RAM_attSetFrame, SStack_28Offset + 2));
+                        PsxRam.WriteU16(origin + 4, MipsMemory.ReadU16(RAM_attSetFrame, SStack_28Offset + 4));
                     }
 
                     PsxRam.WriteU8(hitNode + 0x18, 0);
@@ -1324,6 +1323,21 @@ internal static class AnimCmdEffects
     private static readonly byte[] auStack_10 =
         LibGpu.RamRegion(auStack_10Address, 8);
 
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: stands for the two SVECTORs in AnimCmd_AttSet's frame that it passes to
+    // FighterCombat.FUN_800438c0 by address (jal at 0x8003D1A0): the delta at sp+32 (Ghidra's
+    // SStack_30), which the callee reads, and the hit point at sp+40 (SStack_28), whose four halfwords
+    // the callee writes on a hit. A C# local has no address, so this block gives them one, laid out as
+    // the frame lays them out. 0x807FFD28..0x807FFD37 is stack (crt0 starts SP at 0x807FFFF8) and ends
+    // exactly where AnimStreamOps.cs's RotateVectorFrameAddress (0x807FFD38) begins, the lowest block
+    // the port has carved out of the stack, so it aliases none of them. AnimCmd_AttSet writes the delta
+    // through the array, which registers the region before the callee reads it by address.
+    private const int AttSetFrameAddress = unchecked((int)0x807FFD28);
+    private const int SStack_30Offset = 0x00;
+    private const int SStack_28Offset = 0x08;
+
+    private static readonly byte[] RAM_attSetFrame = LibGpu.RamRegion(AttSetFrameAddress, 0x10);
+
     // GHIDRA: FUN_8003fe98 @ 0x8003FE98 (VS.EXE)
     // NO LONGER DECLARED HERE. Closed in VS_EXE/EffectSystem.cs. The call sites in this file
     // reach it by qualified name; an empty stub in the enclosing class silently beats a real
@@ -1343,21 +1357,9 @@ internal static class AnimCmdEffects
     // qualified name.
 
     // GHIDRA: FUN_800438c0 @ 0x800438C0 (VS.EXE)
-    private static int FUN_800438c0(int list, int origin, short[] delta, short[] hit, uint mode)
-    {
-        // BLOCKED: 6248 BYTES — `HitboxNode *FUN_800438c0(HitboxNode *list, SVECTOR *origin,
-        // SVECTOR *delta, SVECTOR *hit, int mode)`, the segment cast through a collision list. It
-        // returns the node whose CollisionHull the segment origin -> origin + delta crosses nearest
-        // to origin, with the crossing point in hit->vx/vy/vz and its distance in hit->pad, or 0.
-        // The address-based signature and the body come in lots in FighterCombat.cs (plan T5.6g to
-        // T5.6k, P10); until then delta and hit stay the arrays AnimCmd_AttSet passes.
-        _ = list;
-        _ = origin;
-        _ = delta;
-        _ = hit;
-        _ = mode;
-        return 0;
-    }
+    // NO LONGER DECLARED HERE. Ported in VS_EXE/FighterCombat.cs, in lots (plan T5.6g to T5.6k, P10),
+    // next to the list functions it calls. AnimCmd_AttSet above reaches it by qualified name and passes
+    // its two SVECTORs by address, through RAM_attSetFrame.
 
     // GHIDRA: FUN_80045130 @ 0x80045130 (VS.EXE)
     // NO LONGER DECLARED HERE. Closed in VS_EXE/EffectSystem.cs. The call sites in this file

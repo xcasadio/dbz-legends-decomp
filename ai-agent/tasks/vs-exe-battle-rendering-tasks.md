@@ -755,7 +755,7 @@ Gabarit commun à toutes les tâches de la phase :
     - Le build, relancé après la dernière retouche de commentaire, donne 0 erreur et aucun avertissement dans les six fichiers.
   - **Complément après T5.6e.** Les en-têtes de `FUN_80045814`, `FUN_80045998` et `FUN_80045a38` citaient `FUN_80040184` et `FUN_8003ff80` ; ils citent désormais `SetupStageProps` et `UpdateStageProps`. Seuls des commentaires changent ; build 0 erreur.
 
-### ⏳ T5.6g — FUN_800438c0, lot 1 : 0x800438C0..0x80043E4B (1 420 octets)
+### ✅ T5.6g — FUN_800438c0, lot 1 : 0x800438C0..0x80043E4B (1 420 octets)
 
 - Objectif : poser la signature par adresses (`HitboxNode *FUN_800438c0(HitboxNode *list, SVECTOR *origin, SVECTOR *delta, SVECTOR *hit, int mode)`) et translittérer le premier bloc ; le reste de la fonction lève BLOCKED.
 - Fichiers : `VS_EXE/FighterCombat.cs` (P10), `VS_EXE/AnimCmdEffects.cs` (retrait du bouchon, appel de `AnimCmd_AttSet` avec un tampon de quatre demi-mots).
@@ -765,6 +765,23 @@ Gabarit commun à toutes les tâches de la phase :
   3. Brancher `AnimCmd_AttSet` sur la nouvelle méthode.
 - Validation : build 0 erreur ; recette.
 - Commit : `feat(vs): port FUN_800438c0, part 1`
+- Note de validation (2026-09-15) :
+  - **Coupe.** 0x80043E4C est bien une cible de branchement (`j 0x80043e4c` à 0x80045078) ; le lot finit sur `sw $v1,184($s8)` à 0x80043E48. Il sort par 0x80043E4C, en tombant, et par 0x80043F38, où saute le mode 1 (`j` à 0x80043A34).
+  - **Signature.** `internal static int FUN_800438c0(int list, int origin, int delta, int hit, int mode)`, dans `FighterCombat.cs`, par adresses. Le bouchon d'`AnimCmdEffects.cs` laisse place à une note NO LONGER DECLARED HERE.
+  - **Corps.** Le lot suit les instructions, avec les noms de Ghidra pour les cases du cadre s8 :
+    - le retour sur liste vide en mode 1 ;
+    - les copies d'origin et de delta, `hitDistSq`, `local_28`, `node`, `firstNode` et `noHit` ;
+    - les deux pentes, avec leurs `break 7` et `break 6` levés avant la division C# ;
+    - les cellules de fin, puis de départ, et les deux pas ;
+    - la poussée de `g_groundCellNode`, avec `hitStamp` et `pos.vy` à 0.
+  - **Sorties.** Les deux lèvent une `InvalidOperationException` marquée BLOCKED, jusqu'à T5.6k.
+  - **Globaux.** `g_groundCellNodeAddress` (0x80082DE8) et `g_groundCellHullAddress` (0x80082D74), constantes privées annotées `GHIDRA:`.
+  - **AnimCmd_AttSet.** L'appel à 0x8003D1A0 place le delta à sp+32 et le point de coup à sp+40. Ces deux SVECTOR vivent dans `RAM_attSetFrame`, une région de 0x10 octets à 0x807FFD28, juste sous `RotateVectorFrameAddress` (0x807FFD38). AttSet écrit le delta par le tableau, ce qui arme la région avant que l'appelé la lise par adresse, et relit le point de coup de la même façon.
+  - **Appelants**, relevés dans Ghidra : `AnimCmd_AttSet` (0x8003D1A0), `AnimStreamOp_HitTestProximityLists` (0x80054320) et `AnimStreamOp_HitTestBoundNode` (0x800547C4). Les deux tests de coup passent la même adresse pour origin et pour hit.
+  - **Recette.**
+    - Build 0 erreur, sans avertissement dans les deux fichiers touchés ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
+    - Le banc s'arrête sur « budget epuise », avec Start seul comme avec `DBZ_PAD_SCRIPT="300:800,540:1020,542:0"` : aucun appel n'atteint la partie BLOCKED.
+  - **Risque jusqu'à T5.6k.** Le bouchon renvoyait 0. Le corps lève maintenant une exception dès qu'`AnimCmd_AttSet` appelle `FUN_800438c0`, sauf en mode 1 sur une liste vide. Les deux bancs n'en font aucun en 900 images ; une partie plus longue, dans la fenêtre, peut en faire.
 
 ### ⏳ T5.6h — FUN_800438c0, lot 2 : 0x80043E4C..0x800443BF (1 396 octets)
 
