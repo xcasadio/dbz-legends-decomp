@@ -106,7 +106,7 @@ struct FighterRecord {
     void     *binding_54;           /*   -> +0x16A stateOpcode    */
     void     *binding_58;           /*   -> +0x226                */
     void     *binding_5c;           /*   -> +0x176                */
-    void     *opponentListLink;     /* +0x60 = &listNext de l adversaire (UpdateFighter), un HitboxNode * ; variable de VM 20 */
+    struct HitboxNode *opponentListLink; /* +0x60 = &listNext de l adversaire (UpdateFighter, UpdateHeldFighter) ; variable de VM 20 */
     struct TaskNode *binding_64;    /*   -> le noeud propre       */
     void     *binding_68;           /*   -> +0x160 characterIndex */
     void     *characterRow;         /* +0x6C = 0x80082ED4 + (characterId - 1) * 8 */
@@ -138,15 +138,15 @@ struct FighterRecord {
     undefined1 pad_e0[12];
     uint     pendingHitRequest1;    /* +0xEC : idem pour le bloc a +0xE0 (binding_44) ; seule UpdateOutOfPlayFighter livre l indice 1 */
     struct BattleContext *battleContext;   /* +0xF0, le 1er argument de CreateFighterTask */
-    void     *hitTargetLink;        /* +0xF4 : un HitboxNode * ; FUN_80055dfc(fighter, data), native d AnimStreamOp_CallNative, efface le bit 31 de flagsB
+    struct HitboxNode *hitTargetLink;    /* +0xF4 : DeliverPendingHitEvent lit hitTargetLink->ownTaskNode->context ; FUN_80055dfc(fighter, data), native d AnimStreamOp_CallNative, efface le bit 31 de flagsB
                                        quand il vaut le noeud de l adversaire (opponentTaskNode->context + 0xF8). Aucune instruction ne l ecrit
                                        directement ; binding_38 (variable de VM 10) y pointe, et les deux tests de coup rangent le noeud touche dans
                                        vmBindings[payload[4]] -- que les flux choisissent l indice 10 n est pas verifie */
-    void     *listNext;             /* +0xF8/+0xFC : maillon de la liste ancree a DAT_80083CB4, disposition de struct HitboxNode */
-    void     *listPrev;
+    struct HitboxNode *listNext;         /* +0xF8/+0xFC : maillon de la liste 1 (HitboxNode_ARRAY_80083c78[1]), disposition de struct HitboxNode */
+    struct HitboxNode *listPrev;
     struct TaskNode *hitAttackerTaskNode; /* +0x100 : g_CurrentTask tampon par DeliverPendingHitEvent sur la cible ; aucun lecteur trouve */
     struct TaskNode *ownTaskNode;   /* +0x104 : le noeud propre, jamais reecrit */
-    short    *hitHullTable;         /* +0x108 : HitboxNode.hull = 0x80101BA4, une CollisionHull de 6 faces (boite de 50 unites), lue par FUN_80045130 et FUN_800438c0 */
+    struct CollisionHull *hitHullTable;  /* +0x108 : HitboxNode.hull = 0x80101BA4, une CollisionHull de 6 faces (boite de 50 unites), lue par FUN_80045130 et FUN_800438c0 */
     short    cellX;                 /* +0x10C/+0x10E : cle de grille = pos.x >> 9, pos.z >> 9 (FUN_80045814), phase large de FUN_80045130 */
     short    cellZ;
     ushort   hitStamp;              /* +0x110 : recoit le demi-mot de requete du coup livre (DeliverPendingHitEvent) et le tampon 0x40 de FUN_80045130 */

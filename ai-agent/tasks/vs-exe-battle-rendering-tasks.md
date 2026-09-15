@@ -661,15 +661,32 @@ Gabarit commun à toutes les tâches de la phase :
     - `Task` (GAME.EXE) et `TaskNode` (VS.EXE) décrivent le même en-tête.
   - **C#** : aucun fichier touché.
 
-### ⏳ T5.6d — Retyper les liens de nœud de FighterRecord (D6)
+### ✅ T5.6d — Retyper les liens de nœud de FighterRecord (D6)
 
 - Objectif : `listNext`, `listPrev`, `hitTargetLink` et `opponentListLink` en `HitboxNode *`, et `hitHullTable` en `CollisionHull *`, sans enchâsser le nœud.
 - Sources : Ghidra `/VS.EXE`. Fichiers : `docs/types/DbzLegendsTypes.h`.
 - Étapes :
   1. Sauver la définition de `FighterRecord`, la mettre à jour sous son nom, puis comparer chaque champ (décalage, taille, type, nom) avec la sauvegarde.
   2. Mettre le miroir à jour.
-- Validation : `FighterRecord` garde 0x240 octets et ses 123 champs aux mêmes décalages ; `StepFighterAnimAndProximity`, `ActivateFighterInSlot` et `FUN_80055dfc` ne transtypent plus le nœud ; aucun C# touché.
+- Validation :
+  - `FighterRecord` garde 0x240 octets et ses 123 champs aux mêmes décalages, et seuls les cinq types changent ;
+  - les fonctions qui lisent ces champs les voient comme `HitboxNode *` et `CollisionHull *`. Le transtypage de `&fighter->listNext` reste, puisque la disposition est à plat ;
+  - aucun C# touché.
 - Commit : `feat(vs): type the fighter's collision node links`
+- Note de validation (2026-09-15) :
+  - **`FighterRecord` reconstruit sous son nom.**
+    - Il garde 0x240 octets, et ses 123 champs, comparés un à un avec la définition sauvée, ont les mêmes décalages et les mêmes noms.
+    - Seuls changent `opponentListLink`, `hitTargetLink`, `listNext` et `listPrev` (`void *` devient `HitboxNode *`) et `hitHullTable` (`short *` devient `CollisionHull *`).
+    - Le type reste associé à l'archive, sans doublon.
+  - **Lecteurs.** Les mêmes dix lignes ont été relevées avant et après.
+    - `DeliverPendingHitEvent` passe de `*(uint *)(*(int *)((int)attacker->hitTargetLink + 0xc) + 8)` à `attacker->hitTargetLink->ownTaskNode->context`.
+    - `FUN_80055dfc` compare maintenant deux `HitboxNode *`.
+    - `UpdateFighter` et `UpdateHeldFighter` rangent `(HitboxNode *)&opponent->listNext`.
+    - `StepFighterAnimAndProximity` et `ActivateFighterInSlot` gardent le transtypage de `&fighter->listNext`, comme prévu.
+    - `hitHullTable` n'a pas de lecteur direct.
+  - **Miroir.** Les cinq déclarations de `FighterRecord` sont mises à jour.
+  - **À reporter par l'auteur.** `FighterRecord`, qui vient de l'archive, pointe désormais sur `HitboxNode`, qui n'y est pas encore associé.
+  - **C#** : aucun fichier touché.
 
 ### ⏳ T5.6e — Typer le décor de collision (D6, O9)
 
