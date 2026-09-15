@@ -5010,16 +5010,23 @@ internal static class BattleManager
     // The team-B pair, same use (`lhu` at 0x8005989C/0x800598AC and 0x800598B8/0x800598C8).
     private const int Dat80083e40Address = unchecked((int)0x80083E40);
 
+    // GHIDRA: BYTE_ARRAY_80084220 @ 0x80084220 (VS.EXE)
+    // Eighteen bytes in .data, typed byte[18] in Ghidra: nine u/v origin pairs, one per packet of
+    // the first nine at ctx+0x2DCC. FUN_800594b4 is the only reader (`lbu` at 0x80059D58/0x80059D68
+    // for u, 0x80059D7C/0x80059D8C for v), read through PsxRam out of the image.
+    private const int Dat80084220Address = unchecked((int)0x80084220);
+
     // GHIDRA: FUN_800594b4 @ 0x800594B4 (VS.EXE)
     // 2528 bytes. First of the three sub-initialisers state 0 runs, and it reads DAT_8008d320
     // three times — which is why that global is written BEFORE these calls and not after.
     //
-    // PARTIAL. Four callees: three are real SDK (SetPolyFT4/SetSemiTrans/SetShadeTex) and the
+    // CLOSED. Four callees: three are real SDK (SetPolyFT4/SetSemiTrans/SetShadeTex) and the
     // fourth, FUN_80026ac0 above, is ported. Every STATE write this function makes onto the battle
-    // context is closed and transliterated below: the roster's character ids seeded into each slot
-    // record (feeding FUN_80026d08's filename lookup), the two acting-slot cursors and the +0x18
-    // index, the flag-run copy from Roster's own record into both per-slot tables, the FUN_80026ac0
-    // call itself, and the two default target-index sweeps that follow it.
+    // context is transliterated below: the roster's character ids seeded into each slot record
+    // (feeding FUN_80026d08's filename lookup), the two acting-slot cursors and the +0x18 index,
+    // the flag-run copy from Roster's own record into both per-slot tables, the FUN_80026ac0 call
+    // itself, the two default target-index sweeps that follow it, the per-slot records and the
+    // eleven packets at ctx+0x2DCC.
     //
     // THE PER-SLOT RECORDS ARE CLOSED, 0x80059808..0x80059CEC: each record's head and its ten
     // POLY_FT4 packets, anchored on Roster's own DAT_80084184/DAT_80084186 portrait-coordinate
@@ -5028,11 +5035,10 @@ internal static class BattleManager
     // offsets; they were mapped instead on the instructions, register by register, after Ghidra's
     // BattleContext was given its SlotHudRecord array (see the loop's own comment).
     //
-    // BLOCKED, and it is only the tail now: 0x80059CF4..0x80059E5C builds eleven more POLY_FT4 at
-    // ctx+0x2DCC off the 18-byte table DAT_80084220, and 0x80059E5C stores CtxTallyValue
-    // (ctx+0x2DC4) = 1. The store stays with the block rather than being ported on its own: it is
-    // the "these primitives are ready" flag for geometry this function does not build yet, and
-    // setting it without the geometry risks a worse outcome than leaving it at 0.
+    // THE TAIL IS CLOSED TOO, 0x80059CF0..0x80059E5C: eleven more POLY_FT4 at ctx+0x2DCC (Ghidra's
+    // quad_2dcc[11]), nine of them off the 18-byte table BYTE_ARRAY_80084220, and then CtxTallyValue
+    // (ctx+0x2DC4) = 1. That store used to be held back with the unbuilt geometry, as a "ready" flag
+    // that would have announced packets that did not exist; the packets exist now, so it is ported.
     private static void FUN_800594b4(int ctx)
     {
         int puVar6 = Roster.PTR_DAT_800844b8;
@@ -5426,10 +5432,76 @@ internal static class BattleManager
             }
         }
 
-        // BLOCKED — 0x80059CF4..0x80059E8C: two further POLY_FT4 loops (nine iterations off
-        // DAT_80084220 / the "H HPH..." byte table, then two more off pPVar17[1].y2) building the
-        // numeric-tally HUD element, and the CtxTallyValue = 1 store that would announce it ready.
-        // See the comment above the function for why none of it is performed.
+        // 0x80059CF0..0x80059E5C — THE ELEVEN PACKETS AT ctx+0x2DCC, then CtxTallyValue. Ghidra's
+        // BattleContext types them as quad_2dcc[11], ending exactly where InitCentralGaugeBar's four
+        // quads begin (0x2F84). Nine are built off BYTE_ARRAY_80084220, one u/v origin pair per
+        // packet, each byte loaded twice as the image loads it; the last two get no u store at all,
+        // because the image writes none, and their x/y are what RunBattleManagerFrame moves every
+        // frame. Mapped on the instructions like the loop above: the stores run off
+        // $s0 = packet + 0x1A. All eleven take y 0xA8/0xB8 here; x is left to the per-frame code.
+        {
+            (byte[] buffer, int offset)? packetSpan = PsxRam.AddressResolver?.Invoke(ctx);
+            if (packetSpan != null)
+            {
+                (byte[] buffer, int offset) = packetSpan.Value;
+                POLY_FT4Ref packets = new POLY_FT4Ref(buffer, offset + 0x2dcc);
+
+                // 0x80059D10 — nine packets.
+                for (int k = 0; k < 9; k++)
+                {
+                    POLY_FT4Ref q = packets[k];
+                    LibGpu.SetPolyFT4(q);
+                    LibGpu.SetSemiTrans(q, 0);
+                    LibGpu.SetShadeTex(q, 0);
+                    q.tpage = 0x19;
+                    q.r0 = 0x80;
+                    q.g0 = 0x80;
+                    q.b0 = 0x80;
+                    q.clut = 0x7985;
+                    byte uNear = PsxRam.ReadU8(Dat80084220Address + k * 2);
+                    q.u2 = uNear;
+                    q.u0 = uNear;
+                    byte uFar = (byte)(PsxRam.ReadU8(Dat80084220Address + k * 2) + 0x10);
+                    q.u3 = uFar;
+                    q.u1 = uFar;
+                    byte vNear = PsxRam.ReadU8(Dat80084220Address + k * 2 + 1);
+                    q.v1 = vNear;
+                    q.v0 = vNear;
+                    byte vFar = (byte)(PsxRam.ReadU8(Dat80084220Address + k * 2 + 1) + 0x10);
+                    q.y1 = 0xa8;
+                    q.y0 = 0xa8;
+                    q.y3 = 0xb8;
+                    q.y2 = 0xb8;
+                    q.v3 = vFar;
+                    q.v2 = vFar;
+                }
+
+                // 0x80059DDC — two more, at ctx+0x2F34 and ctx+0x2F5C.
+                for (int k = 0; k < 2; k++)
+                {
+                    POLY_FT4Ref q = packets[9 + k];
+                    LibGpu.SetPolyFT4(q);
+                    LibGpu.SetSemiTrans(q, 0);
+                    LibGpu.SetShadeTex(q, 0);
+                    q.tpage = 0x1e;
+                    q.clut = 0x7985;
+                    q.r0 = 0x80;
+                    q.g0 = 0x80;
+                    q.b0 = 0x80;
+                    q.v1 = 0xe0;
+                    q.v0 = 0xe0;
+                    q.v3 = 0xff;
+                    q.v2 = 0xff;
+                    q.y1 = 0xa8;
+                    q.y0 = 0xa8;
+                    q.y3 = 0xb8;
+                    q.y2 = 0xb8;
+                }
+            }
+
+            // 0x80059E5C — `sh 1, 0x2DC4(ctx)`.
+            PsxRam.WriteU16(ctx + BattleState.CtxTallyValue, 1);
+        }
     }
 
     // GHIDRA: InitCentralGaugeBar @ 0x80059E94 (VS.EXE)

@@ -334,7 +334,7 @@ Arbitrages de l'agent, à valider par l'auteur :
   - **Banc avec Start à 300** : 294 puis 422 primitives, parcours complet, témoins inchangés.
   - **Recette**, relancée après le renommage : build 0 erreur ; 14/14, 5/5, 49396, témoins inchangés.
 
-### ⏳ T4.3 — Le compteur
+### ✅ T4.3 — Le compteur
 
 - Objectif : l'élément numérique construit de 0x80059CF4 à 0x80059E8C, et `CtxTallyValue = 1`.
 - Fichiers : `VS_EXE/BattleManager.cs`.
@@ -345,6 +345,15 @@ Arbitrages de l'agent, à valider par l'auteur :
   - les paquets que ces boucles construisent, dont les adresses sont relevées dans Ghidra, ont une longueur non nulle au banc ;
   - recette.
 - Commit : `feat(vs): build the numeric tally quads and announce them ready`
+- Note de validation :
+  - **Plage réelle : 0x80059CF0..0x80059E5C**, l'écriture `sh 1, 0x2DC4(ctx)` comprise ; l'épilogue suit jusqu'à la fin de la fonction. Les paquets sont les onze `quad_2dcc` de T4.1 :
+    - neuf POLY_FT4 : tpage 0x19, clut 0x7985, u/v tirés des neuf paires de `BYTE_ARRAY_80084220` (chaque octet lu deux fois, comme l'image), y 0xA8/0xB8 ;
+    - deux POLY_FT4 : tpage 0x1E, clut 0x7985, v 0xE0/0xFF, y 0xA8/0xB8, sans écriture de u, comme l'image.
+    Les x restent au code par image. Écritures relevées instruction par instruction, à partir du registre s0 = paquet + 0x1A.
+  - **Code aussi touché.** Constante `Dat80084220Address` ajoutée ; l'en-tête de `FUN_800594b4` passe à CLOSED.
+  - **Sonde** (scratchpad `vscam`, lecture des paquets à ctx+0x2DCC après l'armement) : paquets 0 à 8 de longueur 9, code 0x2C, tpage 0x19, clut 0x7985, u0 = 48, 64, 80, 96, 112, 112, 48, 80, 64, v0 à 72 ou 88 ; paquets 9 et 10 en tpage 0x1E, v 224/255 ; ctx+0x2DC4 = 1.
+  - **Banc** : 203 primitives sans Start, 294 puis 422 avec Start à 300, parcours complet, aucun nœud de longueur 0 hors table.
+  - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200, sprites 15120/7198.
 
 ### ⏳ T4.4 — Le groupe de six quads de FUN_8005a104
 
