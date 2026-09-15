@@ -282,8 +282,9 @@ struct FighterRecord {
  * `FUN_80053970(travail, &PTR_DAT_800217F0, drapeaux)`, la relie a la VM d animation.
  */
 struct AttackEventRecord {
-    struct AnimStreamHeader anim;   /* +0x00..+0x0B : BindAnimStream(record, g_AttackEffectStreams, streamIndex) */
-    void     *vmBindings;           /* +0x0C -> &binding_80 */
+    struct AnimStreamHeader anim;   /* +0x00..+0x0F : BindAnimStream(record, g_AttackEffectStreams, streamIndex) ;
+                                       anim.vmBindings (+0x0C) -> &binding_80. Ne PAS redeclarer vmBindings
+                                       ici : c est ce doublon qui decalait tout le type de 4 octets (0xC4). */
     undefined4 field_10;            /* +0x10 : la premiere variable liee (binding_80) */
     undefined1 pad_14[20];
     void     *spriteGroup;          /* +0x28 : premier argument de DrawSpriteGroup */

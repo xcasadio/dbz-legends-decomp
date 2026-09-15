@@ -99,7 +99,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 
 ## Phase 1 — Les deux types faux
 
-### ⏳ T1.1 — AttackEventRecord : retirer le vmBindings dupliqué
+### ✅ T1.1 — AttackEventRecord : retirer le vmBindings dupliqué
 
 - Objectif : ramener le type à 0xC0 octets pour que chaque champ tombe sur son décalage réel.
 - Sources : Ghidra `/VS.EXE` (`AttackEventRecord`, `CreateAttackEventTask` @ 0x80043598, `UpdateAttackEventTask`). Fichiers : `docs/types/DbzLegendsTypes.h`.
@@ -108,6 +108,7 @@ Arbitrages de l'agent, à valider par l'auteur :
   2. Relire la décompilation du créateur : `attackerTaskNode = g_CurrentTask`, `anim.vmBindings = &binding_80`, liaisons vers +0x10, +0x40, +0x48, +0x60, +0x78, +0x7E, +0x70, +0x50, +0x58, +0x7C.
 - Validation : taille 0xC0 ; décompilation du créateur cohérente avec l'étape 2.
 - Commit : `fix(types): drop AttackEventRecord's duplicated vmBindings so its fields land on their offsets`
+- Note de validation : `parse-c-structure` a mis le type à jour dans l'archive, taille 0xC0 ; `CreateAttackEventTask` se lit sans décalage (`attackerTaskNode = g_CurrentTask`, `eventFlags = 0x4000000`, `anim.vmBindings = &binding_80`, dix liaisons vers `field_10`, `pos`, `rot`, `velocity`, `eventFlags`, `spriteCell`, `targetTaskNode`, `field_50`, `field_58`, `speed`) ; `UpdateAttackEventTask` lit `spriteCell`, `spriteGroup` et `drawDepth` à leur place. Aucun C# touché.
 
 ### ⏳ T1.2 — BattleContext : taille du créateur et contexte de RunBattleRound
 
