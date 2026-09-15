@@ -1605,21 +1605,25 @@ internal static class FighterCombat
     // ground node's move to the cell centre, the node filter (the current cell, then within 0x400 of
     // origin on x, z and y), and for each face the plane test and the edge arrays, up to the edge loop
     // at 0x800443C0. Lot 3, 0x800443C0..0x800448A7: the edge tests, the crossing and its squared
-    // distance, the nearest-hit update, and the step to the next face.
+    // distance, the nearest-hit update, and the step to the next face. Lot 4, 0x800448A8..0x80044DFB:
+    // the step to the next node, the end-of-list tests, the distances from walkX/walkZ to the next cell
+    // edges, the straight steps, and the first case of the diagonal step.
     //
     // FRAME SLOTS, by s8 offset, under Ghidra's names where it gives the slot one: 92/94/96 originX/Y/Z
     // and 98/100/102 deltaX/Y/Z, never written again; 120/122 walkX/walkZ, which start as
     // originX/originZ; 104/106 cellX/cellZ, which start as deltaX/deltaZ, feed the slopes, and then take
     // the start cell; 108/110 endCellX/endCellZ; 124/126 stepX/stepZ; 44/48 slopeZX/slopeXZ;
     // 136 hitDistSq; 160 local_28; 176 node; 184 firstNode; 56 noHit; 128 face; 54 faceIndex;
-    // 52 vertexIndex; 28/36 local_ac/local_a4 and 40 local_a0; 180 hitNode; 164/168/172 hitX/hitY/hitZ.
-    // The other slots take Ghidra's stack naming, local_XX with XX = 0xC8 minus the offset: 66 local_86,
-    // the hull's faceCount; 32 local_a8, the node's pos.vy (Ghidra's iVar6); 64 local_88, the face's
-    // vertexCount; 58/60/62 local_8e/local_8c/local_8a, its normal (Ghidra's sVar8/sVar9/sVar1);
-    // 68/72/76 local_84/local_80/local_7c and 80/84/88 local_78/local_74/local_70, its vertex and edge
-    // arrays; 16 local_b8; 20 local_b4 and 24 local_b0 (Ghidra's iVar2 and iVar3); 156 local_2c, the
-    // crossing's parameter (Ghidra's iVar10); 144/148/152 local_38/local_34/local_30, the crossing
-    // (Ghidra's iVar4, iVar5 and iVar2); 140 local_3c, its squared distance (Ghidra's iVar3).
+    // 52 vertexIndex; 28/36 local_ac/local_a4 and 40 local_a0; 180 hitNode; 164/168/172 hitX/hitY/hitZ;
+    // 112/114 toCellEdgeX/toCellEdgeZ. The other slots take Ghidra's stack naming, local_XX with
+    // XX = 0xC8 minus the offset: 66 local_86, the hull's faceCount; 32 local_a8, the node's pos.vy
+    // (Ghidra's iVar6); 64 local_88, the face's vertexCount; 58/60/62 local_8e/local_8c/local_8a, its
+    // normal (Ghidra's sVar8/sVar9/sVar1); 68/72/76 local_84/local_80/local_7c and 80/84/88
+    // local_78/local_74/local_70, its vertex and edge arrays; 16 local_b8; 20 local_b4 and 24 local_b0
+    // (Ghidra's iVar2 and iVar3); 156 local_2c, the crossing's parameter (Ghidra's iVar10);
+    // 144/148/152 local_38/local_34/local_30, the crossing (Ghidra's iVar4, iVar5 and iVar2);
+    // 140 local_3c, its squared distance (Ghidra's iVar3); 116/118 local_54/local_52, the cross-axis
+    // offsets of the diagonal step (Ghidra's sVar8 and sVar9), whose signs local_ac/local_a4 then hold.
     //
     // THE `break` AFTER EACH `div` IS IN THE IMAGE (0x0007000D, 0x0006000D), so it is thrown here,
     // ahead of the C# division, which would throw by itself: break 7 for a zero divisor, break 6 for
@@ -1628,6 +1632,17 @@ internal static class FighterCombat
     internal static int FUN_800438c0(int list, int origin, int delta, int hit, int mode)
     {
         int iVar6;
+
+        // DEVIATION: C# wants these assigned on every path, the image does not. The mode-1 path leaves
+        // all six slots unwritten, and a delta without both an x and a z part leaves the two slopes
+        // unwritten; neither path reads them (mode 1 leaves the cell walk at 0x800448DC, and the slopes
+        // serve only the diagonal step, where stepX and stepZ are both non-zero).
+        int slopeZX = 0;
+        int slopeXZ = 0;
+        ushort endCellX = 0;
+        ushort endCellZ = 0;
+        short stepX = 0;
+        short stepZ = 0;
 
         // 0x800438E0
         if (PsxRam.ReadI32(list + 4) == 0 && PsxRam.ReadI32(list) == 0 && mode == 1)
@@ -1660,8 +1675,6 @@ internal static class FighterCombat
         }
 
         // 0x80043A3C: both slopes read the cellX/cellZ slots, which still hold deltaX/deltaZ.
-        int slopeZX;
-        int slopeXZ;
         if ((short)cellX * (short)cellZ != 0)
         {
             slopeZX = (short)cellZ << 16;
@@ -1697,7 +1710,6 @@ internal static class FighterCombat
         }
 
         // 0x80043B00: the end cell on x, from walkX + cellX, that is originX + deltaX.
-        ushort endCellX;
         if ((short)(walkX + cellX) < 0)
         {
             iVar6 = (short)walkX + (short)cellX - 0x1ff;
@@ -1725,7 +1737,6 @@ internal static class FighterCombat
         }
 
         // 0x80043BAC: the end cell on z, from walkZ + cellZ.
-        ushort endCellZ;
         if ((short)(walkZ + cellZ) < 0)
         {
             iVar6 = (short)walkZ + (short)cellZ - 0x1ff;
@@ -1807,7 +1818,6 @@ internal static class FighterCombat
         }
 
         // 0x80043D60: the step signs, read again through delta rather than from the frame.
-        short stepX;
         if ((short)PsxRam.ReadU16(delta) > 0)
         {
             stepX = 1;
@@ -1823,7 +1833,6 @@ internal static class FighterCombat
         }
 
         // 0x80043DB4
-        short stepZ;
         if ((short)PsxRam.ReadU16(delta + 4) > 0)
         {
             stepZ = 1;
@@ -1844,11 +1853,6 @@ internal static class FighterCombat
         PsxRam.WriteU16(g_groundCellNodeAddress + 0x1e, 0);
         node = PsxRam.ReadI32(list + 4);
         firstNode = node;
-
-        // The discards keep the compiler from flagging the locals that only the later lots read.
-        _ = noHit;
-        _ = stepX;
-        _ = stepZ;
 
         int face;
         short local_86;
@@ -1880,6 +1884,10 @@ internal static class FighterCombat
         int hitX;
         int hitY;
         int hitZ;
+        short toCellEdgeX;
+        short toCellEdgeZ;
+        short local_54;
+        short local_52;
 
         // 0x80043E4C `j 0x80043E5C`; the `j 0x80045080` at 0x80043E54 after it is reached by no branch.
         // 0x80043E5C: the ground node moves to the centre of cell (cellX, cellZ).
@@ -1888,6 +1896,7 @@ internal static class FighterCombat
         PsxRam.WriteU16(g_groundCellNodeAddress + 0x14, cellX);
         PsxRam.WriteU16(g_groundCellNodeAddress + 0x16, cellZ);
 
+    LAB_80043ebc:
         // 0x80043EBC
         if (node == 0)
         {
@@ -2151,14 +2160,249 @@ internal static class FighterCombat
         // 0x800448A4, like the delay slot before it, is a nop; the next node follows.
 
     LAB_800448a8:
-        // 0x800448A8: the next node. BLOCKED: lot 4 (plan T5.6j).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x800448A8 is not ported yet (BLOCKED, plan T5.6j)");
+        // 0x800448A8: the next node.
+        node = PsxRam.ReadI32(node);
+        goto LAB_80043ebc;
 
     LAB_800448c4:
-        // 0x800448C4: the end of the node list. BLOCKED: lot 4 (plan T5.6j).
+        // 0x800448C4: the end of the node list. The cast stops after a cell with a hit, in mode 1, when
+        // delta has neither an x nor a z part, or after the end cell.
+        if (!noHit)
+        {
+            goto LAB_80045080;
+        }
+
+        // 0x800448DC
+        if (mode == 1)
+        {
+            goto LAB_80045080;
+        }
+
+        // 0x800448F4
+        if ((short)(stepX | stepZ) == 0)
+        {
+            goto LAB_80045080;
+        }
+
+        // 0x8004491C
+        if ((short)cellX == (short)endCellX && (short)cellZ == (short)endCellZ)
+        {
+            goto LAB_80045084;
+        }
+
+        // 0x8004494C: the distance from walkX to the next cell edge along stepX.
+        if (stepX > 0)
+        {
+            if ((short)walkX < 0)
+            {
+                iVar6 = (short)walkX;
+                if (iVar6 < 0)
+                {
+                    iVar6 = iVar6 + 0x1ff;
+                }
+
+                toCellEdgeX = (short)-((short)walkX - ((iVar6 >> 9) << 9));
+                if (toCellEdgeX == 0)
+                {
+                    toCellEdgeX = 0x200;
+                }
+            }
+            else
+            {
+                // 0x800449C4
+                iVar6 = (short)walkX;
+                if (iVar6 < 0)
+                {
+                    iVar6 = iVar6 + 0x1ff;
+                }
+
+                toCellEdgeX = (short)(0x200 - ((short)walkX - ((iVar6 >> 9) << 9)));
+            }
+        }
+        else if ((short)walkX < 0)
+        {
+            // 0x80044A14
+            iVar6 = (short)walkX;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            toCellEdgeX = (short)((short)walkX - ((iVar6 >> 9) << 9));
+            if (toCellEdgeX != 0)
+            {
+                toCellEdgeX = (short)(-0x201 - toCellEdgeX);
+            }
+            else
+            {
+                // 0x80044A6C
+                toCellEdgeX = -1;
+            }
+        }
+        else
+        {
+            // 0x80044A7C
+            iVar6 = (short)walkX;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            toCellEdgeX = (short)(-1 - ((short)walkX - ((iVar6 >> 9) << 9)));
+        }
+
+        // 0x80044AB4: the distance from walkZ to the next cell edge along stepZ.
+        if (stepZ > 0)
+        {
+            if ((short)walkZ < 0)
+            {
+                iVar6 = (short)walkZ;
+                if (iVar6 < 0)
+                {
+                    iVar6 = iVar6 + 0x1ff;
+                }
+
+                toCellEdgeZ = (short)-((short)walkZ - ((iVar6 >> 9) << 9));
+                if (toCellEdgeZ == 0)
+                {
+                    toCellEdgeZ = 0x200;
+                }
+            }
+            else
+            {
+                // 0x80044B2C
+                iVar6 = (short)walkZ;
+                if (iVar6 < 0)
+                {
+                    iVar6 = iVar6 + 0x1ff;
+                }
+
+                toCellEdgeZ = (short)(0x200 - ((short)walkZ - ((iVar6 >> 9) << 9)));
+            }
+        }
+        else if ((short)walkZ < 0)
+        {
+            // 0x80044B7C
+            iVar6 = (short)walkZ;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            toCellEdgeZ = (short)((short)walkZ - ((iVar6 >> 9) << 9));
+            if (toCellEdgeZ != 0)
+            {
+                toCellEdgeZ = (short)(-0x201 - toCellEdgeZ);
+            }
+            else
+            {
+                // 0x80044BD4
+                toCellEdgeZ = -1;
+            }
+        }
+        else
+        {
+            // 0x80044BE4
+            iVar6 = (short)walkZ;
+            if (iVar6 < 0)
+            {
+                iVar6 = iVar6 + 0x1ff;
+            }
+
+            toCellEdgeZ = (short)(-1 - ((short)walkZ - ((iVar6 >> 9) << 9)));
+        }
+
+        // 0x80044C1C: no x part, a step along z.
+        if (stepX == 0)
+        {
+            walkZ = (ushort)(walkZ + toCellEdgeZ);
+            cellZ = (ushort)(cellZ + stepZ);
+            goto LAB_80045024;
+        }
+
+        // 0x80044C5C: no z part, a step along x.
+        if (stepZ == 0)
+        {
+            walkX = (ushort)(walkX + toCellEdgeX);
+            cellX = (ushort)(cellX + stepX);
+            goto LAB_80045024;
+        }
+
+        // 0x80044C9C: the diagonal step. local_54 is the x offset that reaching the next z edge implies,
+        // local_52 the z offset that reaching the next x edge implies.
+        local_a4 = 1;
+        local_ac = 1;
+        iVar6 = toCellEdgeZ * slopeXZ;
+        if (iVar6 < 0)
+        {
+            iVar6 = iVar6 + 0xffff;
+        }
+
+        local_54 = (short)(iVar6 >> 16);
+        if (local_54 < 0)
+        {
+            local_ac = -1;
+        }
+
+        // 0x80044CF8
+        iVar6 = toCellEdgeX * slopeZX;
+        if (iVar6 < 0)
+        {
+            iVar6 = iVar6 + 0xffff;
+        }
+
+        local_52 = (short)(iVar6 >> 16);
+        if (local_52 < 0)
+        {
+            local_a4 = -1;
+        }
+
+        // 0x80044D44
+        if (local_52 * local_a4 >= local_54 * local_ac)
+        {
+            goto LAB_80044ed0;
+        }
+
+        // 0x80044D78
+        if (toCellEdgeZ * stepZ >= local_52 * local_a4)
+        {
+            goto LAB_80044e04;
+        }
+
+        // 0x80044DAC: the z edge comes first.
+        walkZ = (ushort)(walkZ + toCellEdgeZ);
+        walkX = (ushort)(walkX + local_54);
+        if ((short)cellZ != (short)endCellZ)
+        {
+            cellZ = (ushort)(cellZ + stepZ);
+        }
+
+        // 0x80044DFC `j 0x80044EC8`.
+        // BLOCKED: 0x80044DFC..0x8004512F is lot 5 (plan T5.6k).
         throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x800448C4 is not ported yet (BLOCKED, plan T5.6j)");
+            "FUN_800438c0: 0x80044DFC onward is not ported yet (BLOCKED, plan T5.6k)");
+
+    LAB_80044e04:
+        // 0x80044E04. BLOCKED: lot 5 (plan T5.6k).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x80044E04 is not ported yet (BLOCKED, plan T5.6k)");
+
+    LAB_80044ed0:
+        // 0x80044ED0. BLOCKED: lot 5 (plan T5.6k).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x80044ED0 is not ported yet (BLOCKED, plan T5.6k)");
+
+    LAB_80045024:
+        // 0x80045024: the cell wrap, then the next cell. BLOCKED: lot 5 (plan T5.6k).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x80045024 is not ported yet (BLOCKED, plan T5.6k)");
+
+    LAB_80045080:
+        // 0x80045080 is a nop before 0x80045084.
+    LAB_80045084:
+        // 0x80045084: the return. BLOCKED: lot 5 (plan T5.6k).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x80045084 is not ported yet (BLOCKED, plan T5.6k)");
     }
 
     // GHIDRA: StepAnimStream @ 0x800539D0 (VS.EXE)

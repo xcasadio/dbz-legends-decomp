@@ -817,13 +817,23 @@ Gabarit commun à toutes les tâches de la phase :
   - **Sorties.** 0x800448A8 et 0x800448C4 lèvent BLOCKED. Les boucles de faces (0x80044194) et d'arêtes (0x800443C0) tournent désormais dans la fonction.
   - **Recette.** Build 0 erreur, sans avertissement dans `FighterCombat.cs` ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
 
-### ⏳ T5.6j — FUN_800438c0, lot 4 : 0x800448A8..0x80044DFB (1 364 octets)
+### ✅ T5.6j — FUN_800438c0, lot 4 : 0x800448A8..0x80044DFB (1 364 octets)
 
 - Objectif : translittérer le quatrième bloc ; le reste lève BLOCKED.
 - Fichiers : `VS_EXE/FighterCombat.cs`.
 - Étapes : 1. Confirmer la coupe à la cible de branchement 0x80044DFC. 2. Translittérer.
 - Validation : build 0 erreur ; recette.
 - Commit : `feat(vs): port FUN_800438c0, part 4`
+- Note de validation (2026-09-15) :
+  - **Coupe.** 0x80044DFC est une cible de branchement (`beq` à 0x80044DE0) ; le lot finit sur `sh $v0,106($s8)` à 0x80044DF8.
+  - **Corps.**
+    - Le nœud suivant (`node->next`), qui revient au test de nœud nul de 0x80043EBC.
+    - La fin de liste. Elle sort vers 0x80045080 quand un coup a été trouvé, en mode 1, ou quand delta n'a ni x ni z ; elle sort vers 0x80045084 après la cellule de fin.
+    - Les distances de `walkX` et `walkZ` au prochain bord de cellule, `toCellEdgeX` et `toCellEdgeZ`.
+    - Les pas droits, et le premier cas du pas en diagonale.
+  - **DEVIATION.** `slopeZX`, `slopeXZ`, `endCellX`, `endCellZ`, `stepX` et `stepZ` sont déclarés en tête avec 0. C# exige une valeur sur les chemins où l'image laisse ces cases non écrites (le mode 1, et les pentes quand delta n'a pas à la fois x et z), et ces chemins ne les lisent jamais.
+  - **Sorties.** 0x80044DFC (en tombant), 0x80044E04, 0x80044ED0, 0x80045024, 0x80045080 et 0x80045084 lèvent BLOCKED.
+  - **Recette.** Build 0 erreur, sans avertissement dans `FighterCombat.cs` ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
 
 ### ⏳ T5.6k — FUN_800438c0, lot 5 : 0x80044DFC..0x8004512F (820 octets)
 
