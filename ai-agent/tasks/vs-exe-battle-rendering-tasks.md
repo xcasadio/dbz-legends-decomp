@@ -536,7 +536,7 @@ Gabarit commun à toutes les tâches de la phase :
   - **PCSX-Redux.** Pas de comparaison console dans cette session.
   - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Build complet : aucun avertissement dans `AnimStreamOps.cs` ni `FighterCombat.cs`.
 
-### ⏳ T5.6 — Coups, lot 1 : HitTestBoundNode
+### ⚠️ T5.6 — Coups, lot 1 : HitTestBoundNode
 
 - Objectif : `AnimStreamOp_HitTestBoundNode` (1 180 octets), qui pose le bit 31 de `flagsB` quand un coup touche.
 - Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
@@ -545,6 +545,7 @@ Gabarit commun à toutes les tâches de la phase :
   - banc avec Start et attaque : `DeliverPendingHitEvent` est appelée, les contributions à la jauge sont non nulles, et la jauge centrale bouge ;
   - recette.
 - Commit : `feat(vs): port the bound-node hit test so hits reach the gauge`
+- Blocage (2026-09-15), voir O8 : `HitTestBoundNode` ne détecte un coup que si `FUN_800438c0` renvoie un pointeur non nul, et le portage n'a de cette fonction qu'un bouchon BLOCKED qui renvoie 0. Aucune tâche du plan ne la porte. Rien n'a été modifié pour T5.6.
 
 ### ⏳ T5.7 — Coups, lot 2 : HitTestProximityLists
 
@@ -601,6 +602,7 @@ Gabarit commun à toutes les tâches de la phase :
 | O5 | Seul `PsxHeap` libère une région (`LibGpu.RamRelease` en `PsxHeap.cs:65` et `:84`). Les régions enregistrées par TITLE.EXE et SELECT.EXE restent donc dans la table quand VS.EXE démarre dans la fenêtre du jeu, alors que le banc démarre directement dans VS.EXE. Vérifier si l'une d'elles recouvre une adresse de VS.EXE ; c'est une piste pour O3. | O3, T6.1 |
 | O6 | La plage 0x80058CC0..0x800594B3 de VS.EXE (2 036 octets, entre `BuildSlotDigitQuads` et `FUN_800594b4`) n'est pas désassemblée dans Ghidra, et un balayage de l'image ne trouve rien qui l'atteigne. Elle porte des prologues à 0x80058CC0 et 0x8005932C, n'appelle rien, lit les tables d'ancrage de T4.4 et ctx+0x2C2C..0x2C44, écrit ctx+0x2C50/0x2C5C, et touche d'autres décalages du contexte jusqu'à 0x2CC8. Le portage n'en a pas besoin, puisque rien ne l'exécute. Faut-il la désassembler et la typer dans le plan d'analyse Ghidra ? Au passage, ReVa signale aussi du code sans fonction définie à 0x8003CDE4. | Plan d'analyse Ghidra |
 | O7 | Le critère de T5.3 (bit 0x100000 de `flagsA` posé par `ModifyBinding` pendant une attaque) ne peut pas être observé avant T5.6. Dans le flux d'attaque, le OU suit `HitTestBoundNode` et un `BranchIf` sur le bit 31 de `flagsB`, et au banc, `HitTestBoundNode` est atteint 9 fois mais reste BLOCKED. À revérifier en T5.6 ; T5.3 reste 🧪 jusque-là. | T5.3, T5.6 |
+| O8 | `HitTestBoundNode` (T5.6) et `HitTestProximityLists` (T5.7) ne détectent un coup que si `FUN_800438c0` renvoie un pointeur non nul. Or le portage n'a de cette fonction, la résolution de zone d'attaque, qu'un bouchon BLOCKED qui renvoie 0 (`AnimCmdEffects.cs:1351`) ; un troisième appelant est à 0x8003D1A0. Elle couvre 0x800438C0..0x8004512F (un seul `jr ra`, à 0x80045128), soit environ 6 250 octets et 481 lignes décompilées. Ghidra la type `undefined4 *FUN_800438c0(int *, ushort *, ushort *, undefined2 *, int)` ; ses appelés sont `FUN_80045998` et `FUN_80045a38` (déjà portés) et `SquareRoot0`. Aucune tâche du plan ne la porte, et elle dépasse P7. Proposition de l'auteur : l'analyser d'abord (structures, types et noms, D3 et D4) dans une tâche insérée avant T5.6, puis la translittérer en lots d'au plus 1 500 octets. À valider avant de reprendre. | T5.6, T5.7 |
 
 ## Hors périmètre
 
