@@ -505,6 +505,17 @@ internal static class VsBootDiagnostic
         Console.WriteLine($"   AddSlotGaugeContribution (le semeur) appelee: {FighterCombat.DiagE108Calls}");
 
         Console.WriteLine();
+        var streamOps = new System.Text.StringBuilder("  LA VM DE FLUX (StepAnimStream), appels par entree de la table 0x80083C10 :");
+        for (int op = 0; op < FighterCombat.DiagStreamOpCalls.Length; op++)
+        {
+            if (FighterCombat.DiagStreamOpCalls[op] != 0)
+            {
+                streamOps.Append($" {op}:{FighterCombat.DiagStreamOpCalls[op]}");
+            }
+        }
+        Console.WriteLine(streamOps.ToString());
+
+        Console.WriteLine();
         Console.WriteLine($"appels au repartiteur de scene : {BattleScene.DiagDispatcherCalls}");
 
         if (BattleScene.DiagDispatcherCalls == 0)

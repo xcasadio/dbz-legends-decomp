@@ -1646,6 +1646,12 @@ internal static class FighterCombat
     // The stream opcode table: 26 words in .data, then zeros, read through PsxRam out of the image.
     private const int AnimStreamOpTableAddress = unchecked((int)0x80083C10);
 
+    // JUSTIFICATION: backend MonoGame only
+    // RELATION: diagnostic counter, read only by Validation/VsBootDiagnostic.cs: how many times
+    // DispatchHitStreamRecord was entered for each table index, BLOCKED entries included, so a bench can
+    // show which stream opcodes a scenario actually reaches. Nothing in the transliterated runtime reads it.
+    internal static readonly int[] DiagStreamOpCalls = new int[256];
+
     // GHIDRA: none -- this is StepAnimStream's own indirect call, the `jalr` at 0x80053A64 through the
     // word at 0x80083C10 + index * 4, given a name because an indirect call has no symbol to inherit.
     //
@@ -1656,14 +1662,16 @@ internal static class FighterCombat
     // is StepAnimStream's cursor snapshot, read again after this call, and a handler may write either
     // element.
     //
-    // Entries 2, 3, 5, 11, 14 and 19 are ported, in VS_EXE/AnimStreamOps.cs. The other fourteen
-    // handlers and the six natives at entries 20..25 are BLOCKED: each case names its target and the
-    // plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md), and does nothing. Three of the natives already have bodies in this port (FUN_80055c6c and
-    // FUN_80055dc0 below, FUN_80055dfc in SceneTransition.cs); they are wired with the others in T5.8.
-    // Any other word -- the zeros from entry 26 on -- would be a jump to nowhere on the console, so it
-    // throws.
+    // Entries 2, 3, 5, 11, 12, 13, 14, 15 and 19 are ported, in VS_EXE/AnimStreamOps.cs. The other
+    // eleven handlers and the six natives at entries 20..25 are BLOCKED: each case names its target and
+    // the plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md), and does nothing.
+    // Three of the natives already have bodies in this port (FUN_80055c6c and FUN_80055dc0 below,
+    // FUN_80055dfc in SceneTransition.cs); they are wired with the others in T5.8. Any other word --
+    // the zeros from entry 26 on -- would be a jump to nowhere on the console, so it throws.
     private static void DispatchHitStreamRecord(byte handlerIndex, int recordPtr, int param_1, int[] local_18)
     {
+        DiagStreamOpCalls[handlerIndex]++;
+
         uint target = unchecked((uint)PsxRam.ReadI32(AnimStreamOpTableAddress + handlerIndex * 4));
         switch (target)
         {
@@ -1691,6 +1699,18 @@ internal static class FighterCombat
                 AnimStreamOps.AnimStreamOp_Nop(recordPtr, param_1, local_18);
                 break;
 
+            case 0x80053B1C: // [12] AnimStreamOp_ModifyBinding
+                AnimStreamOps.AnimStreamOp_ModifyBinding(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80053F04: // [13] AnimStreamOp_StoreRandom
+                AnimStreamOps.AnimStreamOp_StoreRandom(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80054DA4: // [15] AnimStreamOp_StoreDistance
+                AnimStreamOps.AnimStreamOp_StoreDistance(recordPtr, param_1, local_18);
+                break;
+
             // BLOCKED -- no effect until ported.
             case 0x80054E24: // [0] AnimStreamOp_IntegrateBounded (T5.4)
             case 0x80054C10: // [1] AnimStreamOp_AimAtTarget (T5.4)
@@ -1700,9 +1720,6 @@ internal static class FighterCombat
             case 0x8005404C: // [8] AnimStreamOp_HitTestProximityLists (T5.7)
             case 0x80055104: // [9] AnimStreamOp_CallNativeOnStream (T5.8)
             case 0x800558F8: // [10] AnimStreamOp_PlaceAtRotatedOffset (T5.5)
-            case 0x80053B1C: // [12] AnimStreamOp_ModifyBinding (T5.3)
-            case 0x80053F04: // [13] AnimStreamOp_StoreRandom (T5.3)
-            case 0x80054DA4: // [15] AnimStreamOp_StoreDistance (T5.3)
             case 0x800544F4: // [16] AnimStreamOp_HitTestBoundNode (T5.6)
             case 0x80055BC4: // [17] AnimStreamOp_PlayVoiceTone (T5.5)
             case 0x80055C14: // [18] AnimStreamOp_PlaySoundCue (T5.5)

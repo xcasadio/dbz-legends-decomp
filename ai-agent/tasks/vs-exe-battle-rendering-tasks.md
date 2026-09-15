@@ -466,13 +466,28 @@ Gabarit commun à toutes les tâches de la phase :
     - Table d'ordre : 237, 284 et 284 primitives (T5.1 : 237, 284, 276).
   - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Aucun avertissement du build dans les fichiers touchés.
 
-### ⏳ T5.3 — Données du flux
+### 🧪 T5.3 — Données du flux
 
 - Objectif : `AnimStreamOp_ModifyBinding` (1 000 octets, table de sauts 0x8002086C), `AnimStreamOp_StoreRandom` (328), `AnimStreamOp_StoreDistance` (128).
 - Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
 - Étapes : gabarit commun de la phase 5.
 - Validation : banc sans exception ; bit 0x100000 de `flagsA` posé par ModifyBinding au moins une fois pendant une attaque, comme sur la console ; recette.
 - Commit : `feat(vs): port the animation stream data opcodes`
+- Note de validation :
+  - **Code.** `AnimStreamOp_ModifyBinding`, `AnimStreamOp_StoreRandom` et `AnimStreamOp_StoreDistance` sont translittérés instruction par instruction dans `AnimStreamOps.cs` (1 456 octets, P7) et branchés aux entrées 12, 13 et 15.
+    - `ModifyBinding` : 18 cas, par la table de sauts 0x8002086C relue dans l'image ; un indice de 18 ou plus ne fait rien (`sltiu 18`).
+    - Appelés : `Kernel.rand()` (0x80079B4C), tiré avant toute lecture du payload comme dans l'image, et `AnimCmdMesh.DistanceBetweenPositions` (0x80045CF4), déjà porté.
+    - `StoreRandom` sur un intervalle vide : l'image piège par `break 7`, le portage lève une exception.
+  - **Diagnostic ajouté au banc.** `FighterCombat.DiagStreamOpCalls` compte les entrées dans le répartiteur par indice de table, entrées BLOCKED comprises, et `--diag-vs` les affiche (`Validation/VsBootDiagnostic.cs`).
+  - **Le critère `flagsA` ne peut pas être observé avant T5.6 (O7).**
+    - Dans la RAM de PCSX-Redux, 12 enregistrements `ModifyBinding` font un OU de 0x00100000 dans la liaison 24 (`flagsA`), entre 0x80103014 et 0x80104A08.
+    - Neuf suivent le même schéma : `HitTestBoundNode` [8..13], puis `BranchIf` mode 0x02 sur le bit 31 de `flagsB` [8..14], qui saute par-dessus le OU quand il n'y a pas eu de coup. Les trois autres ne testent que le bit 25 de `flagsB`, à l'image 1.
+    - Banc avec attaque (`DBZ_PAD_SCRIPT="300:800,540:1020,542:0"`) : `ModifyBinding` est appelé 1 077 fois, `StoreRandom` 96 fois et `StoreDistance` 306 fois ; `HitTestBoundNode`, encore BLOCKED, est atteint 9 fois.
+    - `flagsB` reste à 0 en cumulé, et `flagsA` vaut 0x7004000E en cumulé, sans le bit 0x100000 : exactement la valeur du même banc sur le build T5.2. Le bit ne peut apparaître qu'une fois le test de coup porté.
+  - **PCSX-Redux.** Aucun appel des trois gestionnaires en 15 s de combat, ni après une pression de TRIANGLE sur la manette 1. Pas de comparaison console dans cette session.
+  - **Banc avec la poignée de main de la console** (pression 0x0800 à l'image 300) : sans exception ; +0x98 identique à la console pour les six créneaux ; phases 400, sprites 13520/6473 ; 284 primitives à l'image 897, parcours complet.
+  - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Build complet : aucun avertissement dans le code ajouté (les CS8632 de `VsBootDiagnostic.cs` portent sur des `string?` déjà présents).
+  - **Statut 🧪** : tout est validé sauf le critère `flagsA`, qui attend le test de coup de T5.6.
 
 ### ⏳ T5.4 — Mouvement, lot 1
 
@@ -554,6 +569,7 @@ Gabarit commun à toutes les tâches de la phase :
 | O4 | La région `RAM_local_a8` de `MemoryCard` (0x807FFF40, 64 octets, `MemoryCard.cs:269-271`) est contenue dans le tampon de jauge de `BattleManager` (0x807FFEC0..0x807FFFBF, `BattleManager.cs:4470`). Si l'initialiseur de `MemoryCard` tourne, sa région répond pour les 0x40 octets du milieu du tampon ; mesuré avec tous les initialiseurs forcés, les empreintes des deux régions divergent. Le combat n'atteint pas `MemoryCard`. À corriger avant de passer par les écrans de carte mémoire : quelle adresse lui donner ? | T2.2, hors combat |
 | O5 | Seul `PsxHeap` libère une région (`LibGpu.RamRelease` en `PsxHeap.cs:65` et `:84`). Les régions enregistrées par TITLE.EXE et SELECT.EXE restent donc dans la table quand VS.EXE démarre dans la fenêtre du jeu, alors que le banc démarre directement dans VS.EXE. Vérifier si l'une d'elles recouvre une adresse de VS.EXE ; c'est une piste pour O3. | O3, T6.1 |
 | O6 | La plage 0x80058CC0..0x800594B3 de VS.EXE (2 036 octets, entre `BuildSlotDigitQuads` et `FUN_800594b4`) n'est pas désassemblée dans Ghidra, et un balayage de l'image ne trouve rien qui l'atteigne. Elle porte des prologues à 0x80058CC0 et 0x8005932C, n'appelle rien, lit les tables d'ancrage de T4.4 et ctx+0x2C2C..0x2C44, écrit ctx+0x2C50/0x2C5C, et touche d'autres décalages du contexte jusqu'à 0x2CC8. Le portage n'en a pas besoin, puisque rien ne l'exécute. Faut-il la désassembler et la typer dans le plan d'analyse Ghidra ? Au passage, ReVa signale aussi du code sans fonction définie à 0x8003CDE4. | Plan d'analyse Ghidra |
+| O7 | Le critère de T5.3 (bit 0x100000 de `flagsA` posé par `ModifyBinding` pendant une attaque) ne peut pas être observé avant T5.6. Dans le flux d'attaque, le OU suit `HitTestBoundNode` et un `BranchIf` sur le bit 31 de `flagsB`, et au banc, `HitTestBoundNode` est atteint 9 fois mais reste BLOCKED. À revérifier en T5.6 ; T5.3 reste 🧪 jusque-là. | T5.3, T5.6 |
 
 ## Hors périmètre
 

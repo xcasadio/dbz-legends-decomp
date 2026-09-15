@@ -12,9 +12,10 @@ namespace DbzLegendsRemaster.VS_EXE;
 // cursor snapshot StepAnimStream restores at the end. The port passes the stream as its PSX address
 // and restartPtr as the same int[] StepAnimStream owns.
 //
-// PORTED SO FAR: entries 2 and 3, the sprite opcodes (T5.1), and entries 5, 11, 14 and 19, the
-// control opcodes BranchIf, JumpStream, BranchOnFrame and Nop (T5.2). The other fourteen are
-// listed, BLOCKED, in the dispatcher.
+// PORTED SO FAR: entries 2 and 3, the sprite opcodes (T5.1); entries 5, 11, 14 and 19, the
+// control opcodes BranchIf, JumpStream, BranchOnFrame and Nop (T5.2); entries 12, 13 and 15, the
+// data opcodes ModifyBinding, StoreRandom and StoreDistance (T5.3). The other eleven are listed,
+// BLOCKED, in the dispatcher.
 //
 // THE SPRITE ANIMATION BLOCK. Both sprite opcodes work on a 0x2C-byte block reached through a VM
 // binding, `stream->vmBindings[payload[0]]`. Ghidra's type is SpriteAnimBlock
@@ -417,5 +418,189 @@ internal static class AnimStreamOps
         _ = payload;
         _ = stream;
         _ = restartPtr;
+    }
+
+    // GHIDRA: AnimStreamOp_ModifyBinding @ 0x80053B1C (VS.EXE)
+    // Entry 12. 1000 bytes, no callees, restartPtr unused. Writes into VM variables; payload[0]
+    // selects one of 18 cases through the jump table at 0x8002086C (`sltiu 18`, larger does nothing).
+    // `P1` below is the pointer binding payload[1] holds, `P3` the one binding payload[3] holds:
+    //   0/1/2    store the word / halfword / byte at payload+2 at P1
+    //   3/4/5    OR it into the word / halfword / byte at P1
+    //   6/7/8    AND it into the word / halfword / byte at P1
+    //   9/10     the byte at P1 + payload[2], zero-extended, into the halfword at P3 + (payload[4] &
+    //            0xFE) / the word at P3 + (payload[4] & 0xFC)
+    //   11/13/15 copy the byte at P1 + (payload[2] & 0xFE / & 0xFC / unmasked) to P3 + payload[4]
+    //   12       the SIGNED halfword at P1 + (payload[2] & 0xFE) into the word at P3 + (payload[4] & 0xFC)
+    //   14/16    copy the halfword at P1 + (payload[2] & 0xFC / & 0xFE) to P3 + (payload[4] & 0xFE)
+    //   17       copy the word at P1 + (payload[2] & 0xFC) to P3 + (payload[4] & 0xFC)
+    // Every width and mask is the instruction's own, and each case reads its operands in the image's order.
+    internal static void AnimStreamOp_ModifyBinding(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        byte kind = PsxRam.ReadU8(payload);
+        if (kind >= 18)
+        {
+            return;
+        }
+
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int p1 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4);
+
+        switch (kind)
+        {
+            case 0: // 0x80053B54
+                PsxRam.WriteI32(p1, PsxRam.ReadI32(payload + 2));
+                break;
+            case 1: // 0x80053B74
+                PsxRam.WriteU16(p1, PsxRam.ReadU16(payload + 2));
+                break;
+            case 2: // 0x80053B94
+                PsxRam.WriteU8(p1, PsxRam.ReadU8(payload + 2));
+                break;
+            case 3: // 0x80053BB4
+                PsxRam.WriteI32(p1, PsxRam.ReadI32(p1) | PsxRam.ReadI32(payload + 2));
+                break;
+            case 4: // 0x80053BE0
+                PsxRam.WriteU16(p1, (ushort)(PsxRam.ReadU16(p1) | PsxRam.ReadU16(payload + 2)));
+                break;
+            case 5: // 0x80053C0C
+                PsxRam.WriteU8(p1, (byte)(PsxRam.ReadU8(p1) | PsxRam.ReadU8(payload + 2)));
+                break;
+            case 6: // 0x80053C38
+                PsxRam.WriteI32(p1, PsxRam.ReadI32(p1) & PsxRam.ReadI32(payload + 2));
+                break;
+            case 7: // 0x80053C64
+                PsxRam.WriteU16(p1, (ushort)(PsxRam.ReadU16(p1) & PsxRam.ReadU16(payload + 2)));
+                break;
+            case 8: // 0x80053C90
+                PsxRam.WriteU8(p1, (byte)(PsxRam.ReadU8(p1) & PsxRam.ReadU8(payload + 2)));
+                break;
+            case 9: // 0x80053CBC
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteU16((PsxRam.ReadU8(payload + 4) & 0xfe) + p3, PsxRam.ReadU8(p1 + PsxRam.ReadU8(payload + 2)));
+                break;
+            }
+            case 10: // 0x80053D00
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteI32((PsxRam.ReadU8(payload + 4) & 0xfc) + p3, PsxRam.ReadU8(p1 + PsxRam.ReadU8(payload + 2)));
+                break;
+            }
+            case 11: // 0x80053D44, then the shared byte copy at 0x80053E60
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteU8(p3 + PsxRam.ReadU8(payload + 4), PsxRam.ReadU8((PsxRam.ReadU8(payload + 2) & 0xfe) + p1));
+                break;
+            }
+            case 12: // 0x80053D80, then the shared word store at 0x80053EF4
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteI32((PsxRam.ReadU8(payload + 4) & 0xfc) + p3, (short)PsxRam.ReadU16((PsxRam.ReadU8(payload + 2) & 0xfe) + p1));
+                break;
+            }
+            case 13: // 0x80053DC0, then 0x80053E60
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteU8(p3 + PsxRam.ReadU8(payload + 4), PsxRam.ReadU8((PsxRam.ReadU8(payload + 2) & 0xfc) + p1));
+                break;
+            }
+            case 14: // 0x80053DFC, then the shared halfword copy at 0x80053EA0
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteU16((PsxRam.ReadU8(payload + 4) & 0xfe) + p3, PsxRam.ReadU16((PsxRam.ReadU8(payload + 2) & 0xfc) + p1));
+                break;
+            }
+            case 15: // 0x80053E30, then 0x80053E60
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteU8(p3 + PsxRam.ReadU8(payload + 4), PsxRam.ReadU8(p1 + PsxRam.ReadU8(payload + 2)));
+                break;
+            }
+            case 16: // 0x80053E70, then 0x80053EA0
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteU16((PsxRam.ReadU8(payload + 4) & 0xfe) + p3, PsxRam.ReadU16((PsxRam.ReadU8(payload + 2) & 0xfe) + p1));
+                break;
+            }
+            case 17: // 0x80053EB8, then 0x80053EF4
+            {
+                int p3 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+                PsxRam.WriteI32((PsxRam.ReadU8(payload + 4) & 0xfc) + p3, PsxRam.ReadI32((PsxRam.ReadU8(payload + 2) & 0xfc) + p1));
+                break;
+            }
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_StoreRandom @ 0x80053F04 (VS.EXE)
+    // Entry 13. 328 bytes, one callee (rand at 0x80079B4C, Kernel.rand here), restartPtr unused.
+    // Draws rand() FIRST, then reads two SIGNED bytes, low = payload[0] and payload[1], and takes
+    // rand() % |payload[1] - low| with a signed `div`; a zero range hits the image's `break 7` and
+    // throws here. The result goes to the VM variable binding payload[2] holds, by payload[4]:
+    //   0  the byte at binding + payload[3]: remainder + low, low 8 bits
+    //   1  the halfword at binding + (payload[3] & 0xFE): (sbyte)remainder + low
+    //   2  the word at binding + (payload[3] & 0xFC): (sbyte)remainder + low
+    //   anything else: nothing stored, but rand() has still been drawn.
+    internal static void AnimStreamOp_StoreRandom(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        int random = Kernel.rand();
+        int low = (sbyte)PsxRam.ReadU8(payload);
+        int range = (sbyte)PsxRam.ReadU8(payload + 1) - low;
+        if (range < 0)
+        {
+            range = -range;
+        }
+
+        if (range == 0)
+        {
+            throw new System.InvalidOperationException(
+                $"AnimStreamOp_StoreRandom: empty range at 0x{payload:X8} (the image traps with break 7)");
+        }
+
+        int remainder = random % range;
+
+        switch (PsxRam.ReadU8(payload + 4))
+        {
+            case 0: // 0x80053FA4
+            {
+                int target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 2) * 4);
+                PsxRam.WriteU8(target + PsxRam.ReadU8(payload + 3), unchecked((byte)(remainder + low)));
+                break;
+            }
+            case 1: // 0x80053FD0
+            {
+                int value = (sbyte)remainder + low;
+                int target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 2) * 4);
+                PsxRam.WriteU16((PsxRam.ReadU8(payload + 3) & 0xfe) + target, unchecked((ushort)value));
+                break;
+            }
+            case 2: // 0x80054004
+            {
+                int target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 2) * 4);
+                PsxRam.WriteI32((PsxRam.ReadU8(payload + 3) & 0xfc) + target, (sbyte)remainder + low);
+                break;
+            }
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_StoreDistance @ 0x80054DA4 (VS.EXE)
+    // Entry 15. 128 bytes, one callee (DistanceBetweenPositions, VS_EXE/AnimCmdMesh.cs), restartPtr
+    // unused. The distance between the positions bindings payload[3] and payload[4] point at goes, as a
+    // halfword, to binding payload[1] + (payload[2] & 0xFE). vmBindings is read again after the call,
+    // as the image does.
+    internal static void AnimStreamOp_StoreDistance(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int distance = AnimCmdMesh.DistanceBetweenPositions(
+            PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4),
+            PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 4) * 4));
+
+        int target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 1) * 4);
+        PsxRam.WriteU16((PsxRam.ReadU8(payload + 2) & 0xfe) + target, unchecked((ushort)distance));
     }
 }
