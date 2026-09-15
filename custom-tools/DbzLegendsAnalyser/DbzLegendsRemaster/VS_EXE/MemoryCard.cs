@@ -46,16 +46,16 @@ namespace DbzLegendsRemaster.VS_EXE;
 //   They differ only in the two mode halfwords they set first — (d258=0, d25c=0), (d258=1,
 //   d25c=0), (d25c=1) — so FUN_80022ab0 is one driver with three entry modes. Those wrappers are
 //   in turn called from 0x8002B948, 0x8002F50C, 0x800294A4, 0x8002B29C, 0x8002EDB4 and
-//   FUN_80031dc8 @ 0x80031DE4 — five of the six inside the 0x80029000..0x80032000 stretch that
-//   Ghidra has NOT split into functions yet (get-decompilation on those addresses answers
-//   "UndefinedFunction_80029A98" / "UndefinedFunction_8002C504"). That stretch is where this
-//   overlay's menu/flow code lives, and it is unported.
+//   FUN_80031dc8 @ 0x80031DE4 — five of the six inside the 0x80029000..0x80032000 stretch where
+//   this overlay's menu/flow code lives, which is unported. The VS.EXE Ghidra pass has since made
+//   functions of part of it: 0x8002B948 and 0x8002B29C sit in RunSaveScreenTask, 0x800294A4 in
+//   RunSubScreenTransitionTask, while 0x8002F50C and 0x8002EDB4 are still outside any function.
 //
 //   FUN_80023314 has NO caller in the sense the brief expected either: find-cross-references
 //   direction "to" returns TWO UNCONDITIONAL_CALL references, from 0x8002A228 and 0x8002CEC4, and
-//   both are inside that same undisassembled stretch. So it is not an address-taken callback and
-//   nothing holds a pointer to it — it is a plain jal target from code Ghidra has not yet made
-//   into functions, which is why the function's callerCount reads 0.
+//   both are inside that same stretch, in FUN_80029a98 and FUN_8002c504 since the VS.EXE Ghidra
+//   pass made those functions. So it is not an address-taken callback and nothing holds a pointer
+//   to it — it is a plain jal target.
 //
 // WHAT THE TWO DRIVERS DO. Both are the same shape as SELECT.EXE's RunSaveLoadFlow: a state
 // machine on DAT_8008d260, run in a `do { } while (bVar)` so that a state which sets the "keep

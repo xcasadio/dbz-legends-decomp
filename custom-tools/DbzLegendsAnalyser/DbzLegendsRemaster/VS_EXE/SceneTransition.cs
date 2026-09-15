@@ -136,23 +136,25 @@ internal static class SceneTransition
     // it. See this file's report: it is a third unbodied task entry, not one of the two in scope.
     private const int Lab800298e8Address = unchecked((int)0x800298E8);
 
-    // GHIDRA: LAB_80029a98 @ 0x80029A98, LAB_8002ab78 @ 0x8002AB78, LAB_800313f4 @ 0x800313F4,
-    // GHIDRA: LAB_800305ec @ 0x800305EC, LAB_8002c504 @ 0x8002C504, LAB_8002e650 @ 0x8002E650 (VS.EXE)
+    // GHIDRA: FUN_80029a98 @ 0x80029A98, RunSavePromptTask @ 0x8002AB78, LAB_800313f4 @ 0x800313F4,
+    // GHIDRA: LAB_800305ec @ 0x800305EC, FUN_8002c504 @ 0x8002C504, LAB_8002e650 @ 0x8002E650 (VS.EXE)
     // The six per-mode entry points RunSubScreenTransitionTask's switch creates on list 10, one per value of the
-    // transition's own mode word. All six are bare labels in Ghidra, none is ported in this slice,
+    // transition's own mode word. The VS.EXE Ghidra pass made functions of 0x80029A98, 0x8002AB78 and
+    // 0x8002C504; the other three are still bare labels. None is ported in this slice,
     // and each is therefore passed to CreateTask as the raw address the console stores -- the same
     // treatment VS_EXE_exe.cs already gives UpdateAfterimagesTaskAddress and StageBackdrop.cs gives
     // Lab80040f78Address. They are the SUB overlays' own screen tasks (ZCEXT, VSEXT, SPENT, SPEXT),
-    // which no slice has reached yet.
-    private const int Lab80029a98Address = unchecked((int)0x80029A98);
+    // which no slice has reached yet. 0x8002AB78 is named for its role: a two-choice prompt that either
+    // opens RunSaveScreenTask @ 0x8002B1B8 or leaves for GAME.EXE through the task at 0x80031B5C.
+    private const int Fun80029a98Address = unchecked((int)0x80029A98);
 
-    private const int Lab8002ab78Address = unchecked((int)0x8002AB78);
+    private const int RunSavePromptTaskAddress = unchecked((int)0x8002AB78);
 
     private const int Lab800313f4Address = unchecked((int)0x800313F4);
 
     private const int Lab800305ecAddress = unchecked((int)0x800305EC);
 
-    private const int Lab8002c504Address = unchecked((int)0x8002C504);
+    private const int Fun8002c504Address = unchecked((int)0x8002C504);
 
     private const int Lab8002e650Address = unchecked((int)0x8002E650);
 
@@ -398,7 +400,7 @@ internal static class SceneTransition
         {
             case 0:
                 FileIo.ReadFile("\\SUB\\ZCEXT.B;1".ToCharArray(), VS_EXE_exe.Dat80110000Address, 0);
-                TaskSystem.CreateTask(Lab80029a98Address, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
+                TaskSystem.CreateTask(Fun80029a98Address, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
                 // UNBLOCKED: VS_EXE/SoundEffects.cs now carries the real body at 0x80060364,
                 // `internal`, and SoundDriver.cs's own copy is a comment-only cross-reference.
                 SoundEffects.FUN_80060364();
@@ -412,7 +414,7 @@ internal static class SceneTransition
 
             case 1:
                 // DEVIATION: the image shares one basic block between cases 1 and 5. The original
-                // loads the entry point into a register (`puVar3 = &LAB_8002ab78`) and jumps to
+                // loads the entry point into a register (`puVar3 = RunSavePromptTask`) and jumps to
                 // LAB_800296B4, where a single CreateTask consumes it; cases 1 and 5 differ in
                 // nothing else but the file name and that one address. The port spells the shared
                 // tail TWICE instead, once per case, and the reason is not style: passing a task
@@ -424,8 +426,8 @@ internal static class SceneTransition
                 // Nothing else changes: same two calls, same order, same six arguments, same
                 // constants.
                 FileIo.ReadFile("\\SUB\\ZCEXT.B;1".ToCharArray(), VS_EXE_exe.Dat80110000Address, 0);
-                puVar3 = Lab8002ab78Address;
-                TaskSystem.CreateTask(Lab8002ab78Address, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
+                puVar3 = RunSavePromptTaskAddress;
+                TaskSystem.CreateTask(RunSavePromptTaskAddress, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
                 SoundEffects.FUN_80060364();   // see case 0.
                 uVar4 = 4;
                 uVar5 = 6;
@@ -449,7 +451,7 @@ internal static class SceneTransition
 
             case 4:
                 FileIo.ReadFile("\\SUB\\SPEXT.B;1".ToCharArray(), VS_EXE_exe.Dat80110000Address, 0);
-                TaskSystem.CreateTask(Lab8002c504Address, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
+                TaskSystem.CreateTask(Fun8002c504Address, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
                 SoundEffects.FUN_80060364();   // see case 0.
                 uVar4 = 4;
                 uVar5 = 5;
