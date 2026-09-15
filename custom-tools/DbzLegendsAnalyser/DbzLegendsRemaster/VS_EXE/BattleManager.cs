@@ -1885,7 +1885,7 @@ internal static class BattleManager
     // statement) and LAB_8005c6a0 (one call site reached both by fall-through and by an actual
     // forward `goto` out of the suspended-VM branch, which C# allows since it does not jump into a
     // block) are the two the port keeps as-is.
-    private static void RunBattleManagerFrame(int param_1)
+    private static void RunBattleManagerFrame(int ctx)
     {
         byte uVar1;
         sbyte cVar2;
@@ -1910,7 +1910,7 @@ internal static class BattleManager
         int iVar21;
         ushort[] local_b8 = new ushort[12];
 
-        puVar20 = param_1 + BattleState.CtxSlotSubRecords;
+        puVar20 = ctx + BattleState.CtxSlotSubRecords;
 
         if ((AnimVm.DAT_800b305a & 1) == 0)
         {
@@ -1933,38 +1933,38 @@ internal static class BattleManager
             do
             {
                 iVar5 = iVar5 >> 0x10;
-                if (0x640 < (short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2))
+                if (0x640 < (short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2))
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2, 0x640);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2, 0x640);
                 }
-                if ((short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2) < 0)
+                if ((short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2) < 0)
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2, 0);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2, 0);
                 }
-                if (16000 < (short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge))
+                if (16000 < (short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge))
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge, 16000);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge, 16000);
                 }
-                if ((short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge) < 0)
+                if ((short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge) < 0)
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge, 0);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge, 0);
                 }
-                if (20000 < (short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6))
+                if (20000 < (short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6))
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6, 20000);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6, 20000);
                 }
-                if ((short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6) < 0)
+                if ((short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6) < 0)
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6, 0);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6, 0);
                 }
-                if (99 < (short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA))
+                if (99 < (short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA))
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA, 99);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA, 99);
                 }
                 iVar21 = iVar21 + 1;
-                if ((short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA) < 0)
+                if ((short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA) < 0)
                 {
-                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA, 0);
+                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xA, 0);
                 }
                 iVar5 = iVar21 * 0x10000;
             } while (iVar21 * 0x10000 >> 0x10 < 0xc);
@@ -1977,53 +1977,53 @@ internal static class BattleManager
             // +0x6), store 0x80 (or 0x40 when CtxFlags bit 0x4000 is clear) at ctx+0x2D64, the slot
             // index at ctx+0x2D66, touch the ctx+0x2C14 per-slot halfword for this slot, OR
             // 0x10000600 into CtxFlags, then broadcast bit 0x2000000 into every fighter task's +0x138.
-            if ((PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x10000000) == 0)
+            if ((PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x10000000) == 0)
             {
                 uVar3 = 0;
-                psVar12 = param_1 + 0x22;
+                psVar12 = ctx + 0x22;
                 iVar5 = 0;
                 puVar13 = puVar20;
                 do
                 {
                     iVar5 = iVar5 >> 0x10;
-                    if ((short)PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2) == 0
-                        && (PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
+                    if ((short)PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2) == 0
+                        && (PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
                     {
-                        int fighterTask = PsxRam.ReadI32(param_1 + BattleState.CtxFighterSlots + iVar5 * 4);
+                        int fighterTask = PsxRam.ReadI32(ctx + BattleState.CtxFighterSlots + iVar5 * 4);
                         int fighter = PsxRam.ReadI32(fighterTask + 8);
                         PsxRam.WriteI32(fighter + 0x138, (int)((uint)PsxRam.ReadI32(fighter + 0x138) | 0x4000000));
 
-                        PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
-                            (ushort)((PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x81) | 0x1000));
+                        PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
+                            (ushort)((PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x81) | 0x1000));
                         PsxRam.WriteU16(puVar13, (ushort)(PsxRam.ReadU16(puVar13) & 0xfdff));
                         PsxRam.WriteU16(psVar12 + 4, 0);
                         PsxRam.WriteU16(psVar12 + 2, 0);
                         PsxRam.WriteU16(psVar12, 0);
-                        PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6, 0);
-                        PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge, 0);
-                        PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2, 0);
+                        PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6, 0);
+                        PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge, 0);
+                        PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2, 0);
 
                         sVar8 = 0x80;
-                        if ((PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x4000) == 0)
+                        if ((PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x4000) == 0)
                         {
                             sVar8 = 0x40;
                         }
-                        PsxRam.WriteU16(param_1 + 0x2d64, (ushort)sVar8);
+                        PsxRam.WriteU16(ctx + 0x2d64, (ushort)sVar8);
                         iVar5 = (int)((uint)uVar3 << 0x10) >> 0xf;
-                        PsxRam.WriteU16(param_1 + 0x2d66, uVar3);
-                        uVar15 = PsxRam.ReadU16(param_1 + iVar5 + 0x2c14);
+                        PsxRam.WriteU16(ctx + 0x2d66, uVar3);
+                        uVar15 = PsxRam.ReadU16(ctx + iVar5 + 0x2c14);
                         iVar21 = 0;
                         if ((uVar15 & 0x200) != 0)
                         {
-                            PsxRam.WriteU16(param_1 + iVar5 + 0x2c14, (ushort)(uVar15 & 0xf9f7));
+                            PsxRam.WriteU16(ctx + iVar5 + 0x2c14, (ushort)(uVar15 & 0xf9f7));
                         }
-                        PsxRam.WriteU16(param_1 + iVar5 + 0x2c14, (ushort)(PsxRam.ReadU16(param_1 + iVar5 + 0x2c14) & 0xfbef));
-                        PsxRam.WriteI32(param_1 + BattleState.CtxFlags, (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) | 0x10000600));
+                        PsxRam.WriteU16(ctx + iVar5 + 0x2c14, (ushort)(PsxRam.ReadU16(ctx + iVar5 + 0x2c14) & 0xfbef));
+                        PsxRam.WriteI32(ctx + BattleState.CtxFlags, (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) | 0x10000600));
 
                         iVar5 = 0;
                         do
                         {
-                            iVar5 = PsxRam.ReadI32((iVar5 >> 0xe) + param_1 + BattleState.CtxFighterSlots);
+                            iVar5 = PsxRam.ReadI32((iVar5 >> 0xe) + ctx + BattleState.CtxFighterSlots);
                             if (iVar5 != 0)
                             {
                                 iVar5 = PsxRam.ReadI32(iVar5 + 8);
@@ -2050,32 +2050,32 @@ internal static class BattleManager
             // acting-slot cursor (CtxActingSlotTeamA / CtxActingSlotTeamB) the cursor is walked to the
             // next living+marked slot. ON A FULL TEAM WIPE -- the cursor search exhausts with no slot
             // left alive at all -- CtxState is written 2 (sh v1,0x0(s2) @ 0x8005AE04, mirrored by the
-            // team-B arm's own sh v0,0x0(param_1)), which is the writer BattleState.cs records.
-            if ((PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x20000000) != 0)
+            // team-B arm's own sh v0,0x0(ctx)), which is the writer BattleState.cs records.
+            if ((PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x20000000) != 0)
             {
-                uVar10 = PsxRam.ReadU16(param_1 + 0x2d66);
-                PsxRam.WriteU16(param_1 + (int)uVar10 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords, 0x10);
+                uVar10 = PsxRam.ReadU16(ctx + 0x2d66);
+                PsxRam.WriteU16(ctx + (int)uVar10 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords, 0x10);
                 if ((int)uVar10 < 6)
                 {
-                    PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                        (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) | 1));
-                    if (((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x70) >> 4 == uVar10)
+                    PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                        (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) | 1));
+                    if (((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x70) >> 4 == uVar10)
                     {
-                        PsxRam.WriteI32(param_1 + BattleState.CtxFlags,
-                            (int)(((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0xffffff8f) | 0x150));
+                        PsxRam.WriteI32(ctx + BattleState.CtxFlags,
+                            (int)(((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0xffffff8f) | 0x150));
                     }
 
-                    if ((short)PsxRam.ReadU16(param_1 + BattleState.CtxActingSlotTeamA) == uVar10)
+                    if ((short)PsxRam.ReadU16(ctx + BattleState.CtxActingSlotTeamA) == uVar10)
                     {
                         iVar21 = 0;
                         iVar5 = 0;
                         do
                         {
                             sVar8 = (short)iVar21;
-                            if ((PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
-                                && (PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
+                            if ((PsxRam.ReadU16(ctx + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
+                                && (PsxRam.ReadU16(ctx + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
                             {
-                                PsxRam.WriteU16(param_1 + BattleState.CtxActingSlotTeamA, (ushort)sVar8);
+                                PsxRam.WriteU16(ctx + BattleState.CtxActingSlotTeamA, (ushort)sVar8);
                                 break;
                             }
                             iVar21 = iVar21 + 1;
@@ -2090,7 +2090,7 @@ internal static class BattleManager
                             do
                             {
                                 iVar6 = iVar5 + 1;
-                                if ((PsxRam.ReadU16(param_1 + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
+                                if ((PsxRam.ReadU16(ctx + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
                                 {
                                     break;
                                 }
@@ -2105,7 +2105,7 @@ internal static class BattleManager
                                 iVar5 = 0;
                                 do
                                 {
-                                    iVar5 = PsxRam.ReadI32((iVar5 >> 0xe) + param_1 + BattleState.CtxFighterSlots);
+                                    iVar5 = PsxRam.ReadI32((iVar5 >> 0xe) + ctx + BattleState.CtxFighterSlots);
                                     if (iVar5 != 0)
                                     {
                                         iVar5 = PsxRam.ReadI32(iVar5 + 8);
@@ -2120,8 +2120,8 @@ internal static class BattleManager
                                 iVar5 = 0;
                                 do
                                 {
-                                    if ((PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
-                                        && (PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) + 0x2c14) & 0x80) == 0)
+                                    if ((PsxRam.ReadU16(ctx + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
+                                        && (PsxRam.ReadU16(ctx + (iVar5 >> 0x10) + 0x2c14) & 0x80) == 0)
                                     {
                                         sVar8 = (short)(sVar8 + 1);
                                     }
@@ -2137,23 +2137,23 @@ internal static class BattleManager
                                     {
                                         iVar5 = iVar5 >> 0x10;
                                         iVar21 = iVar21 + 1;
-                                        if ((PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
+                                        if ((PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
                                         {
-                                            PsxRam.WriteU16(param_1 + iVar5 * 2 + 0x2c14,
-                                                (ushort)(PsxRam.ReadU16(param_1 + iVar5 * 2 + 0x2c14) & 0xff1f));
+                                            PsxRam.WriteU16(ctx + iVar5 * 2 + 0x2c14,
+                                                (ushort)(PsxRam.ReadU16(ctx + iVar5 * 2 + 0x2c14) & 0xff1f));
                                             break;
                                         }
                                         iVar5 = iVar21 * 0x10000;
                                     } while (iVar21 * 0x10000 >> 0x10 < 6);
                                 }
 
-                                if ((PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x4000) == 0)
+                                if ((PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x4000) == 0)
                                 {
-                                    PsxRam.WriteI32(param_1 + BattleState.CtxFlags,
-                                        (int)(((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0xffffcfff) | 0x4000));
+                                    PsxRam.WriteI32(ctx + BattleState.CtxFlags,
+                                        (int)(((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0xffffcfff) | 0x4000));
                                 }
-                                PsxRam.WriteI32(param_1 + BattleState.CtxFlags,
-                                    (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) | 0x8000));
+                                PsxRam.WriteI32(ctx + BattleState.CtxFlags,
+                                    (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) | 0x8000));
                                 iVar21 = 0;
                             }
 
@@ -2162,7 +2162,7 @@ internal static class BattleManager
                                 iVar5 = 0;
                                 do
                                 {
-                                    iVar21 = PsxRam.ReadI32(((int)(uVar10 << 0x10) >> 0xe) + param_1 + BattleState.CtxFighterSlots);
+                                    iVar21 = PsxRam.ReadI32(((int)(uVar10 << 0x10) >> 0xe) + ctx + BattleState.CtxFighterSlots);
                                     if (iVar21 != 0)
                                     {
                                         iVar21 = PsxRam.ReadI32(iVar21 + 8);
@@ -2170,25 +2170,25 @@ internal static class BattleManager
                                     }
                                     iVar5 = iVar5 + 1;
                                 } while (iVar5 * 0x10000 >> 0x10 < 0xc);
-                                PsxRam.WriteU16(param_1, 2);
+                                PsxRam.WriteU16(ctx, 2);
                             }
                         }
                     }
                 }
                 else
                 {
-                    PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                        (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) | 2));
+                    PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                        (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) | 2));
 
-                    if ((short)PsxRam.ReadU16(param_1 + BattleState.CtxActingSlotTeamB) == uVar10)
+                    if ((short)PsxRam.ReadU16(ctx + BattleState.CtxActingSlotTeamB) == uVar10)
                     {
                         sVar8 = 6;
                         do
                         {
-                            if ((PsxRam.ReadU16(param_1 + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
-                                && (PsxRam.ReadU16(param_1 + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
+                            if ((PsxRam.ReadU16(ctx + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
+                                && (PsxRam.ReadU16(ctx + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
                             {
-                                PsxRam.WriteU16(param_1 + BattleState.CtxActingSlotTeamB, (ushort)sVar8);
+                                PsxRam.WriteU16(ctx + BattleState.CtxActingSlotTeamB, (ushort)sVar8);
                                 break;
                             }
                             sVar8 = (short)(sVar8 + 1);
@@ -2202,20 +2202,20 @@ internal static class BattleManager
                             {
                                 iVar5 = iVar5 >> 0x10;
                                 uVar15 = (ushort)(uVar3 + 1);
-                                if ((PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
+                                if ((PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
                                 {
-                                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
-                                        (ushort)(PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0xff9f));
-                                    PsxRam.WriteU16(param_1 + BattleState.CtxActingSlotTeamB, uVar3);
-                                    if ((PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x2000) == 0)
+                                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
+                                        (ushort)(PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0xff9f));
+                                    PsxRam.WriteU16(ctx + BattleState.CtxActingSlotTeamB, uVar3);
+                                    if ((PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x2000) == 0)
                                     {
-                                        PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
-                                            (ushort)(PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) | 0x80));
+                                        PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
+                                            (ushort)(PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) | 0x80));
                                     }
-                                    PsxRam.WriteU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
-                                        (ushort)(PsxRam.ReadU16(param_1 + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) | 0x210));
-                                    PsxRam.WriteU16(param_1 + iVar5 * 2 + 0x2c14,
-                                        (ushort)(PsxRam.ReadU16(param_1 + iVar5 * 2 + 0x2c14) | 0x400));
+                                    PsxRam.WriteU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
+                                        (ushort)(PsxRam.ReadU16(ctx + iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) | 0x210));
+                                    PsxRam.WriteU16(ctx + iVar5 * 2 + 0x2c14,
+                                        (ushort)(PsxRam.ReadU16(ctx + iVar5 * 2 + 0x2c14) | 0x400));
                                     uVar15 = uVar3;
                                     break;
                                 }
@@ -2249,10 +2249,10 @@ internal static class BattleManager
                                 else
                                 {
                                     iVar21 = 0x60000;
-                                    if ((PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x4000) == 0)
+                                    if ((PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x4000) == 0)
                                     {
-                                        PsxRam.WriteI32(param_1 + BattleState.CtxFlags,
-                                            (int)(((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0xffffcfff) ^ 0x4000));
+                                        PsxRam.WriteI32(ctx + BattleState.CtxFlags,
+                                            (int)(((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0xffffcfff) ^ 0x4000));
                                         tookGoto = true;
                                     }
                                 }
@@ -2267,7 +2267,7 @@ internal static class BattleManager
                                 {
                                     sVar8 = (short)iVar5;
                                     iVar5 = iVar5 + 1;
-                                    if ((PsxRam.ReadU16(param_1 + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
+                                    if ((PsxRam.ReadU16(ctx + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0)
                                     {
                                         break;
                                     }
@@ -2275,19 +2275,19 @@ internal static class BattleManager
                                     sVar8 = (short)iVar5;
                                 } while (iVar5 * 0x10000 >> 0x10 < 0xc);
 
-                                // param_1[0xb15] is slot 6's own CtxSlotRecords+2 field (6 * 10 +
+                                // ctx[0xb15] is slot 6's own CtxSlotRecords+2 field (6 * 10 +
                                 // 0xad9 = 0xb15) -- the same "countdown" field the top clamp reads,
                                 // hardcoded to team B's own first slot. The original tests it through
                                 // `-(field == 0) & 0xc == 0xc`, a boolean-to-mask compiler artifact
                                 // with no edge-case divergence from the plain equality it encodes;
                                 // written directly as that equality rather than reproducing the mask.
                                 if (sVar8 == 0xc
-                                    && (short)PsxRam.ReadU16(param_1 + 6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2) == 0)
+                                    && (short)PsxRam.ReadU16(ctx + 6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2) == 0)
                                 {
                                     iVar5 = 0;
                                     do
                                     {
-                                        iVar21 = PsxRam.ReadI32(((int)(uVar10 << 0x10) >> 0xe) + param_1 + BattleState.CtxFighterSlots);
+                                        iVar21 = PsxRam.ReadI32(((int)(uVar10 << 0x10) >> 0xe) + ctx + BattleState.CtxFighterSlots);
                                         if (iVar21 != 0)
                                         {
                                             iVar21 = PsxRam.ReadI32(iVar21 + 8);
@@ -2295,15 +2295,15 @@ internal static class BattleManager
                                         }
                                         iVar5 = iVar5 + 1;
                                     } while (iVar5 * 0x10000 >> 0x10 < 0xc);
-                                    PsxRam.WriteU16(param_1, 2);
-                                    PsxRam.WriteU16(param_1 + 8, (ushort)(PsxRam.ReadU16(param_1 + 8) | 0x4000));
+                                    PsxRam.WriteU16(ctx, 2);
+                                    PsxRam.WriteU16(ctx + 8, (ushort)(PsxRam.ReadU16(ctx + 8) | 0x4000));
                                 }
                             }
                         }
                     }
                 }
 
-                PsxRam.WriteI32(param_1 + BattleState.CtxFlags, (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0xcfffffff));
+                PsxRam.WriteI32(ctx + BattleState.CtxFlags, (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0xcfffffff));
             }
 
             // 0x8005AE38 -- UNCONDITIONAL per-team passes: sync SubRecordFlags bit 0x08 (the acting-
@@ -2319,7 +2319,7 @@ internal static class BattleManager
             puVar13 = puVar20;
             do
             {
-                if ((short)PsxRam.ReadU16(param_1 + BattleState.CtxActingSlotTeamA) == (short)iVar5)
+                if ((short)PsxRam.ReadU16(ctx + BattleState.CtxActingSlotTeamA) == (short)iVar5)
                 {
                     if ((PsxRam.ReadU16(puVar13) & 8) == 0)
                     {
@@ -2342,7 +2342,7 @@ internal static class BattleManager
             iVar5 = 6;
             do
             {
-                if ((short)PsxRam.ReadU16(param_1 + BattleState.CtxActingSlotTeamB) == (short)iVar5)
+                if ((short)PsxRam.ReadU16(ctx + BattleState.CtxActingSlotTeamB) == (short)iVar5)
                 {
                     if ((PsxRam.ReadU16(puVar13) & 8) == 0)
                     {
@@ -2371,7 +2371,7 @@ internal static class BattleManager
                 puVar13 = puVar13 + 0x1c0;
             } while (iVar5 * 0x10000 >> 0x10 < 6);
 
-            psVar12 = param_1 + 0xaa0;
+            psVar12 = ctx + 0xaa0;
             iVar5 = 6;
             do
             {
@@ -2410,7 +2410,7 @@ internal static class BattleManager
             } while (iVar5 * 0x10000 >> 0x10 < 6);
 
             uVar3 = 6;
-            puVar13 = param_1 + 0xaa0;
+            puVar13 = ctx + 0xaa0;
             iVar5 = 6;
             do
             {
@@ -2424,7 +2424,7 @@ internal static class BattleManager
                 puVar13 = puVar13 + 0x1c0;
             } while (iVar5 * 0x10000 >> 0x10 < 0xc);
 
-            puVar13 = param_1 + 0xaa0;
+            puVar13 = ctx + 0xaa0;
             iVar5 = 6;
             do
             {
@@ -2446,7 +2446,7 @@ internal static class BattleManager
             // with find-cross-references) into SubRecordNumericReadout (subrecord+0x20) and
             // subrecord+0x22, zero subrecord+0x16, and OR SubRecordFlags bit 0x100.
             iVar5 = 0;
-            psVar12 = param_1 + 0x36;
+            psVar12 = ctx + 0x36;
             puVar13 = puVar20;
             do
             {
@@ -2484,14 +2484,14 @@ internal static class BattleManager
             // mirror); mismatch and not -0x50: force the 3-byte colour to 0xB0 (same mirror). Ends
             // by syncing SubRecordFlags bit 1 to CtxSlotRecords bit 1.
             iVar5 = 0;
-            psVar12 = param_1 + 0x7e;
+            psVar12 = ctx + 0x7e;
             puVar13 = puVar20;
             do
             {
                 sVar7 = (short)iVar5;
                 sVar8 = (short)PsxRam.ReadU16(psVar12 - 0x5c);
                 iVar6 = (int)sVar8;
-                iVar21 = (int)(short)PsxRam.ReadU16(param_1 + sVar7 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2);
+                iVar21 = (int)(short)PsxRam.ReadU16(ctx + sVar7 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2);
                 if (iVar6 != iVar21)
                 {
                     if (iVar21 < iVar6)
@@ -2502,7 +2502,7 @@ internal static class BattleManager
                         }
                         sVar8 = (short)PsxRam.ReadU16(psVar12 - 0x5c);
                         sVar4 = (short)(sVar8 - 1);
-                        if (0x13 < (int)sVar8 - (int)(short)PsxRam.ReadU16(param_1 + sVar7 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2))
+                        if (0x13 < (int)sVar8 - (int)(short)PsxRam.ReadU16(ctx + sVar7 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 2))
                         {
                             sVar4 = (short)(sVar8 - 0x14);
                         }
@@ -2524,29 +2524,29 @@ internal static class BattleManager
                 }
             LAB_8005b26c:
                 iVar21 = (int)sVar7;
-                if (PsxRam.ReadU16(psVar12 - 0x5a) != PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge))
+                if (PsxRam.ReadU16(psVar12 - 0x5a) != PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge))
                 {
-                    PsxRam.WriteU16(psVar12 - 0x5a, PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge));
+                    PsxRam.WriteU16(psVar12 - 0x5a, PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxKiGauge));
                     local_b8[iVar21] = (ushort)(local_b8[iVar21] | 0x10);
                 }
-                if (PsxRam.ReadU16(psVar12 - 0x58) != PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6))
+                if (PsxRam.ReadU16(psVar12 - 0x58) != PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6))
                 {
-                    PsxRam.WriteU16(psVar12 - 0x58, PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6));
+                    PsxRam.WriteU16(psVar12 - 0x58, PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 6));
                 }
                 uVar3 = PsxRam.ReadU16(puVar13);
-                if ((uVar3 & 0x80) != (PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x80))
+                if ((uVar3 & 0x80) != (PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x80))
                 {
                     PsxRam.WriteU16(puVar13, (ushort)(uVar3 ^ 0x80));
                     uVar3 = PsxRam.ReadU16(puVar13);
                 }
-                if ((uVar3 & 0x200) != (PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200))
+                if ((uVar3 & 0x200) != (PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200))
                 {
                     PsxRam.WriteU16(puVar13, (ushort)((uVar3 ^ 0x200) | 0x10));
-                    PsxRam.WriteU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
-                        (ushort)(PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) | 0x10));
+                    PsxRam.WriteU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
+                        (ushort)(PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) | 0x10));
                 }
                 iVar6 = iVar21 * 0xf0;
-                if ((PsxRam.ReadU16(puVar13) & 0x6000) == (PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x6000))
+                if ((PsxRam.ReadU16(puVar13) & 0x6000) == (PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x6000))
                 {
                     if (0xaf < PsxRam.ReadU8(psVar12 - 2))
                     {
@@ -2555,9 +2555,9 @@ internal static class BattleManager
                         PsxRam.WriteU8(psVar12, 0x80);
                         if (iVar21 < 6)
                         {
-                            PsxRam.WriteU8(param_1 + iVar6 + 0x179c, 0x80);
-                            PsxRam.WriteU8(param_1 + iVar6 + 0x179d, 0x80);
-                            PsxRam.WriteU8(param_1 + iVar6 + 0x179e, 0x80);
+                            PsxRam.WriteU8(ctx + iVar6 + 0x179c, 0x80);
+                            PsxRam.WriteU8(ctx + iVar6 + 0x179d, 0x80);
+                            PsxRam.WriteU8(ctx + iVar6 + 0x179e, 0x80);
                         }
                     }
                 }
@@ -2568,13 +2568,13 @@ internal static class BattleManager
                     PsxRam.WriteU8(psVar12, 0xe0);
                     if (iVar21 < 6)
                     {
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x179c, 0xe0);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x179d, 0xe0);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x179e, 0xe0);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x179c, 0xe0);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x179d, 0xe0);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x179e, 0xe0);
                     }
                     uVar3 = PsxRam.ReadU16(puVar13);
                     PsxRam.WriteU16(puVar13, (ushort)(uVar3 & 0x9fff));
-                    uVar15 = PsxRam.ReadU16(param_1 + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords);
+                    uVar15 = PsxRam.ReadU16(ctx + iVar21 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords);
                     PsxRam.WriteU16(puVar13, (ushort)((uVar3 & 0x9fff) | (uVar15 & 0x6000)));
 
                     int colTable0;
@@ -2616,20 +2616,20 @@ internal static class BattleManager
                     PsxRam.WriteU8(psVar12 + 0x17, (byte)cVar2);
                     if (iVar21 < 6)
                     {
-                        PsxRam.WriteU16(param_1 + iVar21 * 0xf0 + 0x17ae,
+                        PsxRam.WriteU16(ctx + iVar21 * 0xf0 + 0x17ae,
                             (ushort)((((short)PsxRam.ReadU16(col0) >> 6) + (PsxRam.ReadU16(col1) >> 4 & 0x10)) & 0x1f));
                         uVar1 = (byte)((PsxRam.ReadU16(col0) & 0x3f) << 2);
-                        PsxRam.WriteU8(param_1 + iVar21 * 0xf0 + 0x17b4, uVar1);
-                        PsxRam.WriteU8(param_1 + iVar21 * 0xf0 + 0x17a4, uVar1);
+                        PsxRam.WriteU8(ctx + iVar21 * 0xf0 + 0x17b4, uVar1);
+                        PsxRam.WriteU8(ctx + iVar21 * 0xf0 + 0x17a4, uVar1);
                         cVar2 = (sbyte)((sbyte)PsxRam.ReadU16(col0) * 4 + 0x2f);
-                        PsxRam.WriteU8(param_1 + iVar21 * 0xf0 + 0x17bc, (byte)cVar2);
-                        PsxRam.WriteU8(param_1 + iVar21 * 0xf0 + 0x17ac, (byte)cVar2);
+                        PsxRam.WriteU8(ctx + iVar21 * 0xf0 + 0x17bc, (byte)cVar2);
+                        PsxRam.WriteU8(ctx + iVar21 * 0xf0 + 0x17ac, (byte)cVar2);
                         uVar3 = PsxRam.ReadU16(col1);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x17ad, (byte)uVar3);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x17a5, (byte)uVar3);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x17ad, (byte)uVar3);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x17a5, (byte)uVar3);
                         cVar2 = (sbyte)((sbyte)PsxRam.ReadU16(col1) + 0x2f);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x17bd, (byte)cVar2);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x17b5, (byte)cVar2);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x17bd, (byte)cVar2);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x17b5, (byte)cVar2);
                     }
                 }
                 else
@@ -2639,13 +2639,13 @@ internal static class BattleManager
                     PsxRam.WriteU8(psVar12, 0xb0);
                     if (iVar21 < 6)
                     {
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x179c, 0xb0);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x179d, 0xb0);
-                        PsxRam.WriteU8(param_1 + iVar6 + 0x179e, 0xb0);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x179c, 0xb0);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x179d, 0xb0);
+                        PsxRam.WriteU8(ctx + iVar6 + 0x179e, 0xb0);
                     }
                 }
                 psVar12 = psVar12 + 0x1c0;
-                if ((PsxRam.ReadU16(puVar13) & 1) != (PsxRam.ReadU16(param_1 + sVar7 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1))
+                if ((PsxRam.ReadU16(puVar13) & 1) != (PsxRam.ReadU16(ctx + sVar7 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1))
                 {
                     PsxRam.WriteU16(puVar13, (ushort)(PsxRam.ReadU16(puVar13) ^ 1));
                 }
@@ -2660,7 +2660,7 @@ internal static class BattleManager
             // else) ends by marking local_b8 bit 0x3c -- reproduced by writing it once at the tail of
             // each taken arm rather than through the original's two forward gotos into a shared tail.
             iVar5 = 0;
-            puVar11 = param_1 + 0x2e;
+            puVar11 = ctx + 0x2e;
             puVar13 = puVar20;
             do
             {
@@ -2705,7 +2705,7 @@ internal static class BattleManager
             // Block 6 above raises), count subrecord+0x16 up to 8 and clear the bit once it gets
             // there, marking local_b8 bit 0x3c every frame the bit is up.
             iVar5 = 0;
-            psVar12 = param_1 + 0x36;
+            psVar12 = ctx + 0x36;
             puVar13 = puVar20;
             do
             {
@@ -2744,14 +2744,14 @@ internal static class BattleManager
             // ticks. Mode bit 1 clear... already handled above; mode bit 2 set with bit 1 clear cannot
             // occur (bit 2 is only ever armed alongside bit 1).
             iVar5 = 0;
-            puVar13 = param_1 + 0x44;
+            puVar13 = ctx + 0x44;
             do
             {
                 uVar3 = PsxRam.ReadU16(puVar13);
                 sVar8 = (short)iVar5;
                 if ((uVar3 & 1) == 0)
                 {
-                    uVar3 = PsxRam.ReadU16(param_1 + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa);
+                    uVar3 = PsxRam.ReadU16(ctx + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa);
                     if (uVar3 != PsxRam.ReadU16(puVar13 - 0x1a) && 1 < (short)uVar3)
                     {
                         PsxRam.WriteU16(puVar13 - 0x1a, uVar3);
@@ -2774,16 +2774,16 @@ internal static class BattleManager
                             PsxRam.WriteU16(puVar13 + 6, 0);
                             PsxRam.WriteU16(puVar13 + 8, 0xb);
                             PsxRam.WriteU16(puVar13, (ushort)(PsxRam.ReadU16(puVar13) | 4));
-                            if (PsxRam.ReadU16(param_1 + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa) != 0)
+                            if (PsxRam.ReadU16(ctx + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa) != 0)
                             {
                                 PsxRam.WriteU16(puVar13 + 2, PsxRam.ReadU16(puVar13 - 0x1a));
-                                PsxRam.WriteU16(puVar13 - 0x1a, PsxRam.ReadU16(param_1 + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa));
+                                PsxRam.WriteU16(puVar13 - 0x1a, PsxRam.ReadU16(ctx + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa));
                             }
                         }
                     }
                     else
                     {
-                        ushort target = PsxRam.ReadU16(param_1 + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa);
+                        ushort target = PsxRam.ReadU16(ctx + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa);
                         bool advance;
                         if (target == PsxRam.ReadU16(puVar13 - 0x1a))
                         {
@@ -2862,14 +2862,14 @@ internal static class BattleManager
             // subrecord+0x10's low 5 bits count down by one, the same field Block 7's threshold reset
             // seeds to `value*0x20+0x1e`.
             iVar5 = 0;
-            puVar11 = param_1 + 0x30;
+            puVar11 = ctx + 0x30;
             puVar13 = puVar20;
             do
             {
                 FUN_80057a7c(puVar13, (short)iVar5);
                 FUN_80058120(puVar13, 0);
                 FUN_80058120(puVar13, 1);
-                BuildSlotDigitQuads(param_1, (short)iVar5);
+                BuildSlotDigitQuads(ctx, (short)iVar5);
                 puVar13 = puVar13 + 0x1c0;
                 if ((PsxRam.ReadU16(puVar11) & 0x1f) != 0)
                 {
@@ -2893,8 +2893,8 @@ internal static class BattleManager
         const int Dat8008d420Address = unchecked((int)0x8008D420);
 
         iVar5 = 0;
-        psVar12 = param_1 + 0x140;
-        ot = (int)((0x7ff - (uint)PsxRam.ReadU16(param_1 + 0x1c)) * 4 + 0x70 + PsxRam.ReadI32(Dat8008d420Address));
+        psVar12 = ctx + 0x140;
+        ot = (int)((0x7ff - (uint)PsxRam.ReadU16(ctx + 0x1c)) * 4 + 0x70 + PsxRam.ReadI32(Dat8008d420Address));
         do
         {
             if ((PsxRam.ReadU16(psVar12 - 0xfc) & 8) == 0)
@@ -2930,8 +2930,8 @@ internal static class BattleManager
         iVar5 = 0;
         if ((AnimVm.DAT_800b305a & 1) != 0)
         {
-            psVar12 = param_1 + 0x2dcc;
-            if ((PsxRam.ReadU16(param_1 + BattleState.CtxTallyState) & 4) == 0)
+            psVar12 = ctx + 0x2dcc;
+            if ((PsxRam.ReadU16(ctx + BattleState.CtxTallyState) & 4) == 0)
             {
                 return;
             }
@@ -2950,24 +2950,24 @@ internal static class BattleManager
         // tries.
         do
         {
-            if ((PsxRam.ReadU16(param_1 + (short)PsxRam.ReadU16(param_1 + 0x1a) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
-                && (PsxRam.ReadU16(param_1 + (short)PsxRam.ReadU16(param_1 + 0x1a) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
+            if ((PsxRam.ReadU16(ctx + (short)PsxRam.ReadU16(ctx + 0x1a) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 1) != 0
+                && (PsxRam.ReadU16(ctx + (short)PsxRam.ReadU16(ctx + 0x1a) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
             {
                 break;
             }
-            iVar21 = (short)PsxRam.ReadU16(param_1 + 0x1a) + 1;
-            PsxRam.WriteU16(param_1 + 0x1a, (ushort)iVar21);
+            iVar21 = (short)PsxRam.ReadU16(ctx + 0x1a) + 1;
+            PsxRam.WriteU16(ctx + 0x1a, (ushort)iVar21);
             iVar5 = iVar5 + 1;
             if (0xb < iVar21 * 0x10000 >> 0x10)
             {
-                PsxRam.WriteU16(param_1 + 0x1a, 0);
+                PsxRam.WriteU16(ctx + 0x1a, 0);
             }
         } while (iVar5 * 0x10000 >> 0x10 < 0xc);
 
         // 0x8005BCF8 -- outside state 1 (THE ROUND), CtxRoundRequest is force-cleared every frame.
-        if (PsxRam.ReadU16(param_1 + BattleState.CtxState) != 1)
+        if (PsxRam.ReadU16(ctx + BattleState.CtxState) != 1)
         {
-            PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest, 0);
+            PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest, 0);
         }
 
         // 0x8005BD1C -- CtxRoundRequest bit 0: THE TEAM-A TALLY. Count marked (0x200) and just-downed
@@ -2976,21 +2976,21 @@ internal static class BattleManager
         // excess 0x1000 marks to a plain 0x10 (clearing 0x1000 and 0x200 on both CtxSlotRecords and,
         // in lockstep, SubRecordFlags bit 0x200) until the excess is used up. CtxRoundRequest bit 2
         // is armed either way. Bit 1: THE TEAM-B TALLY, the same shape over slots 6..11.
-        if (PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) != 0)
+        if (PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) != 0)
         {
             iVar5 = 0;
-            if ((PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 1) != 0)
+            if ((PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 1) != 0)
             {
                 iVar6 = 0;
                 iVar21 = 0;
                 do
                 {
-                    if ((PsxRam.ReadU16(param_1 + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
+                    if ((PsxRam.ReadU16(ctx + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
                     {
                         iVar5 = iVar5 + 1;
                     }
                     iVar6 = iVar6 + 1;
-                    if ((PsxRam.ReadU16(param_1 + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
+                    if ((PsxRam.ReadU16(ctx + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
                     {
                         iVar5 = iVar5 + 1;
                     }
@@ -3005,33 +3005,33 @@ internal static class BattleManager
                     {
                         iVar6 = iVar6 >> 0x10;
                         iVar21 = iVar21 + 1;
-                        if ((PsxRam.ReadU16(param_1 + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
+                        if ((PsxRam.ReadU16(ctx + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
                         {
-                            PsxRam.WriteU16(param_1 + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
-                                (ushort)((PsxRam.ReadU16(param_1 + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0xedff) | 0x10));
+                            PsxRam.WriteU16(ctx + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
+                                (ushort)((PsxRam.ReadU16(ctx + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0xedff) | 0x10));
                             iVar5 = iVar5 + -1;
-                            PsxRam.WriteU16(param_1 + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords,
-                                (ushort)(PsxRam.ReadU16(param_1 + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords) & 0xfdff));
+                            PsxRam.WriteU16(ctx + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords,
+                                (ushort)(PsxRam.ReadU16(ctx + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords) & 0xfdff));
                         }
                         iVar6 = iVar21 * 0x10000;
                     } while (0 < iVar5 << 0x10);
                 }
-                PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                    (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 0xfffffffe | 4));
+                PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                    (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 0xfffffffe | 4));
             }
             iVar5 = 0;
-            if ((PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 2) != 0)
+            if ((PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 2) != 0)
             {
                 iVar6 = 6;
                 iVar21 = 0x60000;
                 do
                 {
-                    if ((PsxRam.ReadU16(param_1 + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
+                    if ((PsxRam.ReadU16(ctx + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x200) != 0)
                     {
                         iVar5 = iVar5 + 1;
                     }
                     iVar6 = iVar6 + 1;
-                    if ((PsxRam.ReadU16(param_1 + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
+                    if ((PsxRam.ReadU16(ctx + (iVar21 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
                     {
                         iVar5 = iVar5 + 1;
                     }
@@ -3046,19 +3046,19 @@ internal static class BattleManager
                     {
                         iVar6 = iVar6 >> 0x10;
                         iVar21 = iVar21 + 1;
-                        if ((PsxRam.ReadU16(param_1 + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
+                        if ((PsxRam.ReadU16(ctx + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x1000) != 0)
                         {
-                            PsxRam.WriteU16(param_1 + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
-                                (ushort)((PsxRam.ReadU16(param_1 + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0xedff) | 0x10));
+                            PsxRam.WriteU16(ctx + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords,
+                                (ushort)((PsxRam.ReadU16(ctx + iVar6 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0xedff) | 0x10));
                             iVar5 = iVar5 + -1;
-                            PsxRam.WriteU16(param_1 + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords,
-                                (ushort)(PsxRam.ReadU16(param_1 + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords) & 0xfdff));
+                            PsxRam.WriteU16(ctx + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords,
+                                (ushort)(PsxRam.ReadU16(ctx + iVar6 * BattleState.CtxSlotSubRecordStride + BattleState.CtxSlotSubRecords) & 0xfdff));
                         }
                         iVar6 = iVar21 * 0x10000;
                     } while (0 < iVar5 << 0x10);
                 }
-                PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                    (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 0xfffffffd | 4));
+                PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                    (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 0xfffffffd | 4));
             }
 
             // 0x8005BF10 -- CtxRoundRequest bit 2: THE WIN/LOSS COMPUTE. uVar3 is the OR of every
@@ -3074,14 +3074,14 @@ internal static class BattleManager
             // FUN_80026d98 itself is BLOCKED (see its own declaration below) so this call reproduces
             // the gate but not the callee.
             uVar3 = 0;
-            if ((PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 4) != 0)
+            if ((PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 4) != 0)
             {
                 iVar5 = 0;
                 do
                 {
                     sVar8 = (short)iVar5;
                     iVar5 = iVar5 + 1;
-                    uVar3 = (ushort)(uVar3 | PsxRam.ReadU16(param_1 + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords));
+                    uVar3 = (ushort)(uVar3 | PsxRam.ReadU16(ctx + sVar8 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords));
                 } while (iVar5 * 0x10000 >> 0x10 < 0xc);
 
                 bVar16 = false;
@@ -3091,11 +3091,11 @@ internal static class BattleManager
                     iVar5 = 0;
                     do
                     {
-                        if ((PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x210) == 0x10)
+                        if ((PsxRam.ReadU16(ctx + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x210) == 0x10)
                         {
-                            PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                                (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) | 0x20));
-                            if ((PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x8000) != 0)
+                            PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                                (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) | 0x20));
+                            if ((PsxRam.ReadU16(ctx + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x8000) != 0)
                             {
                                 bVar16 = true;
                             }
@@ -3106,15 +3106,15 @@ internal static class BattleManager
 
                     if (bVar16)
                     {
-                        PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                            (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) | 8));
-                        PsxRam.WriteI32(param_1 + BattleState.CtxFlags,
-                            (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) | 0x8000000));
+                        PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                            (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) | 8));
+                        PsxRam.WriteI32(ctx + BattleState.CtxFlags,
+                            (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) | 0x8000000));
                     }
                     else
                     {
-                        PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                            (int)(((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 0xffffffdf) | 0x80));
+                        PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                            (int)(((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 0xffffffdf) | 0x80));
                     }
 
                     bVar16 = false;
@@ -3122,11 +3122,11 @@ internal static class BattleManager
                     iVar5 = 0;
                     do
                     {
-                        if ((PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x210) == 0x210)
+                        if ((PsxRam.ReadU16(ctx + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x210) == 0x210)
                         {
-                            PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                                (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) | 0x40));
-                            if ((PsxRam.ReadU16(param_1 + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x8000) != 0)
+                            PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                                (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) | 0x40));
+                            if ((PsxRam.ReadU16(ctx + (iVar5 >> 0x10) * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords) & 0x8000) != 0)
                             {
                                 bVar16 = true;
                             }
@@ -3137,24 +3137,24 @@ internal static class BattleManager
 
                     if (bVar16)
                     {
-                        PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                            (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) | 0x10));
-                        PsxRam.WriteI32(param_1 + BattleState.CtxFlags,
-                            (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxFlags) | 0x8000000));
-                        if ((PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 8) == 0)
+                        PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                            (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) | 0x10));
+                        PsxRam.WriteI32(ctx + BattleState.CtxFlags,
+                            (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxFlags) | 0x8000000));
+                        if ((PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 8) == 0)
                         {
-                            PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                                (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) | 0x100));
+                            PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                                (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) | 0x100));
                         }
                     }
-                    else if ((PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 8) == 0)
+                    else if ((PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 8) == 0)
                     {
-                        PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                            (int)(((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 0xffffffbf) | 0x100));
+                        PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                            (int)(((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 0xffffffbf) | 0x100));
                     }
                 }
-                PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                    (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 0xfffffffb));
+                PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                    (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 0xfffffffb));
             }
 
             // JUSTIFICATION: C# language bridge only
@@ -3163,14 +3163,14 @@ internal static class BattleManager
             // (the clear is four lines below), so a once-per-frame sample at the manager's entry
             // can never see them. Sampling here too is what makes the probe and the call counter
             // agree; before this line they contradicted each other and the port was blameless.
-            DiagRoundRequestEverSeen |= PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest);
-            if ((PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 0x180) != 0)
+            DiagRoundRequestEverSeen |= PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest);
+            if ((PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 0x180) != 0)
             {
                 DiagFun80026d98Calls++;
                 FighterSubstitution.RunFighterSubstitution(
-                    param_1, (uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest));
-                PsxRam.WriteI32(param_1 + BattleState.CtxRoundRequest,
-                    (int)((uint)PsxRam.ReadI32(param_1 + BattleState.CtxRoundRequest) & 0xfffffe7f));
+                    ctx, (uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest));
+                PsxRam.WriteI32(ctx + BattleState.CtxRoundRequest,
+                    (int)((uint)PsxRam.ReadI32(ctx + BattleState.CtxRoundRequest) & 0xfffffe7f));
             }
         }
 
@@ -3186,11 +3186,11 @@ internal static class BattleManager
         // at ctx+0x2F68..0x2F80 and four coordinate halfwords at ctx+0x2F64..0x2F7E from
         // DAT_800842b4/b6. Ends by arming CtxTallyState bit 0 (growing) when bit 2 is clear, and
         // demoting bit 3 (shrinking) to bit 0 when the icon was already shrinking.
-        if ((PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x100000) != 0
-            && (PsxRam.ReadI32(param_1 + BattleState.CtxFlags) & 0x18000008) == 0)
+        if ((PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x100000) != 0
+            && (PsxRam.ReadI32(ctx + BattleState.CtxFlags) & 0x18000008) == 0)
         {
             iVar5 = 0;
-            psVar12 = param_1 + 0x2f4e;
+            psVar12 = ctx + 0x2f4e;
             do
             {
                 if (SharedHighRam.SHORT_ARRAY_801ff000[Dat801ff100ShortIndex] != 0 && 6 < (short)iVar5)
@@ -3198,14 +3198,14 @@ internal static class BattleManager
                     break;
                 }
                 psVar17 = psVar12;
-                if ((int)(uint)PsxRam.ReadU16(param_1 + BattleState.CtxTallyValue)
-                    < (int)(short)PsxRam.ReadU16(param_1 + (short)iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa))
+                if ((int)(uint)PsxRam.ReadU16(ctx + BattleState.CtxTallyValue)
+                    < (int)(short)PsxRam.ReadU16(ctx + (short)iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa))
                 {
-                    PsxRam.WriteU16(param_1 + BattleState.CtxTallyValue,
-                        PsxRam.ReadU16(param_1 + (short)iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa));
-                    sVar8 = (short)PsxRam.ReadU16(param_1 + BattleState.CtxTallyValue);
-                    PsxRam.WriteU16(param_1 + BattleState.CtxTallyPhase, 2);
-                    PsxRam.WriteU16(param_1 + BattleState.CtxTallyHold, 0x40);
+                    PsxRam.WriteU16(ctx + BattleState.CtxTallyValue,
+                        PsxRam.ReadU16(ctx + (short)iVar5 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords + 0xa));
+                    sVar8 = (short)PsxRam.ReadU16(ctx + BattleState.CtxTallyValue);
+                    PsxRam.WriteU16(ctx + BattleState.CtxTallyPhase, 2);
+                    PsxRam.WriteU16(ctx + BattleState.CtxTallyHold, 0x40);
                     cVar2 = (sbyte)((sbyte)((uint)((sVar8 % 10) * 0x10000) >> 0x10) * 0x18);
                     PsxRam.WriteU8(psVar12 + 2, (byte)cVar2);
                     PsxRam.WriteU8(psVar12 - 0xe, (byte)cVar2);
@@ -3241,15 +3241,15 @@ internal static class BattleManager
                         PsxRam.WriteU16(psVar12 + 0x2e, (ushort)sVar8);
                         PsxRam.WriteU16(psVar12 + 0x1e, (ushort)sVar8);
                     }
-                    uVar3 = PsxRam.ReadU16(param_1 + BattleState.CtxTallyState);
+                    uVar3 = PsxRam.ReadU16(ctx + BattleState.CtxTallyState);
                     if ((uVar3 & 4) == 0)
                     {
-                        PsxRam.WriteU16(param_1 + BattleState.CtxTallyState, (ushort)((uVar3 & 0xfff5) | 5));
-                        uVar3 = PsxRam.ReadU16(param_1 + BattleState.CtxTallyState);
+                        PsxRam.WriteU16(ctx + BattleState.CtxTallyState, (ushort)((uVar3 & 0xfff5) | 5));
+                        uVar3 = PsxRam.ReadU16(ctx + BattleState.CtxTallyState);
                     }
                     if ((uVar3 & 8) != 0)
                     {
-                        PsxRam.WriteU16(param_1 + BattleState.CtxTallyState, (ushort)((uVar3 & 0xfff5) | 1));
+                        PsxRam.WriteU16(ctx + BattleState.CtxTallyState, (ushort)((uVar3 & 0xfff5) | 1));
                     }
                 }
                 iVar5 = iVar5 + 1;
@@ -3283,7 +3283,7 @@ internal static class BattleManager
         // `sVar8 - (short)(iVar14 / iVar19)`, against the same table and the same selector. An
         // earlier version of this comment said the grow loop added; the code never did, and reading
         // "mirrored" as "opposite sign" is exactly the wrong inference to leave lying here.
-        uVar3 = PsxRam.ReadU16(param_1 + BattleState.CtxTallyState);
+        uVar3 = PsxRam.ReadU16(ctx + BattleState.CtxTallyState);
         if ((uVar3 & 4) == 0)
         {
             return;
@@ -3292,72 +3292,72 @@ internal static class BattleManager
         {
             if ((uVar3 & 9) == 0)
             {
-                PsxRam.WriteU16(param_1 + BattleState.CtxTallyPhase, 0xe);
-                PsxRam.WriteU16(param_1 + 0x2f46, 0xa8);
-                PsxRam.WriteU16(param_1 + 0x2f3e, 0xa8);
-                PsxRam.WriteU16(param_1 + 0x2f56, 0xb8);
-                PsxRam.WriteU16(param_1 + 0x2f4e, 0xb8);
-                PsxRam.WriteU16(param_1 + 0x2f6e, 0xa8);
-                PsxRam.WriteU16(param_1 + 0x2f66, 0xa8);
-                PsxRam.WriteU16(param_1 + 0x2f7e, 0xb8);
-                PsxRam.WriteU16(param_1 + 0x2f76, 0xb8);
+                PsxRam.WriteU16(ctx + BattleState.CtxTallyPhase, 0xe);
+                PsxRam.WriteU16(ctx + 0x2f46, 0xa8);
+                PsxRam.WriteU16(ctx + 0x2f3e, 0xa8);
+                PsxRam.WriteU16(ctx + 0x2f56, 0xb8);
+                PsxRam.WriteU16(ctx + 0x2f4e, 0xb8);
+                PsxRam.WriteU16(ctx + 0x2f6e, 0xa8);
+                PsxRam.WriteU16(ctx + 0x2f66, 0xa8);
+                PsxRam.WriteU16(ctx + 0x2f7e, 0xb8);
+                PsxRam.WriteU16(ctx + 0x2f76, 0xb8);
             }
-            uVar3 = (ushort)((PsxRam.ReadU16(param_1 + BattleState.CtxTallyState) & 0xfffc) | 8);
-            PsxRam.WriteU16(param_1 + BattleState.CtxTallyState, uVar3);
+            uVar3 = (ushort)((PsxRam.ReadU16(ctx + BattleState.CtxTallyState) & 0xfffc) | 8);
+            PsxRam.WriteU16(ctx + BattleState.CtxTallyState, uVar3);
         }
         else if ((uVar3 & 1) == 0)
         {
             if ((uVar3 & 8) == 0)
             {
-                if (PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) != 4)
+                if (PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) != 4)
                 {
-                    PsxRam.WriteU16(param_1 + 0x2f3c, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f3c) - 1));
-                    PsxRam.WriteU16(param_1 + 0x2f44, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f44) + 7));
-                    PsxRam.WriteU16(param_1 + 0x2f4c, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f4c) - 1));
-                    PsxRam.WriteU16(param_1 + 0x2f3e, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f3e) - 4));
-                    PsxRam.WriteU16(param_1 + 0x2f54, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f54) + 7));
-                    PsxRam.WriteU16(param_1 + 0x2f4e, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f4e) + 4));
-                    PsxRam.WriteU16(param_1 + 0x2f46, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f46) - 4));
-                    PsxRam.WriteU16(param_1 + 0x2f64, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f64) - 7));
-                    PsxRam.WriteU16(param_1 + 0x2f56, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f56) + 4));
-                    PsxRam.WriteU16(param_1 + 0x2f6c, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f6c) + 1));
-                    PsxRam.WriteU16(param_1 + 0x2f74, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f74) - 7));
-                    PsxRam.WriteU16(param_1 + 0x2f66, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f66) - 4));
-                    PsxRam.WriteU16(param_1 + 0x2f7c, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f7c) + 1));
-                    PsxRam.WriteU16(param_1 + 0x2f76, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f76) + 4));
-                    PsxRam.WriteU16(param_1 + 0x2f6e, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f6e) - 4));
-                    PsxRam.WriteU16(param_1 + 0x2f7e, (ushort)((short)PsxRam.ReadU16(param_1 + 0x2f7e) + 4));
-                    PsxRam.WriteU16(param_1 + BattleState.CtxTallyPhase, (ushort)(PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) + 2));
+                    PsxRam.WriteU16(ctx + 0x2f3c, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f3c) - 1));
+                    PsxRam.WriteU16(ctx + 0x2f44, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f44) + 7));
+                    PsxRam.WriteU16(ctx + 0x2f4c, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f4c) - 1));
+                    PsxRam.WriteU16(ctx + 0x2f3e, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f3e) - 4));
+                    PsxRam.WriteU16(ctx + 0x2f54, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f54) + 7));
+                    PsxRam.WriteU16(ctx + 0x2f4e, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f4e) + 4));
+                    PsxRam.WriteU16(ctx + 0x2f46, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f46) - 4));
+                    PsxRam.WriteU16(ctx + 0x2f64, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f64) - 7));
+                    PsxRam.WriteU16(ctx + 0x2f56, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f56) + 4));
+                    PsxRam.WriteU16(ctx + 0x2f6c, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f6c) + 1));
+                    PsxRam.WriteU16(ctx + 0x2f74, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f74) - 7));
+                    PsxRam.WriteU16(ctx + 0x2f66, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f66) - 4));
+                    PsxRam.WriteU16(ctx + 0x2f7c, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f7c) + 1));
+                    PsxRam.WriteU16(ctx + 0x2f76, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f76) + 4));
+                    PsxRam.WriteU16(ctx + 0x2f6e, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f6e) - 4));
+                    PsxRam.WriteU16(ctx + 0x2f7e, (ushort)((short)PsxRam.ReadU16(ctx + 0x2f7e) + 4));
+                    PsxRam.WriteU16(ctx + BattleState.CtxTallyPhase, (ushort)(PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) + 2));
                 }
-                PsxRam.WriteU16(param_1 + BattleState.CtxTallyHold, (ushort)((short)PsxRam.ReadU16(param_1 + BattleState.CtxTallyHold) - 1));
-                if (PsxRam.ReadU16(param_1 + BattleState.CtxTallyHold) == 0)
+                PsxRam.WriteU16(ctx + BattleState.CtxTallyHold, (ushort)((short)PsxRam.ReadU16(ctx + BattleState.CtxTallyHold) - 1));
+                if (PsxRam.ReadU16(ctx + BattleState.CtxTallyHold) == 0)
                 {
-                    uVar3 = (ushort)(PsxRam.ReadU16(param_1 + BattleState.CtxTallyState) | 2);
-                    PsxRam.WriteU16(param_1 + BattleState.CtxTallyState, uVar3);
+                    uVar3 = (ushort)(PsxRam.ReadU16(ctx + BattleState.CtxTallyState) | 2);
+                    PsxRam.WriteU16(ctx + BattleState.CtxTallyState, uVar3);
                 }
             }
-            else if (PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) == 0)
+            else if (PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) == 0)
             {
                 uVar3 = (ushort)(uVar3 & 0xfff0);
-                PsxRam.WriteU16(param_1 + BattleState.CtxTallyState, uVar3);
+                PsxRam.WriteU16(ctx + BattleState.CtxTallyState, uVar3);
             }
             else
             {
                 iVar5 = 0;
-                if ((ushort)PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) < 9)
+                if ((ushort)PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) < 9)
                 {
-                    sVar8 = (short)PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase);
+                    sVar8 = (short)PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase);
                     iVar21 = 0x16;
                 }
                 else
                 {
                     iVar5 = 0x16;
                     iVar21 = 0x2c;
-                    sVar8 = (short)(PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) - 8);
+                    sVar8 = (short)(PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) - 8);
                 }
                 iVar6 = 0;
                 iVar19 = (int)sVar8;
-                psVar12 = param_1 + 0x2ddc;
+                psVar12 = ctx + 0x2ddc;
 
                 // trap(0x1c00) / trap(0x1800) -- the same safe-division trap pair FUN_80058120's own
                 // header documents above, guarding a runtime-variable divisor the compiler could not
@@ -3380,32 +3380,32 @@ internal static class BattleManager
                     PsxRam.WriteU16(psVar12, (ushort)sVar7);
                     psVar12 = psVar12 + 0x28;
                 } while (iVar6 * 0x10000 >> 0x10 < 0xb);
-                PsxRam.WriteU16(param_1 + BattleState.CtxTallyPhase, (ushort)(PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) - 2));
+                PsxRam.WriteU16(ctx + BattleState.CtxTallyPhase, (ushort)(PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) - 2));
             }
         }
-        else if (PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) == 0x10)
+        else if (PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) == 0x10)
         {
-            PsxRam.WriteU16(param_1 + BattleState.CtxTallyState, (ushort)(uVar3 & 0xfffe));
-            PsxRam.WriteU16(param_1 + BattleState.CtxTallyPhase, 0);
-            PsxRam.WriteU16(param_1 + BattleState.CtxTallyHold, 0x40);
+            PsxRam.WriteU16(ctx + BattleState.CtxTallyState, (ushort)(uVar3 & 0xfffe));
+            PsxRam.WriteU16(ctx + BattleState.CtxTallyPhase, 0);
+            PsxRam.WriteU16(ctx + BattleState.CtxTallyHold, 0x40);
         }
         else
         {
             iVar5 = 0;
-            if ((ushort)PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) < 9)
+            if ((ushort)PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) < 9)
             {
-                sVar8 = (short)PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase);
+                sVar8 = (short)PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase);
                 iVar21 = 0x16;
             }
             else
             {
                 iVar5 = 0x16;
                 iVar21 = 0x2c;
-                sVar8 = (short)(PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) - 8);
+                sVar8 = (short)(PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) - 8);
             }
             iVar6 = 0;
             iVar19 = (int)sVar8;
-            psVar12 = param_1 + 0x2ddc;
+            psVar12 = ctx + 0x2ddc;
             do
             {
                 sVar8 = (short)PsxRam.ReadU16(Dat80084234Address + iVar21 * 2);
@@ -3423,13 +3423,13 @@ internal static class BattleManager
                 PsxRam.WriteU16(psVar12, (ushort)sVar7);
                 psVar12 = psVar12 + 0x28;
             } while (iVar6 * 0x10000 >> 0x10 < 0xb);
-            PsxRam.WriteU16(param_1 + BattleState.CtxTallyPhase, (ushort)(PsxRam.ReadU16(param_1 + BattleState.CtxTallyPhase) + 2));
+            PsxRam.WriteU16(ctx + BattleState.CtxTallyPhase, (ushort)(PsxRam.ReadU16(ctx + BattleState.CtxTallyPhase) + 2));
         }
 
         // 0x8005C674 -- THE FINAL SUBMISSION, on every path that reaches here: ten primitives at
         // ctx+0x2DCC (stride 0x28), then, only while CtxTallyValue is 10 or more, the eleventh --
         // LAB_8005c6a0, the same tail the suspended-VM early exit above jumps into directly.
-        psVar12 = param_1 + 0x2dcc;
+        psVar12 = ctx + 0x2dcc;
         iVar5 = 0;
         do
         {
@@ -3438,7 +3438,7 @@ internal static class BattleManager
             psVar12 = psVar12 + 0x28;
         } while (iVar5 * 0x10000 >> 0x10 < 10);
     LAB_8005c6a0:
-        if (9 < (ushort)PsxRam.ReadU16(param_1 + BattleState.CtxTallyValue))
+        if (9 < (ushort)PsxRam.ReadU16(ctx + BattleState.CtxTallyValue))
         {
             LibGpu.AddPrim(ot, psVar12);
         }
@@ -5284,9 +5284,9 @@ internal static class BattleManager
     // BattleState.CtxCentralGauge — the same word RunBattleRound accumulates into and clamps
     // elsewhere in this file — so this is the gauge's OWN zero, ahead of arming, distinct from the
     // wind-down's later reset.
-    private static void InitCentralGaugeBar(int param_1)
+    private static void InitCentralGaugeBar(int ctx)
     {
-        var resolved = PsxRam.AddressResolver?.Invoke(param_1);
+        var resolved = PsxRam.AddressResolver?.Invoke(ctx);
         if (resolved != null)
         {
             (byte[] buffer, int offset) = resolved.Value;
@@ -5379,13 +5379,13 @@ internal static class BattleManager
 
         FileIo.LoadImage_ReturnTPageOrClutId(GaugeStripBufferAddress, 0, 0x1ed, 0x80, 1, 0);
 
-        PsxRam.WriteU16(param_1 + 0x3024, 0);
-        PsxRam.WriteU16(param_1 + 0x3026, 0);
-        PsxRam.WriteU16(param_1 + 0x3028, 1);
-        PsxRam.WriteU16(param_1 + 0x302a, 1);
+        PsxRam.WriteU16(ctx + 0x3024, 0);
+        PsxRam.WriteU16(ctx + 0x3026, 0);
+        PsxRam.WriteU16(ctx + 0x3028, 1);
+        PsxRam.WriteU16(ctx + 0x302a, 1);
         DAT_8008d3a8 = 0;
-        PsxRam.WriteI32(param_1 + BattleState.CtxCentralGauge, 0);
-        PsxRam.WriteI32(param_1 + 0x3030, 0);
+        PsxRam.WriteI32(ctx + BattleState.CtxCentralGauge, 0);
+        PsxRam.WriteI32(ctx + 0x3030, 0);
     }
 
     // GHIDRA: FUN_8005a104 @ 0x8005A104 (VS.EXE)

@@ -121,7 +121,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 - Commit : `fix(types): size BattleContext from its creator and type RunBattleRound's context`
 - Note de validation : taille 0x3034 ; queue déclarée depuis un balayage de l'image (257 accès à un déplacement de 0x2D60..0x3033, dont ceux de `RunBattleRound`, `RunBattleManagerFrame`, `InitCentralGaugeBar`, `UpdateCentralGaugeBar`, `FUN_80036a64`, `FUN_80035030`, `FUN_800594b4`, `FUN_80055ee0`, `FUN_8005cf78`) ; `ctx` de `RunBattleRound` typé ; +0x302C nommé `gaugeBalance` (somme équipe A moins équipe B, bornée à ±30000, 14 accès lus). Le type reste dans la catégorie `/` du programme (O1). Commentaire du portage corrigé dans `BattleState.cs` (+0x3030 existe) ; build et vérificateur relancés.
 
-### ⏳ T1.3 — Consommateurs du contexte : RunBattleManagerFrame, InitCentralGaugeBar, UpdateCentralGaugeBar
+### ✅ T1.3 — Consommateurs du contexte : RunBattleManagerFrame, InitCentralGaugeBar, UpdateCentralGaugeBar
 
 - Objectif : prototypes `BattleContext *` pour les trois fonctions qui reçoivent le contexte (aujourd'hui `short *` et `int`).
 - Sources : Ghidra `/VS.EXE`. Fichiers : portage C# qui déclare ces fonctions.
@@ -130,6 +130,7 @@ Arbitrages de l'agent, à valider par l'auteur :
   2. Poser les prototypes et relire les accès au contexte dans les trois corps.
 - Validation : décompilations relues sans transtypage du contexte ; build et vérificateur si du C# change.
 - Commit : `feat(vs): type the battle context in RunBattleManagerFrame and the central gauge bar functions`
+- Note de validation : les six sites d'appel chargent seulement `$a0` = contexte de la tâche, dans le slot de délai du `jal` ; prototypes `void …(BattleContext *ctx)` posés sur les trois fonctions. `InitCentralGaugeBar` et `UpdateCentralGaugeBar` n'ont plus aucun transtypage du contexte ; dans `RunBattleManagerFrame` et `RunBattleRound`, il ne reste que des promotions `(int)ctx->champ`, l'indexation de `fighterSlot` et deux lectures des zones d'en-tête (`pad_0`, `pad_18`), qui relèvent de la phase 6. Portage : `param_1` → `ctx` dans `RunBattleManagerFrame` et `InitCentralGaugeBar` (`BattleManager.cs`) ; build 0 erreur, vérificateur tenu.
 
 ---
 
