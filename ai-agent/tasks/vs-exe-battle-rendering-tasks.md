@@ -59,6 +59,7 @@ Chaque correction se prouve par une image VRAM et un parcours de la table d'ordr
 | D3 | Renommer dans Ghidra et dans le C# quand la preuve est certaine. Modifier Ghidra lui-même : `docs/types/DbzLegendsTypes.h` n'en est que le miroir, et les types vont dans l'archive `DbzLegendsTypes` (auteur, 2026-09-08). |
 | D4 | Analyser les structures avant de translittérer les fonctions qui les prennent (auteur, 2026-09-08). |
 | D5 | Analyser `FUN_800438c0` (structures, bons types, bons noms) avant de la translittérer, puis vérifier si cela change d'autres signatures et chercher d'autres structures. Sa translittération n'est pas planifiée pour l'instant (auteur, 2026-09-15). |
+| D6 | Les nœuds de collision (auteur, 2026-09-15).<br>• Un seul type : `HitboxNode` de l'archive, porté à 0x3C, remplace `ParticleData`, `EntityNode`, `ListHead`, `ProximityNode` et `ProximityList`.<br>• `DAT_80083c78` est un `HitboxNode[2]`.<br>• La réconciliation s'applique à VS.EXE et à GAME.EXE, `EntityData` compris (le nœud y est à +0xE8), et l'auteur synchronise l'archive.<br>• Les quatre types de T5.6a sont dans l'archive, et les fonctions du décor sont créées.<br>• Restent : typer le décor ; retyper les champs de `FighterRecord` en `HitboxNode *` et `CollisionHull *` ; typer les globaux restants à la translittération.<br>• Translittérer `FUN_800438c0` en lots de 1 500 octets au plus, et aligner le C# sur les noms et signatures posés dans Ghidra. |
 
 Arbitrages de l'agent, à valider par l'auteur :
 
@@ -73,6 +74,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 | P7 | Un lot de translittération fait 1 500 octets de code au plus, sauf une boucle indivisible (T4.2). |
 | P8 | Une tâche passe ✅ quand l'image VRAM du banc, prise à une image fixe, correspond à la capture PCSX-Redux du même moment : état 3 pour l'intro, état 7 pour le combat. La vérification dans la fenêtre du jeu, par l'auteur, ferme le chantier (T6.1). |
 | P9 | Les 20 gestionnaires de la VM de flux vivent dans un nouveau fichier `VS_EXE/AnimStreamOps.cs` ; le répartiteur reste à côté de `FUN_800539d0`, renommé `StepAnimStream` (nom Ghidra). |
+| P10 | `FUN_800438c0` est translittérée dans `VS_EXE/FighterCombat.cs`, à côté de `FUN_80045998`, `FUN_80045a38` et `FUN_80045814`, en `internal`, car `AnimCmd_AttSet` et les deux tests de coup l'appellent depuis d'autres fichiers. Le bouchon de `AnimCmdEffects.cs` disparaît au premier lot. |
 
 ## Règles d'exécution pour l'agent
 
@@ -610,6 +612,138 @@ Gabarit commun à toutes les tâches de la phase :
     - Les globaux 0x80083C78 (`ProximityList[2]`), 0x80101BA4 (une `CollisionHull` suivie de 5 faces) et 0x800B35DC (`ProximityNode[256]`) : Ghidra nomme une donnée typée d'après son type (`VECTOR_801faa84` dans `AnimCmd_AttSet`), alors que le C# emploie les noms `DAT_` (D3).
   - **C#** : aucun fichier touché.
 
+### ✅ T5.6c — Réconcilier le nœud de collision avec l'archive (D6)
+
+- Objectif : un seul type pour le nœud de collision dans VS.EXE et GAME.EXE, le `HitboxNode` de l'archive porté à 0x3C, et le type de `DAT_80083c78`.
+- Sources : Ghidra `/VS.EXE` et `/GAME.EXE` ; `docs/structure-ch-bin-files.history.md` (§29 et §30.12) ; `docs/STG_MD_FILE_FORMAT_ANALYSIS.md`. Fichiers : `docs/types/DbzLegendsTypes.h`.
+- Étapes :
+  1. Établir le type de `DAT_80083c78` et relever les types de l'archive qui décrivent déjà le nœud.
+  2. Porter `HitboxNode` à 0x3C avec les champs prouvés ; retyper les prototypes, les variables et les données des deux programmes ; réparer `EntityData` dans GAME.EXE.
+  3. Supprimer les types remplacés.
+- Validation : plus aucun usage des types retirés ; une seule définition de `HitboxNode` par programme ; `EntityData` et `GameState` gardent leur taille ; aucun C# touché.
+- Commit : `feat(vs): merge the collision node types into HitboxNode`
+- Note de validation (2026-09-15) :
+  - **Le type de `DAT_80083c78`.**
+    - La zone contient deux enregistrements de 0x3C octets, bornés par la table d'opcodes avant et par l'objet de 0x80083CF0 après.
+    - Seuls +0 et +4 servent. Dans VS.EXE, 14 accès ont été recensés en suivant les registres ; GAME, SP et TITLE ont la même paire.
+    - La foulée de 0x3C est prouvée trois fois : `idx * 0x3C` dans `AnimCmd_AttSet`, `+= 0x3C` dans `HitTestProximityLists`, `s1 + 60` dans `AnimCmd_HitzSet`.
+    - `HitTestBoundNode` réserve sur sa pile deux blocs de 0x40 octets : sa liste d'un seul nœud, et la sauvegarde de next/prev du nœud qu'il isole.
+    - Décision de l'auteur : `HitboxNode[2]`.
+  - **L'archive décrivait déjà ce nœud**, en quatre versions contradictoires : `ListHead` (8 octets), `EntityNode` et `HitboxNode` (0x24), `ParticleData` (0x3C). T5.6a ne les avait pas vues : ReVa n'ouvre pas l'archive, et ces types ne vivaient que dans GAME.EXE.
+  - **`HitboxNode` porté à 0x3C.**
+    - Gardés : `next`, `unknown_0x08`, `cellX` et `cellZ`.
+    - `prev` remplace `unknown_0x04`.
+    - `ownTaskNode` est un `TaskNode *` dans VS.EXE et un `Task *` dans GAME.EXE.
+    - `hull` remplace `vertexData` et devient un `CollisionHull *`.
+    - `hitStamp` remplace `hitFlags` : `FUN_80045130` compare sa valeur, ce n'est pas un jeu de bits.
+    - `unknown_0x1A` devient un octet signé.
+    - `pos` remplace `baseX/Y/Z`, puis vient `rot`.
+  - **VS.EXE.**
+    - `HitboxNode` est créé dans `/auto_structs`.
+    - Prototypes posés pour `FUN_800438c0`, `FUN_80045998`, `FUN_80045a38`, `FUN_80045130`, `FUN_80045814`, et `FUN_8004059c`, que l'auteur a créée.
+    - 14 variables sont retypées.
+    - `g_groundCellNode`, `HitboxNode_ARRAY_80083c78` et `HitboxNode_ARRAY_800b35dc` sont typés.
+    - `ProximityNode` et `ProximityList` sont supprimés.
+  - **GAME.EXE.**
+    - `HitboxNode` est recréé dans `/auto_structs`, et `CollisionFace` et `CollisionHull` sont créés.
+    - `EntityRuntimePointers` perd `dataPtr21` et `dataPtr22`, qui étaient next/prev du nœud (0xD4 → 0xCC).
+    - `EntityData` porte désormais le nœud à +0xE8, soit GameState+0xF8, l'adresse que passe `UpdateEntityListAndScript`. Les tailles d'`EntityData` (0x3014) et de `GameState` (0x4010) sont inchangées.
+    - Prototypes posés pour `QueryAttackZoneList`, `RegisterHitboxInList`, `InsertNodeToList`, `RemoveNodeFromList` et `NormalizeNodeRotation`, dont les noms sont gardés.
+    - `HitboxNode_ARRAY_800892d4`, `g_particleArray`, `g_groundCellNode` et `g_groundCellHull` sont typés.
+    - `EntityNode`, `ListHead` et `ParticleData`, avec son typedef `ParticleArray`, sont supprimés.
+    - Une quarantaine de fonctions lisent maintenant `entityNode.pos` et `entityNode.rot` au bon décalage.
+  - **Contrôles.** Chaque reconstruction est comparée champ par champ avec la définition sauvée. Les décompilations des deux programmes ne contiennent plus aucun usage des types retirés.
+  - **À reporter par l'auteur dans l'archive.**
+    - `HitboxNode` n'est associé à l'archive dans aucun des deux programmes : il a été créé dans VS.EXE et recréé dans GAME.EXE, car reconstruire l'exemplaire associé laissait une copie parasite.
+    - `CollisionFace` et `CollisionHull` de GAME.EXE sont des copies locales.
+    - La reconstruction a perdu le commentaire de `EntityRuntimePointers.charPointer5` : « charPointers[5] from BattleGlobalState (6th character object pointer) ».
+    - `EntityRuntimePointers` et `EntityData` sont passés en disposition alignée.
+    - `Task` (GAME.EXE) et `TaskNode` (VS.EXE) décrivent le même en-tête.
+  - **C#** : aucun fichier touché.
+
+### ⏳ T5.6d — Retyper les liens de nœud de FighterRecord (D6)
+
+- Objectif : `listNext`, `listPrev`, `hitTargetLink` et `opponentListLink` en `HitboxNode *`, et `hitHullTable` en `CollisionHull *`, sans enchâsser le nœud.
+- Sources : Ghidra `/VS.EXE`. Fichiers : `docs/types/DbzLegendsTypes.h`.
+- Étapes :
+  1. Sauver la définition de `FighterRecord`, la mettre à jour sous son nom, puis comparer chaque champ (décalage, taille, type, nom) avec la sauvegarde.
+  2. Mettre le miroir à jour.
+- Validation : `FighterRecord` garde 0x240 octets et ses 123 champs aux mêmes décalages ; `StepFighterAnimAndProximity`, `ActivateFighterInSlot` et `FUN_80055dfc` ne transtypent plus le nœud ; aucun C# touché.
+- Commit : `feat(vs): type the fighter's collision node links`
+
+### ⏳ T5.6e — Typer le décor de collision (D6, O9)
+
+- Objectif : typer les enregistrements que lisent `FUN_80040184`, `FUN_8003ff80` et `FUN_8004059c`, et poser leurs prototypes. Il s'agit de la table des coques (entrées de 8 octets : coque, sorte), de la liste de placements (un compte, puis des entrées de 6 octets : indice, x, z) et du contexte de la tâche que crée `FUN_8004059c`.
+- Sources : Ghidra `/VS.EXE` et `/GAME.EXE` (`MeshTableEntry`, `ParticleNodeEntry` et `ParticleNodeList` de l'archive ; `FUN_800402d8` et `RenderAndUpdateParticles`) ; `docs/STG_MD_FILE_FORMAT_ANALYSIS.md`. Fichiers : `docs/types/DbzLegendsTypes.h`.
+- Étapes :
+  1. Comparer les types de l'archive aux accès. Son `MeshTableEntry` fait 0x1C octets là où le code en lit 8, et son `ParticleNodeList` range un pointeur là où les entrées suivent le compte.
+  2. Corriger les types existants plutôt que d'en créer d'autres. Demander à l'auteur quand un nom contredit les preuves : les « particules » sont des objets de décor à coque, détruits quand on les touche.
+  3. Poser les prototypes dans les deux programmes.
+- Validation : les trois fonctions et leurs jumelles de GAME.EXE se lisent en champs ; aucun C# touché.
+- Commit : `feat(vs): type the collision scenery records`
+
+### ⏳ T5.6f — Aligner le C# sur Ghidra (D6)
+
+- Objectif : reporter dans le C# les noms et signatures posés dans Ghidra par T5.6a à T5.6e, sans changer le comportement.
+- Fichiers : `VS_EXE/FighterCombat.cs`, `VS_EXE/EffectSystem.cs`, `VS_EXE/SceneTransition.cs`, `VS_EXE/AnimCmdEffects.cs`, `VS_EXE/FighterTask.cs`, `VS_EXE/FighterSubstitution.cs`.
+- Étapes :
+  1. Relever les écarts :
+     - les noms des paramètres (`list`, `node`, `hull`, `stamp`, `center`, `radius`) ;
+     - le second paramètre de `FUN_80055dfc` ;
+     - le retour `short` de `FUN_80045130` ;
+     - les constantes et commentaires qui citent `DAT_80083c78`, `DAT_80083cb4` et `DAT_80083cb8`, désormais `HitboxNode_ARRAY_80083c78`.
+  2. Corriger chaque écart.
+- Validation : build 0 erreur ; recette, témoins inchangés.
+- Commit : `refactor(vs): align the collision list code with the Ghidra names`
+
+### ⏳ T5.6g — FUN_800438c0, lot 1 : 0x800438C0..0x80043E4B (1 420 octets)
+
+- Objectif : poser la signature par adresses (`HitboxNode *FUN_800438c0(HitboxNode *list, SVECTOR *origin, SVECTOR *delta, SVECTOR *hit, int mode)`) et translittérer le premier bloc ; le reste de la fonction lève BLOCKED.
+- Fichiers : `VS_EXE/FighterCombat.cs` (P10), `VS_EXE/AnimCmdEffects.cs` (retrait du bouchon, appel de `AnimCmd_AttSet` avec un tampon de quatre demi-mots).
+- Étapes :
+  1. Confirmer sur les instructions que le lot s'arrête à la cible de branchement 0x80043E4C.
+  2. Translittérer dans l'ordre machine des lectures et des écritures.
+  3. Brancher `AnimCmd_AttSet` sur la nouvelle méthode.
+- Validation : build 0 erreur ; recette.
+- Commit : `feat(vs): port FUN_800438c0, part 1`
+
+### ⏳ T5.6h — FUN_800438c0, lot 2 : 0x80043E4C..0x800443BF (1 396 octets)
+
+- Objectif : translittérer le deuxième bloc ; le reste lève BLOCKED.
+- Fichiers : `VS_EXE/FighterCombat.cs`.
+- Étapes : 1. Confirmer la coupe à la cible de branchement 0x800443C0, ou la déplacer à la plus proche sans dépasser P7. 2. Translittérer.
+- Validation : build 0 erreur ; recette.
+- Commit : `feat(vs): port FUN_800438c0, part 2`
+
+### ⏳ T5.6i — FUN_800438c0, lot 3 : 0x800443C0..0x800448A7 (1 256 octets)
+
+- Objectif : translittérer le troisième bloc ; le reste lève BLOCKED.
+- Fichiers : `VS_EXE/FighterCombat.cs`.
+- Étapes : 1. Confirmer la coupe à la cible de branchement 0x800448A8. 2. Translittérer.
+- Validation : build 0 erreur ; recette.
+- Commit : `feat(vs): port FUN_800438c0, part 3`
+
+### ⏳ T5.6j — FUN_800438c0, lot 4 : 0x800448A8..0x80044DFB (1 364 octets)
+
+- Objectif : translittérer le quatrième bloc ; le reste lève BLOCKED.
+- Fichiers : `VS_EXE/FighterCombat.cs`.
+- Étapes : 1. Confirmer la coupe à la cible de branchement 0x80044DFC. 2. Translittérer.
+- Validation : build 0 erreur ; recette.
+- Commit : `feat(vs): port FUN_800438c0, part 4`
+
+### ⏳ T5.6k — FUN_800438c0, lot 5 : 0x80044DFC..0x8004512F (820 octets)
+
+- Objectif : translittérer le dernier bloc et retirer le dernier BLOCKED de la fonction.
+- Fichiers : `VS_EXE/FighterCombat.cs`.
+- Étapes :
+  1. Translittérer.
+  2. Écrire une sonde de réflexion dans le scratchpad, sur le modèle du banc existant. Elle lance des segments contre la boîte d'un combattant et contre la dalle de sol, en mode 0 et en mode 1.
+- Validation :
+  - build 0 erreur ;
+  - pour chaque segment de la sonde, le nœud renvoyé, le point de croisement et la distance égalent le calcul fait à la main ;
+  - recette.
+- Commit : `feat(vs): port FUN_800438c0, part 5`
+
 ### ⚠️ T5.6 — Coups, lot 1 : HitTestBoundNode
 
 - Objectif : `AnimStreamOp_HitTestBoundNode` (1 180 octets), qui pose le bit 31 de `flagsB` quand un coup touche.
@@ -676,9 +810,9 @@ Gabarit commun à toutes les tâches de la phase :
 | O5 | Seul `PsxHeap` libère une région (`LibGpu.RamRelease` en `PsxHeap.cs:65` et `:84`). Les régions enregistrées par TITLE.EXE et SELECT.EXE restent donc dans la table quand VS.EXE démarre dans la fenêtre du jeu, alors que le banc démarre directement dans VS.EXE. Vérifier si l'une d'elles recouvre une adresse de VS.EXE ; c'est une piste pour O3. | O3, T6.1 |
 | O6 | La plage 0x80058CC0..0x800594B3 de VS.EXE (2 036 octets, entre `BuildSlotDigitQuads` et `FUN_800594b4`) n'est pas désassemblée dans Ghidra, et un balayage de l'image ne trouve rien qui l'atteigne. Elle porte des prologues à 0x80058CC0 et 0x8005932C, n'appelle rien, lit les tables d'ancrage de T4.4 et ctx+0x2C2C..0x2C44, écrit ctx+0x2C50/0x2C5C, et touche d'autres décalages du contexte jusqu'à 0x2CC8. Le portage n'en a pas besoin, puisque rien ne l'exécute. Faut-il la désassembler et la typer dans le plan d'analyse Ghidra ? Au passage, ReVa signale aussi du code sans fonction définie à 0x8003CDE4. | Plan d'analyse Ghidra |
 | O7 | Le critère de T5.3 (bit 0x100000 de `flagsA` posé par `ModifyBinding` pendant une attaque) ne peut pas être observé avant T5.6. Dans le flux d'attaque, le OU suit `HitTestBoundNode` et un `BranchIf` sur le bit 31 de `flagsB`, et au banc, `HitTestBoundNode` est atteint 9 fois mais reste BLOCKED. À revérifier en T5.6 ; T5.3 reste 🧪 jusque-là. | T5.3, T5.6 |
-| O8 | `HitTestBoundNode` (T5.6) et `HitTestProximityLists` (T5.7) ne détectent un coup que si `FUN_800438c0` renvoie un pointeur non nul. Or le portage n'a de cette fonction qu'un bouchon BLOCKED qui renvoie 0 (`AnimCmdEffects.cs:1351`) ; un troisième appelant est à 0x8003D1A0. Elle couvre 0x800438C0..0x8004512F (un seul `jr ra`, à 0x80045128), soit environ 6 250 octets et 481 lignes décompilées. Ghidra la type `undefined4 *FUN_800438c0(int *, ushort *, ushort *, undefined2 *, int)` ; ses appelés sont `FUN_80045998` et `FUN_80045a38` (déjà portés) et `SquareRoot0`. Aucune tâche du plan ne la porte, et elle dépasse P7. Décision de l'auteur (D5) : l'analyser d'abord, en T5.6a (ses types) puis T5.6b (l'impact sur les autres signatures et les structures voisines) ; sa translittération n'est pas planifiée pour l'instant. T5.6a a montré que ce n'est pas une résolution de zone d'attaque mais une coupe par segment à travers une liste de proximité. | T5.6, T5.7 |
-| O9 | Trois fonctions de VS.EXE n'ont pas de définition dans Ghidra, aux prologues 0x8003FF80, 0x80040184 et 0x8004059C. Un balayage de l'image ne trouve ni appel ni pointeur vers 0x80040184.<br>• 0x80040184 construit jusqu'à 256 `ProximityNode`, pris de 0x3C en 0x3C à 0x800B35DC, et les pousse sur la liste 0 (0x80083C78). Il lit une table d'entrées de 8 octets (coque, sorte) et une liste de placements (compte, puis entrées de 6 octets : indice, x, z). La sorte 2 ajoute trois nœuds qui couvrent un carré de 2 × 2 cellules, reliés au premier par l'octet +0x1A (4, puis -1, -2 et -3). Il crée ensuite la tâche 0x8003FF80.<br>• Cette tâche dessine chaque objet (`FUN_80051758` avec `rot`, puis `FUN_80051920` sur le bloc désigné par le mot qui précède la coque).<br>• Quand l'octet de tampon d'un nœud est non nul, la tâche reporte ce tampon sur le premier nœud de l'objet. Pour le premier nœud lui-même, elle le détache (`FUN_80045a38`) et appelle 0x8004059C, qui crée une tâche.<br>Faut-il créer ces fonctions et typer ces enregistrements dans le plan d'analyse Ghidra, comme le demande O6 pour son code ? | Plan d'analyse Ghidra |
-| O10 | Une fois `CollisionFace`, `CollisionHull`, `ProximityNode` et `ProximityList` déplacés dans l'archive :<br>• (a) Faut-il retyper, dans `FighterRecord`, `listNext`, `listPrev`, `hitTargetLink` et `opponentListLink` en `ProximityNode *`, et `hitHullTable` en `CollisionHull *` ?<br>• (b) Faut-il plutôt enchâsser un `ProximityNode` à +0xF8 ? Cela renommerait `pos`, `rot`, `cellX` et leurs voisins dans tout Ghidra, alors que rien ne montre encore que +0x124..+0x133 appartiennent au nœud.<br>• (c) Faut-il typer les globaux 0x80083C78, 0x80101BA4 et 0x800B35DC dès maintenant, ce qui change leurs étiquettes Ghidra, ou lors de la translittération de `FUN_800438c0`, en même temps que les noms C# (D3) ? | T5.6b, translittération de `FUN_800438c0` |
+| O8 | `HitTestBoundNode` (T5.6) et `HitTestProximityLists` (T5.7) ne détectent un coup que si `FUN_800438c0` renvoie un pointeur non nul. Or le portage n'a de cette fonction qu'un bouchon BLOCKED qui renvoie 0 (`AnimCmdEffects.cs:1351`) ; un troisième appelant est à 0x8003D1A0. Elle couvre 0x800438C0..0x8004512F (un seul `jr ra`, à 0x80045128), soit environ 6 250 octets et 481 lignes décompilées. Ghidra la type `undefined4 *FUN_800438c0(int *, ushort *, ushort *, undefined2 *, int)` ; ses appelés sont `FUN_80045998` et `FUN_80045a38` (déjà portés) et `SquareRoot0`. Aucune tâche du plan ne la porte, et elle dépasse P7. Décision de l'auteur (D5) : l'analyser d'abord, en T5.6a (ses types) puis T5.6b (l'impact sur les autres signatures et les structures voisines) ; sa translittération n'est pas planifiée pour l'instant. T5.6a a montré que ce n'est pas une résolution de zone d'attaque mais une coupe par segment à travers une liste de proximité.<br>**Mise à jour (D6)** : la translittération est planifiée en cinq lots, T5.6g à T5.6k, et T5.6 reste ⚠️ jusqu'au dernier. | T5.6, T5.6g à T5.6k, T5.7 |
+| O9 | Trois fonctions de VS.EXE n'ont pas de définition dans Ghidra, aux prologues 0x8003FF80, 0x80040184 et 0x8004059C. Un balayage de l'image ne trouve ni appel ni pointeur vers 0x80040184.<br>• 0x80040184 construit jusqu'à 256 nœuds (`HitboxNode` depuis T5.6c), pris de 0x3C en 0x3C à 0x800B35DC, et les pousse sur la liste 0 (0x80083C78). Il lit une table d'entrées de 8 octets (coque, sorte) et une liste de placements (compte, puis entrées de 6 octets : indice, x, z). La sorte 2 ajoute trois nœuds qui couvrent un carré de 2 × 2 cellules, reliés au premier par l'octet +0x1A (4, puis -1, -2 et -3). Il crée ensuite la tâche 0x8003FF80.<br>• Cette tâche dessine chaque objet (`FUN_80051758` avec `rot`, puis `FUN_80051920` sur le bloc désigné par le mot qui précède la coque).<br>• Quand l'octet de tampon d'un nœud est non nul, la tâche reporte ce tampon sur le premier nœud de l'objet. Pour le premier nœud lui-même, elle le détache (`FUN_80045a38`) et appelle 0x8004059C, qui crée une tâche.<br>Faut-il créer ces fonctions et typer ces enregistrements dans le plan d'analyse Ghidra, comme le demande O6 pour son code ?<br>**Réponse (D6)** : l'auteur a créé les trois fonctions ; le typage du décor est la tâche T5.6e. | T5.6e |
+| O10 | Une fois `CollisionFace`, `CollisionHull`, `ProximityNode` et `ProximityList` déplacés dans l'archive :<br>• (a) Faut-il retyper, dans `FighterRecord`, `listNext`, `listPrev`, `hitTargetLink` et `opponentListLink` en `ProximityNode *`, et `hitHullTable` en `CollisionHull *` ?<br>• (b) Faut-il plutôt enchâsser un `ProximityNode` à +0xF8 ? Cela renommerait `pos`, `rot`, `cellX` et leurs voisins dans tout Ghidra, alors que rien ne montre encore que +0x124..+0x133 appartiennent au nœud.<br>• (c) Faut-il typer les globaux 0x80083C78, 0x80101BA4 et 0x800B35DC dès maintenant, ce qui change leurs étiquettes Ghidra, ou lors de la translittération de `FUN_800438c0`, en même temps que les noms C# (D3) ?<br>**Réponse (D6)** :<br>• (a) oui, c'est T5.6d ;<br>• (b) non ;<br>• (c) `DAT_80083c78` est typé à la demande de l'auteur (T5.6c), avec le tableau du décor, et 0x80101BA4 attend la translittération. | T5.6c, T5.6d |
 
 ## Hors périmètre
 
