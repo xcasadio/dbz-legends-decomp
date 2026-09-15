@@ -10,7 +10,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 // WHERE IT COMES FROM. Nothing in main creates this task. RunBattleRound @ 0x80055F94 — the battle
 // manager's body, reached from LAB_80055e3c on list 9 — creates it at 0x800563F8 with
 //
-//     FUN_80053330(&LAB_80034eac, 0x50, 0xc, 0x7c, 0, DAT_80083bc0)
+//     FUN_80053330(&RunBattleSceneTask, 0x50, 0xc, 0x7c, 0, DAT_80083bc0)
 //
 // which is CreateTask(entry, id 0x50, list 12, 0x7C bytes of workspace, 0, g_TaskListTail[12]):
 // DAT_80083BC0 is 0x80083B90 + 12*4, an ELEMENT of TaskSystem.g_TaskListTail, not a global of its
@@ -23,7 +23,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 // fighters have moved, and only then does the scene build its primitives, all before DrawOTag.
 //
 // THE STATE MACHINE IS NOT DRIVEN FROM THE CALLBACK, and this was checked rather than assumed.
-// LAB_80034eac only READS workspace+0x76 and dispatches on it. Every advance is written by the
+// RunBattleSceneTask only READS workspace+0x76 and dispatches on it. Every advance is written by the
 // phase body itself, and two of those bodies are not in this file:
 //
 //   phase 0  FUN_80035030          writes +0x76 = 1   `sh v0,0x76(s0)` @ 0x800356C4, the
@@ -74,7 +74,7 @@ internal static class BattleScene
     // The task entry point
     // =====================================================================================
 
-    // GHIDRA: LAB_80034eac @ 0x80034EAC (VS.EXE)
+    // GHIDRA: RunBattleSceneTask @ 0x80034EAC (VS.EXE)
     // Ghidra has no function defined here; RunBattleRound takes its address as CreateTask's first
     // argument and the decompiler serves the body as `UndefinedFunction_80034eac`. CreateTask stores
     // the raw pointer in the node at +0x04, so the number has to exist.
@@ -306,7 +306,7 @@ internal static class BattleScene
     // THE DISPATCHER
     // =====================================================================================
 
-    // GHIDRA: LAB_80034eac @ 0x80034EAC (VS.EXE)
+    // GHIDRA: RunBattleSceneTask @ 0x80034EAC (VS.EXE)
     // 388 bytes, 0x80034EAC..0x8003502F — its `jr ra` is at 0x80035028 and FUN_80035030 starts on
     // the next word. One incoming reference and it is not a call: RunBattleRound
     // takes its address at 0x800563F8. The C# name is this port's; the Ghidra symbol above is what

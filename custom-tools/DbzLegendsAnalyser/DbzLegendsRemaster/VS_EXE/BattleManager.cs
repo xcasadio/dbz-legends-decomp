@@ -781,7 +781,7 @@ internal static class BattleManager
         else if ((uVar11 & 4) == 0)
         {
             // 0x800563F8 — THE ROUND IS OVER. This is where the SCENE TASK is born: id 0x50 on LIST
-            // 12, 0x7C bytes of workspace, entry LAB_80034eac, inserted at g_TaskListTail[12]. It is
+            // 12, 0x7C bytes of workspace, entry RunBattleSceneTask, inserted at g_TaskListTail[12]. It is
             // created ONCE — the same flag bit 2 this arm tests is raised inside it — and everything
             // that follows is conditional on CreateTask having succeeded.
             //
@@ -1805,7 +1805,7 @@ internal static class BattleManager
     // use of it: `lhu a0,0x0(v1)` at 0x800579C8 and `sh v0,0x0(v1)` at 0x80057A1C.
     private const int Dat801ff100ShortIndex = 0x80;
 
-    // GHIDRA: LAB_80034eac @ 0x80034EAC (VS.EXE)
+    // GHIDRA: RunBattleSceneTask @ 0x80034EAC (VS.EXE)
     // THE SCENE TASK'S ENTRY POINT — id 0x50, list 12, 0x7C bytes of workspace. NOT DECLARED HERE.
     //
     // The label has exactly ONE reference in the whole overlay, `PARAM` from RunBattleRound at
@@ -5543,7 +5543,7 @@ internal static class BattleManager
     // is already stored and immediately before writing the terminal state 3.
     //
     // CLOSED. FUN_80053330 is TaskSystem.CreateTask (see VS_EXE/TaskSystem.cs), already called the
-    // same way from this file's own state 2 (0x800563F8, the scene-task birth). `&LAB_80029200` is
+    // same way from this file's own state 2 (0x800563F8, the scene-task birth). `&RunSubScreenTransitionTask` is
     // Ghidra's own label for the callback, address-of'd and never called here, exactly like
     // `&LAB_80055e3c` in main — Ghidra has not even promoted it to a named function, only a label,
     // and nothing at 0x80029200 belongs to BattleManager: this call's list index is 5, not 9, this
@@ -5563,15 +5563,15 @@ internal static class BattleManager
     // first word — one word inside the 0xc bytes CreateTask zeroed for it, not into the task node.
     private static void FUN_800290d0()
     {
-        const int LAB_80029200 = unchecked((int)0x80029200);
+        const int RunSubScreenTransitionTask = unchecked((int)0x80029200);
 
         // JUSTIFICATION: C# language bridge only
         // RELATION: the same shape as RegisterBattleManagerTask below. CreateTask stores
-        // LAB_80029200 raw in the node at +0x04 and TaskSystem's per-list dispatch reaches only a
+        // RunSubScreenTransitionTask raw in the node at +0x04 and TaskSystem's per-list dispatch reaches only a
         // body it has a registered delegate for. VS_EXE/SceneTransition.cs closed the body; without
         // this line the 0xc-byte workspace seeded with 2 on the next statement would never be read.
-        TaskSystem.RegisterCallback(LAB_80029200, SceneTransition.LAB_80029200);
-        int iVar1 = TaskSystem.CreateTask(LAB_80029200, 0, 5, 0xc, 0, TaskSystem.g_TaskListTail[5]);
+        TaskSystem.RegisterCallback(RunSubScreenTransitionTask, SceneTransition.RunSubScreenTransitionTask);
+        int iVar1 = TaskSystem.CreateTask(RunSubScreenTransitionTask, 0, 5, 0xc, 0, TaskSystem.g_TaskListTail[5]);
         PsxRam.WriteI32(PsxRam.ReadI32(iVar1 + 8), 2);
     }
 }

@@ -138,13 +138,14 @@ Arbitrages de l'agent, à valider par l'auteur :
 
 Gabarit commun : créer chaque fonction (`create-function`), la décompiler, établir son rôle depuis la table ou l'appel qui la référence, poser prototype et nom si le rôle est prouvé, reporter les noms dans le portage s'il porte ces adresses.
 
-### ⏳ T2.1 — Points d'entrée de tâche, lot 1 : 0x80034EAC, 0x80029200, 0x800298E8
+### ✅ T2.1 — Points d'entrée de tâche, lot 1 : 0x80034EAC, 0x80029200, 0x800298E8
 
 - Objectif : créer ces fonctions, établir leur rôle, les nommer si le rôle est prouvé.
 - Sources : Ghidra `/VS.EXE`. Fichiers : portage C# qui cite ces adresses, `docs/types/DbzLegendsTypes.h` si un type change.
 - Étapes : gabarit commun de la phase 2.
 - Validation : chaque adresse est l'entrée d'une fonction ; décompilation relue ; build et vérificateur d'adresses si du C# change.
 - Commit : `feat(vs): create and name points d'entrée de tâche, lot 1`
+- Note de validation : trois fonctions créées (`create-function`) et nommées. `RunBattleSceneTask` (0x80034EAC, 388 octets) : entrée de la tâche créée par `RunBattleRound` (liste 0xC, contexte 0x7C), aiguille sur le mot +0x76 de son contexte vers cinq phases, et c'est le seul appelant de `RenderBattleScene3D`. `RunSubScreenTransitionTask` (0x80029200, 1 456 octets) : entrée créée par `FUN_800290d0` (contexte 0xC, mode en +0) ; elle monte le fondu jusqu'au plein (`FUN_800299e8`), vide les 20 listes de tâches, puis selon le mode charge `\SUB\ZCEXT.B`, `VSEXT.B`, `SPENT.B` ou `SPEXT.B` dans 0x80110000 et crée la tâche de l'écran suivant. `DrawScreenFadeTask` (0x800298E8, 92 octets) : recopie la couleur de fondu dans le POLY_FT4 plein écran semi-transparent de 0x800B2F30 et l'ajoute à la table d'ordre. Portage : `LAB_80034eac`, `LAB_80029200`, `LAB_800298e8` renommés ; build 0 erreur ; vérificateur tenu.
 
 ### ⏳ T2.2 — Points d'entrée de tâche, lot 2 : 0x8003FC88, 0x80040F78, 0x80041A1C, 0x80041704
 

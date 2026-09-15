@@ -7,7 +7,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 // Two of the functions here are TASK ENTRY POINTS that VS.EXE creates every match and that, until
 // now, dispatched to nothing because no body existed at their address:
 //
-//   LAB_80029200  list 5, id 0, 0xc bytes of context, created by BattleManager.FUN_800290d0 as the
+//   RunSubScreenTransitionTask  list 5, id 0, 0xc bytes of context, created by BattleManager.FUN_800290d0 as the
 //                 very last thing the battle manager ever does. A four-state transition task: it
 //                 fades the screen out, tears the whole battle overlay down (ordering table, VRAM,
 //                 six primitive pools, twenty task lists), loads the next SUB overlay's images off
@@ -29,7 +29,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 // `(*(code *)*puVar1)()`, which passes nothing and returns into the same place.
 //
 // REGISTRATION IS NOT DONE HERE, and that is deliberate: this file owns no CreateTask call site.
-// VS_EXE_exe.cs creates LAB_80026888 and BattleManager.cs creates LAB_80029200, and each of those
+// VS_EXE_exe.cs creates LAB_80026888 and BattleManager.cs creates RunSubScreenTransitionTask, and each of those
 // files must add the one `TaskSystem.RegisterCallback` line beside its own CreateTask -- see this
 // file's report. Without those two lines both tasks are still born every match and still dispatch
 // to nothing, exactly as before.
@@ -56,7 +56,7 @@ internal static class SceneTransition
     //
     // They are the SOURCE of the fade, not the fade quad itself: FUN_800299e8 ramps them up toward
     // 0xFF and reports when all three have arrived, FUN_80031fe0 ramps them back down toward 0 in
-    // steps of 8, and LAB_80029200 slams all three to 0x00 or 0xFF outright at its state
+    // steps of 8, and RunSubScreenTransitionTask slams all three to 0x00 or 0xFF outright at its state
     // boundaries. Plain C# bytes rather than a PsxRam span, exactly as TaskSystem.cs models
     // g_CurrentTask at 0x8008D16C and VS_EXE_exe.cs models DAT_8008D38C: these are scalars the
     // original addresses only through gp, never as part of a structure some other function walks.
@@ -95,7 +95,7 @@ internal static class SceneTransition
         new(LibGpu.RamRegion(PolyFt4800b2f30Address, POLY_FT4Ref.Size), 0);
 
     // GHIDRA: DAT_800c3bfc @ 0x800C3BFC (VS.EXE)
-    // The twelve bytes LAB_80029200 zeroes at 0x800C3C00/01/02, 0C/0D/0E, 18/19/1A and 24/25/26.
+    // The twelve bytes RunSubScreenTransitionTask zeroes at 0x800C3C00/01/02, 0C/0D/0E, 18/19/1A and 24/25/26.
     // VS_EXE_exe.cs already carries this ADDRESS as a private constant (its FUN_800411b4 submits it
     // through `AddPrim(DAT_8008d420 + 0x206c, ...)`) but declares no STORAGE for it, so nothing in
     // the port can currently write those bytes; this is the first declaration of the span itself,
@@ -129,16 +129,16 @@ internal static class SceneTransition
 
     private static readonly byte[] local_10 = LibGpu.RamRegion(Local10Address, 8);
 
-    // GHIDRA: LAB_800298e8 @ 0x800298E8 (VS.EXE)
+    // GHIDRA: DrawScreenFadeTask @ 0x800298E8 (VS.EXE)
     // The task FUN_800297b0 creates on list 5 alongside the fade quad. Ghidra has no function here
     // either, only a label; it is not ported in this slice, so the raw address is passed through to
-    // CreateTask exactly as the original passes `&LAB_800298e8` and no callback is registered for
+    // CreateTask exactly as the original passes `&DrawScreenFadeTask` and no callback is registered for
     // it. See this file's report: it is a third unbodied task entry, not one of the two in scope.
     private const int Lab800298e8Address = unchecked((int)0x800298E8);
 
     // GHIDRA: LAB_80029a98 @ 0x80029A98, LAB_8002ab78 @ 0x8002AB78, LAB_800313f4 @ 0x800313F4,
     // GHIDRA: LAB_800305ec @ 0x800305EC, LAB_8002c504 @ 0x8002C504, LAB_8002e650 @ 0x8002E650 (VS.EXE)
-    // The six per-mode entry points LAB_80029200's switch creates on list 10, one per value of the
+    // The six per-mode entry points RunSubScreenTransitionTask's switch creates on list 10, one per value of the
     // transition's own mode word. All six are bare labels in Ghidra, none is ported in this slice,
     // and each is therefore passed to CreateTask as the raw address the console stores -- the same
     // treatment VS_EXE_exe.cs already gives Lab80026888Address and StageBackdrop.cs gives
@@ -157,7 +157,7 @@ internal static class SceneTransition
     private const int Lab8002e650Address = unchecked((int)0x8002E650);
 
     // GHIDRA: FUN_800411b4 @ 0x800411B4 (VS.EXE)
-    // The camera/geometry task LAB_80029200 both creates and calls directly. VS_EXE_exe.cs carries
+    // The camera/geometry task RunSubScreenTransitionTask both creates and calls directly. VS_EXE_exe.cs carries
     // the real body and already carries this same constant privately; the address is repeated here
     // only so the CreateTask call site below stores what the console stores. The DIRECT call goes
     // through VS_EXE_exe.FUN_800411b4 itself -- see the call site below the CreateTask.
@@ -178,10 +178,10 @@ internal static class SceneTransition
     // The two task entry points
     // ================================================================================================
 
-    // GHIDRA: LAB_80029200 @ 0x80029200 (VS.EXE)
+    // GHIDRA: RunSubScreenTransitionTask @ 0x80029200 (VS.EXE)
     // 165 decompiled lines. Not a `FUN_` in Ghidra: decompiled by address, and the preview came back
     // as `UndefinedFunction_80029200`. Referenced exactly once, as a PARAMETER rather than a call
-    // target -- BattleManager.FUN_800290d0's `TaskSystem.CreateTask(LAB_80029200, 0, 5, 0xc, 0,
+    // target -- BattleManager.FUN_800290d0's `TaskSystem.CreateTask(RunSubScreenTransitionTask, 0, 5, 0xc, 0,
     // g_TaskListTail[5])` -- which is why it takes and returns nothing here.
     //
     // THE CONTEXT IS THREE WORDS, the 0xc bytes CreateTask zeroed for it, reached through
@@ -220,7 +220,7 @@ internal static class SceneTransition
     // are one-word visibility fixes in files this slice does not own (a `private` member that must
     // become `internal`); one, FUN_80060a88, is a function nothing in this port has transliterated
     // yet. Not one of them is a semantic gap: every line around them is the full translation.
-    internal static void LAB_80029200()
+    internal static void RunSubScreenTransitionTask()
     {
         int piVar2 = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
         int iVar1 = PsxRam.ReadI32(piVar2 + 4);
@@ -618,7 +618,7 @@ internal static class SceneTransition
 
     // GHIDRA: FUN_800297b0 @ 0x800297B0 (VS.EXE)
     // 312 bytes. Builds the full-screen fade quad at 0x800B2F30 and starts the list-5 task that
-    // presumably submits it. Two callers, both in LAB_80029200 above (state 0 and the tail of state
+    // presumably submits it. Two callers, both in RunSubScreenTransitionTask above (state 0 and the tail of state
     // 2), so it runs twice per transition and creates a second list-5 task the second time.
     //
     // THE TEXTURE IS ONE WHITE PIXEL. `local_10[0] = 0xffff` is a single 16-bit texel with every
@@ -663,7 +663,7 @@ internal static class SceneTransition
     }
 
     // GHIDRA: FUN_800299e8 @ 0x800299E8 (VS.EXE)
-    // 176 bytes, one caller (LAB_80029200's state 1). Adds param_1 to each of the three fade
+    // 176 bytes, one caller (RunSubScreenTransitionTask's state 1). Adds param_1 to each of the three fade
     // channels, clamps each at 0xFF, and returns true only when all three were ALREADY at 0xFF on
     // entry -- not when they arrive there. So the caller needs one extra frame after saturation
     // before it moves on, and that off-by-one is the original's, reproduced.
@@ -893,7 +893,7 @@ internal static class SceneTransition
     //
     // THE CLEAR LOOP walks DOWNWARD from `&DAT_801ff244` for eighteen words, which is
     // INT_ARRAY_801ff200[0x11] down to [0], the same eighteen words SharedHighRam.cs's own comment
-    // says the clear path zeroes and the same eighteen LAB_80029200 above zeroes upward. Written
+    // says the clear path zeroes and the same eighteen RunSubScreenTransitionTask above zeroes upward. Written
     // downward here because that is the direction the original walks; the result is identical and
     // the direction is free, but the mandate asks for the original's form.
     internal static bool FUN_80031dc8()
