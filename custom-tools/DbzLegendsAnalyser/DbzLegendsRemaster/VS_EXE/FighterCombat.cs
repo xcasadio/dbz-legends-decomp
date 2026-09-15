@@ -1598,17 +1598,25 @@ internal static class FighterCombat
     // unlinks that node before returning (docs/types/DbzLegendsTypes.h, HitboxNode).
     //
     // PORTED IN LOTS of at most 1500 bytes (plan T5.6g to T5.6k, P7), in instruction order; an address
-    // in a comment marks the instruction a statement starts at. Lot 1, 0x800438C0..0x80043E4B: the
-    // empty-list return, the frame copies of origin and delta, the squared length of delta, the two
-    // slopes, the end and start cells, the step signs and the ground node push. Its two exits, the cell
-    // step at 0x80043E4C (reached again by `j` from 0x80045078) and the node loop at 0x80043F38, throw
-    // until the next lots land.
+    // in a comment marks the instruction a statement starts at, and a branch target the next lots port
+    // is a label at the end of the method that throws. Lot 1, 0x800438C0..0x80043E4B: the empty-list
+    // return, the frame copies of origin and delta, the squared length of delta, the two slopes, the end
+    // and start cells, the step signs and the ground node push. Lot 2, 0x80043E4C..0x800443BF: the
+    // ground node's move to the cell centre, the node filter (the current cell, then within 0x400 of
+    // origin on x, z and y), and for each face the plane test and the edge arrays, up to the edge loop
+    // at 0x800443C0.
     //
-    // FRAME SLOTS, by s8 offset, under Ghidra's names: 92/94/96 originX/Y/Z and 98/100/102
-    // deltaX/Y/Z, never written again; 120/122 walkX/walkZ, which start as originX/originZ;
-    // 104/106 cellX/cellZ, which start as deltaX/deltaZ, feed the slopes, and then take the start
-    // cell; 108/110 endCellX/endCellZ; 124/126 stepX/stepZ; 44/48 slopeZX/slopeXZ; 136 hitDistSq;
-    // 160 local_28; 176 node; 184 firstNode; 56 noHit.
+    // FRAME SLOTS, by s8 offset, under Ghidra's names where it gives the slot one: 92/94/96 originX/Y/Z
+    // and 98/100/102 deltaX/Y/Z, never written again; 120/122 walkX/walkZ, which start as
+    // originX/originZ; 104/106 cellX/cellZ, which start as deltaX/deltaZ, feed the slopes, and then take
+    // the start cell; 108/110 endCellX/endCellZ; 124/126 stepX/stepZ; 44/48 slopeZX/slopeXZ;
+    // 136 hitDistSq; 160 local_28; 176 node; 184 firstNode; 56 noHit; 128 face; 54 faceIndex;
+    // 52 vertexIndex; 28/36 local_ac/local_a4 and 40 local_a0. The other slots take Ghidra's stack
+    // naming, local_XX with XX = 0xC8 minus the offset: 66 local_86, the hull's faceCount; 32 local_a8,
+    // the node's pos.vy (Ghidra's iVar6); 64 local_88, the face's vertexCount; 58/60/62
+    // local_8e/local_8c/local_8a, its normal (Ghidra's sVar8/sVar9/sVar1); 68/72/76
+    // local_84/local_80/local_7c and 80/84/88 local_78/local_74/local_70, its vertex and edge arrays;
+    // 16 local_b8; 20 local_b4 and 24 local_b0 (Ghidra's iVar2 and iVar3).
     //
     // THE `break` AFTER EACH `div` IS IN THE IMAGE (0x0007000D, 0x0006000D), so it is thrown here,
     // ahead of the C# division, which would throw by itself: break 7 for a zero divisor, break 6 for
@@ -1834,22 +1842,202 @@ internal static class FighterCombat
         node = PsxRam.ReadI32(list + 4);
         firstNode = node;
 
-        // 0x80043E4C, `j 0x80043E5C`: the ground node moves to the centre of cell (cellX, cellZ), then
-        // the node loop starts.
-        // BLOCKED: 0x80043E4C..0x8004512F is lots 2 to 5 (plan T5.6h to T5.6k). The discards keep the
-        // compiler from flagging the locals that only those lots read.
+        // The discards keep the compiler from flagging the locals that only the later lots read.
         _ = local_28;
         _ = noHit;
         _ = stepX;
         _ = stepZ;
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80043E4C onward is not ported yet (BLOCKED, plan T5.6h to T5.6k)");
+
+        int face;
+        short local_86;
+        int local_ac;
+        int local_a0;
+        int local_a4;
+        int local_a8;
+        ushort faceIndex;
+        short local_88;
+        short local_8e;
+        short local_8c;
+        short local_8a;
+        int local_84;
+        int local_80;
+        int local_7c;
+        int local_b8;
+        int local_b4;
+        int local_b0;
+        int local_78;
+        int local_74;
+        int local_70;
+        ushort vertexIndex;
+
+        // 0x80043E4C `j 0x80043E5C`; the `j 0x80045080` at 0x80043E54 after it is reached by no branch.
+        // 0x80043E5C: the ground node moves to the centre of cell (cellX, cellZ).
+        PsxRam.WriteU16(g_groundCellNodeAddress + 0x1c, unchecked((ushort)(((short)cellX << 9) + 0x100)));
+        PsxRam.WriteU16(g_groundCellNodeAddress + 0x20, unchecked((ushort)(((short)cellZ << 9) + 0x100)));
+        PsxRam.WriteU16(g_groundCellNodeAddress + 0x14, cellX);
+        PsxRam.WriteU16(g_groundCellNodeAddress + 0x16, cellZ);
+
+        // 0x80043EBC
+        if (node == 0)
+        {
+            goto LAB_800448c4;
+        }
+
+        // 0x80043ED4: mode 1 tests every node, the other modes only the nodes of the current cell.
+        if (mode == 1)
+        {
+            goto LAB_80043f38;
+        }
+
+        if ((short)PsxRam.ReadU16(node + 0x14) != (short)cellX)
+        {
+            goto LAB_800448a8;
+        }
+
+        if ((short)PsxRam.ReadU16(node + 0x16) != (short)cellZ)
+        {
+            goto LAB_800448a8;
+        }
 
     LAB_80043f38:
-        // 0x80043F38: the node loop, entered at once in mode 1.
-        // BLOCKED: lots 2 to 5 (plan T5.6h to T5.6k).
+        face = PsxRam.ReadI32(node + 0x10);
+        local_86 = (short)PsxRam.ReadU16(face);
+        face = face + 2;
+
+        // 0x80043F70: node->pos.vx, unwrapped across the 16-bit wrap in the direction of delta.
+        local_ac = (short)PsxRam.ReadU16(node + 0x1c);
+        if ((short)deltaX > 0)
+        {
+            if ((short)originX > 0 && local_ac < 0)
+            {
+                local_ac = local_ac + 0x10000;
+            }
+        }
+        else if ((short)originX < 0 && local_ac > 0)
+        {
+            // 0x80043FCC
+            local_ac = local_ac + -0x10000;
+        }
+
+        // 0x80043FFC
+        local_a0 = (short)originX - local_ac;
+        if (local_a0 < 0)
+        {
+            local_a0 = -local_a0;
+        }
+
+        if (local_a0 >= 0x401)
+        {
+            goto LAB_800448a8;
+        }
+
+        // 0x8004404C: the same for node->pos.vz.
+        local_a4 = (short)PsxRam.ReadU16(node + 0x20);
+        if ((short)deltaZ > 0)
+        {
+            if ((short)originZ > 0 && local_a4 < 0)
+            {
+                local_a4 = local_a4 + 0x10000;
+            }
+        }
+        else if ((short)originZ < 0 && local_a4 > 0)
+        {
+            // 0x800440A8
+            local_a4 = local_a4 + -0x10000;
+        }
+
+        // 0x800440D8
+        local_a0 = (short)originZ - local_a4;
+        if (local_a0 < 0)
+        {
+            local_a0 = -local_a0;
+        }
+
+        if (local_a0 >= 0x401)
+        {
+            goto LAB_800448a8;
+        }
+
+        // 0x80044128: node->pos.vy, not unwrapped.
+        local_a8 = (short)PsxRam.ReadU16(node + 0x1e);
+        local_a0 = originY - local_a8;
+        if (local_a0 < 0)
+        {
+            local_a0 = -local_a0;
+        }
+
+        if (local_a0 >= 0x401)
+        {
+            goto LAB_800448a8;
+        }
+
+        // 0x80044190
+        faceIndex = 0;
+
+        // 0x80044194: the face loop.
+        if (faceIndex >= local_86)
+        {
+            goto LAB_800448a4;
+        }
+
+        // 0x800441B4: the face's vertexCount, its normal and its three vertex arrays.
+        local_88 = (short)PsxRam.ReadU16(face);
+        local_8e = (short)PsxRam.ReadU16(face + 2);
+        local_8c = (short)PsxRam.ReadU16(face + 4);
+        local_8a = (short)PsxRam.ReadU16(face + 6);
+        local_84 = face + 8;
+        local_80 = face + 16;
+        local_7c = face + 24;
+
+        // 0x8004424C: origin must be in front of the face, placed at the node.
+        local_b8 = -(local_8e * ((short)PsxRam.ReadU16(local_84) + local_ac)
+                     + local_8c * ((short)PsxRam.ReadU16(local_80) + local_a8)
+                     + local_8a * ((short)PsxRam.ReadU16(local_7c) + local_a4));
+        local_b4 = local_8e * (short)originX + local_8c * originY + local_8a * (short)originZ + local_b8;
+        if (local_b4 < 0)
+        {
+            goto LAB_80044878;
+        }
+
+        // 0x80044330: delta must point into the face.
+        local_b0 = local_8e * (short)deltaX + local_8c * deltaY + local_8a * (short)deltaZ;
+        if (local_b0 >= 0)
+        {
+            goto LAB_80044878;
+        }
+
+        // 0x8004438C: the three edge arrays, and the edge loop's index.
+        local_78 = face + 32;
+        local_74 = face + 40;
+        local_70 = face + 48;
+        vertexIndex = 0;
+
+        // 0x800443C0: the edge loop.
+        // BLOCKED: 0x800443C0..0x8004512F is lots 3 to 5 (plan T5.6i to T5.6k).
+        _ = vertexIndex;
         throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80043F38 onward is not ported yet (BLOCKED, plan T5.6h to T5.6k)");
+            "FUN_800438c0: 0x800443C0 onward is not ported yet (BLOCKED, plan T5.6i to T5.6k)");
+
+    LAB_80044878:
+        // 0x80044878: the next face. BLOCKED: lot 3 (plan T5.6i).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x80044878 is not ported yet (BLOCKED, plan T5.6i)");
+
+    LAB_800448a4:
+        // 0x800448A4: the face loop's exit, a nop before the next node at 0x800448A8.
+        // BLOCKED: lot 3 (plan T5.6i).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x800448A4 is not ported yet (BLOCKED, plan T5.6i)");
+
+    LAB_800448a8:
+        // 0x800448A8: the next node. BLOCKED: lot 4 (plan T5.6j).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x800448A8 is not ported yet (BLOCKED, plan T5.6j)");
+
+    LAB_800448c4:
+        // 0x800448C4: the end of the node list. BLOCKED: lot 4 (plan T5.6j).
+        throw new System.InvalidOperationException(
+            "FUN_800438c0: 0x800448C4 is not ported yet (BLOCKED, plan T5.6j)");
     }
 
     // GHIDRA: StepAnimStream @ 0x800539D0 (VS.EXE)

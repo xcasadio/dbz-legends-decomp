@@ -783,13 +783,22 @@ Gabarit commun à toutes les tâches de la phase :
     - Le banc s'arrête sur « budget epuise », avec Start seul comme avec `DBZ_PAD_SCRIPT="300:800,540:1020,542:0"` : aucun appel n'atteint la partie BLOCKED.
   - **Risque jusqu'à T5.6k.** Le bouchon renvoyait 0. Le corps lève maintenant une exception dès qu'`AnimCmd_AttSet` appelle `FUN_800438c0`, sauf en mode 1 sur une liste vide. Les deux bancs n'en font aucun en 900 images ; une partie plus longue, dans la fenêtre, peut en faire.
 
-### ⏳ T5.6h — FUN_800438c0, lot 2 : 0x80043E4C..0x800443BF (1 396 octets)
+### ✅ T5.6h — FUN_800438c0, lot 2 : 0x80043E4C..0x800443BF (1 396 octets)
 
 - Objectif : translittérer le deuxième bloc ; le reste lève BLOCKED.
 - Fichiers : `VS_EXE/FighterCombat.cs`.
 - Étapes : 1. Confirmer la coupe à la cible de branchement 0x800443C0, ou la déplacer à la plus proche sans dépasser P7. 2. Translittérer.
 - Validation : build 0 erreur ; recette.
 - Commit : `feat(vs): port FUN_800438c0, part 2`
+- Note de validation (2026-09-15) :
+  - **Coupe.** 0x800443C0 est une cible de branchement : `j 0x800443c0` à 0x80044610 y ramène la boucle d'arêtes. Le lot finit sur `sh $zero,52($s8)` à 0x800443BC.
+  - **Corps.**
+    - `g_groundCellNode` va au centre de la cellule courante.
+    - Le filtre des nœuds : hors mode 1, la cellule courante ; puis 0x400 au plus d'origin en x, z et y, x et z étant dépliés à travers le repli de 16 bits dans le sens de delta.
+    - Pour chaque face : le test de plan, le test de direction et les tableaux d'arêtes.
+  - **Noms.** Les cases que Ghidra ne nomme pas prennent son nommage de pile, `local_XX` avec XX = 0xC8 moins le décalage s8. L'en-tête de la fonction donne leur correspondance avec les `iVar` et `sVar` de Ghidra.
+  - **Sorties.** 0x800443C0 (en tombant), 0x80044878, 0x800448A4, 0x800448A8 et 0x800448C4 lèvent BLOCKED. Le `j 0x80045080` de 0x80043E54 n'est atteint par aucun branchement.
+  - **Recette.** Build 0 erreur, sans avertissement dans `FighterCombat.cs` ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
 
 ### ⏳ T5.6i — FUN_800438c0, lot 3 : 0x800443C0..0x800448A7 (1 256 octets)
 
