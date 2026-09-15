@@ -511,13 +511,30 @@ Gabarit commun à toutes les tâches de la phase :
   - **PCSX-Redux.** Dans le combat chargé, positions des créneaux 0 (-20468, 0, -26391) et 6 (-19958, 0, -26383), à un moment sans rapport avec le banc. Aucun appel à `IntegrateBounded` en 15 s, ni en maintenant DROITE sur la manette 1 : pas de comparaison console dans cette session.
   - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Aucun avertissement du build dans `AnimStreamOps.cs` ni `FighterCombat.cs`.
 
-### ⏳ T5.5 — Mouvement, lot 2, et son
+### ✅ T5.5 — Mouvement, lot 2, et son
 
 - Objectif : `AnimStreamOp_ApplyRotatedVector` (292 octets), `AnimStreamOp_PlaceAtRotatedOffset` (716), `AnimStreamOp_PlayVoiceTone` (80), `AnimStreamOp_PlaySoundCue` (88).
 - Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
 - Étapes : gabarit commun de la phase 5.
 - Validation : banc sans exception ; recette.
 - Commit : `feat(vs): port the remaining motion and sound stream opcodes`
+- Note de validation :
+  - **Code.** Les quatre gestionnaires sont translittérés instruction par instruction dans `AnimStreamOps.cs` (1 176 octets, P7) et branchés aux entrées 7, 10, 17 et 18.
+    - `ApplyRotatedVector` dispose sa pile comme `ApplyVectorAlongAngles` (angles à sp+16, VECTOR à sp+24) et partage sa région synthétique, renommée `RotateVectorFrameAddress`. Les deux ne peuvent pas s'imbriquer : seul le répartiteur les appelle, et ils n'appellent que `RotateVectorByAngles`.
+    - `PlaceAtRotatedOffset` enchaîne `PushMatrix`, `RotMatrix`, `SetRotMatrix`, `SetTransMatrix` (l'ordre de l'image), `RotTrans` et `PopMatrix` sur des variables C#. Deux DEVIATION sont documentées dans le code.
+      - Les trois écarts saturés que l'image écrit dans sa pile (sp+24..sp+29) sans jamais les relire ne sont pas calculés.
+      - Le demi-mot haut du second mot écrit vient de sp+22, que la fonction n'écrit jamais : il vaut 0 ici, comme pour les autres lectures de pile non initialisée du portage.
+    - `PlayVoiceTone` : l'image charge a2 avant d'appeler `FUN_8005f480`, mais celle-ci met a2 à 0 (0x8005F4C8, slot de délai toujours exécuté) avant toute lecture ; l'appel C# à deux paramètres est donc exact.
+    - `PlaySoundCue` n'appelle `FUN_8005ef20` que si le mot d'état du contexte n'a aucun des bits 0x04000004.
+  - **Banc par défaut, pression 0x0800 à l'image 300.**
+    - Sans exception ; phases 2..9 = 1200, sprites 15120/8398, inchangés. Entrées 7, 10, 17 et 18 appelées 23, 10, 15 et 5 fois.
+    - 252 primitives aux images 597, 879 et 897 ; parcours complet, aucun nœud de longueur 0 hors table.
+    - Positions à la fin : 0:(160,0,0), 1:(-46,-100,-2), 2:(-140,0,-88), 6:(-160,0,0), 7:(-46,-100,34), 8:(-161,0,-101).
+  - **Banc avec la poignée de main de la console.** Sans exception ; +0x98 identique à la console ; phases 400 ; sprites 13520/5804 (T5.4 : 6222) ; 207, 201 et 201 primitives ; créneau 6 à (160,0,-60) (T5.4 : (322,0,0)).
+  - **Banc avec attaque.** Sans exception ; phases 1200 ; sprites 15120/8281 (T5.4 : 8398) ; créneau 0 à (64,0,0) ; `flagsB` 0x00000087 en cumulé, bit 31 toujours jamais vu (O7).
+  - **Lecture.** Les nouveaux gestionnaires s'exécutent (compteurs ci-dessus) et déplacent des combattants (positions) ; les quads et les primitives des deux scénarios qui bougent changent avec eux. Le témoin de la recette, mesuré sur le banc par défaut, ne change pas.
+  - **PCSX-Redux.** Pas de comparaison console dans cette session.
+  - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Build complet : aucun avertissement dans `AnimStreamOps.cs` ni `FighterCombat.cs`.
 
 ### ⏳ T5.6 — Coups, lot 1 : HitTestBoundNode
 

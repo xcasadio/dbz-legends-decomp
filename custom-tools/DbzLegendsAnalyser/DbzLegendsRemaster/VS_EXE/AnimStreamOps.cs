@@ -15,8 +15,9 @@ namespace DbzLegendsRemaster.VS_EXE;
 // PORTED SO FAR: entries 2 and 3, the sprite opcodes (T5.1); entries 5, 11, 14 and 19, the
 // control opcodes BranchIf, JumpStream, BranchOnFrame and Nop (T5.2); entries 12, 13 and 15, the
 // data opcodes ModifyBinding, StoreRandom and StoreDistance (T5.3); entries 0, 1 and 4, the
-// motion opcodes IntegrateBounded, AimAtTarget and ApplyVectorAlongAngles (T5.4). The other eight
-// are listed, BLOCKED, in the dispatcher.
+// motion opcodes IntegrateBounded, AimAtTarget and ApplyVectorAlongAngles (T5.4); entries 7, 10, 17
+// and 18, ApplyRotatedVector, PlaceAtRotatedOffset, PlayVoiceTone and PlaySoundCue (T5.5). The other
+// four are listed, BLOCKED, in the dispatcher.
 //
 // THE SPRITE ANIMATION BLOCK. Both sprite opcodes work on a 0x2C-byte block reached through a VM
 // binding, `stream->vmBindings[payload[0]]`. Ghidra's type is SpriteAnimBlock
@@ -606,16 +607,19 @@ internal static class AnimStreamOps
     }
 
     // JUSTIFICATION: C# language bridge only
-    // RELATION: AnimStreamOp_ApplyVectorAlongAngles keeps two buffers on its own stack frame and hands
-    // their ADDRESSES to RotateVectorByAngles (EffectSystem.FUN_800461fc): the angles at sp+16, which the
-    // callee reads, and a VECTOR at sp+24, which it writes in one arm. The port has no PSX address for a
-    // C# local, so this block gives them one, laid out as the frame lays them out: +0x00 the angles,
-    // +0x08 the VECTOR. 0x807FFD38..0x807FFD4F is stack (crt0 starts SP at 0x807FFFF8) and ends exactly
-    // where EffectSystem.cs's Fun80042054FrameAddress (0x807FFD50) begins, the lowest of the blocks the
-    // port has carved out of the stack, so it aliases none of them.
-    private const int ApplyVectorFrameAddress = unchecked((int)0x807FFD38);
+    // RELATION: AnimStreamOp_ApplyVectorAlongAngles and AnimStreamOp_ApplyRotatedVector each keep two
+    // buffers on their own stack frame and hand their ADDRESSES to RotateVectorByAngles
+    // (EffectSystem.FUN_800461fc): the angles at sp+16, which the callee reads, and a VECTOR at sp+24,
+    // which it writes in one arm. The port has no PSX address for a C# local, so this block gives them
+    // one, laid out as both frames lay them out: +0x00 the angles, +0x08 the VECTOR. The two handlers
+    // share it because neither can run while the other is on the stack: both are entered only from
+    // StepAnimStream's dispatcher and call nothing but RotateVectorByAngles. 0x807FFD38..0x807FFD4F is
+    // stack (crt0 starts SP at 0x807FFFF8) and ends exactly where EffectSystem.cs's
+    // Fun80042054FrameAddress (0x807FFD50) begins, the lowest of the blocks the port has carved out of
+    // the stack, so it aliases none of them.
+    private const int RotateVectorFrameAddress = unchecked((int)0x807FFD38);
 
-    private static readonly byte[] RAM_applyVectorFrame = LibGpu.RamRegion(ApplyVectorFrameAddress, 0x18);
+    private static readonly byte[] RAM_applyVectorFrame = LibGpu.RamRegion(RotateVectorFrameAddress, 0x18);
 
     // An explicit static constructor, so the region above is registered before the first handler of
     // this class runs rather than at whatever point the runtime chooses (beforefieldinit).
@@ -795,14 +799,14 @@ internal static class AnimStreamOps
     //               the halfword at payload+6 itself;
     //               1: rotate into a scratch VECTOR and ADD it to the output word by word, otherwise
     //               rotate straight into the output.
-    // The angles and the scratch VECTOR sit at ApplyVectorFrameAddress, as they sit on the image's frame.
+    // The angles and the scratch VECTOR sit at RotateVectorFrameAddress, as they sit on the image's frame.
     internal static void AnimStreamOp_ApplyVectorAlongAngles(int payload, int stream, int[] restartPtr)
     {
         _ = restartPtr;
 
         // 0x800549B0 — both angle words cleared.
-        PsxRam.WriteI32(ApplyVectorFrameAddress + 4, 0);
-        PsxRam.WriteI32(ApplyVectorFrameAddress, 0);
+        PsxRam.WriteI32(RotateVectorFrameAddress + 4, 0);
+        PsxRam.WriteI32(RotateVectorFrameAddress, 0);
 
         int bindings = PsxRam.ReadI32(stream + 0xc);
         int source = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload) * 4);
@@ -810,12 +814,12 @@ internal static class AnimStreamOps
 
         if ((PsxRam.ReadU16(payload + 8) & 2) != 0)
         {
-            PsxRam.WriteU16(ApplyVectorFrameAddress + 2, (ushort)(PsxRam.ReadU16(source + 2) + PsxRam.ReadU16(payload + 4)));
+            PsxRam.WriteU16(RotateVectorFrameAddress + 2, (ushort)(PsxRam.ReadU16(source + 2) + PsxRam.ReadU16(payload + 4)));
         }
 
         if ((PsxRam.ReadU16(payload + 8) & 4) != 0)
         {
-            PsxRam.WriteU16(ApplyVectorFrameAddress + 4, (ushort)((PsxRam.ReadU16(source + 4) + PsxRam.ReadU16(payload + 2)) & 0xfff));
+            PsxRam.WriteU16(RotateVectorFrameAddress + 4, (ushort)((PsxRam.ReadU16(source + 4) + PsxRam.ReadU16(payload + 2)) & 0xfff));
         }
 
         // 0x80054A24 — vx.
@@ -832,14 +836,172 @@ internal static class AnimStreamOps
         // 0x80054A6C — rotate.
         if ((PsxRam.ReadU16(payload + 8) & 1) != 0)
         {
-            EffectSystem.FUN_800461fc((short)vx, 0, 0, ApplyVectorFrameAddress, ApplyVectorFrameAddress + 8);
-            PsxRam.WriteI32(output, PsxRam.ReadI32(output) + PsxRam.ReadI32(ApplyVectorFrameAddress + 8));
-            PsxRam.WriteI32(output + 4, PsxRam.ReadI32(output + 4) + PsxRam.ReadI32(ApplyVectorFrameAddress + 12));
-            PsxRam.WriteI32(output + 8, PsxRam.ReadI32(output + 8) + PsxRam.ReadI32(ApplyVectorFrameAddress + 16));
+            EffectSystem.FUN_800461fc((short)vx, 0, 0, RotateVectorFrameAddress, RotateVectorFrameAddress + 8);
+            PsxRam.WriteI32(output, PsxRam.ReadI32(output) + PsxRam.ReadI32(RotateVectorFrameAddress + 8));
+            PsxRam.WriteI32(output + 4, PsxRam.ReadI32(output + 4) + PsxRam.ReadI32(RotateVectorFrameAddress + 12));
+            PsxRam.WriteI32(output + 8, PsxRam.ReadI32(output + 8) + PsxRam.ReadI32(RotateVectorFrameAddress + 16));
         }
         else
         {
-            EffectSystem.FUN_800461fc((short)vx, 0, 0, ApplyVectorFrameAddress, output);
+            EffectSystem.FUN_800461fc((short)vx, 0, 0, RotateVectorFrameAddress, output);
         }
+    }
+
+    // GHIDRA: AnimStreamOp_ApplyRotatedVector @ 0x80054AEC (VS.EXE)
+    // Entry 7. 292 bytes, one callee (RotateVectorByAngles, EffectSystem.FUN_800461fc), restartPtr unused.
+    // Rotates the vector (payload+6, payload+4, payload+2) by angles copied from a halfword triple, into a
+    // VECTOR:
+    //   payload[0]  the binding holding the halfword triple the angles come from
+    //   payload[1]  the binding holding the output VECTOR (three words)
+    //   payload+8   halfword flags — 2: angles[1] = source[1]; 4: angles[2] = source[2], both copied as
+    //               they are, nothing added or masked; angles[0], and an angle whose flag is clear, stay 0;
+    //               1: rotate into a scratch VECTOR and ADD it to the output word by word, otherwise
+    //               rotate straight into the output.
+    // Its frame lays the angles and the scratch VECTOR out as ApplyVectorAlongAngles does, at sp+16 and
+    // sp+24, so it uses the same block at RotateVectorFrameAddress.
+    internal static void AnimStreamOp_ApplyRotatedVector(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        // 0x80054B0C — both angle words cleared.
+        PsxRam.WriteI32(RotateVectorFrameAddress + 4, 0);
+        PsxRam.WriteI32(RotateVectorFrameAddress, 0);
+
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int source = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload) * 4);
+        int output = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4);
+
+        if ((PsxRam.ReadU16(payload + 8) & 2) != 0)
+        {
+            PsxRam.WriteU16(RotateVectorFrameAddress + 2, PsxRam.ReadU16(source + 2));
+        }
+
+        if ((PsxRam.ReadU16(payload + 8) & 4) != 0)
+        {
+            PsxRam.WriteU16(RotateVectorFrameAddress + 4, PsxRam.ReadU16(source + 4));
+        }
+
+        // 0x80054B6C — the vector: vx from payload+6, vy from payload+4, vz from payload+2.
+        short vx = (short)PsxRam.ReadU16(payload + 6);
+        short vy = (short)PsxRam.ReadU16(payload + 4);
+        short vz = (short)PsxRam.ReadU16(payload + 2);
+
+        // 0x80054B90 — rotate.
+        if ((PsxRam.ReadU16(payload + 8) & 1) != 0)
+        {
+            EffectSystem.FUN_800461fc(vx, vy, vz, RotateVectorFrameAddress, RotateVectorFrameAddress + 8);
+            PsxRam.WriteI32(output, PsxRam.ReadI32(output) + PsxRam.ReadI32(RotateVectorFrameAddress + 8));
+            PsxRam.WriteI32(output + 4, PsxRam.ReadI32(output + 4) + PsxRam.ReadI32(RotateVectorFrameAddress + 12));
+            PsxRam.WriteI32(output + 8, PsxRam.ReadI32(output + 8) + PsxRam.ReadI32(RotateVectorFrameAddress + 16));
+        }
+        else
+        {
+            EffectSystem.FUN_800461fc(vx, vy, vz, RotateVectorFrameAddress, output);
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_PlaceAtRotatedOffset @ 0x800558F8 (VS.EXE)
+    // Entry 10. 716 bytes, six libgte callees, restartPtr unused. Places a point at an offset turned by an
+    // orientation, from a base position:
+    //   payload+0..+5  the offset, halfwords: vz at payload+0, vy at +2, vx at +4
+    //   payload[6]     the binding holding the destination; its first word gets x | y << 16, its second z
+    //   payload[7]     the binding holding the base position (a halfword triple)
+    //   payload[9]     the binding holding a word whose bit 30 is cleared
+    //   payload[10]    flags — 2: the orientation's vz = the halfword at binding payload[12] + 4;
+    //                  4: its vy = (the halfword at binding payload[12] + 2) - 0x400, masked 0xFFF;
+    //                  its vx, and an angle whose flag is clear, stay 0
+    //   payload[12]    the binding holding the orientation's halfword triple
+    // Between PushMatrix and PopMatrix: RotMatrix of the orientation, a zero translation, SetRotMatrix then
+    // SetTransMatrix (the image's order), then RotTrans of the offset. Each output halfword is the low
+    // halfword of a rotated component plus the base's halfword, as the image adds them (`lhu`, `addu`, `sh`).
+    // DEVIATION — the image also computes the three differences destination - result, saturated to 16
+    // bits, into its own frame (sp+24..sp+29), and reads none of them again; they are not computed here.
+    // DEVIATION — the destination's second word is `lw` of sp+20, and this function never writes the high
+    // halfword of that word (sp+22): the console stores whatever an earlier frame left there. It is 0 here,
+    // the posture this port takes for other uninitialised stack reads (a defined value because C# needs one,
+    // not a claim about what the console held).
+    internal static void AnimStreamOp_PlaceAtRotatedOffset(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        int destination = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 6) * 4);
+        LibGte.PushMatrix();
+
+        // 0x80055938 — the orientation.
+        LibGte.SVECTOR orientation = new() { vx = 0, vy = 0, vz = 0 };
+        if ((PsxRam.ReadU8(payload + 10) & 2) != 0)
+        {
+            orientation.vz = (short)PsxRam.ReadU16(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 12) * 4) + 4);
+        }
+
+        if ((PsxRam.ReadU8(payload + 10) & 4) != 0)
+        {
+            orientation.vy = (short)((PsxRam.ReadU16(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 12) * 4) + 2) - 0x400) & 0xfff);
+        }
+
+        // 0x800559BC — the rotation, a zero translation, installed rotation first.
+        LibGte.MATRIX matrix = new();
+        LibGte.RotMatrix(orientation, matrix);
+        matrix.t[2] = 0;
+        matrix.t[1] = 0;
+        matrix.t[0] = 0;
+        LibGte.SetRotMatrix(matrix);
+        LibGte.SetTransMatrix(matrix);
+
+        // 0x800559E8 — the offset, turned.
+        LibGte.SVECTOR offset = new()
+        {
+            vx = (short)PsxRam.ReadU16(payload + 4),
+            vy = (short)PsxRam.ReadU16(payload + 2),
+            vz = (short)PsxRam.ReadU16(payload),
+        };
+        LibGte.VECTOR turned = new();
+        int[] flag = new int[2];
+        LibGte.RotTrans(offset, turned, flag);
+
+        // 0x80055A10 — base + turned offset, halfword by halfword; the binding is read again each time.
+        ushort x = (ushort)((ushort)turned.vx + PsxRam.ReadU16(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 7) * 4)));
+        ushort y = (ushort)((ushort)turned.vy + PsxRam.ReadU16(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 7) * 4) + 2));
+        ushort z = (ushort)((ushort)turned.vz + PsxRam.ReadU16(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 7) * 4) + 4));
+        LibGte.PopMatrix();
+
+        // 0x80055B60 — bit 30 of binding payload[9] cleared, then the destination's two words.
+        int cleared = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 9) * 4);
+        PsxRam.WriteI32(cleared, PsxRam.ReadI32(cleared) & unchecked((int)0xbfffffff));
+        PsxRam.WriteI32(destination, x | (y << 16));
+        PsxRam.WriteI32(destination + 4, z);
+    }
+
+    // GHIDRA: AnimStreamOp_PlayVoiceTone @ 0x80055BC4 (VS.EXE)
+    // Entry 17. 80 bytes, one callee (FUN_8005f480, VS_EXE/SoundDriver.cs), restartPtr unused. Keys a voice
+    // on: the slot is the SIGNED halfword binding payload[0] points at, the note offset is payload[1]. The
+    // image also loads a2 with the pointer binding payload[2] holds, but FUN_8005f480 sets a2 to 0 (`addu
+    // $a2,$zero,$zero` at 0x8005F4C8, a delay slot that always runs) before anything reads it, so that third
+    // argument is dead and the port's two-parameter call is exact. The return value is dropped, as the
+    // image drops it.
+    internal static void AnimStreamOp_PlayVoiceTone(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int slot = (short)PsxRam.ReadU16(PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload) * 4));
+        SoundDriver.FUN_8005f480(slot, PsxRam.ReadU8(payload + 1));
+    }
+
+    // GHIDRA: AnimStreamOp_PlaySoundCue @ 0x80055C14 (VS.EXE)
+    // Entry 18. 88 bytes, one callee (FUN_8005ef20, VS_EXE/SoundEffects.cs), restartPtr unused. Unless the
+    // battle context's flag word (DAT_8008d320 + 0x10) has any of the bits 0x04000004 set, plays combat
+    // sound-effect cue payload[0] with the pointer binding payload[1] holds. The return value is dropped,
+    // as the image drops it.
+    internal static void AnimStreamOp_PlaySoundCue(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        if ((PsxRam.ReadI32(BattleManager.DAT_8008d320 + BattleState.CtxFlags) & 0x04000004) != 0)
+        {
+            return;
+        }
+
+        SoundEffects.FUN_8005ef20(PsxRam.ReadU8(payload), PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 1) * 4));
     }
 }

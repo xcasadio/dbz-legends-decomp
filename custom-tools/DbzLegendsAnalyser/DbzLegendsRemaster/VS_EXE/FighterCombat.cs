@@ -1662,7 +1662,7 @@ internal static class FighterCombat
     // is StepAnimStream's cursor snapshot, read again after this call, and a handler may write either
     // element.
     //
-    // Entries 0 to 5, 11 to 15 and 19 are ported, in VS_EXE/AnimStreamOps.cs. The other eight
+    // Entries 0 to 5, 7, 10 to 15 and 17 to 19 are ported, in VS_EXE/AnimStreamOps.cs. The other four
     // handlers and the six natives at entries 20..25 are BLOCKED: each case names its target and
     // the plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md), and does nothing.
     // Three of the natives already have bodies in this port (FUN_80055c6c and FUN_80055dc0 below,
@@ -1723,15 +1723,27 @@ internal static class FighterCombat
                 AnimStreamOps.AnimStreamOp_ApplyVectorAlongAngles(recordPtr, param_1, local_18);
                 break;
 
+            case 0x80054AEC: // [7] AnimStreamOp_ApplyRotatedVector
+                AnimStreamOps.AnimStreamOp_ApplyRotatedVector(recordPtr, param_1, local_18);
+                break;
+
+            case 0x800558F8: // [10] AnimStreamOp_PlaceAtRotatedOffset
+                AnimStreamOps.AnimStreamOp_PlaceAtRotatedOffset(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80055BC4: // [17] AnimStreamOp_PlayVoiceTone
+                AnimStreamOps.AnimStreamOp_PlayVoiceTone(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80055C14: // [18] AnimStreamOp_PlaySoundCue
+                AnimStreamOps.AnimStreamOp_PlaySoundCue(recordPtr, param_1, local_18);
+                break;
+
             // BLOCKED -- no effect until ported.
             case 0x80055098: // [6] AnimStreamOp_CallNative (T5.8)
-            case 0x80054AEC: // [7] AnimStreamOp_ApplyRotatedVector (T5.5)
             case 0x8005404C: // [8] AnimStreamOp_HitTestProximityLists (T5.7)
             case 0x80055104: // [9] AnimStreamOp_CallNativeOnStream (T5.8)
-            case 0x800558F8: // [10] AnimStreamOp_PlaceAtRotatedOffset (T5.5)
             case 0x800544F4: // [16] AnimStreamOp_HitTestBoundNode (T5.6)
-            case 0x80055BC4: // [17] AnimStreamOp_PlayVoiceTone (T5.5)
-            case 0x80055C14: // [18] AnimStreamOp_PlaySoundCue (T5.5)
             case 0x80055DC0: // [20] FUN_80055dc0, native (T5.8)
             case 0x800432B0: // [21] SpawnAttackEventFromStream, native (T5.9)
             case 0x80055C6C: // [22] FUN_80055c6c, native (T5.8)
