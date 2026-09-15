@@ -969,9 +969,8 @@ internal static class AnimCmdMesh
     // OPCODE 30 — `dist_set`
     // =====================================================================================
 
-    // GHIDRA: UndefinedFunction_8003c4e4 @ 0x8003C4E4 (VS.EXE)
-    // GHIDRA CARRIES NO FUNCTION AT THIS ADDRESS either — same situation as opcode 29, same reason
-    // for the name.
+    // GHIDRA: AnimCmd_DistSet @ 0x8003C4E4 (VS.EXE)
+    // Created as a function by the VS.EXE Ghidra pass, under the image's opcode name.
     //
     // Opcode 30, which the image's opcode-name table calls `dist_set`. Two operand slots resolved
     // through FUN_8003f228 and one through FUN_8003f2b0; the three go to ComputeYawPitchToTarget, and the
@@ -1015,8 +1014,8 @@ internal static class AnimCmdMesh
     // OPCODE 31 — `move_set`
     // =====================================================================================
 
-    // GHIDRA: UndefinedFunction_8003c5e4 @ 0x8003C5E4 (VS.EXE)
-    // GHIDRA CARRIES NO FUNCTION AT THIS ADDRESS either.
+    // GHIDRA: AnimCmd_MoveSet @ 0x8003C5E4 (VS.EXE)
+    // Created as a function by the VS.EXE Ghidra pass, under the image's opcode name.
     //
     // Opcode 31, which the image's opcode-name table calls `move_set`. Four halfwords consumed.
     //

@@ -1177,14 +1177,12 @@ internal static class AnimCmdEffects
     // Opcode 41 — `hitz_set`
     // =====================================================================================
 
-    // GHIDRA: LAB_8003e60c @ 0x8003E60C (VS.EXE)
-    // GHIDRA HAS NO FUNCTION HERE. 0x8003E60C carries a plain Label, reached only by the dispatch
-    // table's DATA reference from 0x80082398 — index 41. The annotation therefore names the label,
-    // which is what the project database actually holds; the C# name comes from the image's own
-    // name table, whose entry 41 is `hitz_set`.
+    // GHIDRA: AnimCmd_HitzSet @ 0x8003E60C (VS.EXE)
+    // Created as a function by the VS.EXE Ghidra pass. Reached only by the dispatch table's DATA
+    // reference from 0x80082398 — index 41, whose entry in the image's own name table is `hitz_set`.
     //
-    // Because there is no set prototype, the decompiler recovered the signature itself:
-    // `ushort *(ushort *param_1)`. One parameter. That is the strongest single piece of evidence
+    // Before any prototype was set, the decompiler recovered the signature itself:
+    // `ushort *(ushort *param_1)`. One parameter, which is the prototype Ghidra now carries. That is the strongest single piece of evidence
     // in this file that the dispatch contract's second argument goes unread by these handlers.
     //
     // PARTIAL — the combat semantics belong to a later slice. What the control flow closes: it

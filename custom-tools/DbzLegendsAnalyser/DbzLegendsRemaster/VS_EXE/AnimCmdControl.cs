@@ -889,8 +889,8 @@ internal static class AnimCmdControl
         return puVar1;
     }
 
-    // GHIDRA: no symbol @ 0x8003D2FC (VS.EXE) — never promoted to a function; the only reference
-    //         is dispatch-table slot 0x80082380.
+    // GHIDRA: AnimCmd_IfSet @ 0x8003D2FC (VS.EXE) — created as a function by the VS.EXE Ghidra
+    //         pass; the only reference is dispatch-table slot 0x80082380.
     // Opcode 35, which the image's name table calls `if_set`.
     //
     // THE SECOND OF THE TWO REAL BRANCHES, and unlike bit_chk it branches by SCANNING THE STREAM
