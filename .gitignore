@@ -57,7 +57,8 @@ bin/
 .vs/
 obj/
 
-# Sorties du diagnostic --diag-select, ou que dotnet run les depose
+# Sorties des diagnostics --diag-select et --diag-vs, ou que dotnet run les depose
 select_page*.bmp
 options_page*.bmp
 saveload_*.bmp
+vs_vram_f*.bmp

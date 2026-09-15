@@ -213,6 +213,48 @@ internal static class VsBootDiagnostic
             };
         }
 
+        // THE PICTURE AND THE ORDERING TABLE, BECAUSE A CALL COUNT CANNOT TELL THE CAUSES APART.
+        //
+        // "The battle screen is the draw environment's background" was, on 2026-09-15, four causes
+        // at once: packets never linked, packets linked but never built (tag length 0), a link the
+        // rasterizer cannot resolve (which silently drops everything behind it), and geometry whose
+        // vertices were lost before its region existed. A picture shows the result and a walk of
+        // the table names the cause; the sprite drawer's call counter above saw none of the four.
+        //
+        // DBZ_VRAM_DUMP names headless frames ("240,600"): at each, both draw buffers (320 x 480 of
+        // VRAM) go to vs_vram_f<frame>.bmp in the current directory, and the walk of the last
+        // DrawOTag before that frame -- the one whose raster the picture holds -- is printed. The
+        // walk of the run's last DrawOTag is always printed at the end.
+        var dumpFrames = ParseFrameList("DBZ_VRAM_DUMP");
+        Action<int>? padHook = FrameBaton.HeadlessFrameHook;
+        FrameBaton.HeadlessFrameHook = frame =>
+        {
+            padHook?.Invoke(frame);
+            if (dumpFrames.Contains(frame))
+            {
+                VramBmp.Dump(0, 0, 320, 480, $"vs_vram_f{frame}.bmp");
+                PrintOrderingTableWalk();
+            }
+        };
+
+        // The walk wraps DrawOTag's installable handler and then does exactly what DrawOTag does
+        // without one -- resolve the address, rasterize -- so the frame drawn is unchanged.
+        Action<int>? previousDrawOTagHandler = LibGpu.DrawOTagIntHandler;
+        LibGpu.DrawOTagIntHandler = otagBase =>
+        {
+            WalkOrderingTable(otagBase);
+            if (previousDrawOTagHandler != null)
+            {
+                previousDrawOTagHandler(otagBase);
+                return;
+            }
+
+            if (LibGpu.RamResolve(otagBase, out byte[] orderingTable, out int tableOffset))
+            {
+                LibGpu.RasterizeOrderingTable(orderingTable, tableOffset);
+            }
+        };
+
         string stopped = "budget epuise";
         try
         {
@@ -229,6 +271,10 @@ internal static class VsBootDiagnostic
         catch (Exception exception)
         {
             stopped = $"{exception.GetType().Name}: {exception.Message}";
+        }
+        finally
+        {
+            LibGpu.DrawOTagIntHandler = previousDrawOTagHandler;
         }
 
         if (script.Length != 0)
@@ -500,6 +546,138 @@ internal static class VsBootDiagnostic
                     : ""));
         }
 
+        Console.WriteLine();
+        PrintOrderingTableWalk();
+
+        // DrawFighterSprite (VS_EXE/FighterMotion.cs) hands *(fighter + 0x98) to DrawSpriteGroup as
+        // the sprite group to draw. On the console, mid-fight, the two fighters carry 0x801207A8 and
+        // 0x80129EA8 there; zero means the body has nothing to draw, whatever the rest of the frame
+        // does. The animation stream VM is what writes it.
+        Console.Write("  +0x98 DES CRENEAUX OCCUPES (groupe de sprites de DrawFighterSprite) :");
+        int battleContext = BattleManager.DAT_8008d320;
+        bool anySlot = false;
+        if (battleContext != 0)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                int slotNode = PsxRam.ReadI32(battleContext + BattleState.CtxFighterSlots + (i * 4));
+                if (slotNode != 0)
+                {
+                    int fighter = PsxRam.ReadI32(slotNode + 8);
+                    Console.Write($" {i}:0x{PsxRam.ReadI32(fighter + 0x98):X8}");
+                    anySlot = true;
+                }
+            }
+        }
+
+        Console.WriteLine(anySlot ? string.Empty : " aucun");
+
         return 0;
+    }
+
+    // JUSTIFICATION: backend MonoGame only
+    // RELATION: reads a comma-separated list of headless frame numbers, empty when absent.
+    private static System.Collections.Generic.HashSet<int> ParseFrameList(string name)
+    {
+        var frames = new System.Collections.Generic.HashSet<int>();
+        string? raw = Environment.GetEnvironmentVariable(name);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return frames;
+        }
+
+        foreach (string part in raw.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (int.TryParse(part.Trim(), out int frame))
+            {
+                frames.Add(frame);
+            }
+        }
+
+        return frames;
+    }
+
+    // JUSTIFICATION: backend MonoGame only
+    // RELATION: what the last DrawOTag's ordering table held, walked link by link the way
+    // LibGpu.RasterizeOrderingTable walks it: a link that does not resolve ends that walk silently
+    // and drops everything behind it, so it is recorded here with the bucket it was found after.
+    // A node that is not an entry of the table itself and carries a tag length of 0 is a packet
+    // that was linked without ever being built; the rasterizer skips it, and it is counted apart.
+    private static int s_walkFrame = -1;
+    private static int s_walkPrimitives;
+    private static int s_walkZeroLength;
+    private static long s_walkUnresolvedLink = -1;
+    private static int s_walkUnresolvedBucket;
+    private static readonly System.Collections.Generic.SortedDictionary<uint, int> s_walkRanges = new();
+
+    private static void WalkOrderingTable(int otagBase)
+    {
+        s_walkFrame = FrameBaton.HeadlessFrameIndex;
+        s_walkPrimitives = 0;
+        s_walkZeroLength = 0;
+        s_walkUnresolvedLink = -1;
+        s_walkUnresolvedBucket = 0;
+        s_walkRanges.Clear();
+
+        if (!LibGpu.RamResolve(otagBase, out byte[] table, out int tableOffset) || tableOffset + 4 > table.Length)
+        {
+            return;
+        }
+
+        const uint Low24Mask = 0x00ffffff;
+        uint link = BitConverter.ToUInt32(table, tableOffset) & Low24Mask;
+        int bucket = 0;
+        int safety = 0;
+        while (link != 0 && link != Low24Mask && safety++ < 0x4000)
+        {
+            if (!LibGpu.RamResolveLink(link, out byte[] node, out int nodeOffset) || nodeOffset + 4 > node.Length)
+            {
+                s_walkUnresolvedLink = link;
+                s_walkUnresolvedBucket = bucket;
+                return;
+            }
+
+            uint word = BitConverter.ToUInt32(node, nodeOffset);
+            if (ReferenceEquals(node, table))
+            {
+                bucket = (nodeOffset - tableOffset) / 4;
+            }
+            else if ((word >> 24) == 0)
+            {
+                s_walkZeroLength++;
+            }
+
+            if ((word >> 24) != 0)
+            {
+                s_walkPrimitives++;
+                uint range = (uint)LibGpu.RamAddressOf(node, nodeOffset) >> 16;
+                s_walkRanges[range] = s_walkRanges.TryGetValue(range, out int count) ? count + 1 : 1;
+            }
+
+            link = word & Low24Mask;
+        }
+    }
+
+    private static void PrintOrderingTableWalk()
+    {
+        if (s_walkFrame < 0)
+        {
+            Console.WriteLine("  TABLE D'ORDRE : aucun DrawOTag observe.");
+            return;
+        }
+
+        Console.WriteLine(
+            $"  TABLE D'ORDRE (dernier DrawOTag, frame {s_walkFrame}) : primitives {s_walkPrimitives}"
+            + $"   noeuds de longueur 0 hors table {s_walkZeroLength}"
+            + (s_walkUnresolvedLink < 0
+                ? "   parcours complet"
+                : $"   PARCOURS COUPE sur le lien 0x{s_walkUnresolvedLink:X6} apres le seau 0x{s_walkUnresolvedBucket:X}"));
+        Console.Write("   par plage d'adresses :");
+        foreach (var pair in s_walkRanges)
+        {
+            Console.Write($" 0x{pair.Key:X4}xxxx:{pair.Value}");
+        }
+
+        Console.WriteLine();
     }
 }

@@ -132,7 +132,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 
 ## Phase 1 — Mesurer
 
-### ⏳ T1.1 — Image VRAM et parcours de la table d'ordre dans `--diag-vs`
+### ✅ T1.1 — Image VRAM et parcours de la table d'ordre dans `--diag-vs`
 
 - Objectif : pouvoir prouver chaque correction par une image et par des comptes reproductibles.
 - Fichiers : `Validation/VsBootDiagnostic.cs`, `Validation/SelectIntroDiagnostic.cs`, un nouvel utilitaire de `Validation/` (P6).
@@ -146,6 +146,14 @@ Arbitrages de l'agent, à valider par l'auteur :
   - `--diag-vs 900` avec Start à l'image 300 donne l'état de référence avant correction, relevé dans la note ;
   - la recette est inchangée (`--diag-select 400` = 49396).
 - Commit : `test(vs): dump VRAM and walk the ordering table from --diag-vs`
+- Note de validation :
+  - **Code.** `DumpBmp` est devenu `Validation/VramBmp.cs`, appelé par `SelectIntroDiagnostic`. `--diag-vs` gère `DBZ_VRAM_DUMP` (fichiers `vs_vram_f<frame>.bmp`, ajoutés au `.gitignore`), parcourt la table à chaque DrawOTag par le gestionnaire installable, puis rastérise comme avant, et affiche +0x98 des créneaux occupés.
+  - **Build et recette.** Build 0 erreur. `vs_acceptance.sh` : benches 14/14, vérificateurs 5/5, `--diag-select 400` = 49396, témoins `--diag-vs` inchangés (phases 2..9 = 1200, sprites 15120/7198).
+  - **État de référence avant correction.** `--diag-vs 900`, Start à l'image 300, poignée de main par défaut :
+    - image 240 : 0 primitive ;
+    - images 600 et 897 : 43 primitives, toutes dans le tas mémoire, image VRAM vide ;
+    - aucun lien coupé ;
+    - +0x98 à 0 pour les créneaux 0, 1, 2, 6, 7 et 8.
 
 ---
 
