@@ -83,8 +83,8 @@ namespace DbzLegendsRemaster.VS_EXE;
 //
 // OWNERSHIP AND CROSS-CALLS. SpriteDrawer.DrawSpriteGroup (the sprite drawer) and
 // PadInput.g_PadNewlyPressed (DAT_8008d43c) are called and read by qualified name and NOT
-// redeclared. VS_EXE_exe's DAT_8008d420 is `private`, so its address is read through PsxRam
-// exactly as AnimCmdAppearance.cs already does for the same word; both files want it `internal`.
+// redeclared. VS_EXE_exe.DAT_8008d420, main's own global for the ordering-table base, is read by
+// name.
 internal static class MemoryCard
 {
     // =====================================================================================
@@ -186,16 +186,6 @@ internal static class MemoryCard
     private const int Dat8008d5f8Address = unchecked((int)0x8008D5F8);
 
     private static readonly byte[] DAT_8008d5f8 = RamRegion(Dat8008d5f8Address, 24);
-
-    // GHIDRA: DAT_8008d420 @ 0x8008D420 (VS.EXE)
-    // The active DRAWENV's ADDRESS. VS_EXE_exe.cs already declares this word — as `private static
-    // int DAT_8008d420` — so this file must NOT declare a second storage for it, and reads it
-    // through PsxRam at the raw address instead. That is the same workaround AnimCmdAppearance.cs
-    // already carries for the same word and for the same reason.
-    // REPORTED: VS_EXE_exe.DAT_8008d420 needs to become `internal` (or gain an accessor); until it
-    // does, two files reach the same global by two different routes and only one of them is the
-    // one main writes.
-    private const int Dat8008d420Address = unchecked((int)0x8008D420);
 
     // GHIDRA: PTR_DAT_8007ff0c @ 0x8007FF0C, PTR_DAT_8007ff18 @ 0x8007FF18,
     //         PTR_DAT_8007ff1c @ 0x8007FF1C, PTR_DAT_8007ff24 @ 0x8007FF24,
@@ -1518,7 +1508,7 @@ internal static class MemoryCard
             if (!bVar4)
             {
                 SetSemiTrans(DAT_8008d5f8, 0, 1);
-                AddPrim(unaff_s3 * 4 + 0x70 + PsxRam.ReadI32(Dat8008d420Address), Dat8008d5f8Address);
+                AddPrim(unaff_s3 * 4 + 0x70 + VS_EXE_exe.DAT_8008d420, Dat8008d5f8Address);
                 return iVar10;
             }
         }
@@ -1833,7 +1823,7 @@ internal static class MemoryCard
             if (!bVar1)
             {
                 SetSemiTrans(DAT_8008d5f8, 0, 1);
-                AddPrim(unaff_s2 * 4 + 0x70 + PsxRam.ReadI32(Dat8008d420Address), Dat8008d5f8Address);
+                AddPrim(unaff_s2 * 4 + 0x70 + VS_EXE_exe.DAT_8008d420, Dat8008d5f8Address);
                 return uVar8;
             }
         }

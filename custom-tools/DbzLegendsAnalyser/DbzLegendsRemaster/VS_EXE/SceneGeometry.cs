@@ -23,8 +23,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 //
 // THE STORAGE IS NOT REDECLARED HERE. FighterSetup.DAT_8008da48 is the one byte[] for that block;
 // this file only needs its ADDRESS, so it carries an address constant and reaches the bytes through
-// PsxRam, the way VS_EXE/AnimCmdAppearance.cs carries `Dat8008d420Address` without redeclaring
-// VS_EXE_exe's field. An address constant is not a second declaration of the storage.
+// PsxRam. An address constant is not a second declaration of the storage.
 //
 // THE RECORD LAYOUT, closed by cross-checking five functions that all agree. Every offset below is
 // used by at least two of them, which is what makes the reading safe rather than plausible:
@@ -130,14 +129,6 @@ internal static class SceneGeometry
     private const int Dat80081570Address = unchecked((int)0x80081570);
 
     private const int Dat80081574Address = unchecked((int)0x80081574);
-
-    // GHIDRA: DAT_8008d420 @ 0x8008D420 (VS.EXE)
-    // ADDRESS ONLY, and the same caveat VS_EXE/AnimCmdAppearance.cs and VS_EXE/BattleManager.cs
-    // already record at their own ordering-table sites: the active DRAWENV address is a PRIVATE C#
-    // field in VS_EXE/VS_EXE_exe.cs, not PsxRam-backed, so this read answers zero until that field
-    // is either made reachable or backed at 0x8008D420. Reported upward rather than fixed here,
-    // because the fix belongs to that file's owner.
-    private const int Dat8008d420Address = unchecked((int)0x8008D420);
 
     // =====================================================================================
     // C# BRIDGES
@@ -1736,7 +1727,7 @@ internal static class SceneGeometry
                     // takes the bucket's current head in its low 24 bits, then the bucket takes the
                     // packet's address in ITS low 24 bits. Note `+ 100` is decimal 100 = 0x64, not
                     // the 0x70 that VS_EXE_exe's DrawOTag uses; the difference is the original's.
-                    iVar6 = (0x800 - lVar2) * 4 + PsxRam.ReadI32(Dat8008d420Address);
+                    iVar6 = (0x800 - lVar2) * 4 + VS_EXE_exe.DAT_8008d420;
                     PsxRam.WriteI32(puVar7, (int)(((uint)PsxRam.ReadI32(puVar7) & 0xff000000)
                         | ((uint)PsxRam.ReadI32(iVar6 + 100) & 0xffffff)));
                     PsxRam.WriteI32(iVar6 + 100, (int)(((uint)PsxRam.ReadI32(iVar6 + 100) & 0xff000000)

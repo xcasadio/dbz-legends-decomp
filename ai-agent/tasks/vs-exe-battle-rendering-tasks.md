@@ -235,7 +235,7 @@ Arbitrages de l'agent, à valider par l'auteur :
   - **Build et banc.** Build 0 erreur. `--diag-vs 900` : 182 primitives à l'image 897, parcours complet ; comptes inchangés.
   - **Recette.** 14/14, 5/5, 49396, témoins inchangés.
 
-### ⏳ T3.2 — Lire la base de la table d'ordre dans le champ de main
+### ✅ T3.2 — Lire la base de la table d'ordre dans le champ de main
 
 - Objectif : ranger dans la vraie table la jauge POWER BALANCE, les quads par créneau, `pri_set` et l'écran de carte mémoire.
 - Fichiers : `VS_EXE/AnimCmdAppearance.cs`, `VS_EXE/BattleManager.cs`, `VS_EXE/MemoryCard.cs`, `VS_EXE/SceneGeometry.cs`.
@@ -247,6 +247,14 @@ Arbitrages de l'agent, à valider par l'auteur :
   - banc avec Start, en combat : le parcours va jusqu'au terminateur, avec l'aura (tpage 0x00AE) et la jauge ;
   - recette.
 - Commit : `fix(vs): read the ordering-table base from main's own global`
+- Note de validation :
+  - **Code.** Les sept lectures lisent maintenant `VS_EXE_exe.DAT_8008d420`. Les trois constantes de classe (`AnimCmdAppearance`, `MemoryCard`, `SceneGeometry`) et les deux constantes locales de `BattleManager` sont supprimées, avec leurs commentaires PARTIAL et REPORTED. Les commentaires de `BattleManager` et les en-têtes de `MemoryCard` et `SceneGeometry` sont mis à jour. `rg` ne trouve plus aucune lecture de 0x8008D420.
+  - **Banc sans Start, image 240.** 143 primitives : les 4 quads de la jauge dans le tas et 139 primitives de décor. Parcours complet. 60 nœuds de longueur 0 restent hors table : ce sont les paquets par créneau que T4.2 construira. L'image montre la jauge POWER BALANCE sur le décor.
+  - **Banc avec Start à l'image 300.**
+    - Image 597 : 234 primitives, dont 48 d'aura (0x8009xxxx).
+    - Image 897 : 362 primitives (0x0001xxxx : 47, 0x8008xxxx : 35, 0x8009xxxx : 141, décor : 139).
+    - Parcours complet. L'image 600 montre la jauge et une aura. +0x98 reste à 0 (T5.1).
+  - **Recette.** Build 0 erreur ; 14/14, 5/5, 49396, témoins inchangés.
 
 ### ⏳ T3.3 — Test de profondeur de l'aura sur la copie VS.EXE
 

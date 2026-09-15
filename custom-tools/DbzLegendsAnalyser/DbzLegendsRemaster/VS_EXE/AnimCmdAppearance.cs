@@ -174,18 +174,6 @@ internal static class AnimCmdAppearance
     // opcodes one mechanism.
     private const int Dat801fa580Address = unchecked((int)0x801FA580);
 
-    // GHIDRA: DAT_8008d420 @ 0x8008D420 (VS.EXE)
-    // The active DRAWENV's address; the ordering table is at +0x70 from it. `pri_set` is the only
-    // user in this file.
-    // PARTIAL: the port already holds this global, as a PRIVATE C# field in VS_EXE/VS_EXE_exe.cs
-    // (`private static int DAT_8008d420`, written at 0x80062328's transliteration). It is not
-    // PsxRam-backed and this file may not edit that one, so the read below currently yields 0 and
-    // pri_set inserts at 0x70 + (0x7ff - z) * 4 instead of at the environment's table. The flow is
-    // the original's; only the value is out of reach. The fix is one line in VS_EXE_exe.cs — expose
-    // the field, or back it at 0x8008D420 — and belongs to that file's owner, not here. No accessor
-    // is invented for it in this file.
-    private const int Dat8008d420Address = unchecked((int)0x8008D420);
-
     // GHIDRA: DAT_80099090 @ 0x80099090 (VS.EXE)
     // THE COLOUR-ROLL TABLE. Records of 12 bytes; `colrol_set` addresses four of them (its slot
     // index is masked & 3). The table is longer than four: ExecuteAnimStreamBatch rolls
@@ -253,7 +241,7 @@ internal static class AnimCmdAppearance
                     uVar4 = uVar4 + 1;
                     if ((iVar6 < 0x800) && (0 < iVar6))
                     {
-                        AddPrim((0x7ff - iVar6) * 4 + 0x70 + PsxRam.ReadI32(Dat8008d420Address), p);
+                        AddPrim((0x7ff - iVar6) * 4 + 0x70 + VS_EXE_exe.DAT_8008d420, p);
                     }
                     iVar3 = iVar3 + 1;
                     p = p + 0x34;

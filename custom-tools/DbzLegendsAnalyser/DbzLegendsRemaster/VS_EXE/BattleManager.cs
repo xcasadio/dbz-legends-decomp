@@ -2882,19 +2882,20 @@ internal static class BattleManager
 
         // 0x8005BAF4 -- THE PER-SLOT PRIMITIVE SUBMISSION, and it runs on EVERY path, suspended VM
         // included: `ot` is the same `(0x7ff - otz) * 4 + 0x70 + DAT_8008d420` ordering-table formula
-        // UpdateCentralGaugeBar's own PART FOUR already carries (see its header for why
-        // PsxRam.ReadI32(Dat8008d420Address) currently answers zero), here keyed on the ctx-head
+        // UpdateCentralGaugeBar's own PART FOUR already carries, here keyed on the ctx-head
         // halfword at +0x1C rather than ctx+0x3030 -- a second, function-local OTZ this slice has not
         // seen named or written anywhere, so it stays a raw offset. Ten primitives per slot, all
         // drawn from the subrecord FUN_80057a7c/FUN_80058120 above just filled in: subrecord+0x80
         // (only when subrecord+0x24 bit 8 is clear) or +0x198/+0xD0 for the swapped body sprite,
         // +0xA8, +0x58, +0x30 unconditionally, and four more (+0x148, +0x170, +0xF8 and the raw
-        // psVar12 cursor at subrecord+0x120) only when subrecord+0x24 bit 4 is set.
-        const int Dat8008d420Address = unchecked((int)0x8008D420);
+        // psVar12 cursor at subrecord+0x120) only when subrecord+0x24 bit 4 is set. DAT_8008d420 is
+        // main's own global, read by name: its value lives in the C# field VS_EXE_exe.DAT_8008d420,
+        // and the PsxRam read at 0x8008D420 that stood here answered 0 from the image, which put
+        // every one of these primitives outside the ordering table (measured 2026-09-15).
 
         iVar5 = 0;
         psVar12 = ctx + 0x140;
-        ot = (int)((0x7ff - (uint)PsxRam.ReadU16(ctx + 0x1c)) * 4 + 0x70 + PsxRam.ReadI32(Dat8008d420Address));
+        ot = (int)((0x7ff - (uint)PsxRam.ReadU16(ctx + 0x1c)) * 4 + 0x70 + VS_EXE_exe.DAT_8008d420);
         do
         {
             if ((PsxRam.ReadU16(psVar12 - 0xfc) & 8) == 0)
@@ -4539,20 +4540,17 @@ internal static class BattleManager
     // (ctx+0x302C <= 0), their b0 XORed with 0x7f otherwise, and their g0 OR'd with 1 either way —
     // the latch PART THREE's other half reads.
     //
-    // PART FOUR, closed modulo the same PARTIAL VS_EXE/AnimCmdAppearance.cs already records for this
-    // exact global: DAT_8008d420 (the active DRAWENV's address) is a PRIVATE C# field in
-    // VS_EXE/VS_EXE_exe.cs, not PsxRam-backed, so `PsxRam.ReadI32(Dat8008d420Address)` currently
-    // yields 0 here for the same reason it does there — the fix is one line in VS_EXE_exe.cs and
-    // belongs to that file's owner. The four AddPrim calls submit the four quads into the same
-    // bucket, `DAT_8008d420 - (ctx+0x3030 * 4 + -0x206c)`, which is the environment's own
+    // PART FOUR, closed. DAT_8008d420 (the active DRAWENV's address) is main's own global, read by
+    // name from VS_EXE_exe.DAT_8008d420. The PsxRam read at 0x8008D420 that stood here answered 0
+    // from the image, so the four quads went to a bucket outside the ordering table and the gauge
+    // was never drawn (measured 2026-09-15). The four AddPrim calls submit the four quads into the
+    // same bucket, `DAT_8008d420 - (ctx+0x3030 * 4 + -0x206c)`, which is the environment's own
     // `(0x7ff - otz) * 4 + 0x70` ordering-table formula AnimCmdAppearance.cs's pri_set already uses,
     // with ctx+0x3030 as the OTZ; kept in the original's own subtraction form rather than rewritten
     // to that equivalent, since the two are only arithmetically identical and the original never
     // computes it that way.
     private static void UpdateCentralGaugeBar(int ctx)
     {
-        const int Dat8008d420Address = unchecked((int)0x8008D420);
-
         // PART ONE — the scroll-speed follower and the two scroll cursors.
         if (DAT_8008d3a8 == PsxRam.ReadI32(ctx + 0x302c))
         {
@@ -4788,11 +4786,11 @@ internal static class BattleManager
 
     LAB_8005cb40:
 
-        // PART FOUR — submit the four quads. PARTIAL: see the comment above the function.
-        LibGpu.AddPrim(PsxRam.ReadI32(Dat8008d420Address) - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2f84);
-        LibGpu.AddPrim(PsxRam.ReadI32(Dat8008d420Address) - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2fac);
-        LibGpu.AddPrim(PsxRam.ReadI32(Dat8008d420Address) - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2fd4);
-        LibGpu.AddPrim(PsxRam.ReadI32(Dat8008d420Address) - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2ffc);
+        // PART FOUR — submit the four quads. See the comment above the function.
+        LibGpu.AddPrim(VS_EXE_exe.DAT_8008d420 - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2f84);
+        LibGpu.AddPrim(VS_EXE_exe.DAT_8008d420 - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2fac);
+        LibGpu.AddPrim(VS_EXE_exe.DAT_8008d420 - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2fd4);
+        LibGpu.AddPrim(VS_EXE_exe.DAT_8008d420 - (PsxRam.ReadI32(ctx + 0x3030) * 4 + -0x206c), ctx + 0x2ffc);
     }
 
     // GHIDRA: the character-file name table @ 0x8008330E (VS.EXE)
