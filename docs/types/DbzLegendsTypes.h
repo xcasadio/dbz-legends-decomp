@@ -256,10 +256,12 @@ struct FighterRecord {
  *
  * ctx->flags (+0x10) 0x100000 [F] autorise le marquage des creneaux actifs ; transition 22 -> 20 -> 21 a 0x80056F74.
  *
- * LE NOEUD DE PROXIMITE. +0xF8..+0x11B est aussi lu comme un noeud de liste intrusive (tete 0x80083CB4) par
- * FUN_80045998 / FUN_80045a38 / FUN_80045814 / FUN_80045130 : +0 listNext, +4 listPrev, +8 hitAttackerTaskNode,
- * +0xC ownTaskNode, +0x10 hitHullTable, +0x14 cellX, +0x16 cellZ, +0x18 hitStamp, +0x1C pos.vx, +0x20 pos.vz.
- * Il chevauche des champs deja nommes : la disposition reste plate, seuls cellX/cellZ ont quitte le padding.
+ * LE NOEUD DE PROXIMITE. +0xF8 a la disposition de struct ProximityNode (definie apres TaskNode) : c est le noeud
+ * que recoivent FUN_80045998 / FUN_80045a38 / FUN_80045814 et que parcourent FUN_80045130 et FUN_800438c0 sur la
+ * liste 0x80083CB4. +0 listNext,
+ * +4 listPrev, +8 hitAttackerTaskNode, +0xC ownTaskNode, +0x10 hitHullTable, +0x14 cellX, +0x16 cellZ,
+ * +0x18 hitStamp, +0x1C pos, +0x24 rot. Ces champs sont deja nommes ici : la disposition reste plate. Le noeud
+ * fait 0x3C octets, donc jusqu a +0x133 ; rien ne montre encore que field_124..field_130 lui appartiennent.
  *
  * LES ETATS (stateOpcode) que le passage ApplyFighterCommandState a fermes :
  *   0x1D [D] charge de ki : seul producteur DecodeCommandFlagsClear (bouton d action tenu, boost eteint), seul
@@ -404,6 +406,80 @@ extern struct TaskNode *g_TaskListHead[21];     /* 0x80083B3C, le noeud dont pre
 extern struct TaskNode *g_TaskListTail[21];     /* 0x80083B90, le noeud dont next == 0 */
 extern short            g_TaskListCount[21];    /* 0x80083BE4 */
 extern ushort          *g_AttackEffectStreams[20]; /* 0x800217F0 : indexee par le 4e argument de CreateAttackEventTask */
+
+/* LA COQUE DE COLLISION, lue par FUN_800438c0 (coupe par segment) et FUN_80045130 (sommets
+ * dans un rayon). Un compte de faces, puis les faces a la suite, 0x38 octets chacune :
+ * FUN_800438c0 avance de 0x1C demi-mots par face, FUN_80045130 de 0x1C depuis l indice 1.
+ * Pavage verifie sur les deux coques de l image :
+ *   0x80101BA4, la charge de chaque combattant (ActivateFighterInSlot, StepFighterAnimAndProximity) :
+ *     6 faces de 4 sommets, une boite x -25..25, y -50..0, z -25..25, normales sortantes (+-2500) ;
+ *   0x80082D74 g_groundCellHull : 2 triangles couvrant x -256..256, z -256..256 a y = 0, normale (0,-10,0).
+ * edgeN[i] = sommetN[i+1] - sommetN[i], en bouclant, verifie sur les deux. La normale est celle du
+ * plan : FUN_800438c0 exige normal . (origine - sommet0 - pos) >= 0 et normal . delta < 0. */
+struct CollisionFace {
+    short    vertexCount;           /* +0x00 : 3 ou 4 dans l image ; borne les tests d arete */
+    short    normal[3];             /* +0x02 : x, y, z */
+    short    vertexX[4];            /* +0x08 : relatifs a ProximityNode.pos */
+    short    vertexY[4];            /* +0x10 */
+    short    vertexZ[4];            /* +0x18 */
+    short    edgeX[4];              /* +0x20 */
+    short    edgeY[4];              /* +0x28 */
+    short    edgeZ[4];              /* +0x30 */
+};
+
+struct CollisionHull {
+    short    faceCount;             /* +0x00 */
+    struct CollisionFace faces[1];  /* +0x02 : faceCount faces */
+};
+
+/* LE NOEUD DE PROXIMITE, 0x3C octets, maillon des deux listes de 0x80083C78. La taille vient de
+ * deux foulees : le code sans fonction de 0x80040184 pousse sur la liste 0 jusqu a 256 noeuds pris
+ * de 0x3C en 0x3C a partir de 0x800B35DC, et g_groundCellNode (0x80082DE8) s arrete la ou
+ * 0x80045B3C reference l objet suivant, 0x80082E24. Le combattant en porte un a +0xF8
+ * (FighterRecord reste a plat) : hitHullTable, cellX/cellZ, hitStamp, pos et rot tombent aux
+ * memes decalages.
+ *   FUN_80045998 (pousser en tete) et FUN_80045a38 (detacher) : next, prev, hull, list->first.
+ *   FUN_80045814 : cellX = pos.vx >> 9 et cellZ = pos.vz >> 9, ramenes dans -0x40..0x3F.
+ *   ownTaskNode : le noeud de tache du proprietaire (CreateFighterTask). AnimCmd_AttSet et
+ *     AnimCmd_HitzSet comparent ownTaskNode + 0x18, son contexte (CreateTask), aux six pointeurs de
+ *     +0x18 du combattant courant. 0 pour les noeuds de 0x800B35DC, -1 pour g_groundCellNode ;
+ *     AnimStreamOp_HitTestProximityLists pose 0x10000000 dans le mot lie par payload[0] quand le
+ *     noeud touche vaut -1.
+ *   hitStamp : ecrit en demi-mot (FUN_80045130, FUN_800438c0), lu octet par octet (FUN_80045130 et
+ *     la tache 0x8003FF80 lisent +0x18 ; AnimCmd_HitzSet lit +0x18 et +0x19 puis les remet a zero
+ *     en octets ; AnimCmd_AttSet y ecrit un octet). Garde en ushort, comme dans FighterRecord.
+ *   rot : la tache 0x8003FF80 le passe a FUN_80051758(rot, translation), qui le donne a RotMatrix,
+ *     comme FighterRecord.rot. */
+struct ProximityNode {
+    struct ProximityNode *next;     /* +0x00 */
+    struct ProximityNode *prev;     /* +0x04 : 0 pour le premier noeud */
+    undefined4 field_8;             /* +0x08 */
+    struct TaskNode *ownTaskNode;   /* +0x0C */
+    struct CollisionHull *hull;     /* +0x10 : pose par FUN_80045998 */
+    short    cellX;                 /* +0x14 */
+    short    cellZ;                 /* +0x16 */
+    ushort   hitStamp;              /* +0x18 */
+    char     field_1a;              /* +0x1A : octet signe des noeuds de 0x800B35DC (1, 4, -1..-3) */
+    undefined1 field_1b;
+    SVECTOR  pos;                   /* +0x1C */
+    SVECTOR  rot;                   /* +0x24 */
+    undefined1 field_2c[16];        /* +0x2C..+0x3B : aucun acces trouve */
+};
+
+/* LA TETE DE LISTE. AnimCmd_AttSet et AnimStreamOp_HitTestProximityLists indexent la paire de
+ * 0x80083C78 de 0x3C en 0x3C (0x80083CB4 est la liste 1, celle des combattants), et
+ * AnimStreamOp_HitTestBoundNode, qui construit a sp+0x18 une liste d un seul noeud (field_0 = 0,
+ * first = le noeud lie), ne reference rien d autre entre sp+0x20 et sp+0x57. Seuls +0 et +4 sont
+ * lus. Rien n ecrit field_0 dans VS.EXE ; FUN_800438c0 renvoie 0 d emblee quand first et field_0
+ * sont nuls en mode 1. */
+struct ProximityList {
+    undefined4 field_0;             /* +0x00 */
+    struct ProximityNode *first;    /* +0x04 */
+    undefined1 field_8[52];         /* +0x08..+0x3B : aucun acces trouve */
+};
+
+extern struct CollisionHull g_groundCellHull; /* 0x80082D74, sa 2e face suit a 0x80082DAE */
+extern struct ProximityNode g_groundCellNode; /* 0x80082DE8 : ownTaskNode = -1 dans l image ; FUN_800438c0 le place au centre de chaque cellule parcourue */
 
 /* LA LIGNE DE CRENEAU, une par combattant, douze dans le contexte a 0x15B0, foulee 0x14.
  * Chaque colonne est nommee par la fonction qui lui donne un role :
