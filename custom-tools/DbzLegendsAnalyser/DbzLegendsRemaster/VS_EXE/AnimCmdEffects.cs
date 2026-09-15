@@ -210,20 +210,11 @@ internal static class AnimCmdEffects
     // the same +6 slot.
     internal static ushort DAT_80099066;
 
-    // GHIDRA: DAT_80083c78 @ 0x80083C78 (VS.EXE)
-    // The first of two 0x3C-byte list records. AnimCmd_AttSet picks between them with
-    // `&DAT_80083c78 + uVar6 * 0x3c` where uVar6 is 0 or 1, and 0x80083C78 + 0x3C = 0x80083CB4,
-    // which is exactly the second symbol Ghidra carries and the one AnimCmd_HitzSet names. That
-    // arithmetic is what fixes the record size; the fields inside are not this slice's.
-    private const int DAT_80083c78Address = unchecked((int)0x80083C78);
-
-    // GHIDRA: DAT_80083cb4 @ 0x80083CB4 (VS.EXE)
-    private const int DAT_80083cb4Address = unchecked((int)0x80083CB4);
-
-    // GHIDRA: DAT_80083cb8 @ 0x80083CB8 (VS.EXE)
-    // 0x80083CB4 + 4: the head of the second record's chain. AnimCmd_HitzSet walks it through
-    // each node's word 0.
-    private const int DAT_80083cb8Address = unchecked((int)0x80083CB8);
+    // GHIDRA: HitboxNode_ARRAY_80083c78 @ 0x80083C78 (VS.EXE)
+    // NO LONGER DECLARED HERE. Ghidra types the two list anchors as `HitboxNode[2]`, which replaced
+    // the DAT_80083c78, DAT_80083cb4 and DAT_80083cb8 labels this file used to declare privately.
+    // The single constant is FighterCombat.HitboxNode_ARRAY_80083c78Address: anchor 1 is at +0x3C,
+    // and anchor 1's prev field, which holds that list's first node, is at +0x40.
 
     // GHIDRA: PTR_DAT_800217f0 @ 0x800217F0 (VS.EXE)
     // .data, image value 0x80021908. AnimCmd_EffSet passes its ADDRESS, not its contents, so what
@@ -581,58 +572,59 @@ internal static class AnimCmdEffects
     // always, on every path.
     //
     // PARTIAL — the combat semantics belong to a later slice, and are NOT claimed here. What the
-    // control flow closes: it resolves an anchor with FUN_8003f228, hands it plus the three
-    // DAT_801faa84/88/8c values to FUN_800438c0 @ 0x800438C0 (6248 bytes, out of slice) together
-    // with one of the two 0x3C-byte list records, and turns the result into a bit ORed onto
-    // g_animSharedVarTable. In mode 0 the bit is word 2 as given, or word 2 shifted left once when
-    // the result's +0x0C is -1. In mode 1 the bit is shifted once per character slot until the
-    // result's +0x0C + 0x18 matches that slot's object, up to six. One flag then zeroes the three
-    // deltas and copies FUN_800438c0's three output shorts back through the anchor.
+    // control flow closes: it resolves the position `origin` with FUN_8003f228, hands it plus the
+    // three DAT_801faa84/88/8c values (the delta) to the segment cast FUN_800438c0 @ 0x800438C0
+    // (6248 bytes, BLOCKED below) together with anchor `mode` of HitboxNode_ARRAY_80083c78, and
+    // turns the hit node into a bit ORed onto g_animSharedVarTable. In mode 0 the bit is word 2 as
+    // given, or word 2 shifted left once when the hit node's ownTaskNode (+0x0C) is -1, the ground
+    // cell node. In mode 1 the bit is shifted once per character slot until the hit node's
+    // ownTaskNode + 0x18, its owner's context record, matches that slot's object, up to six. One
+    // flag then zeroes the three deltas and copies the hit point back through `origin`.
     // docs/structure-ch-bin-files.md classes this as one of the seven proven OR-writers of
     // g_animSharedVarTable and confirms the mask starts as an immediate stream word.
     //
     // THE STORE AT +0x18 HAPPENS BEFORE THE NULL TEST, AND IS KEPT (rule 12). Ghidra places
-    // `*(undefined1 *)(iVar4 + 0x18) = 1;` above `if (iVar4 != 0)`, which is the MIPS branch-delay
+    // `*(undefined1 *)&hitNode->hitStamp = 1;` above `if (hitNode != 0)`, which is the MIPS branch-delay
     // slot executing on the taken branch: a null result still gets a byte written to address 0x18.
     // It is not reordered and not guarded. On desktop PsxRam cannot resolve 0x18 and the write is
     // a no-op, which is the closest observable equivalent of a store into the PSX kernel area.
     internal static int AnimCmd_AttSet(int streamPtr)
     {
         ushort uVar1 = PsxRam.ReadU16(streamPtr);
-        int iVar7 = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
+        int pvVar4 = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
         ushort uVar2 = (ushort)(sbyte)(PsxRam.ReadU16(streamPtr + 2) >> 8);
         ushort uStack_32 = PsxRam.ReadU16(streamPtr + 4);
 
         if ((AnimVm.DAT_800b305a & 1) == 0)
         {
-            int puVar3 = AnimCmdTransform.FUN_8003f228((uint)(PsxRam.ReadU16(streamPtr + 2) & 0xff), iVar7);
-            if (puVar3 != 0)
+            int origin = AnimCmdTransform.FUN_8003f228((uint)(PsxRam.ReadU16(streamPtr + 2) & 0xff), pvVar4);
+            if (origin != 0)
             {
-                uint uVar6 = (uint)((unchecked((int)((uint)uVar1 << 0x10)) >> 0x18) & 1);
+                uint mode = (uint)((unchecked((int)((uint)uVar1 << 0x10)) >> 0x18) & 1);
 
                 // JUSTIFICATION: C# language bridge only
-                // RELATION: `short uStack_30[3]` and `short uStack_28[3]` are two three-halfword
-                // LOCALS the original passes to FUN_800438c0 by address, one in and one out. C#
-                // cannot take the address of a local, and an array reference is the language's
-                // own way of passing one. Same storage, same lifetime, same two arguments.
-                short[] uStack_30 = new short[3];
-                short[] uStack_28 = new short[3];
+                // RELATION: `SVECTOR SStack_30` and `SVECTOR SStack_28` are two LOCALS the original
+                // passes to FUN_800438c0 by address, the delta in and the hit out. C# cannot take
+                // the address of a local, and an array reference is the language's own way of
+                // passing one. Same storage, same lifetime, same two arguments.
+                short[] SStack_30 = new short[3];
+                short[] SStack_28 = new short[3];
 
-                uStack_30[2] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa8c));
-                uStack_30[0] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa84));
-                uStack_30[1] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa88));
+                SStack_30[2] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa8c));
+                SStack_30[0] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa84));
+                SStack_30[1] = (short)PsxRam.ReadI32(AnimStreamBlockBase + (Off_801faa88));
 
-                int iVar4 = FUN_800438c0(
-                    DAT_80083c78Address + ((int)uVar6 * 0x3c), puVar3, uStack_30, uStack_28, uVar6);
+                int hitNode = FUN_800438c0(
+                    FighterCombat.HitboxNode_ARRAY_80083c78Address + ((int)mode * 0x3c), origin, SStack_30, SStack_28, mode);
 
-                PsxRam.WriteU8(iVar4 + 0x18, 1);
+                PsxRam.WriteU8(hitNode + 0x18, 1);
 
-                if (iVar4 != 0)
+                if (hitNode != 0)
                 {
-                    int iVar5 = 0;
-                    if (uVar6 == 0)
+                    int iVar3 = 0;
+                    if (mode == 0)
                     {
-                        if (PsxRam.ReadI32(iVar4 + 0xc) == -1)
+                        if (PsxRam.ReadI32(hitNode + 0xc) == -1)
                         {
                             WriteAnimSharedVar(
                                 uVar2 & 0xf,
@@ -647,16 +639,16 @@ internal static class AnimCmdEffects
                     {
                         do
                         {
-                            iVar5 = iVar5 + 1;
-                            if (PsxRam.ReadI32(iVar4 + 0xc) + 0x18 == PsxRam.ReadI32(iVar7 + 0x18))
+                            iVar3 = iVar3 + 1;
+                            if (PsxRam.ReadI32(hitNode + 0xc) + 0x18 == PsxRam.ReadI32(pvVar4 + 0x18))
                             {
                                 goto LAB_8003d274;
                             }
 
                             uStack_32 = (ushort)(uStack_32 << 1);
-                            iVar7 = iVar7 + 4;
+                            pvVar4 = pvVar4 + 4;
                         }
-                        while (iVar5 < 6);
+                        while (iVar3 < 6);
                     }
 
                     goto AfterMask;
@@ -671,12 +663,12 @@ internal static class AnimCmdEffects
                         PsxRam.WriteI32(AnimStreamBlockBase + (Off_801faa8c), 0);
                         PsxRam.WriteI32(AnimStreamBlockBase + (Off_801faa88), 0);
                         PsxRam.WriteI32(AnimStreamBlockBase + (Off_801faa84), 0);
-                        PsxRam.WriteU16(puVar3, (ushort)uStack_28[0]);
-                        PsxRam.WriteU16(puVar3 + 2, (ushort)uStack_28[1]);
-                        PsxRam.WriteU16(puVar3 + 4, (ushort)uStack_28[2]);
+                        PsxRam.WriteU16(origin, (ushort)SStack_28[0]);
+                        PsxRam.WriteU16(origin + 2, (ushort)SStack_28[1]);
+                        PsxRam.WriteU16(origin + 4, (ushort)SStack_28[2]);
                     }
 
-                    PsxRam.WriteU8(iVar4 + 0x18, 0);
+                    PsxRam.WriteU8(hitNode + 0x18, 0);
                 }
             }
         }
@@ -1186,80 +1178,82 @@ internal static class AnimCmdEffects
     // in this file that the dispatch contract's second argument goes unread by these handlers.
     //
     // PARTIAL — the combat semantics belong to a later slice. What the control flow closes: it
-    // resolves one target with FUN_8003f228, registers it into BOTH 0x3C-byte list records through
-    // FUN_80045130 @ 0x80045130 (1764 bytes, out of slice) with a bound of 0x40, then walks the
-    // second record's chain from DAT_80083cb8 looking for a node whose +0x19 is 0 and whose +0x18
-    // is '@' (0x40). For such a node it shifts word 3's mask once per character slot until the
-    // node's +0x0C + 0x18 matches, ORs the shifted mask onto g_animSharedVarTable and clears both
-    // node bytes. Four halfwords, always.
+    // resolves one position `center` with FUN_8003f228 and stamps both lists of
+    // HitboxNode_ARRAY_80083c78 with 0x40 through the radius stamp EffectSystem.FUN_80045130. It then
+    // walks list 1 from its anchor's prev field (+0x40 from the array), looking for a node whose
+    // hitStamp bytes are 0x40 ('@') at +0x18 and 0 at +0x19. For such a node it shifts word 3's mask
+    // once per character slot until the node's ownTaskNode + 0x18, its owner's context record,
+    // matches, ORs the shifted mask onto g_animSharedVarTable and clears both stamp bytes. Four
+    // halfwords, always.
     // docs/structure-ch-bin-files.history.md records the same '@' owner code and the same pair of
     // list heads on the GAME.EXE homologue.
     //
     // PARTIAL: the destination index is `word2 & 0xff`, wider than the sixteen entries
     // g_animSharedVarTable is sized at — see the note on AnimCmd_ChDanSet.
-    internal static int AnimCmd_HitzSet(int param_1)
+    internal static int AnimCmd_HitzSet(int cmd)
     {
-        ushort uVar6 = PsxRam.ReadU16(param_1 + 2);
-        ushort uVar1 = PsxRam.ReadU16(param_1 + 4);
-        int iVar7 = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
+        ushort uVar6 = PsxRam.ReadU16(cmd + 2);
+        ushort uVar1 = PsxRam.ReadU16(cmd + 4);
+        int pvVar7 = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
 
         if (((uVar1 >> 8) & 1) != 0)
         {
             uVar6 = PsxRam.ReadU16(AnimStreamBlockBase + (unchecked((int)((uint)uVar6 << 0x10)) >> 0xf));
         }
 
-        ushort uVar2 = PsxRam.ReadU16(param_1 + 6);
+        ushort uVar2 = PsxRam.ReadU16(cmd + 6);
 
         if ((AnimVm.DAT_800b305a & 1) == 0)
         {
-            int iVar3 = AnimCmdTransform.FUN_8003f228(
-                (uint)(unchecked((uint)(unchecked((int)((uint)PsxRam.ReadU16(param_1) << 0x10)) >> 0x18))),
-                iVar7);
+            int center = AnimCmdTransform.FUN_8003f228(
+                (uint)(unchecked((uint)(unchecked((int)((uint)PsxRam.ReadU16(cmd) << 0x10)) >> 0x18))),
+                pvVar7);
 
-            if (iVar3 != 0)
+            if (center != 0)
             {
-                EffectSystem.FUN_80045130(DAT_80083c78Address, 0x40, iVar3, uVar6);
-                iVar3 = EffectSystem.FUN_80045130(DAT_80083cb4Address, 0x40, iVar3, uVar6);
+                EffectSystem.FUN_80045130(FighterCombat.HitboxNode_ARRAY_80083c78Address, 0x40, center, uVar6);
+                short sVar3 = EffectSystem.FUN_80045130(
+                    FighterCombat.HitboxNode_ARRAY_80083c78Address + 0x3c, 0x40, center, uVar6);
 
-                if (iVar3 != 0 && PsxRam.ReadI32(DAT_80083cb8Address) != 0)
+                if (sVar3 != 0 && PsxRam.ReadI32(FighterCombat.HitboxNode_ARRAY_80083c78Address + 0x40) != 0)
                 {
-                    int piVar4 = PsxRam.ReadI32(DAT_80083cb8Address);
+                    int node = PsxRam.ReadI32(FighterCombat.HitboxNode_ARRAY_80083c78Address + 0x40);
                     do
                     {
-                        if (PsxRam.ReadU8(piVar4 + 0x19) == 0
-                            && (sbyte)PsxRam.ReadU8(piVar4 + 0x18) == '@')
+                        if (PsxRam.ReadU8(node + 0x19) == 0
+                            && (sbyte)PsxRam.ReadU8(node + 0x18) == '@')
                         {
                             int iVar5 = 0;
-                            iVar3 = iVar7;
+                            int pvVar4 = pvVar7;
                             uVar6 = uVar2;
                             do
                             {
-                                if (PsxRam.ReadI32(piVar4 + 0xc) + 0x18
-                                    == PsxRam.ReadI32(iVar3 + 0x18))
+                                if (PsxRam.ReadI32(node + 0xc) + 0x18
+                                    == PsxRam.ReadI32(pvVar4 + 0x18))
                                 {
                                     WriteAnimSharedVar(
                                         uVar1 & 0xff,
                                         (ushort)(uVar6 | ReadAnimSharedVar(uVar1 & 0xff)));
-                                    PsxRam.WriteU8(piVar4 + 0x19, 0);
-                                    PsxRam.WriteU8(piVar4 + 0x18, 0);
+                                    PsxRam.WriteU8(node + 0x19, 0);
+                                    PsxRam.WriteU8(node + 0x18, 0);
                                     break;
                                 }
 
                                 uVar6 = (ushort)(uVar6 << 1);
                                 iVar5 = iVar5 + 1;
-                                iVar3 = iVar3 + 4;
+                                pvVar4 = pvVar4 + 4;
                             }
                             while (iVar5 < 6);
                         }
 
-                        piVar4 = PsxRam.ReadI32(piVar4);
+                        node = PsxRam.ReadI32(node);
                     }
-                    while (piVar4 != 0);
+                    while (node != 0);
                 }
             }
         }
 
-        return param_1 + 8;
+        return cmd + 8;
     }
 
     // =====================================================================================
@@ -1349,20 +1343,19 @@ internal static class AnimCmdEffects
     // qualified name.
 
     // GHIDRA: FUN_800438c0 @ 0x800438C0 (VS.EXE)
-    private static int FUN_800438c0(int param_1, int param_2, short[] param_3, short[] param_4,
-        uint param_5)
+    private static int FUN_800438c0(int list, int origin, short[] delta, short[] hit, uint mode)
     {
-        // BLOCKED: 6248 BYTES — the single largest callee in this family and the whole of the
-        // attack-zone resolution AnimCmd_AttSet fronts. It takes one of the two 0x3C-byte list
-        // records, the resolved anchor, the movement-delta triple in and a result triple out, and
-        // a mode. Its result's +0x0C is the owner the caller matches against the six character
-        // slots, and its +0x18 is the byte the caller raises and lowers around the call. Combat is
-        // slice 2's subject.
-        _ = param_1;
-        _ = param_2;
-        _ = param_3;
-        _ = param_4;
-        _ = param_5;
+        // BLOCKED: 6248 BYTES — `HitboxNode *FUN_800438c0(HitboxNode *list, SVECTOR *origin,
+        // SVECTOR *delta, SVECTOR *hit, int mode)`, the segment cast through a collision list. It
+        // returns the node whose CollisionHull the segment origin -> origin + delta crosses nearest
+        // to origin, with the crossing point in hit->vx/vy/vz and its distance in hit->pad, or 0.
+        // The address-based signature and the body come in lots in FighterCombat.cs (plan T5.6g to
+        // T5.6k, P10); until then delta and hit stay the arrays AnimCmd_AttSet passes.
+        _ = list;
+        _ = origin;
+        _ = delta;
+        _ = hit;
+        _ = mode;
         return 0;
     }
 

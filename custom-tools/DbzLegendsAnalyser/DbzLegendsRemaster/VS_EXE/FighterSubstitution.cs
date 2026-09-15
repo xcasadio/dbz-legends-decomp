@@ -136,7 +136,7 @@ internal static class FighterSubstitution
 
                         PsxRam.WriteU8(iVar8 + 0x16a, 0);
                         PsxRam.WriteI32(iVar8 + 0x144, 0);
-                        FighterCombat.FUN_80045a38(unchecked((int)0x80083cb4), iVar8 + 0xf8);
+                        FighterCombat.FUN_80045a38(FighterCombat.HitboxNode_ARRAY_80083c78Address + 0x3c, iVar8 + 0xf8);
                         PsxRam.WriteU16(iVar8 + 0x15e, 0xffff);
                         PsxRam.WriteU16(iVar8 + 4, 0);
                         PsxRam.WriteU8(iVar8 + 0x171, 0);
@@ -498,7 +498,7 @@ internal static class FighterSubstitution
 
         PsxRam.WriteI32(puVar6 + 0x50, iVar7 + ctx + BattleState.CtxKiGauge);
         FighterCombat.FUN_80045998(
-            unchecked((int)0x80083cb4), puVar6 + 0xf8, unchecked((int)0x80101ba4));
+            FighterCombat.HitboxNode_ARRAY_80083c78Address + 0x3c, puVar6 + 0xf8, unchecked((int)0x80101ba4));
 
         PsxRam.WriteU16(puVar6 + 0x15e, 0xffff);
         PsxRam.WriteU16(puVar6 + 4, 0);

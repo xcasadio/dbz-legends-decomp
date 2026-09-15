@@ -1163,26 +1163,22 @@ internal static class FighterTask
     // CERTAIN, full decompilation, 184 bytes. Step 9.5, unconditional, immediately after whichever
     // of the trio ran. First of the five functions this body reaches in the 0x80047xxx block, and
     // also called by the four early-out arms above (UpdateHeldFighter/824/501b8) and by FUN_8005070c —
-    // it clears +0x134 bit 31 and then pushes/pops the fighter's own +0xf8 sub-record on the
-    // DAT_80083cb4 chain FighterCombat's own FUN_80045998/FUN_80045a38 already document, and runs
-    // the keyframe-stream scanner FighterCombat.StepAnimStream.
+    // it clears +0x134 bit 31, unlinks the fighter's own HitboxNode (+0xf8) from list 1 of
+    // HitboxNode_ARRAY_80083c78, runs the keyframe-stream scanner FighterCombat.StepAnimStream,
+    // pushes the node back with its collision hull and refreshes its grid cells.
     //
-    // &DAT_80083cb4 and &DAT_80101ba4 are ADDRESSES the callees use as opaque keys, not values —
-    // VS_EXE/AnimCmdEffects.cs already names the first privately as `DAT_80083cb4Address` for an
-    // unrelated caller of the same chain, but that constant is private to that file and this
-    // project's duplicate-symbol rule forbids redeclaring the same Ghidra address under a second
-    // name, so both addresses are used here as raw literals with this comment rather than through
-    // a shared constant.
+    // The anchor is `HitboxNode_ARRAY_80083c78 + 1` in Ghidra, so FighterCombat's single constant
+    // plus 0x3C here. &DAT_80101ba4 stays a raw literal: Ghidra still carries that address untyped,
+    // as the CollisionHull every fighter node points at.
     private static void StepFighterAnimAndProximity(int fighter)
     {
         PsxRam.WriteI32(fighter + 0x134, (int)((uint)PsxRam.ReadI32(fighter + 0x134) & 0x7fffffff));
 
-        // &DAT_80083cb4 -- the list-head record FighterCombat.FUN_80045998/FUN_80045a38 use.
-        FighterCombat.FUN_80045a38(unchecked((int)0x80083cb4), fighter + 0xf8);
+        FighterCombat.FUN_80045a38(FighterCombat.HitboxNode_ARRAY_80083c78Address + 0x3c, fighter + 0xf8);
         FighterCombat.StepAnimStream(fighter);
 
-        // &DAT_80083cb4 (list head) and &DAT_80101ba4 (opaque payload address).
-        FighterCombat.FUN_80045998(unchecked((int)0x80083cb4), fighter + 0xf8, unchecked((int)0x80101ba4));
+        FighterCombat.FUN_80045998(
+            FighterCombat.HitboxNode_ARRAY_80083c78Address + 0x3c, fighter + 0xf8, unchecked((int)0x80101ba4));
         FighterCombat.FUN_80045814(fighter + 0xf8);
     }
 

@@ -55,11 +55,11 @@ namespace DbzLegendsRemaster.VS_EXE;
 // tier-1/tier-2 family above. Every one of the eight is reached from StepFighterAnimAndProximity (FighterTask.cs's
 // own BLOCKED stub, step 9.5) except FUN_8004ffec, reached from FUN_800501b8 (step 7's arm); none
 // is otherwise called from anywhere already in this port. Two of the eight (FUN_80045998,
-// FUN_80045a38) are the push/unlink halves of one intrusive doubly-linked list anchored at
-// DAT_80083cb4 — the SAME global AnimCmdEffects.cs already declares (as a private
-// DAT_80083cb4Address constant) for an unrelated opcode's own use of the SAME chain, cross-
-// referenced here rather than redeclared, per this project's duplicate-symbol rule: compare
-// addresses, not names.
+// FUN_80045a38) are the push/unlink halves of one intrusive doubly-linked list of HitboxNode
+// records, anchored in HitboxNode_ARRAY_80083c78 (list 1, the fighters, at 0x80083CB4). That
+// global is declared ONCE, below, as HitboxNode_ARRAY_80083c78Address; AnimCmdEffects.cs,
+// FighterTask.cs and FighterSubstitution.cs reach it by qualified name, per this project's
+// duplicate-symbol rule: compare addresses, not names.
 //
 // TWO OF THE EIGHT ARE NOT ACTUALLY LEAVES, once decompiled — the workflow that named them as such
 // could not see this without decompiling them, which this port now has:
@@ -1418,13 +1418,15 @@ internal static class FighterCombat
     // =====================================================================================
 
     // GHIDRA: FUN_80045814 @ 0x80045814 (VS.EXE)
-    // 388 bytes, zero callees. Two callers in the image: StepFighterAnimAndProximity (ported in
-    // FighterTask.cs, step 9.5, jal at 0x80047720) and 0x80040284. At the first: `FUN_80045998(&DAT_80083cb4,param_1+0xf8,&DAT_80101ba4); FUN_80045814(param_1+0xf8);`
-    // — so this runs against the SAME +0xf8 sub-record FUN_80045998/FUN_80045a38 below manage.
+    // 388 bytes, zero callees, `void FUN_80045814(HitboxNode *node)`. Two callers in the image:
+    // StepFighterAnimAndProximity (ported in FighterTask.cs, step 9.5, jal at 0x80047720) and the
+    // scenery builder FUN_80040184 (jal at 0x80040284). At the first:
+    // `FUN_80045998(HitboxNode_ARRAY_80083c78 + 1,(HitboxNode *)&fighter->listNext,(CollisionHull *)&DAT_80101ba4);
+    // FUN_80045814((HitboxNode *)&fighter->listNext);` — the SAME HitboxNode FUN_80045998/FUN_80045a38 below manage.
     //
-    // TWO INDEPENDENT, IDENTICALLY-SHAPED CONVERSIONS: +0x1C -> +0x14, and +0x20 -> +0x16. Each
-    // takes a signed 16-bit fixed-point value (9-bit fraction, i.e. /512) and stores its rounded
-    // integer part, but the two directions round differently:
+    // TWO INDEPENDENT, IDENTICALLY-SHAPED CONVERSIONS: pos.vx (+0x1C) -> cellX (+0x14), and pos.vz
+    // (+0x20) -> cellZ (+0x16). Each takes a signed 16-bit position component and stores its
+    // 512-unit grid cell (>> 9), but the two directions round differently:
     //   NEGATIVE input: value >> 9 (arithmetic shift, i.e. floor-toward-negative-infinity) — the
     //     original computes `value - 0x1FF` first and only falls back to plain `value` when that
     //     is still negative, which — given the input is already negative here — it always is
@@ -1436,11 +1438,11 @@ internal static class FighterCombat
     //   NON-NEGATIVE input: value >> 9 directly (the original's own `if (iVar2 < 0) iVar2 += 0x1FF`
     //     guard here can never fire either, since iVar2 IS the non-negative input at that point —
     //     same dead-arm shape, same reason it stays literal). No +0x40/+0x80 clamp on this side.
-    // Neither +0x1C/+0x20 (the fixed-point inputs) nor +0x14/+0x16 (the rounded outputs) has a
-    // BattleState name; raw literals throughout.
-    internal static void FUN_80045814(int param_1)
+    // In Ghidra the inputs are node->pos.vx/vz and the outputs node->cellX/cellZ; the offsets stay
+    // literal here, as everywhere else in this port.
+    internal static void FUN_80045814(int node)
     {
-        short in1c = (short)PsxRam.ReadU16(param_1 + 0x1c);
+        short in1c = (short)PsxRam.ReadU16(node + 0x1c);
         if (in1c < 0)
         {
             int iVar2 = in1c - 0x1ff;
@@ -1450,12 +1452,12 @@ internal static class FighterCombat
             }
 
             short result = (short)(iVar2 >> 9);
-            PsxRam.WriteU16(param_1 + 0x14, unchecked((ushort)result));
+            PsxRam.WriteU16(node + 0x14, unchecked((ushort)result));
 
             if (result < -0x40)
             {
-                PsxRam.WriteU16(param_1 + 0x14,
-                    unchecked((ushort)((short)PsxRam.ReadU16(param_1 + 0x14) + 0x80)));
+                PsxRam.WriteU16(node + 0x14,
+                    unchecked((ushort)((short)PsxRam.ReadU16(node + 0x14) + 0x80)));
             }
         }
         else
@@ -1466,10 +1468,10 @@ internal static class FighterCombat
                 iVar2 += 0x1ff;
             }
 
-            PsxRam.WriteU16(param_1 + 0x14, unchecked((ushort)(iVar2 >> 9)));
+            PsxRam.WriteU16(node + 0x14, unchecked((ushort)(iVar2 >> 9)));
         }
 
-        short in20 = (short)PsxRam.ReadU16(param_1 + 0x20);
+        short in20 = (short)PsxRam.ReadU16(node + 0x20);
         if (in20 < 0)
         {
             int iVar2 = in20 - 0x1ff;
@@ -1479,12 +1481,12 @@ internal static class FighterCombat
             }
 
             short result = (short)(iVar2 >> 9);
-            PsxRam.WriteU16(param_1 + 0x16, unchecked((ushort)result));
+            PsxRam.WriteU16(node + 0x16, unchecked((ushort)result));
 
             if (result < -0x40)
             {
-                PsxRam.WriteU16(param_1 + 0x16,
-                    unchecked((ushort)((short)PsxRam.ReadU16(param_1 + 0x16) + 0x80)));
+                PsxRam.WriteU16(node + 0x16,
+                    unchecked((ushort)((short)PsxRam.ReadU16(node + 0x16) + 0x80)));
             }
         }
         else
@@ -1495,65 +1497,66 @@ internal static class FighterCombat
                 iVar2 += 0x1ff;
             }
 
-            PsxRam.WriteU16(param_1 + 0x16, unchecked((ushort)(iVar2 >> 9)));
+            PsxRam.WriteU16(node + 0x16, unchecked((ushort)(iVar2 >> 9)));
         }
     }
 
+    // GHIDRA: HitboxNode_ARRAY_80083c78 @ 0x80083C78 (VS.EXE)
+    // The two list anchors, typed `HitboxNode[2]` in Ghidra (docs/types/DbzLegendsTypes.h). Each
+    // anchor is a whole 0x3C-byte HitboxNode whose prev field (+4) holds its list's first node.
+    // AnimCmd_AttSet and AnimStreamOp_HitTestProximityLists index the pair by 0x3C, and
+    // AnimCmd_HitzSet reaches list 1 as the first anchor + 60. List 0 holds the scenery nodes and,
+    // during FUN_800438c0's cell walk, the ground cell node; list 1 holds the fighters. The single
+    // constant for this address in the port: users add 0x3C for list 1.
+    internal const int HitboxNode_ARRAY_80083c78Address = unchecked((int)0x80083C78);
+
     // GHIDRA: FUN_80045998 @ 0x80045998 (VS.EXE)
-    // 160 bytes, zero callees. Three callers: StepFighterAnimAndProximity (FighterTask.cs's own BLOCKED stub,
-    // step 9.5) — `FUN_80045998(&DAT_80083cb4, param_1+0xf8, &DAT_80101ba4)`; FUN_80027340 and
-    // FUN_800438c0 (neither in this slice).
+    // 160 bytes, zero callees, `void FUN_80045998(HitboxNode *list, HitboxNode *node, CollisionHull *hull)`.
+    // Callers in the image: StepFighterAnimAndProximity and ActivateFighterInSlot (list 1, the
+    // fighter's node, the hull at &DAT_80101ba4), the scenery builder FUN_80040184 (list 0) and
+    // FUN_800438c0 (the ground cell node).
     //
     // INTRUSIVE DOUBLY-LINKED LIST PUSH-FRONT — the insertion half of the pair FUN_80045a38 below
-    // unlinks. param_1 is the LIST-HEAD RECORD, not a node: its own +4 is the head-pointer slot.
-    // The one ported call site passes &DAT_80083cb4 as param_1 -- the SAME global
-    // VS_EXE/AnimCmdEffects.cs already declares privately as `DAT_80083cb4Address` for an unrelated
-    // opcode's own reader of this same chain (that file's own comment: "the head of the second
-    // record's chain. AnimCmd_HitzSet walks it through each node's word 0"). Cross-referenced here,
-    // not redeclared, per this project's duplicate-symbol rule.
+    // unlinks. `list` is an anchor of HitboxNode_ARRAY_80083c78: a HitboxNode whose prev field (+4)
+    // holds the list's first node. `node` is the HitboxNode being pushed (next at +0x00, prev at
+    // +0x04, hull at +0x10).
     //
-    // param_2 is the NODE being pushed -- the ported call site's own param_2 is the caller's own
-    // +0xf8 sub-record (node+0x00 = next, node+0x04 = prev, node+0x10 = a payload word this
-    // function stamps in from param_3). param_3 is opaque here; the one ported caller passes
-    // &DAT_80101ba4 -- an ADDRESS, not a value, the same "address matters, contents do not"
-    // convention AnimCmdEffects.cs's own PTR_DAT_800217f0 already uses.
-    //
-    //   newNode->next(+0)  = head;
-    //   if (head != 0) head->prev(+4) = newNode;
-    //   head                = newNode;
-    //   newNode->payload(+0x10) = param_3;
-    //   newNode->prev(+4)  = 0;
-    internal static void FUN_80045998(int param_1, int param_2, int param_3)
+    //   node->next  = list->prev;             (the old first node)
+    //   if (list->prev != 0) list->prev->prev = node;
+    //   list->prev  = node;
+    //   node->hull  = hull;
+    //   node->prev  = 0;
+    internal static void FUN_80045998(int list, int node, int hull)
     {
-        int head = PsxRam.ReadI32(param_1 + 4);
-        PsxRam.WriteI32(param_2, head);
+        int head = PsxRam.ReadI32(list + 4);
+        PsxRam.WriteI32(node, head);
 
         if (head != 0)
         {
-            PsxRam.WriteI32(head + 4, param_2);
+            PsxRam.WriteI32(head + 4, node);
         }
 
-        PsxRam.WriteI32(param_1 + 4, param_2);
-        PsxRam.WriteI32(param_2 + 0x10, param_3);
-        PsxRam.WriteI32(param_2 + 4, 0);
+        PsxRam.WriteI32(list + 4, node);
+        PsxRam.WriteI32(node + 0x10, hull);
+        PsxRam.WriteI32(node + 4, 0);
     }
 
     // GHIDRA: FUN_80045a38 @ 0x80045A38 (VS.EXE)
-    // 184 bytes, zero callees. Three callers: StepFighterAnimAndProximity (FighterTask.cs's own BLOCKED stub,
-    // step 9.5, immediately before its own StepAnimStream call below) —
-    // `FUN_80045a38(&DAT_80083cb4, param_1+0xf8)`; FUN_80026d98 and FUN_800438c0 (neither in this
-    // slice).
+    // 184 bytes, zero callees, `void FUN_80045a38(HitboxNode *list, HitboxNode *node)`. Callers in
+    // the image: StepFighterAnimAndProximity (before its StepAnimStream call below) and
+    // RunFighterSubstitution (list 1), the scenery task FUN_8003ff80 (list 0) and FUN_800438c0 (the
+    // ground cell node).
     //
-    // THE UNLINK HALF of FUN_80045998's push-front above, against the SAME node layout (+0x00
-    // next, +0x04 prev) and the SAME DAT_80083cb4 list head (its own +4 the head-pointer slot):
+    // THE UNLINK HALF of FUN_80045998's push-front above, against the same HitboxNode links and the
+    // same kind of anchor, whose prev field holds the list's first node:
     //
-    //   if (node->next(+0) != 0) node->next->prev(+4) = node->prev(+4);
-    //   if (node->prev(+4) == 0) head = node->next(+0);
-    //   else                     node->prev->next(+0) = node->next(+0);
-    internal static void FUN_80045a38(int param_1, int param_2)
+    //   if (node->next != 0) node->next->prev = node->prev;
+    //   if (node->prev == 0) list->prev = node->next;
+    //   else                 node->prev->next = node->next;
+    internal static void FUN_80045a38(int list, int node)
     {
-        int next = PsxRam.ReadI32(param_2);
-        int prev = PsxRam.ReadI32(param_2 + 4);
+        int next = PsxRam.ReadI32(node);
+        int prev = PsxRam.ReadI32(node + 4);
 
         if (next != 0)
         {
@@ -1562,7 +1565,7 @@ internal static class FighterCombat
 
         if (prev == 0)
         {
-            PsxRam.WriteI32(param_1 + 4, next);
+            PsxRam.WriteI32(list + 4, next);
         }
         else
         {

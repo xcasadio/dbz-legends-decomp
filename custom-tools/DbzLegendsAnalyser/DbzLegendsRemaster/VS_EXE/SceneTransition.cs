@@ -1330,26 +1330,23 @@ internal static class SceneTransition
     }
 
     // GHIDRA: FUN_80055dfc @ 0x80055DFC (VS.EXE)
-    // 64 bytes, the smallest function in the brief. Clears the TOP BIT of the word at +0x134 of a
-    // fighter record, but only when that bit is already set AND the pointer at +0x0F4 equals
-    // `*(int *)(record + 0xac) + 0xf8`.
+    // 64 bytes, native 24 of the stream table: `void FUN_80055dfc(FighterRecord *fighter, void *data)`.
+    // Clears the top bit of flagsB (+0x134) when that bit is set AND hitTargetLink (+0xF4) is the
+    // opponent's own collision node, `fighter->opponentTaskNode->context + 0xf8`: +0xAC is the
+    // opponent's TaskNode, its +0x08 context is the opponent's FighterRecord, and +0xF8 of that
+    // record is the HitboxNode the fighter lists carry (docs/types/DbzLegendsTypes.h).
     //
-    // WHAT THE SECOND TEST MEANS is closed by a shape this port already uses elsewhere:
-    // FighterAction.cs and FighterCombat.cs both reach the fighter's OPPONENT as
-    // `*(int *)(*(int *)(fighter + 0xac) + 8)` -- +0xAC is a pointer to a shared battle record and
-    // +0x08 of that record is the current fighter. Here the offset is +0xF8, not +0x08, so the
-    // comparison is against a DIFFERENT field of that same shared record, and no reading is asserted
-    // beyond "the record at +0x0F4 is the one the shared record names at +0xF8". Left raw.
-    //
-    // BOTH the guard's sign test and the clear use 0x7FFFFFFF / the sign bit, so the field at +0x134
-    // is a flag word whose top bit is a one-shot; nothing here names it.
-    internal static void FUN_80055dfc(int param_1)
+    // TWO PARAMETERS, THE SECOND UNREAD. Its callers, AnimStreamOp_CallNative and
+    // AnimStreamOp_CallNativeOnStream, load $a0 with a record and $a1 with the payload data before
+    // the jalr. The body never reads $a1; it is declared so the signature matches the call.
+    internal static void FUN_80055dfc(int fighter, int data)
     {
-        if ((PsxRam.ReadI32(param_1 + 0x134) < 0) &&
-            (PsxRam.ReadI32(param_1 + 0xf4) == PsxRam.ReadI32(PsxRam.ReadI32(param_1 + 0xac) + 8) + 0xf8))
+        _ = data;
+        if ((PsxRam.ReadI32(fighter + 0x134) < 0) &&
+            (PsxRam.ReadI32(fighter + 0xf4) == PsxRam.ReadI32(PsxRam.ReadI32(fighter + 0xac) + 8) + 0xf8))
         {
-            PsxRam.WriteI32(param_1 + 0x134,
-                (int)((uint)PsxRam.ReadI32(param_1 + 0x134) & 0x7fffffff));
+            PsxRam.WriteI32(fighter + 0x134,
+                (int)((uint)PsxRam.ReadI32(fighter + 0x134) & 0x7fffffff));
         }
     }
 

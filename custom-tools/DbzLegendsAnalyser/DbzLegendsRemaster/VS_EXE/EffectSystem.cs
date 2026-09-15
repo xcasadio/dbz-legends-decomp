@@ -2,13 +2,13 @@ using PsxSdkMonogame;
 
 namespace DbzLegendsRemaster.VS_EXE;
 
-// THE EFFECTS / ATTACK-ZONE FAMILY of VS.EXE, nine functions that until now existed in this port
-// only as empty stubs scattered across four other files. Every one of them is transliterated IN
-// FULL below from its own Ghidra decompilation of /VS.EXE; none is a placeholder.
+// THE EFFECTS / COLLISION-STAMP FAMILY of VS.EXE, nine functions that until now existed in this
+// port only as empty stubs scattered across four other files. Every one of them is transliterated
+// IN FULL below from its own Ghidra decompilation of /VS.EXE; none is a placeholder.
 //
 // WHAT IS IN HERE, and why these nine belong together:
 //
-//   0x80045130  FUN_80045130   1764  the attack-zone registration AnimCmd_HitzSet fires twice
+//   0x80045130  FUN_80045130   1764  the radius stamp over a collision list, fired twice by AnimCmd_HitzSet
 //   0x80042054  FUN_80042054   1116  the screen-fade CONTROLLER (five callers, two read $v0)
 //   0x800424B0  FUN_800424b0    932  the screen-fade FRAME, the task 0x80042054 creates
 //   0x80042F74  FUN_80042f74    784  a GTE-placed effect anchor (zero callers in the image)
@@ -219,20 +219,21 @@ internal static class EffectSystem
     }
 
     // =====================================================================================
-    // FUN_80045130 — the attack-zone registration
+    // FUN_80045130 — the radius stamp over a collision list
     // =====================================================================================
 
     // GHIDRA: FUN_80045130 @ 0x80045130 (VS.EXE)
-    // 1764 bytes, 0x80045130..0x80045813. AnimCmd_HitzSet is the caller this port sees, twice per
-    // invocation, once per 0x3C-byte list record.
+    // 1764 bytes, 0x80045130..0x80045813, `short FUN_80045130(HitboxNode *list, ushort stamp,
+    // SVECTOR *center, ushort radius)`. AnimCmd_HitzSet is the caller this port sees, twice per
+    // invocation, once per list anchor of HitboxNode_ARRAY_80083c78.
     //
-    // WHAT IT DOES, closed from the control flow alone: it walks the singly linked chain whose head
-    // is at `param_1 + 4`, and for each node whose two coarse cell coordinates (+0x14 and +0x16)
-    // fall inside a box derived from the query position, it walks that node's own geometry table and
-    // measures the distance from the query point to each vertex. On the FIRST vertex within
-    // `param_4` it raises the node's priority byte at +0x18 to `param_2` — but only if `param_2` is
-    // strictly greater than what is already there — and reports 1. The return is "at least one node
-    // was raised".
+    // WHAT IT DOES, closed from the control flow alone: it walks the list from `list->prev` (+4, the
+    // anchor's first node) along each node's next (+0), and for each node whose cellX/cellZ (+0x14
+    // and +0x16) fall inside the cell box derived from center +- radius, it walks that node's
+    // CollisionHull (+0x10) and measures the distance from center to each vertex placed at the
+    // node's pos (+0x1C). On the FIRST vertex within `radius` it raises the node's hitStamp at +0x18
+    // to `stamp` — but only if the stamp's low byte is strictly greater than the stored low byte —
+    // and reports 1. The return is "at least one node was stamped".
     //
     // THE BOX IS BUILT WITH A ROUNDING IDIOM, four times over, and it is transliterated literally
     // rather than folded into a division: `x >> 9` with the numerator pre-biased by +1 / +0x200 on
@@ -242,38 +243,35 @@ internal static class EffectSystem
     // negative arm subtracts one from the shifted result); whatever that does at the boundary is
     // the original's behaviour and is reproduced.
     //
-    // THE PRIORITY COMPARISON IS BYTE-WIDE BUT THE STORE IS HALFWORD-WIDE. `local_38 = (byte)param_2`
-    // then `if (*(byte *)(node + 6) < local_38) *(undefined2 *)(node + 6) = param_2;` — the test
-    // reads ONE byte at +0x18 and the store writes TWO bytes at +0x18, so a param_2 above 0xFF also
-    // clobbers +0x19 while comparing only its low byte. Reproduced exactly. AnimCmd_HitzSet's own
-    // chain walk immediately afterwards reads BOTH +0x18 and +0x19, so this is observable.
+    // THE STAMP COMPARISON IS BYTE-WIDE BUT THE STORE IS HALFWORD-WIDE. `local_38 = (byte)stamp`
+    // then `if ((byte)node->hitStamp < local_38) node->hitStamp = stamp;` — the test reads ONE byte
+    // at +0x18 and the store writes TWO bytes at +0x18, so a stamp above 0xFF also clobbers +0x19
+    // while comparing only its low byte. Reproduced exactly. AnimCmd_HitzSet's own chain walk
+    // immediately afterwards reads BOTH +0x18 and +0x19, so this is observable.
     //
-    // PARAMETER TYPES ARE GHIDRA'S, not the stub's. param_2 is an `undefined2` and param_4 a
-    // `ushort`, and the difference matters: the distance test is `(int)(short)sqrt <= (int)(uint)
-    // param_4`, an UNSIGNED widening of param_4. The stub this replaces took four plain `int`s, and
-    // AnimCmd_HitzSet's two call sites pass `(short)uVar6` for param_4 — with a signed short that
-    // widening produces a huge positive bound and the test always passes. Those call sites must
-    // drop the `(short)` cast when they are qualified onto this body; it is in the report.
-    internal static ushort FUN_80045130(int param_1, ushort param_2, int param_3, ushort param_4)
+    // TYPES ARE GHIDRA'S. The return is loaded with `lh`, a signed halfword, and `radius` is a
+    // `ushort`, which matters: the distance test is `(int)(short)sqrt <= (int)(uint)radius`, an
+    // UNSIGNED widening. AnimCmd_HitzSet's two call sites pass their ushort word with no signed cast.
+    internal static short FUN_80045130(int list, ushort stamp, int center, ushort radius)
     {
         short sVar1;
         int iVar4;
         int iVar5;
         int iVar6;
         byte local_38;
-        short local_34;
-        short local_32;
-        short local_30;
-        short local_2e;
-        ushort local_2c;
+        short minCellX;
+        short minCellZ;
+        short maxCellX;
+        short maxCellZ;
+        short stamped;
         ushort local_2a;
-        int local_24;
+        int node;
         short local_20;
         short local_1e;
 
-        // `*param_3` — param_3 is a `short *`, so this is a signed halfword at +0x00, and the
-        // subtraction is done in short width before the rounding.
-        sVar1 = (short)((short)PsxRam.ReadU16(param_3) - param_4);
+        // `center->vx` — a signed halfword at +0x00, and the subtraction is done in short width
+        // before the rounding.
+        sVar1 = (short)((short)PsxRam.ReadU16(center) - radius);
         if (sVar1 < 0)
         {
             iVar4 = sVar1 + 1;
@@ -282,7 +280,7 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x200;
             }
 
-            local_34 = (short)((short)(iVar4 >> 9) + -1);
+            minCellX = (short)((short)(iVar4 >> 9) + -1);
         }
         else
         {
@@ -292,10 +290,10 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x1fe;
             }
 
-            local_34 = (short)(iVar4 >> 9);
+            minCellX = (short)(iVar4 >> 9);
         }
 
-        sVar1 = (short)((short)PsxRam.ReadU16(param_3) + param_4);
+        sVar1 = (short)((short)PsxRam.ReadU16(center) + radius);
         if (sVar1 < 0)
         {
             iVar4 = sVar1 + 1;
@@ -304,7 +302,7 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x200;
             }
 
-            local_30 = (short)((short)(iVar4 >> 9) + -1);
+            maxCellX = (short)((short)(iVar4 >> 9) + -1);
         }
         else
         {
@@ -314,12 +312,12 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x1fe;
             }
 
-            local_30 = (short)(iVar4 >> 9);
+            maxCellX = (short)(iVar4 >> 9);
         }
 
-        // `param_3[2]` — the THIRD halfword of the query vector, at +0x04. The box is built on
-        // components 0 and 2 only; component 1 (+0x02) is used in the distance test but not here.
-        sVar1 = (short)((short)PsxRam.ReadU16(param_3 + 4) - param_4);
+        // `center->vz` — the THIRD halfword of center, at +0x04. The box is built on components 0
+        // and 2 only; component 1 (+0x02) is used in the distance test but not here.
+        sVar1 = (short)((short)PsxRam.ReadU16(center + 4) - radius);
         if (sVar1 < 0)
         {
             iVar4 = sVar1 + 1;
@@ -328,7 +326,7 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x200;
             }
 
-            local_32 = (short)((short)(iVar4 >> 9) + -1);
+            minCellZ = (short)((short)(iVar4 >> 9) + -1);
         }
         else
         {
@@ -338,10 +336,10 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x1fe;
             }
 
-            local_32 = (short)(iVar4 >> 9);
+            minCellZ = (short)(iVar4 >> 9);
         }
 
-        sVar1 = (short)((short)PsxRam.ReadU16(param_3 + 4) + param_4);
+        sVar1 = (short)((short)PsxRam.ReadU16(center + 4) + radius);
         if (sVar1 < 0)
         {
             iVar4 = sVar1 + 1;
@@ -350,7 +348,7 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x200;
             }
 
-            local_2e = (short)((short)(iVar4 >> 9) + -1);
+            maxCellZ = (short)((short)(iVar4 >> 9) + -1);
         }
         else
         {
@@ -360,56 +358,55 @@ internal static class EffectSystem
                 iVar4 = sVar1 + 0x1fe;
             }
 
-            local_2e = (short)(iVar4 >> 9);
+            maxCellZ = (short)(iVar4 >> 9);
         }
 
-        local_2c = 0;
-        local_24 = PsxRam.ReadI32(param_1 + 4);
+        stamped = 0;
+        node = PsxRam.ReadI32(list + 4);
         do
         {
-            if (local_24 == 0)
+            if (node == 0)
             {
-                return local_2c;
+                return stamped;
             }
 
-            // The node's own two coarse coordinates: +0x14 (`local_24 + 5` on an `undefined4 *`)
-            // and +0x16. Both signed halfwords.
-            if (local_34 <= (short)PsxRam.ReadU16(local_24 + 0x14)
-                && (short)PsxRam.ReadU16(local_24 + 0x14) <= local_30
-                && local_32 <= (short)PsxRam.ReadU16(local_24 + 0x16)
-                && (short)PsxRam.ReadU16(local_24 + 0x16) <= local_2e)
+            // node->cellX (+0x14) and node->cellZ (+0x16). Both signed halfwords.
+            if (minCellX <= (short)PsxRam.ReadU16(node + 0x14)
+                && (short)PsxRam.ReadU16(node + 0x14) <= maxCellX
+                && minCellZ <= (short)PsxRam.ReadU16(node + 0x16)
+                && (short)PsxRam.ReadU16(node + 0x16) <= maxCellZ)
             {
-                // `local_24[4]` is +0x10, a POINTER to the node's geometry table, and the first
-                // halfword of that table is the outer loop count. The original loads the same
-                // pointer into three separate registers (iVar4/iVar5/iVar6) and uses each with a
-                // different fixed bias (+0, +8, +0x10) — three parallel halfword arrays, not one
-                // interleaved one. Kept as three variables so that stays visible.
-                local_20 = (short)PsxRam.ReadU16(PsxRam.ReadI32(local_24 + 0x10));
-                iVar4 = PsxRam.ReadI32(local_24 + 0x10);
-                iVar5 = PsxRam.ReadI32(local_24 + 0x10);
-                iVar6 = PsxRam.ReadI32(local_24 + 0x10);
+                // node->hull (+0x10) is the node's CollisionHull, and its first halfword, faceCount,
+                // is the outer loop count. The original loads the same pointer into three separate
+                // registers (iVar4/iVar5/iVar6) and uses each with a different fixed bias (+0, +8,
+                // +0x10): the vertexX, vertexY and vertexZ arrays of each face. Kept as three
+                // variables so that stays visible.
+                local_20 = (short)PsxRam.ReadU16(PsxRam.ReadI32(node + 0x10));
+                iVar4 = PsxRam.ReadI32(node + 0x10);
+                iVar5 = PsxRam.ReadI32(node + 0x10);
+                iVar6 = PsxRam.ReadI32(node + 0x10);
                 local_2a = 1;
                 for (; local_20 != 0; local_20 = (short)(local_20 + -1))
                 {
                     for (local_1e = (short)PsxRam.ReadU16((int)((uint)local_2a * 2)
-                             + PsxRam.ReadI32(local_24 + 0x10));
+                             + PsxRam.ReadI32(node + 0x10));
                          local_1e != 0;
                          local_1e = (short)(local_1e + -1))
                     {
                         ushort uVar2 = (ushort)(local_1e + local_2a + 3);
 
-                        // The three components of (vertex + node origin - query point). The node
-                        // origin is at +0x1C, +0x1E and +0x20; the query point at +0x00, +0x02 and
-                        // +0x04. Every load is a signed halfword.
+                        // The three components of (vertex + node->pos - center). node->pos is at
+                        // +0x1C, +0x1E and +0x20; center at +0x00, +0x02 and +0x04. Every load is a
+                        // signed halfword.
                         int dx = ((int)(short)PsxRam.ReadU16((int)((uint)uVar2 * 2) + iVar4)
-                                  + (short)PsxRam.ReadU16(local_24 + 0x1c))
-                                 - (short)PsxRam.ReadU16(param_3);
+                                  + (short)PsxRam.ReadU16(node + 0x1c))
+                                 - (short)PsxRam.ReadU16(center);
                         int dy = ((int)(short)PsxRam.ReadU16((int)((uint)uVar2 * 2) + iVar5 + 8)
-                                  + (short)PsxRam.ReadU16(local_24 + 0x1e))
-                                 - (short)PsxRam.ReadU16(param_3 + 2);
+                                  + (short)PsxRam.ReadU16(node + 0x1e))
+                                 - (short)PsxRam.ReadU16(center + 2);
                         int dz = ((int)(short)PsxRam.ReadU16((int)((uint)uVar2 * 2) + iVar6 + 0x10)
-                                  + (short)PsxRam.ReadU16(local_24 + 0x20))
-                                 - (short)PsxRam.ReadU16(param_3 + 4);
+                                  + (short)PsxRam.ReadU16(node + 0x20))
+                                 - (short)PsxRam.ReadU16(center + 4);
 
                         // SquareRoot0 is libgte, at or above 0x800632C4 — called, not ported.
                         int lVar3 = LibGte.SquareRoot0(dx * dx + dy * dy + dz * dz);
@@ -418,14 +415,14 @@ internal static class EffectSystem
                         // before comparing. That is the original's own cast and it is a latent bug
                         // for a squared distance above 0x7FFF*0x7FFF, where the truncation can turn
                         // a far vertex into a near or negative one. Reproduced, not fixed.
-                        if ((int)(short)lVar3 <= (int)(uint)param_4)
+                        if ((int)(short)lVar3 <= (int)(uint)radius)
                         {
-                            local_38 = (byte)param_2;
-                            if (PsxRam.ReadU8(local_24 + 0x18) < local_38)
+                            local_38 = (byte)stamp;
+                            if (PsxRam.ReadU8(node + 0x18) < local_38)
                             {
                                 // Halfword store over a byte-wide test — see the header note.
-                                PsxRam.WriteU16(local_24 + 0x18, param_2);
-                                local_2c = 1;
+                                PsxRam.WriteU16(node + 0x18, stamp);
+                                stamped = 1;
                             }
 
                             goto LAB_800457c4;
@@ -437,7 +434,7 @@ internal static class EffectSystem
             }
 
             LAB_800457c4:
-            local_24 = PsxRam.ReadI32(local_24);
+            node = PsxRam.ReadI32(node);
         }
         while (true);
     }

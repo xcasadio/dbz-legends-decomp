@@ -688,18 +688,18 @@ Gabarit commun à toutes les tâches de la phase :
   - **À reporter par l'auteur.** `FighterRecord`, qui vient de l'archive, pointe désormais sur `HitboxNode`, qui n'y est pas encore associé.
   - **C#** : aucun fichier touché.
 
-### ⏳ T5.6e — Typer le décor de collision (D6, O9)
+### ⚠️ T5.6e — Typer le décor de collision (D6, O9)
 
 - Objectif : typer les enregistrements que lisent `FUN_80040184`, `FUN_8003ff80` et `FUN_8004059c`, et poser leurs prototypes. Il s'agit de la table des coques (entrées de 8 octets : coque, sorte), de la liste de placements (un compte, puis des entrées de 6 octets : indice, x, z) et du contexte de la tâche que crée `FUN_8004059c`.
 - Sources : Ghidra `/VS.EXE` et `/GAME.EXE` (`MeshTableEntry`, `ParticleNodeEntry` et `ParticleNodeList` de l'archive ; `FUN_800402d8` et `RenderAndUpdateParticles`) ; `docs/STG_MD_FILE_FORMAT_ANALYSIS.md`. Fichiers : `docs/types/DbzLegendsTypes.h`.
 - Étapes :
-  1. Comparer les types de l'archive aux accès. Son `MeshTableEntry` fait 0x1C octets là où le code en lit 8, et son `ParticleNodeList` range un pointeur là où les entrées suivent le compte.
+  1. Comparer les types de l'archive aux accès. GAME.EXE a deux types `MeshTableEntry`. Celui de `/auto_structs` (8 octets : `meshDataOffset`, `type`) est bien celui que lisent `InitBattleStageAssets` et `FUN_800402d8`. L'homonyme de 0x1C octets à la racine est un autre type, que la recherche par nom renvoie en premier. `ParticleNodeList`, lui, range un pointeur là où les entrées suivent le compte.
   2. Corriger les types existants plutôt que d'en créer d'autres. Demander à l'auteur quand un nom contredit les preuves : les « particules » sont des objets de décor à coque, détruits quand on les touche.
   3. Poser les prototypes dans les deux programmes.
 - Validation : les trois fonctions et leurs jumelles de GAME.EXE se lisent en champs ; aucun C# touché.
 - Commit : `feat(vs): type the collision scenery records`
 
-### ⏳ T5.6f — Aligner le C# sur Ghidra (D6)
+### ✅ T5.6f — Aligner le C# sur Ghidra (D6)
 
 - Objectif : reporter dans le C# les noms et signatures posés dans Ghidra par T5.6a à T5.6e, sans changer le comportement.
 - Fichiers : `VS_EXE/FighterCombat.cs`, `VS_EXE/EffectSystem.cs`, `VS_EXE/SceneTransition.cs`, `VS_EXE/AnimCmdEffects.cs`, `VS_EXE/FighterTask.cs`, `VS_EXE/FighterSubstitution.cs`.
@@ -712,6 +712,26 @@ Gabarit commun à toutes les tâches de la phase :
   2. Corriger chaque écart.
 - Validation : build 0 erreur ; recette, témoins inchangés.
 - Commit : `refactor(vs): align the collision list code with the Ghidra names`
+- Note de validation (2026-09-15) :
+  - **Portée.** T5.6e est ⚠️ (O11), donc l'alignement couvre les changements de Ghidra de T5.6a à T5.6d, dans VS.EXE. Le dépôt n'a pas de portage C# de GAME.EXE, et TITLE_EXE ne cite aucun des noms changés.
+  - **Signatures.**
+    - `FUN_80045998(list, node, hull)`, `FUN_80045a38(list, node)` et `FUN_80045814(node)`, dans `FighterCombat.cs`.
+    - `short FUN_80045130(list, stamp, center, radius)`, dans `EffectSystem.cs`. Le retour passe de `ushort` à `short` ; il ne vaut que 0 ou 1.
+    - `FUN_80055dfc(fighter, data)`, dans `SceneTransition.cs`. `data` est déclaré parce que l'appelant le charge, mais la fonction ne le lit pas ; aucun appel C# n'existe encore (T5.8).
+    - Le bouchon `FUN_800438c0(list, origin, delta, hit, mode)` garde ses types jusqu'à T5.6g.
+  - **Variables**, avec les noms que Ghidra leur donne maintenant.
+    - `FUN_80045130` : `minCellX/Z`, `maxCellX/Z`, `stamped` et `node`.
+    - `AnimCmd_AttSet` : `origin`, `hitNode`, `mode`, `pvVar4`, `iVar3`, `SStack_30` et `SStack_28`.
+    - `AnimCmd_HitzSet` : `cmd`, `center`, `sVar3`, `node`, `pvVar4` et `pvVar7`. Son `iVar3` portait trois rôles ; il est séparé en `center`, `sVar3` et `pvVar4`, comme dans Ghidra.
+  - **Globaux.**
+    - Une seule constante, `FighterCombat.HitboxNode_ARRAY_80083c78Address`, remplace les trois constantes privées d'`AnimCmdEffects.cs` et les quatre littéraux `0x80083cb4` de `FighterTask.cs` et `FighterSubstitution.cs`.
+    - La liste 1 est à +0x3C, et son premier nœud à +0x40.
+    - `0x80101ba4` reste littéral, car Ghidra ne l'a pas typé (O10).
+  - **Commentaires.** « attack-zone » devient la coupe par segment et le tampon par rayon. Les champs cités sont ceux de `HitboxNode` et de `FighterRecord`.
+  - **Méthode.** Un script renomme fonction par fonction et vérifie un décompte attendu pour chaque remplacement ; le diff a été relu en entier. Une citation historique de la signature décompilée d'`AnimCmd_HitzSet` a été rétablie après coup.
+  - **Recette.**
+    - Build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
+    - Le build, relancé après la dernière retouche de commentaire, donne 0 erreur et aucun avertissement dans les six fichiers.
 
 ### ⏳ T5.6g — FUN_800438c0, lot 1 : 0x800438C0..0x80043E4B (1 420 octets)
 
@@ -830,6 +850,7 @@ Gabarit commun à toutes les tâches de la phase :
 | O8 | `HitTestBoundNode` (T5.6) et `HitTestProximityLists` (T5.7) ne détectent un coup que si `FUN_800438c0` renvoie un pointeur non nul. Or le portage n'a de cette fonction qu'un bouchon BLOCKED qui renvoie 0 (`AnimCmdEffects.cs:1351`) ; un troisième appelant est à 0x8003D1A0. Elle couvre 0x800438C0..0x8004512F (un seul `jr ra`, à 0x80045128), soit environ 6 250 octets et 481 lignes décompilées. Ghidra la type `undefined4 *FUN_800438c0(int *, ushort *, ushort *, undefined2 *, int)` ; ses appelés sont `FUN_80045998` et `FUN_80045a38` (déjà portés) et `SquareRoot0`. Aucune tâche du plan ne la porte, et elle dépasse P7. Décision de l'auteur (D5) : l'analyser d'abord, en T5.6a (ses types) puis T5.6b (l'impact sur les autres signatures et les structures voisines) ; sa translittération n'est pas planifiée pour l'instant. T5.6a a montré que ce n'est pas une résolution de zone d'attaque mais une coupe par segment à travers une liste de proximité.<br>**Mise à jour (D6)** : la translittération est planifiée en cinq lots, T5.6g à T5.6k, et T5.6 reste ⚠️ jusqu'au dernier. | T5.6, T5.6g à T5.6k, T5.7 |
 | O9 | Trois fonctions de VS.EXE n'ont pas de définition dans Ghidra, aux prologues 0x8003FF80, 0x80040184 et 0x8004059C. Un balayage de l'image ne trouve ni appel ni pointeur vers 0x80040184.<br>• 0x80040184 construit jusqu'à 256 nœuds (`HitboxNode` depuis T5.6c), pris de 0x3C en 0x3C à 0x800B35DC, et les pousse sur la liste 0 (0x80083C78). Il lit une table d'entrées de 8 octets (coque, sorte) et une liste de placements (compte, puis entrées de 6 octets : indice, x, z). La sorte 2 ajoute trois nœuds qui couvrent un carré de 2 × 2 cellules, reliés au premier par l'octet +0x1A (4, puis -1, -2 et -3). Il crée ensuite la tâche 0x8003FF80.<br>• Cette tâche dessine chaque objet (`FUN_80051758` avec `rot`, puis `FUN_80051920` sur le bloc désigné par le mot qui précède la coque).<br>• Quand l'octet de tampon d'un nœud est non nul, la tâche reporte ce tampon sur le premier nœud de l'objet. Pour le premier nœud lui-même, elle le détache (`FUN_80045a38`) et appelle 0x8004059C, qui crée une tâche.<br>Faut-il créer ces fonctions et typer ces enregistrements dans le plan d'analyse Ghidra, comme le demande O6 pour son code ?<br>**Réponse (D6)** : l'auteur a créé les trois fonctions ; le typage du décor est la tâche T5.6e. | T5.6e |
 | O10 | Une fois `CollisionFace`, `CollisionHull`, `ProximityNode` et `ProximityList` déplacés dans l'archive :<br>• (a) Faut-il retyper, dans `FighterRecord`, `listNext`, `listPrev`, `hitTargetLink` et `opponentListLink` en `ProximityNode *`, et `hitHullTable` en `CollisionHull *` ?<br>• (b) Faut-il plutôt enchâsser un `ProximityNode` à +0xF8 ? Cela renommerait `pos`, `rot`, `cellX` et leurs voisins dans tout Ghidra, alors que rien ne montre encore que +0x124..+0x133 appartiennent au nœud.<br>• (c) Faut-il typer les globaux 0x80083C78, 0x80101BA4 et 0x800B35DC dès maintenant, ce qui change leurs étiquettes Ghidra, ou lors de la translittération de `FUN_800438c0`, en même temps que les noms C# (D3) ?<br>**Réponse (D6)** :<br>• (a) oui, c'est T5.6d ;<br>• (b) non ;<br>• (c) `DAT_80083c78` est typé à la demande de l'auteur (T5.6c), avec le tableau du décor, et 0x80101BA4 attend la translittération. | T5.6c, T5.6d |
+| O11 | **Les noms du décor (bloque T5.6e).** Les « particules » de GAME.EXE (`ParticleNodeEntry`, `ParticleNodeList`, `g_particleArray`, `RenderAndUpdateParticles`, `CreateParticleEffect`) sont des objets de décor :<br>• des maillages de STGxMD.B posés en x/z, chacun avec une coque de collision ;<br>• détruits quand un coup les tamponne ;<br>• qui laissent trois débris et un son. La tâche de débris `FUN_80040684` a un contexte de 0x80 octets : le nœud, trois rotations, trois positions, trois échelles et un compteur d'images.<br>Faut-il renommer ces types et fonctions, par exemple en `StagePropPlacement`, `StagePropList`, `g_stagePropNodes`, `UpdateStageProps`, `CreateStagePropBreakEffect` et `StagePropBreakEffect` ? Ou faut-il garder les noms « Particle » et ne corriger que les dispositions ?<br>Par ailleurs, `docs/STG_MD_FILE_FORMAT_ANALYSIS.md` lit la sorte 2 comme un maillage animé, alors que le code en fait un objet étalé sur 2 × 2 cellules. | T5.6e |
 
 ## Hors périmètre
 
