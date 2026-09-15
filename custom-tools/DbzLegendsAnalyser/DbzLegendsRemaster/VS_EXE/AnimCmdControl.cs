@@ -600,8 +600,8 @@ internal static class AnimCmdControl
         return puVar9;
     }
 
-    // GHIDRA: no symbol @ 0x8003ABE4 (VS.EXE) — never promoted to a function; the only reference
-    //         is dispatch-table slot 0x80082348.
+    // GHIDRA: AnimCmd_ObjIntGet @ 0x8003ABE4 (VS.EXE) — created as a function by the VS.EXE Ghidra
+    //         pass; the only reference is dispatch-table slot 0x80082348.
     // Opcode 21, which the image's name table calls `objint_get`.
     //
     // Two halfwords: [0] opcode + first object id in the high byte, [1] second object id in the
@@ -669,8 +669,8 @@ internal static class AnimCmdControl
         return param_1 + 4;
     }
 
-    // GHIDRA: no symbol @ 0x8003AD80 (VS.EXE) — never promoted to a function; the only reference
-    //         is dispatch-table slot 0x8008234C.
+    // GHIDRA: AnimCmd_ObjLongGet @ 0x8003AD80 (VS.EXE) — created as a function by the VS.EXE Ghidra
+    //         pass; the only reference is dispatch-table slot 0x8008234C.
     // Opcode 22, which the image's name table calls `objlong_get`.
     //
     // Two halfwords: [0] opcode + a SIGNED start index in the high byte, [1] a run length in the
@@ -806,8 +806,8 @@ internal static class AnimCmdControl
         return puVar3;
     }
 
-    // GHIDRA: no symbol @ 0x8003AFF4 (VS.EXE) — never promoted to a function; the only reference
-    //         is dispatch-table slot 0x80082354.
+    // GHIDRA: AnimCmd_BitSet @ 0x8003AFF4 (VS.EXE) — created as a function by the VS.EXE Ghidra
+    //         pass; the only reference is dispatch-table slot 0x80082354.
     // Opcode 24, which the image's name table calls `bit_set`.
     //
     // Three halfwords: [0] opcode + an operation selector in the high byte, [1] the destination

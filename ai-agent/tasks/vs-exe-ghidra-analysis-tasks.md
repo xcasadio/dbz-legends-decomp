@@ -228,13 +228,14 @@ Gabarit commun : créer chaque fonction (`create-function`), la décompiler, ét
 - Commit : `feat(vs): create and name VM de script, lot 1`
 - Note de validation : quatre gestionnaires de la VM de script créés et nommés d'après la table de noms que l'image porte à 0x800823C0, alignée sur la table 0x800822F4 (`check_vs_dispatch.py` : 51 emplacements conformes). `AnimCmd_Dummy` (0x80037374, emplacements 0, 4 et 36, `dummy`) : un `jr $ra` qui ne pose pas `$v0`, prototype `void (ushort *cmd)`. `AnimCmd_NopSet` (0x8003737C, emplacement 1, `nop_set`) : rend le curseur avancé d'un mot. `AnimCmd_TransSet` (0x800381B4, emplacement 6, `trans_set`) et `AnimCmd_RotateSet` (0x8003838C, emplacement 7, `rotate_set`) : résolvent un vecteur de translation (`FUN_8003f228`) ou de rotation (`FUN_8003f2b0`) et appliquent jusqu'à trois opérateurs de 5 bits par composante, opérande immédiat ou lu dans `g_animSharedVarTable`. Le portage portait déjà ces quatre noms : seuls ses tags `GHIDRA:` et les phrases qui disaient ces adresses absentes de Ghidra ont été mis à jour (`AnimCmdControl.cs`, `AnimCmdTransform.cs`). Build 0 erreur ; vérificateur d'adresses tenu ; `check_vs_dispatch.py` toujours conforme.
 
-### ⏳ T2.11 — VM de script, lot 2 : 0x80038554, 0x8003ABE4, 0x8003AD80, 0x8003AFF4
+### ✅ T2.11 — VM de script, lot 2 : 0x80038554, 0x8003ABE4, 0x8003AD80, 0x8003AFF4
 
 - Objectif : créer ces fonctions, établir leur rôle, les nommer si le rôle est prouvé.
 - Sources : Ghidra `/VS.EXE`. Fichiers : portage C# qui cite ces adresses, `docs/types/DbzLegendsTypes.h` si un type change.
 - Étapes : gabarit commun de la phase 2.
 - Validation : chaque adresse est l'entrée d'une fonction ; décompilation relue ; build et vérificateur d'adresses si du C# change.
 - Commit : `feat(vs): create and name VM de script, lot 2`
+- Note de validation : quatre gestionnaires de la VM de script créés sous les noms de la table de l'image. `AnimCmd_ScaleSet` (0x80038554, emplacement 8, `scale_set`) : même forme que `trans_set` et `rotate_set`, cible calculée dans la banque 0x801F2100 quand le bit 4 du sélecteur est posé (sinon le curseur n'est jamais initialisé, comme le portage le documente). `AnimCmd_ObjIntGet` (0x8003ABE4, emplacement 21, `objint_get`) : résout deux vecteurs par `FUN_8003f228` et range la longueur de leur différence (`SquareRoot0`) dans `g_animSharedVarTable`. `AnimCmd_ObjLongGet` (0x8003AD80, emplacement 22, `objlong_get`) : somme une plage de `g_meshXOffsetBuffer` dans une variable partagée. `AnimCmd_BitSet` (0x8003AFF4, emplacement 24, `bit_set`) : applique l'opérateur de `FUN_8003f540` à une variable partagée. Pour 0x8003ABE4 et 0x8003AD80, `create-function` a repris les étiquettes `AnimCmd_ObjIntGet` et `AnimCmd_ObjLongGet` déjà posées ; les quatre prototypes sont `ushort *(ushort *cmd)`. Portage : noms identiques ; tags `GHIDRA:` et phrases périmées mis à jour (`AnimCmdTransform.cs`, `AnimCmdControl.cs`). Build 0 erreur ; vérificateur d'adresses tenu ; `check_vs_dispatch.py` conforme.
 
 ### ⏳ T2.12 — VM de script, lot 3 : 0x8003C4E4, 0x8003C5E4, 0x8003D2FC, 0x8003E60C
 

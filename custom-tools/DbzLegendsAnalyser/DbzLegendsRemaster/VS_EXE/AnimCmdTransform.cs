@@ -26,9 +26,8 @@ namespace DbzLegendsRemaster.VS_EXE;
 // NAMING. The `GHIDRA:` line always spells what the Ghidra database actually carries. Four of the
 // seven are already named there — AnimCmd_BaseCulX/Y/Z/P, one of them with a CERTAIN comment
 // crediting the GAME.EXE homologue — and keep those names. The other three take the image's own opcode
-// names, which is evidence, not invention: 0x800381B4 and 0x8003838C were created as functions by
-// the VS.EXE Ghidra pass under those names, and 0x80038554 is still decompiled on demand as
-// UndefinedFunction_80038554.
+// names, which is evidence, not invention: 0x800381B4, 0x8003838C and 0x80038554 were created as
+// functions by the VS.EXE Ghidra pass under those names.
 //
 // WHAT `cul` MEANS, since the dispatch brief asked for a ruling. It is `calc`, romanised the way
 // this team romanised it, and the four base_cul* bodies settle it on their own: each one walks a
@@ -307,9 +306,9 @@ internal static class AnimCmdTransform
     // Opcode 8 — scale_set
     // ===================================================================================
 
-    // GHIDRA: UndefinedFunction_80038554 @ 0x80038554 (VS.EXE)
-    // Opcode 8, which the image's name table calls `scale_set`. Same placeholder situation as
-    // opcodes 6 and 7. Reached only through g_animStreamDispatchTable[8] @ 0x80082314.
+    // GHIDRA: AnimCmd_ScaleSet @ 0x80038554 (VS.EXE)
+    // Opcode 8, which the image's name table calls `scale_set`, the name the Ghidra function carries
+    // too. Reached only through g_animStreamDispatchTable[8] @ 0x80082314.
     //
     // The scale bank has no resolver function: the target is computed inline as
     // `0x801F2100 + (selector & 0xf) * 8`, which the disassembly shows at 0x80038604-0x80038614
