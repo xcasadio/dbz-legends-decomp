@@ -1,0 +1,396 @@
+# Plan agent IA — VS.EXE : écran de combat vide (décor, interface, combattants)
+
+Plan d'exécution du chantier ouvert par le diagnostic du 2026-09-15. Ce diagnostic a été fait avec une sonde qui lance le portage sans fenêtre, par réflexion, et avec PCSX-Redux dans les états 3 (intro) et 7 (combat) ; ses résultats sont repris dans « État vérifié du dépôt ».
+Les décisions D1 → D4 ci-dessous ont été arbitrées avec l'auteur (2026-09-08 et 2026-09-15) : **ce plan les applique, il ne les rediscute pas**.
+
+Ce fichier doit être mis à jour pendant le travail : l'icône au début de chaque tâche indique son statut courant.
+
+> **Quand écrire un plan** : dès que le travail demande plus d'un commit. En dessous, exécution directe avec le rapport de fin de tâche.
+> **Avant d'écrire le plan** : poser toutes les questions en une seule fois ; ne rien inventer, ne rien supposer.
+> **Après approbation** : exécution autonome, tâche par tâche ; arrêt uniquement sur ⚠️ Blocked.
+
+## Objectif
+
+Rendre l'écran de combat de VS.EXE conforme à la console. Les défauts sont corrigés dans l'ordre où ils masquent l'image :
+1. le décor : sol, montagnes et nuages ;
+2. la jauge POWER BALANCE et l'aura ;
+3. l'interface par créneau : portraits, barres de vie et compteur ;
+4. les corps des combattants, qui dépendent de la VM de flux d'animation.
+
+Chaque correction se prouve par une image VRAM et un parcours de la table d'ordre, produits par le banc `--diag-vs` et comparés à PCSX-Redux au même moment. La caméra n'est pas en cause et n'est pas modifiée.
+
+## État vérifié du dépôt (2026-09-15)
+
+- **Arbre de travail.** Branche `analysis/vs-exe-ghidra` à `79a3870`. Fichiers non suivis : `.serena/`, `ghidra/dbz-legends.rep/idata/00/~00000006.db/changeB.grf` et `snapshotB.grf` (`git status --short`), à ne jamais indexer.
+- **Caméra conforme.** Pendant l'intro, la sonde et PCSX-Redux (état 3) donnent :
+  - la même translation (0, 325, 1702), le même décalage d'écran (160, 239) et H = 512 ;
+  - `DAT_1f800128` = 0x450 dans le portage, 0x451 sur la console.
+  - Des deux côtés, la matrice que lit la tâche du sol à son entrée est la matrice caméra. Côté console, elle est lue sur la pile à sp+0x30, après `ReadRotMatrix`, avec un point d'arrêt en 0x80051784.
+- **Décor.** `VS_EXE_exe.cs:99-105` appelle `StageBackdrop.EnsureRegions()` (`StageBackdrop.cs:46`, corps vide). Cet appel doit enregistrer les régions de `StageBackdrop.cs:68` (0x800B7210) et `:180` (0x800B7484). Mais la classe n'a pas de constructeur statique explicite, donc l'appel n'exécute pas ses initialiseurs de champs.
+  - Mesure : les deux régions s'enregistrent après les écritures de `FUN_800414ec`. Les 529 cases de la grille ont leurs sommets, code, tpage et clut à 0. Le drapeau 0x800B7216 reste à 0, donc la bande de montagnes ne se dessine jamais.
+  - Si l'initialiseur est forcé avant `start()`, la case 0 prend les valeurs de la console : v3 = (0x100, 0, 0x100), code 0x2E, tpage 0x000B, clut 0x7880. Environ 150 cases sont alors chaînées, et l'image montre ciel, nuages, montagnes et sol.
+- **Autres classes à région.** 15 classes de `VS_EXE/` déclarent un champ `RamRegion` sans constructeur statique explicite (`rg`) : AnimCmdAppearance, AnimCmdControl, AnimVmInterpreter, AnimVm, SceneTransition, Roster, MemoryCard, FighterCombat, SoundDriver, VS_EXE_exe, StageBackdrop, BattleScene, BattleCamera, CharacterPrimitives, BattleManager. Seule StageBackdrop est prouvée cassée.
+- **Base de la table d'ordre.** `main` garde l'adresse dans le champ `VS_EXE_exe.DAT_8008d420` (`VS_EXE_exe.cs:134`, `internal`, écrit en `:412`).
+  - Sept sites la relisent par `PsxRam.ReadI32(0x8008D420)`, qui répond 0 : `AnimCmdAppearance.cs:256`, `BattleManager.cs:2897`, `BattleManager.cs:4792-4795`, `MemoryCard.cs:1521`, `MemoryCard.cs:1836`, `SceneGeometry.cs:1739`.
+  - Si la sonde recopie la valeur en RAM, les 4 quads de la jauge (ctx+0x2F84) sont dessinés.
+- **Interface par créneau.** `BattleManager.cs:2895-2923` chaîne 5 paquets par créneau ; la sonde trouve 60 nœuds de longueur 0 hors de la table.
+  - Leur constructeur est BLOCKED : c'est la fin de `FUN_800594b4`, de 0x80059640 à 0x80059E8C (`BattleManager.cs:5017-5033`, `:5231`, `:5238`).
+  - Le bloc interne de `FUN_8005a104` est BLOCKED lui aussi (`BattleManager.cs:5402-5425`, `:5436`) : six POLY_FT4 par créneau, ancrés sur `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`, trois tables que le portage ne déclare pas.
+- **Aura.** `SceneGeometry.cs:1739-1743` chaîne l'aura, par PsxRam, dans des paquets de `FighterSetup.DAT_8008da48`. Ce tableau est un `byte[]` simple, et son commentaire affirme que rien n'y fait d'AddPrim (`FighterSetup.cs:51-55`).
+  - Sonde avec 0x8008D420 recopié en RAM : `RasterizeOrderingTable` s'arrête sur le lien 0x093F50, au seau 0x73E, et perd tout ce qui suit, jauge comprise. L'adresse 0x80093F50 vaut `DAT_8008da48` + 0x6508 et contient un POLY_GT4 (code 0x3E).
+  - Si ce tableau est déclaré en `RamRegion`, le parcours va jusqu'au terminateur et atteint 48 primitives d'aura (tpage 0x00AE).
+  - Le test de profondeur de l'aura lit `TITLE_EXE.GteScratch.DAT_1f800128` (`SceneGeometry.cs:1732`).
+- **Corps des combattants.** `DrawFighterSprite` dessine `*(fighter+0x98)` (`FighterMotion.cs:133-134`).
+  - Dans Ghidra, `AnimStreamOp_SelectSpriteFrame` (0x800554E8) écrit le champ [6] du bloc de sa liaison. La liaison 3 pointe sur `fighter+0x80`, donc ce champ est +0x98. `FUN_80055c6c` écrit aussi +0x98, mais seule la VM l'atteint.
+  - `DispatchHitStreamRecord` est vide (`FighterCombat.cs:1654-1660`).
+  - En combat, la sonde lit +0x98 = 0 pour les créneaux 0 et 6 ; la console (état 7) y a 0x801207A8 et 0x80129EA8.
+  - Pendant l'intro, avant Start, la console n'affiche aucun combattant non plus (état 3).
+- **VM de flux.** La table 0x80083C10 compte 26 entrées : 20 `AnimStreamOp_*`, soit 8 588 octets, et 6 natives (lecture PCSX-Redux ; noms et tailles donnés par Ghidra). Le commentaire `FighterCombat.cs:1574-1579` en annonce 16.
+  - Natives portées : `FUN_80055c6c` (`FighterCombat.cs:1725`), `FUN_80055dc0` (`FighterCombat.cs:1796`), `FUN_80055dfc` (`SceneTransition.cs:1309`).
+  - Natives sans corps : `SpawnAttackEventFromStream` 0x800432B0 (744 octets), `SpawnFighterAfterimage` 0x80026784 (260), `SnapAttackEventToAttacker` 0x80043284 (44).
+- **Banc.** `--diag-vs` (`Validation/VsBootDiagnostic.cs`) ne produit ni image VRAM ni parcours de la table d'ordre ; `Validation/SelectIntroDiagnostic.cs:346` a un `DumpBmp` privé. La recette est `custom-tools/scripts/vs_acceptance.sh`.
+
+## Décisions verrouillées
+
+| Réf | Décision |
+|---|---|
+| D1 | Le chantier se fait sur la branche `analysis/vs-exe-ghidra` (auteur, 2026-09-15). |
+| D2 | Travail par très petits lots, un commit à chaque lot (auteur, 2026-09-15). |
+| D3 | Renommer dans Ghidra et dans le C# quand la preuve est certaine. Modifier Ghidra lui-même : `docs/types/DbzLegendsTypes.h` n'en est que le miroir, et les types vont dans l'archive `DbzLegendsTypes` (auteur, 2026-09-08). |
+| D4 | Analyser les structures avant de translittérer les fonctions qui les prennent (auteur, 2026-09-08). |
+
+Arbitrages de l'agent, à valider par l'auteur :
+
+| Réf | Point |
+|---|---|
+| P1 | Ordre : banc, décor, région des combattants, base de la table d'ordre, aura, interface, VM de flux. La région des combattants passe avant la base de la table d'ordre : dans l'ordre inverse, le parcours casserait en combat et la jauge disparaîtrait. |
+| P2 | Pour armer une région, déclarer un constructeur statique explicite dans la classe, dont l'initialisation a lieu à un moment précis. Pas d'accès factice à un champ, pas de `RunClassConstructor`. |
+| P3 | Parmi les 14 autres classes à région, ne corriger que celles qu'une mesure prouve cassées. La mesure : lancer le banc sans puis avec les initialiseurs forcés, et comparer le contenu des régions. |
+| P4 | Pour `DAT_8008d420`, les lecteurs utilisent le champ C#, qui reste le seul stockage de cette adresse. `main` n'écrit pas en plus la RAM PSX. |
+| P5 | `FighterSetup.Resolve` reste dans la chaîne de `VS_EXE_exe.ResolveAddress`. Une écriture qui arrive avant l'initialiseur de la classe le déclenche par cette voie et tombe dans le même tampon. |
+| P6 | Pour le banc, `DumpBmp` quitte `SelectIntroDiagnostic.cs` pour un utilitaire partagé de `Validation/`, plutôt qu'une seconde copie. |
+| P7 | Un lot de translittération fait 1 500 octets de code au plus, sauf une boucle indivisible (T4.2). |
+| P8 | Une tâche passe ✅ quand l'image VRAM du banc, prise à une image fixe, correspond à la capture PCSX-Redux du même moment : état 3 pour l'intro, état 7 pour le combat. La vérification dans la fenêtre du jeu, par l'auteur, ferme le chantier (T6.1). |
+| P9 | Les 20 gestionnaires de la VM de flux vivent dans un nouveau fichier `VS_EXE/AnimStreamOps.cs` ; le répartiteur reste à côté de `FUN_800539d0`, renommé `StepAnimStream` (nom Ghidra). |
+
+## Règles d'exécution pour l'agent
+
+- **Branche `analysis/vs-exe-ghidra`** (D1). Ne jamais committer sur `main`. Lancer les commits depuis la racine du dépôt.
+- **Une seule tâche à la fois.**
+  - Avant de commencer une tâche, remplacer son icône `⏳` par `🚧`.
+  - À la fin, lancer la validation indiquée, remplacer l'icône par `✅`, `🧪` ou `⚠️`, et ajouter une courte note de validation sous la tâche.
+  - Puis **créer un commit dédié**, qui inclut la mise à jour de ce fichier.
+- **Un commit par tâche**, atomique et compilable, message en anglais au format `type(area): summary`. Le message suggéré est donné dans chaque tâche.
+- **Ne jamais pousser.** Le merge sur `main` reste une décision humaine.
+- **Ne rien inventer.**
+  - Un décalage se confirme sur l'instruction. Un nombre d'arguments se lit sur les octets de l'appelant, slot de délai compris.
+  - Une valeur attendue se lit dans PCSX-Redux ou dans Ghidra.
+  - Sinon : passer la tâche en ⚠️ Blocked, écrire la question dans « Points ouverts », et **s'arrêter**.
+- **Build obligatoire** dès que du C# est touché :
+  - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsRemaster/DbzLegendsRemaster.csproj` sans erreur ;
+  - puis `bash custom-tools/scripts/vs_acceptance.sh` : benches, vérificateurs et témoins.
+  - Si le build est impossible, la tâche reste 🧪 avec la raison écrite.
+- **Sous-module.** `custom-tools/PsxSdkMonogame` n'est pas modifié par ce plan. Si une tâche en a besoin, elle passe en ⚠️ Blocked.
+- **Ne jamais laisser une tâche en 🚧** à la fin d'une session.
+- **Ne jamais indexer** `ghidra/` ni `.serena/` : `git add` fichier par fichier, jamais `git add -A` ni `git add .`.
+- **Langue** : ce plan en français ; code, commentaires, messages de commit et docs de `docs/` en anglais.
+
+## Légende des statuts
+
+- ⏳ Todo : pas encore commencé.
+- 🚧 In progress : en cours de modification locale.
+- 🧪 Needs testing : code écrit, validation incomplète ou en attente.
+- ✅ Done : code validé, build/tests OK, commit effectué.
+- ⚠️ Blocked : bloqué par une erreur non résolue ou une décision manquante.
+
+## Validation globale
+
+- `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsRemaster/DbzLegendsRemaster.csproj` : 0 erreur.
+- `bash custom-tools/scripts/vs_acceptance.sh` : benches, vérificateurs et témoins tenus, ou témoins mis à jour avec leur raison.
+- `--diag-vs` avec Start :
+  - à l'intro, l'image montre décor, jauge, portraits et barres de vie ;
+  - en combat, les corps des combattants ;
+  - le parcours de la table d'ordre va jusqu'au terminateur, sans aucun nœud de longueur 0 hors de la table.
+- Vérification manuelle par l'auteur : lancer TITLE → SELECT → VS dans la fenêtre du jeu, puis comparer l'intro à l'état 3 de PCSX-Redux et le combat à l'état 7.
+
+---
+
+## Phase 0 — Plan
+
+### ✅ T0.1 — Écrire le plan et l'index
+
+- Objectif : ce fichier et sa ligne dans `ai-agent/README.md`.
+- Fichiers : `ai-agent/tasks/vs-exe-battle-rendering-tasks.md`, `ai-agent/README.md`.
+- Étapes :
+  1. Écrire le plan à partir du diagnostic du 2026-09-15, selon `ai-agent/plan-template.md`.
+  2. Ajouter le plan à l'index.
+- Validation : les deux fichiers existent ; aucune modification hors de `ai-agent/`.
+- Commit : `docs(ai-agent): plan the VS.EXE battle screen rendering fixes`
+- Note de validation : plan et ligne d'index écrits ; rien d'autre modifié.
+
+---
+
+## Phase 1 — Mesurer
+
+### ⏳ T1.1 — Image VRAM et parcours de la table d'ordre dans `--diag-vs`
+
+- Objectif : pouvoir prouver chaque correction par une image et par des comptes reproductibles.
+- Fichiers : `Validation/VsBootDiagnostic.cs`, `Validation/SelectIntroDiagnostic.cs`, un nouvel utilitaire de `Validation/` (P6).
+- Étapes :
+  1. Déplacer `DumpBmp` dans l'utilitaire partagé ; `SelectIntroDiagnostic` l'appelle depuis cet utilitaire.
+  2. Avec `DBZ_VRAM_DUMP=<images>`, écrire les deux tampons de dessin (320×480) aux images demandées.
+  3. Envelopper `LibGpu.DrawOTagIntHandler`. Le rapport donne les primitives visitées par plage d'adresses, les nœuds de longueur 0 hors de la table, et le premier lien non résolu avec son seau. La rastérisation reste inchangée.
+  4. Afficher, en fin de course, le champ +0x98 des combattants actifs.
+- Validation :
+  - build 0 erreur ;
+  - `--diag-vs 900` avec Start à l'image 300 donne l'état de référence avant correction, relevé dans la note ;
+  - la recette est inchangée (`--diag-select 400` = 49396).
+- Commit : `test(vs): dump VRAM and walk the ordering table from --diag-vs`
+
+---
+
+## Phase 2 — Décor
+
+### ⏳ T2.1 — Armer les régions de StageBackdrop avant l'écriture de la grille
+
+- Objectif : sol, bande de montagnes et nuages dessinés dès l'intro.
+- Fichiers : `VS_EXE/StageBackdrop.cs`, `VS_EXE/VS_EXE_exe.cs` (commentaire d'`ArmRegions`).
+- Étapes :
+  1. Déclarer un constructeur statique explicite dans `StageBackdrop` (P2), avec sa justification.
+  2. Corriger les commentaires d'`EnsureRegions` et d'`ArmRegions`, qui promettaient déjà cet effet.
+- Validation :
+  - banc sans Start, image 240 : ciel, nuages, montagnes et sol ;
+  - case 0 de la grille : code 0x2E, tpage 0x000B, clut 0x7880 ;
+  - environ 150 cases et les 8 quads de la bande sont chaînés au seau 0x78 ;
+  - recette.
+- Commit : `fix(vs): arm the stage backdrop regions before the grid is seeded`
+
+### ⏳ T2.2 — Les 14 autres classes à région
+
+- Objectif : savoir quelles autres classes perdent des écritures, et corriger celles-là (P3).
+- Fichiers : les classes prouvées cassées ; `Validation/VsBootDiagnostic.cs` si le mode de comparaison y est ajouté.
+- Étapes :
+  1. Lancer le banc deux fois, d'abord sans initialiseurs forcés, puis avec les initialiseurs de toutes les classes à région forcés avant `start()`. Comparer le contenu de chaque région en fin de course.
+  2. Corriger comme en T2.1 chaque classe dont la région diffère entre les deux courses.
+- Validation : plus aucune région ne diffère entre les deux courses ; recette.
+- Commit : `fix(vs): arm every VS.EXE region before its first write` (ou `test(vs): compare region contents with forced type initializers` si aucune classe n'est cassée)
+
+---
+
+## Phase 3 — Jauge et aura
+
+### ⏳ T3.1 — Déclarer les fiches combattants comme région
+
+- Objectif : que le rastériseur résolve les primitives chaînées dans `FighterSetup.DAT_8008da48`.
+- Fichiers : `VS_EXE/FighterSetup.cs`.
+- Étapes :
+  1. Déclarer `DAT_8008da48` par `RamRegion(0x8008DA48, 0xB610)`, et corriger le commentaire réfuté (`FighterSetup.cs:51-52`).
+  2. Garder `FighterSetup.Resolve` dans la chaîne (P5).
+- Validation :
+  - `python custom-tools/scripts/check_duplicate_symbols.py` : aucun stockage contenu dans la nouvelle région ;
+  - comptes du banc inchangés ;
+  - recette.
+- Commit : `fix(vs): declare the fighter slots as a RamRegion so their primitives resolve`
+
+### ⏳ T3.2 — Lire la base de la table d'ordre dans le champ de main
+
+- Objectif : ranger dans la vraie table la jauge POWER BALANCE, les quads par créneau, `pri_set` et l'écran de carte mémoire.
+- Fichiers : `VS_EXE/AnimCmdAppearance.cs`, `VS_EXE/BattleManager.cs`, `VS_EXE/MemoryCard.cs`, `VS_EXE/SceneGeometry.cs`.
+- Étapes :
+  1. Remplacer les sept lectures `PsxRam.ReadI32(0x8008D420)` par `VS_EXE_exe.DAT_8008d420` (P4), et retirer les constantes devenues inutiles.
+  2. Mettre à jour les commentaires qui décrivent cette lecture à 0 (`BattleManager.cs:2884-2886`, `:4543-4547`, `MemoryCard.cs:190-198`).
+- Validation :
+  - banc sans Start, image 240 : la jauge est dessinée ;
+  - banc avec Start, en combat : le parcours va jusqu'au terminateur, avec l'aura (tpage 0x00AE) et la jauge ;
+  - recette.
+- Commit : `fix(vs): read the ordering-table base from main's own global`
+
+### ⏳ T3.3 — Test de profondeur de l'aura sur la copie VS.EXE
+
+- Objectif : supprimer la lecture de `TITLE_EXE.GteScratch.DAT_1f800128` depuis VS.EXE.
+- Fichiers : `VS_EXE/SceneGeometry.cs`.
+- Étapes :
+  1. Vérifier dans Ghidra que le test lit l'adresse 0x1F800128.
+  2. Lire `VS_EXE_exe.DAT_1f800128`, la valeur que `FUN_800411b4` calcule à chaque image.
+- Validation :
+  - `rg "TITLE_EXE\." custom-tools/DbzLegendsAnalyser/DbzLegendsRemaster/VS_EXE` ne trouve plus que des commentaires ;
+  - le nombre de primitives d'aura en combat est relevé dans la note ;
+  - recette.
+- Commit : `fix(vs): gate the fighter aura on VS.EXE's own depth offset`
+
+---
+
+## Phase 4 — Interface par créneau
+
+### ⏳ T4.1 — Typer les quads d'interface de FUN_800594b4 dans Ghidra
+
+- Objectif : une décompilation lisible des écritures de 0x80059640 à 0x80059E8C (D4).
+- Sources : Ghidra `/VS.EXE` (`FUN_800594b4`, 2 528 octets). Fichiers : `docs/types/DbzLegendsTypes.h` si un type change.
+- Étapes :
+  1. Retyper en `POLY_FT4 *` les pointeurs que le décompilateur montre en `char *` ou `undefined2 *`, puis vérifier chaque décalage sur les instructions.
+  2. Nommer `DAT_80083e30`, `DAT_80083e40` et `DAT_80084220` si leur rôle est prouvé, et la fonction si le sien l'est.
+- Validation : la décompilation se lit en `p->champ` ; décalages confirmés sur l'image ; aucun C# touché.
+- Commit : `feat(vs): type the per-slot HUD quads in FUN_800594b4`
+
+### ⏳ T4.2 — Construire les portraits et les barres de vie
+
+- Objectif : construire les paquets par créneau que `RunBattleManagerFrame` chaîne déjà, 5 par créneau.
+- Fichiers : `VS_EXE/BattleManager.cs`.
+- Étapes :
+  1. Translittérer 0x80059640..0x80059CE8 (1 704 octets, une boucle, P7) dans `FUN_800594b4`.
+  2. Retirer le BLOCKED correspondant.
+- Validation :
+  - banc : plus de nœud de longueur 0 hors de la table ;
+  - image de l'intro : portraits et barres de vie aux positions de la capture PCSX-Redux (état 3) ;
+  - recette.
+- Commit : `feat(vs): build the per-slot portrait and life-bar quads`
+
+### ⏳ T4.3 — Le compteur
+
+- Objectif : l'élément numérique construit de 0x80059CF4 à 0x80059E8C, et `CtxTallyValue = 1`.
+- Fichiers : `VS_EXE/BattleManager.cs`.
+- Étapes :
+  1. Translittérer les deux boucles (408 octets) et l'écriture finale.
+  2. Retirer le BLOCKED correspondant.
+- Validation :
+  - les paquets que ces boucles construisent, dont les adresses sont relevées dans Ghidra, ont une longueur non nulle au banc ;
+  - recette.
+- Commit : `feat(vs): build the numeric tally quads and announce them ready`
+
+### ⏳ T4.4 — Le groupe de six quads de FUN_8005a104
+
+- Objectif : les six POLY_FT4 par créneau (créneaux 0 à 5), ancrés sur `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`.
+- Sources : Ghidra `/VS.EXE`. Fichiers : `VS_EXE/BattleManager.cs`, et la classe propriétaire des trois tables (O1).
+- Étapes :
+  1. Établir dans Ghidra le rôle et le propriétaire des trois tables (O1), puis les déclarer une seule fois.
+  2. Translittérer le bloc interne et retirer le BLOCKED.
+- Validation :
+  - banc : les paquets `ctx + créneau × 0xF0 + 0x16D0` sont construits ;
+  - image de l'intro comparée à l'état 3 ;
+  - recette.
+- Commit : `feat(vs): build the six-quad per-fighter HUD group`
+
+---
+
+## Phase 5 — VM de flux d'animation
+
+Gabarit commun à toutes les tâches de la phase :
+1. Translittérer chaque gestionnaire depuis Ghidra, avec le prototype `(byte *payload, AnimStreamHeader *stream, ushort **restartPtr)`, dans `VS_EXE/AnimStreamOps.cs` (P9).
+2. Le brancher dans `DispatchHitStreamRecord`.
+3. Relancer le banc avec Start.
+4. Quand un flux utilise le gestionnaire pendant la course, relever son payload et son effet dans PCSX-Redux, avec un point d'arrêt sur son entrée, et les comparer au portage.
+
+### ⏳ T5.1 — Répartiteur et images de sprite
+
+- Objectif : les corps des combattants dessinés.
+- Fichiers : `VS_EXE/FighterCombat.cs`, `VS_EXE/AnimStreamOps.cs`.
+- Étapes :
+  1. Faire répartir les index 0 à 19 par `DispatchHitStreamRecord`. Un index pas encore porté reste sans effet, marqué BLOCKED.
+  2. Corriger le compte de 16 entrées du commentaire, et renommer `FUN_800539d0` en `StepAnimStream` (D3).
+  3. Translittérer `AnimStreamOp_SelectSpriteFrame` (612 octets) et `AnimStreamOp_AdvanceSpriteFrame` (428).
+- Validation :
+  - banc avec Start : +0x98 non nul pour les combattants actifs (sur la console : 0x801207A8, 0x80129EA8) ;
+  - image en combat : les corps des combattants sont dessinés ;
+  - recette.
+- Commit : `feat(vs): dispatch the animation stream and select sprite frames`
+
+### ⏳ T5.2 — Contrôle du flux
+
+- Objectif : `AnimStreamOp_BranchIf` (652 octets), `AnimStreamOp_JumpStream` (52), `AnimStreamOp_BranchOnFrame` (256), `AnimStreamOp_Nop` (8).
+- Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
+- Étapes : gabarit commun de la phase 5.
+- Validation : banc sans exception, et comptes des phases et des sprites sans régression inexpliquée ; recette.
+- Commit : `feat(vs): port the animation stream control opcodes`
+
+### ⏳ T5.3 — Données du flux
+
+- Objectif : `AnimStreamOp_ModifyBinding` (1 000 octets, table de sauts 0x8002086C), `AnimStreamOp_StoreRandom` (328), `AnimStreamOp_StoreDistance` (128).
+- Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
+- Étapes : gabarit commun de la phase 5.
+- Validation : banc sans exception ; bit 0x100000 de `flagsA` posé par ModifyBinding au moins une fois pendant une attaque, comme sur la console ; recette.
+- Commit : `feat(vs): port the animation stream data opcodes`
+
+### ⏳ T5.4 — Mouvement, lot 1
+
+- Objectif : `AnimStreamOp_IntegrateBounded` (628 octets), `AnimStreamOp_AimAtTarget` (404), `AnimStreamOp_ApplyVectorAlongAngles` (348).
+- Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
+- Étapes : gabarit commun de la phase 5.
+- Validation : banc sans exception ; positions des combattants en combat relevées dans la note ; recette.
+- Commit : `feat(vs): port the first animation stream motion opcodes`
+
+### ⏳ T5.5 — Mouvement, lot 2, et son
+
+- Objectif : `AnimStreamOp_ApplyRotatedVector` (292 octets), `AnimStreamOp_PlaceAtRotatedOffset` (716), `AnimStreamOp_PlayVoiceTone` (80), `AnimStreamOp_PlaySoundCue` (88).
+- Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
+- Étapes : gabarit commun de la phase 5.
+- Validation : banc sans exception ; recette.
+- Commit : `feat(vs): port the remaining motion and sound stream opcodes`
+
+### ⏳ T5.6 — Coups, lot 1 : HitTestBoundNode
+
+- Objectif : `AnimStreamOp_HitTestBoundNode` (1 180 octets), qui pose le bit 31 de `flagsB` quand un coup touche.
+- Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
+- Étapes : gabarit commun de la phase 5.
+- Validation :
+  - banc avec Start et attaque : `DeliverPendingHitEvent` est appelée, les contributions à la jauge sont non nulles, et la jauge centrale bouge ;
+  - recette.
+- Commit : `feat(vs): port the bound-node hit test so hits reach the gauge`
+
+### ⏳ T5.7 — Coups, lot 2 : HitTestProximityLists
+
+- Objectif : `AnimStreamOp_HitTestProximityLists` (1 192 octets).
+- Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
+- Étapes : gabarit commun de la phase 5.
+- Validation : banc sans exception ; recette.
+- Commit : `feat(vs): port the proximity-list hit test`
+
+### ⏳ T5.8 — Natives, lot 1
+
+- Objectif : `AnimStreamOp_CallNative` (108 octets), `AnimStreamOp_CallNativeOnStream` (88), `SnapAttackEventToAttacker` (44), `SpawnFighterAfterimage` (260).
+- Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`, et le fichier qui porte déjà les natives voisines si l'une y appartient.
+- Étapes : gabarit commun de la phase 5 ; brancher les index de natives 20 à 25, dont trois sont déjà portées.
+- Validation : banc sans exception ; recette.
+- Commit : `feat(vs): port the native-call stream opcodes and two natives`
+
+### ⏳ T5.9 — Natives, lot 2 : SpawnAttackEventFromStream
+
+- Objectif : `SpawnAttackEventFromStream` (744 octets).
+- Fichiers : le fichier des événements d'attaque du portage (O2).
+- Étapes :
+  1. Vérifier O2.
+  2. Appliquer le gabarit commun de la phase 5.
+- Validation : banc avec attaque : événement d'attaque créé ; recette.
+- Commit : `feat(vs): port SpawnAttackEventFromStream`
+
+---
+
+## Phase 6 — Clôture
+
+### ⏳ T6.1 — Recette et vérification dans la fenêtre du jeu
+
+- Objectif : mettre à jour les témoins de la recette, puis obtenir la validation manuelle de l'auteur.
+- Fichiers : `custom-tools/scripts/vs_acceptance.sh`, ce plan, `ai-agent/README.md`.
+- Étapes :
+  1. Relancer la recette, et mettre à jour les témoins qui ont changé en notant pourquoi.
+  2. Demander à l'auteur de lancer TITLE → SELECT → VS dans la fenêtre du jeu.
+- Validation : recette verte ; confirmation de l'auteur, la tâche restant en 🧪 jusque-là.
+- Commit : `test(vs): update the VS acceptance witnesses after the rendering fixes`
+
+---
+
+## Points ouverts
+
+À trancher pendant l'exécution, ou à remonter en ⚠️ Blocked si la réponse manque.
+
+| Réf | Sujet | Tâche concernée |
+|---|---|---|
+| O1 | Propriétaire et rôle de `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`. Ces tables se trouvent à 0x3F4 octets de la table des portraits de `Roster.cs` ; les établir dans Ghidra avant de les déclarer. | T4.4 |
+| O2 | `SpawnAttackEventFromStream` crée des tâches d'événement d'attaque. Vérifier au début de T5.9 que leurs corps existent dans le portage ; sinon, étendre le plan avant de continuer. | T5.9 |
+| O3 | Dans la fenêtre du jeu, une bande de sol reste visible, alors que le banc sans fenêtre n'en montre aucune. Cet écart n'est pas expliqué ; le reconfirmer après T2.1. | T2.1, T6.1 |
+
+## Hors périmètre
+
+- La caméra, conforme à la console.
+- Les tâches d'effets créées par adresse sans corps (`EffectSystem.cs:1407`, `:1447`), les écrans de fin de manche et de sauvegarde, et libsnd.
+- Le plan d'analyse Ghidra (`vs-exe-ghidra-analysis-tasks.md`), qui continue à part.
+- Toute modification du sous-module `custom-tools/PsxSdkMonogame`.
