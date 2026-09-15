@@ -25,10 +25,10 @@ namespace DbzLegendsRemaster.VS_EXE;
 //
 // NAMING. The `GHIDRA:` line always spells what the Ghidra database actually carries. Four of the
 // seven are already named there — AnimCmd_BaseCulX/Y/Z/P, one of them with a CERTAIN comment
-// crediting the GAME.EXE homologue — and keep those names. The other three, 0x800381B4, 0x8003838C
-// and 0x80038554, are not even defined functions in the database: Ghidra decompiles them on demand
-// as UndefinedFunction_8003xxxx. Their annotations say so, and the C# names come from the image's
-// own opcode table, which is evidence, not invention.
+// crediting the GAME.EXE homologue — and keep those names. The other three take the image's own opcode
+// names, which is evidence, not invention: 0x800381B4 and 0x8003838C were created as functions by
+// the VS.EXE Ghidra pass under those names, and 0x80038554 is still decompiled on demand as
+// UndefinedFunction_80038554.
 //
 // WHAT `cul` MEANS, since the dispatch brief asked for a ruling. It is `calc`, romanised the way
 // this team romanised it, and the four base_cul* bodies settle it on their own: each one walks a
@@ -104,11 +104,10 @@ internal static class AnimCmdTransform
     // Opcode 6 — trans_set
     // ===================================================================================
 
-    // GHIDRA: UndefinedFunction_800381b4 @ 0x800381B4 (VS.EXE)
-    // Opcode 6, which the image's name table at 0x800823C0 calls `trans_set`. Ghidra holds no
-    // defined function at this address — it decompiles the body on demand under that placeholder
-    // name — so the annotation states the placeholder rather than inventing a symbol the database
-    // does not have. Reached only through g_animStreamDispatchTable[6] @ 0x8008230C.
+    // GHIDRA: AnimCmd_TransSet @ 0x800381B4 (VS.EXE)
+    // Opcode 6, which the image's name table at 0x800823C0 calls `trans_set`; the Ghidra function
+    // created by the VS.EXE pass carries the same name. Reached only through
+    // g_animStreamDispatchTable[6] @ 0x8008230C.
     //
     // The first halfword carries the opcode in its low byte and a target selector, sign-extended
     // from a char, in its high byte. FUN_8003f228 turns that selector into the address of a
@@ -217,9 +216,9 @@ internal static class AnimCmdTransform
     // Opcode 7 — rotate_set
     // ===================================================================================
 
-    // GHIDRA: UndefinedFunction_8003838c @ 0x8003838C (VS.EXE)
-    // Opcode 7, which the image's name table calls `rotate_set`. Same placeholder situation as
-    // opcode 6. Reached only through g_animStreamDispatchTable[7] @ 0x80082310.
+    // GHIDRA: AnimCmd_RotateSet @ 0x8003838C (VS.EXE)
+    // Opcode 7, which the image's name table calls `rotate_set`, the name the Ghidra function carries
+    // too. Reached only through g_animStreamDispatchTable[7] @ 0x80082310.
     //
     // Same stream shape as trans_set, with FUN_8003f2b0 resolving the rotation vector instead of
     // FUN_8003f228 the translation one, and two deliberate differences that are the original's and

@@ -97,8 +97,8 @@ internal static class AnimCmdControl
 
     // ==== Handlers ============================================================================
 
-    // GHIDRA: no symbol @ 0x80037374 (VS.EXE) — Ghidra has not promoted this address to a
-    //         function; the only three references to it are dispatch-table slots.
+    // GHIDRA: AnimCmd_Dummy @ 0x80037374 (VS.EXE) — created as a function by the VS.EXE Ghidra
+    //         pass; the only three references to it are dispatch-table slots.
     // Opcodes 0, 4 AND 36, which the image's name table calls `dummy` at all three indices. One
     // address, three slots: 0x800822F4, 0x80082304 and 0x80082384 all hold 0x80037374. Written
     // once here, as the original is written once.
@@ -118,14 +118,15 @@ internal static class AnimCmdControl
     // this function. Rule 12: this is not corrected into a `streamPtr + 2`. An opcode 0, 4 or 36
     // in a real stream runs the interpreter off into code.
     //
-    // No parameters, because the two instructions read none — Ghidra prints `void (void)`.
+    // No parameters, because the two instructions read none. Ghidra's prototype keeps the command
+    // pointer the dispatcher passes in a0; the port omits it, as it omits every unread argument.
     internal static int AnimCmd_Dummy()
     {
         return unchecked((int)0x80037374);
     }
 
-    // GHIDRA: no symbol @ 0x8003737C (VS.EXE) — never promoted to a function; the only reference
-    //         is dispatch-table slot 0x800822F8.
+    // GHIDRA: AnimCmd_NopSet @ 0x8003737C (VS.EXE) — created as a function by the VS.EXE Ghidra
+    //         pass; the only reference is dispatch-table slot 0x800822F8.
     // Opcode 1, which the image's name table calls `nop_set`.
     //
     // The eight instructions, decoded:
