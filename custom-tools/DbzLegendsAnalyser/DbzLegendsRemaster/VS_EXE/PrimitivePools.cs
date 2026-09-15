@@ -48,13 +48,13 @@ internal static class PrimitivePools
     // (DrawSpriteGroup @ 0x80052DB4 and its neighbours, which walk +0x04 / +0x24 / +0x44 for slot 1).
     internal static int g_PrimitivePoolContext;
 
-    // GHIDRA: LAB_80060cdc @ 0x80060CDC (VS.EXE)
+    // GHIDRA: ResetPrimitivePoolCursors @ 0x80060CDC (VS.EXE)
     // The address the task block carries at +0x04. Ghidra has no function defined here — it is a
     // bare label, exactly as at TITLE.EXE's 0x80056D84 — so the address is kept as a constant and
     // the body below is decoded from the raw instructions rather than from a decompilation.
     private const int ResetPrimitivePoolCursors_Address = unchecked((int)0x80060CDC);
 
-    // GHIDRA: LAB_80060cdc @ 0x80060CDC (VS.EXE)
+    // GHIDRA: ResetPrimitivePoolCursors @ 0x80060CDC (VS.EXE)
     // This is the ResetPrimitivePoolCursors of TITLE.EXE @ 0x80056D84 at the word; the C# name comes
     // from there, the Ghidra symbol is still a bare label. Fifteen instructions, zero callees:
     //
@@ -127,7 +127,7 @@ internal static class PrimitivePools
         int param_5, int param_6, int param_7, int param_8)
     {
         // JUSTIFICATION: C# language bridge only
-        // RELATION: the original hands &LAB_80060cdc to CreateTask, which stores the raw pointer at
+        // RELATION: the original hands &ResetPrimitivePoolCursors to CreateTask, which stores the raw pointer at
         // block+0x04. The block here still stores 0x80060CDC, exactly as the console holds it; this
         // line is what lets the dispatcher turn that address back into the ported body.
         TaskSystem.RegisterCallback(ResetPrimitivePoolCursors_Address, ResetPrimitivePoolCursors);

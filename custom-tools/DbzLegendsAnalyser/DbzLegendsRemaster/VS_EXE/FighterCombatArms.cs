@@ -93,7 +93,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 //      AnimCmdMesh's member `internal` and replacing this file's stub with a qualified call is the
 //      correct fix; it needs an edit to AnimCmdMesh.cs, which is out of this file's scope.
 //   3. FUN_800437ec @ 0x800437EC (stubbed below) calls TaskSystem.CreateTask with the entry point
-//      &LAB_800436D0. Whoever ports it must ALSO register that entry point as a callback, or the
+//      &UpdateHitEffectTask. Whoever ports it must ALSO register that entry point as a callback, or the
 //      node it creates will dispatch nothing. Flagged here because this file is where the seven
 //      call sites of FUN_800437ec live (all seven are inside these four functions).
 internal static class FighterCombatArms

@@ -15,7 +15,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 //   0x8003F994  FUN_8003f994    756  the per-frame transform interpolator opcode 12 drives
 //   0x80045B70  FUN_80045b70    388  the facing/orientation table lookup
 //   0x800461FC  FUN_800461fc    228  a GTE rotate/translate helper
-//   0x800437EC  FUN_800437ec    212  creates the task at LAB_800436D0 and seeds its workspace
+//   0x800437EC  FUN_800437ec    212  creates the task at UpdateHitEffectTask and seeds its workspace
 //   0x8003FE98  FUN_8003fe98    192  creates the task at UpdateEffectStreamTask and seeds its workspace
 //
 // THE DUPLICATE-SYMBOL RULE, applied before a single line was written. Every one of the nine
@@ -140,7 +140,7 @@ internal static class EffectSystem
     // spelled as `Dat800c3bfcAddress + 0x..` so the layout is auditable at every store.
     private const int Dat800c3bfcAddress = unchecked((int)0x800C3BFC);
 
-    // GHIDRA: LAB_800436d0 @ 0x800436D0 (VS.EXE)
+    // GHIDRA: UpdateHitEffectTask @ 0x800436D0 (VS.EXE)
     // The task entry FUN_800437ec creates. Ghidra never promoted it to a function because the only
     // reference is the address FUN_80053330 stores in the task node.
     //
@@ -150,10 +150,10 @@ internal static class EffectSystem
     // list 0xB exactly as the original creates it; when ExecuteTaskList reaches it,
     // TaskSystem.InvokeCallback finds no entry and the node does nothing. Registering a wrong body
     // would be worse than registering none.
-    private const int Lab800436d0Address = unchecked((int)0x800436D0);
+    private const int UpdateHitEffectTaskAddress = unchecked((int)0x800436D0);
 
     // GHIDRA: UpdateEffectStreamTask @ 0x8003FC88 (VS.EXE)
-    // The task entry FUN_8003fe98 creates. Same situation and same reporting as LAB_800436D0: the
+    // The task entry FUN_8003fe98 creates. Same situation and same reporting as UpdateHitEffectTask: the
     // body is not ported, so no RegisterCallback line can be written honestly here.
     private const int UpdateEffectStreamTaskAddress = unchecked((int)0x8003FC88);
 
@@ -1384,7 +1384,7 @@ internal static class EffectSystem
     // 212 bytes, 0x800437EC..0x800438BF. Seven call sites, all four of them inside
     // FighterCombatArms.cs's four functions.
     //
-    // It creates ONE task — id 0, list 0xB, 0x58 bytes of workspace, entry LAB_800436D0 — and then
+    // It creates ONE task — id 0, list 0xB, 0x58 bytes of workspace, entry UpdateHitEffectTask — and then
     // seeds that workspace: three halfwords copied from param_1 to +0x3C/+0x3E/+0x40, three more
     // from param_2 to +0x44/+0x46/+0x48, and a three-node pointer web (+0x0C -> +0x50,
     // +0x50 -> +0x10, +0x54 -> +0x3C) that makes the workspace point into itself. Finally it hands
@@ -1395,7 +1395,7 @@ internal static class EffectSystem
     // compiler's scheduling, it is visible in the decompilation, and re-ordering it would be an
     // optimisation.
     //
-    // THE TASK ENTRY NEEDS A RegisterCallback AND DOES NOT HAVE ONE. See Lab800436d0Address above:
+    // THE TASK ENTRY NEEDS A RegisterCallback AND DOES NOT HAVE ONE. See UpdateHitEffectTaskAddress above:
     // the body at 0x800436D0 is not ported anywhere in VS_EXE/, so there is nothing to register.
     // The node is created and linked exactly as the original creates it; dispatch will find no
     // ported body and do nothing. Reported rather than papered over with an invented body.
@@ -1404,7 +1404,7 @@ internal static class EffectSystem
         // FUN_80053330 is TaskSystem.CreateTask; DAT_80083bbc is g_TaskListTail[0xB] — the tail
         // array starts at 0x80083B90, so (0x80083BBC - 0x80083B90) / 4 = 11, which matches the
         // listIndex of 0xB. Same check FighterSetup.cs and BattleManager.cs apply to their own.
-        int iVar2 = TaskSystem.CreateTask(Lab800436d0Address, 0, 0xb, 0x58, 0,
+        int iVar2 = TaskSystem.CreateTask(UpdateHitEffectTaskAddress, 0, 0xb, 0x58, 0,
             TaskSystem.g_TaskListTail[0xb]);
         if (iVar2 != 0)
         {

@@ -1371,7 +1371,7 @@ internal sealed class VS_EXE_exe
     // GHIDRA: DAT_8008d610 @ 0x8008D610 (VS.EXE)
     // 0x438 bytes, memset here. OWNERSHIP CAVEAT, in the shape VS_EXE/FighterSetup.cs already uses
     // for DAT_8008da48: this file is the first VS.EXE code to reach the block, so it is declared
-    // here rather than left implicit, and any later slice that transliterates LAB_80026888 (the
+    // here rather than left implicit, and any later slice that transliterates UpdateEffectSlotTableTask (the
     // block's one reader -- see that task entry's own const below) must use THIS array rather than
     // declare a second one over the same address.
     //
@@ -1388,12 +1388,12 @@ internal sealed class VS_EXE_exe
 
     private static readonly byte[] DAT_8008d610 = RamRegion(Dat8008d610Address, 0x438);
 
-    // GHIDRA: LAB_80026888 @ 0x80026888 (VS.EXE)
+    // GHIDRA: UpdateEffectSlotTableTask @ 0x80026888 (VS.EXE)
     // BLOCKED: a task entry point Ghidra never promoted to a function -- the fifth of this
     // overlay's boot tasks, task id 0, list 0xb, no per-node workspace (contextSize 0), inserted at
     // g_TaskListTail[0xb]. Not registered with TaskSystem for the same reason the other raw task
     // addresses in this file are not.
-    private const int Lab80026888Address = unchecked((int)0x80026888);
+    private const int UpdateEffectSlotTableTaskAddress = unchecked((int)0x80026888);
 
     // GHIDRA: FUN_80026a68 @ 0x80026A68 (VS.EXE)
     // CLOSED. A memset then a CreateTask; FUN_80053330 is TaskSystem.CreateTask (see
@@ -1405,13 +1405,13 @@ internal sealed class VS_EXE_exe
         memset(DAT_8008d610, 0, 0, 0x438);
         // JUSTIFICATION: C# language bridge only
         // RELATION: same shape and same reason as every other RegisterCallback in this file.
-        // CreateTask stores Lab80026888Address raw in the node at +0x04 and TaskSystem's per-list
+        // CreateTask stores UpdateEffectSlotTableTaskAddress raw in the node at +0x04 and TaskSystem's per-list
         // dispatch reaches only a body it has a registered delegate for. VS_EXE/SceneTransition.cs
         // closed the body; without this line list 0xb would carry a live node that dispatches
         // nothing -- and the 0x438-byte block this function just zeroed is exactly what that body
         // fills, so the omission would be silent.
-        TaskSystem.RegisterCallback(Lab80026888Address, SceneTransition.LAB_80026888);
-        TaskSystem.CreateTask(Lab80026888Address, 0, 0xb, 0, 1, TaskSystem.g_TaskListTail[0xb]);
+        TaskSystem.RegisterCallback(UpdateEffectSlotTableTaskAddress, SceneTransition.UpdateEffectSlotTableTask);
+        TaskSystem.CreateTask(UpdateEffectSlotTableTaskAddress, 0, 0xb, 0, 1, TaskSystem.g_TaskListTail[0xb]);
     }
 
     // GHIDRA: DAT_800b2f24 @ 0x800B2F24 (VS.EXE)
