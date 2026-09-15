@@ -346,19 +346,24 @@ struct AttackEventRecord {
     int      eventFlags;            /* +0x78 : 0x4000000 a la creation, |= 2 chaque frame, bit 31 = coup a resoudre */
     short    speed;                 /* +0x7C : le 3e argument de CreateAttackEventTask ; c est le vx tourne */
     byte     spriteCell;            /* +0x7E = LookupSpriteCell(rot.vz, rot.vy) : 6 bits de cellule, 2 de miroir */
-    undefined1 pad_7f[1];
-    void     *binding_80;           /* +0x80..+0xA8 : dix pointeurs DANS l enregistrement -- +0x10, */
-    void     *binding_84;           /*   +0x40, +0x48, +0x60, +0x78, +0x7E, puis +0x70, +0x50,  */
-    void     *binding_88;           /*   +0x58, +0x7C -- les variables que la VM d animation lit  */
-    void     *binding_8c;           /*   et ecrit. +0x98 N EST PAS ECRIT : pas un tableau de onze. */
+    byte     field_7f;              /* +0x7F = spawnData[0xD] chez SpawnAttackEventFromStream ; FUN_80042e44
+                                       supprime sa tache quand l octet *binding_98 en differe */
+    void     *binding_80;           /* +0x80..+0xA8 : les liaisons. CreateAttackEventTask en remplit dix, */
+    void     *binding_84;           /*   vers +0x10, +0x40, +0x48, +0x60, +0x78, +0x7E, puis +0x70,     */
+    void     *binding_88;           /*   +0x50, +0x58, +0x7C -- les variables que la VM d animation lit */
+    void     *binding_8c;           /*   et ecrit -- et saute +0x98 (voir binding_98, T5.9a).          */
     void     *binding_90;
     void     *binding_94;
-    undefined1 pad_98[4];
+    void     *binding_98;           /* +0x98 : SpawnAttackEventFromStream y copie la liaison spawnData[0xC]
+                                       du flux lanceur ; CreateAttackEventTask ne l ecrit pas */
     void     *binding_9c;
     void     *binding_a0;
     void     *binding_a4;
     void     *binding_a8;
-    undefined1 pad_ac[16];
+    void     *field_ac;             /* +0xAC = g_CurrentTask->context + 0x138 (SpawnAttackEventFromStream) */
+    void     *field_b0;             /* +0xB0 = l enregistrement lui-meme (meme ecrivain) */
+    int      scaleX;                /* +0xB4/+0xB8 : scaleX/scaleY de DrawSpriteGroup dans FUN_80042e44 ; */
+    int      scaleY;                /*   SpawnAttackEventFromStream y met 0x200, sauf spawnData[0] == 2  */
     byte     field_bc;              /* +0xBC : == 3 teste avec les bits 0x6000000 de flagsB de la cible */
     undefined1 pad_bd[3];
 };

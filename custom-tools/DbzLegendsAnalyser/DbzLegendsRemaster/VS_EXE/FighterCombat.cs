@@ -3171,17 +3171,11 @@ internal static class FighterCombat
     // run of literal constants (a 0x200 scale pair, three 0x80 RGB-neutral bytes) that match a
     // sprite-draw call's usual shape.
     //
-    // DEVIATION -- `param_1` ITSELF. Ghidra infers a first parameter from a0's value at function
-    // entry, but per the incoming-reference evidence above, this function's only real "caller" is
-    // the task dispatcher, which -- like every other task callback in this port -- invokes it with
-    // NO real argument. a0 therefore holds whatever the PREVIOUS call left behind on the console:
-    // genuine uninitialized register content, not a value any caller supplies. It is read in
-    // exactly one place (the draw call's own 5th argument, `param_1 >> 0x10`, and only when the
-    // anim VM is globally paused so the block that would otherwise overwrite it never runs), and
-    // DrawSpriteGroup is itself a BLOCKED stub that discards every argument, so the value can never be
-    // observed downstream. Modelled as a local starting at 0 -- the same DEVIATION posture this
-    // file already takes for FUN_8004d0fc's own uninitialized local: a defined value only because
-    // C# requires one, not a claim about what the console actually held there.
+    // `param_1` IS THE NODE'S FLAG WORD. Ghidra infers a first parameter from a0 at entry, and the image
+    // does read it: the delay slot at 0x800429D8 keeps `a0 << 16`, which is the draw call's 5th argument
+    // when the anim VM is paused. TaskSystem.ExecuteTaskList reaches its `jalr` at 0x800537A0 with a0 = the
+    // node's halfword at +0x02 (`lhu` at 0x80053708, bits 0 and 1 clear on that path), so the port reads
+    // that word. This paragraph used to call a0 uninitialised and model it as 0.
     //
     // ONLY WHEN THE VM IS NOT PAUSED, AFTERWARD: when +0x78's own SIGN BIT is set (never true on
     // the task's first frame -- CreateAttackEventTask above seeds +0x78 with 0x4000000, bit 26, not bit
@@ -3201,7 +3195,7 @@ internal static class FighterCombat
     // sign-bit clear or the +4 gate the fall-through path runs first.
     private static void UpdateAttackEventTask()
     {
-        int param_1 = 0;
+        int param_1 = PsxRam.ReadU16(TaskSystem.g_CurrentTask + 2) << 0x10;
 
         int iVar4 = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
 
@@ -3306,6 +3300,185 @@ internal static class FighterCombat
 
     LAB_80042bd0:
         TaskSystem.DeleteTask(TaskSystem.g_CurrentTask, 0xb);
+    }
+
+    // GHIDRA: FUN_80042854 @ 0x80042854 (VS.EXE)
+    // 340 bytes, no caller: SpawnAttackEventFromStream (0x800432B0) passes its address to CreateTask when
+    // spawnData[0] is 0x1B. The next three entries are its other choices (1, 2 and 8; 0x1D is
+    // UpdateAttackEventTask above), and T5.9 ports that spawner and registers them. All four run on the
+    // same 0xC0-byte AttackEventRecord, the node's +8 context.
+    //
+    // UpdateAttackEventTask without the +0x78 bit and without the hit resolution:
+    //   while the anim VM runs (AnimVm.DAT_800b305a bit 0 clear): +0x7E = LookupSpriteCell(+0x4C, +0x4A)
+    //   & 0x3F, then StepAnimStream(record), then +0x7E = the whole cell byte again, whose top two bits,
+    //   shifted to 0xC000, are the draw flags;
+    //   every frame: DrawSpriteGroup(+0x28, +0x40 less the camera x, +0x42, +0x44 less the camera z,
+    //   flags, 0, 0, 0x200, 0x200, +0x74, 0, 0, 0, 0, 0x80, 0x80, 0x80, DAT_1f800128);
+    //   while the VM runs, the task deletes itself once the stream's frame halfword at +4 is 0.
+    // LookupSpriteCell is EffectSystem.FUN_80045b70.
+    //
+    // THE FLAGS WHILE THE VM IS PAUSED come from a0 at entry: the delay slot at 0x80042884 keeps
+    // `a0 << 16`, and that path writes nothing else there. TaskSystem.ExecuteTaskList's `jalr` at
+    // 0x800537A0 is reached with a0 = the node's halfword at +0x02 (`lhu` at 0x80053708, bits 0 and 1
+    // clear on that path), so that word is the flags. UpdateAttackEventTask reads a0 the same way.
+    private static void FUN_80042854()
+    {
+        int record = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
+        int flags = PsxRam.ReadU16(TaskSystem.g_CurrentTask + 2) << 0x10;
+        if ((AnimVm.DAT_800b305a & 1) == 0)
+        {
+            byte cell = EffectSystem.FUN_80045b70((short)PsxRam.ReadU16(record + 0x4c), (short)PsxRam.ReadU16(record + 0x4a));
+            PsxRam.WriteU8(record + 0x7e, (byte)(cell & 0x3f));
+            StepAnimStream(record);
+            cell = EffectSystem.FUN_80045b70((short)PsxRam.ReadU16(record + 0x4c), (short)PsxRam.ReadU16(record + 0x4a));
+            PsxRam.WriteU8(record + 0x7e, cell);
+            flags = ((PsxRam.ReadU8(record + 0x7e) << 8) & 0xc000) << 0x10;
+        }
+
+        SpriteDrawer.DrawSpriteGroup(
+            PsxRam.ReadI32(record + 0x28),
+            (short)(PsxRam.ReadU16(record + 0x40) - (ushort)Scratchpad._DAT_1f8000b4),
+            (short)PsxRam.ReadU16(record + 0x42),
+            (short)(PsxRam.ReadU16(record + 0x44) - (ushort)Scratchpad._DAT_1f8000bc),
+            (ushort)(flags >> 0x10),
+            0,
+            0,
+            0x200,
+            0x200,
+            PsxRam.ReadI32(record + 0x74),
+            0,
+            0,
+            0,
+            0,
+            0x80,
+            0x80,
+            0x80,
+            VS_EXE_exe.DAT_1f800128);
+
+        if ((AnimVm.DAT_800b305a & 1) == 0 && PsxRam.ReadU16(record + 4) == 0)
+        {
+            TaskSystem.DeleteTask(TaskSystem.g_CurrentTask, 0xb);
+        }
+    }
+
+    // GHIDRA: FUN_80042bf8 @ 0x80042BF8 (VS.EXE)
+    // 316 bytes, the task entry for spawnData[0] == 8. FUN_80042854 with FUN_80045af0, keyed on +0x4A
+    // alone, in place of LookupSpriteCell, and with draw flags 0, so a0 is not read. The `move $s1, $zero`
+    // in the delay slot at 0x80042C38 has no reader.
+    private static void FUN_80042bf8()
+    {
+        int record = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
+        if ((AnimVm.DAT_800b305a & 1) == 0)
+        {
+            ushort cell = FUN_80045af0((short)PsxRam.ReadU16(record + 0x4a));
+            PsxRam.WriteU8(record + 0x7e, (byte)(cell & 0x3f));
+            StepAnimStream(record);
+            cell = FUN_80045af0((short)PsxRam.ReadU16(record + 0x4a));
+            PsxRam.WriteU8(record + 0x7e, (byte)cell);
+        }
+
+        SpriteDrawer.DrawSpriteGroup(
+            PsxRam.ReadI32(record + 0x28),
+            (short)(PsxRam.ReadU16(record + 0x40) - (ushort)Scratchpad._DAT_1f8000b4),
+            (short)PsxRam.ReadU16(record + 0x42),
+            (short)(PsxRam.ReadU16(record + 0x44) - (ushort)Scratchpad._DAT_1f8000bc),
+            0,
+            0,
+            0,
+            0x200,
+            0x200,
+            PsxRam.ReadI32(record + 0x74),
+            0,
+            0,
+            0,
+            0,
+            0x80,
+            0x80,
+            0x80,
+            VS_EXE_exe.DAT_1f800128);
+
+        if ((AnimVm.DAT_800b305a & 1) == 0 && PsxRam.ReadU16(record + 4) == 0)
+        {
+            TaskSystem.DeleteTask(TaskSystem.g_CurrentTask, 0xb);
+        }
+    }
+
+    // GHIDRA: FUN_80042d34 @ 0x80042D34 (VS.EXE)
+    // 272 bytes, the task entry for spawnData[0] == 1. FUN_80042854 without the cell byte: StepAnimStream
+    // while the VM runs, the same draw with flags 0, and the same self-deletion.
+    private static void FUN_80042d34()
+    {
+        int record = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
+        if ((AnimVm.DAT_800b305a & 1) == 0)
+        {
+            StepAnimStream(record);
+        }
+
+        SpriteDrawer.DrawSpriteGroup(
+            PsxRam.ReadI32(record + 0x28),
+            (short)(PsxRam.ReadU16(record + 0x40) - (ushort)Scratchpad._DAT_1f8000b4),
+            (short)PsxRam.ReadU16(record + 0x42),
+            (short)(PsxRam.ReadU16(record + 0x44) - (ushort)Scratchpad._DAT_1f8000bc),
+            0,
+            0,
+            0,
+            0x200,
+            0x200,
+            PsxRam.ReadI32(record + 0x74),
+            0,
+            0,
+            0,
+            0,
+            0x80,
+            0x80,
+            0x80,
+            VS_EXE_exe.DAT_1f800128);
+
+        if ((AnimVm.DAT_800b305a & 1) == 0 && PsxRam.ReadU16(record + 4) == 0)
+        {
+            TaskSystem.DeleteTask(TaskSystem.g_CurrentTask, 0xb);
+        }
+    }
+
+    // GHIDRA: FUN_80042e44 @ 0x80042E44 (VS.EXE)
+    // 304 bytes, the task entry for spawnData[0] == 2. FUN_80042d34 with two differences: the scale pair
+    // is the words at +0xB4 and +0xB8, and while the VM runs the task also deletes itself when the byte
+    // the pointer at +0x98 addresses differs from the byte at +0x7F (both `lbu`). The frame test comes
+    // first, so +0x98 is not read once the frame is 0.
+    private static void FUN_80042e44()
+    {
+        int record = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
+        if ((AnimVm.DAT_800b305a & 1) == 0)
+        {
+            StepAnimStream(record);
+        }
+
+        SpriteDrawer.DrawSpriteGroup(
+            PsxRam.ReadI32(record + 0x28),
+            (short)(PsxRam.ReadU16(record + 0x40) - (ushort)Scratchpad._DAT_1f8000b4),
+            (short)PsxRam.ReadU16(record + 0x42),
+            (short)(PsxRam.ReadU16(record + 0x44) - (ushort)Scratchpad._DAT_1f8000bc),
+            0,
+            0,
+            0,
+            PsxRam.ReadI32(record + 0xb4),
+            PsxRam.ReadI32(record + 0xb8),
+            PsxRam.ReadI32(record + 0x74),
+            0,
+            0,
+            0,
+            0,
+            0x80,
+            0x80,
+            0x80,
+            VS_EXE_exe.DAT_1f800128);
+
+        if ((AnimVm.DAT_800b305a & 1) == 0
+            && (PsxRam.ReadU16(record + 4) == 0
+                || PsxRam.ReadU8(PsxRam.ReadI32(record + 0x98)) != PsxRam.ReadU8(record + 0x7f)))
+        {
+            TaskSystem.DeleteTask(TaskSystem.g_CurrentTask, 0xb);
+        }
     }
 
     // GHIDRA: FUN_800461fc @ 0x800461FC (VS.EXE)

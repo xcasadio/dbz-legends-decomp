@@ -935,12 +935,31 @@ Gabarit commun à toutes les tâches de la phase :
   - **Non exercé.** Aucun banc n'atteint la native 25, car aucun événement d'attaque n'est créé (`CreateAttackEventTask` 0). `SnapAttackEventToAttacker` et `FUN_80042f74` ne tournent donc pas encore dans le portage ; T5.9 porte le créateur d'événements.
   - **Recette.** Build 0 erreur, sans avertissement dans les trois fichiers ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15140/8418.
 
+### ✅ T5.9a — Tâches d'événement d'attaque : les quatre corps manquants
+
+- Objectif : `FUN_80042854` (340 octets), `FUN_80042bf8` (316), `FUN_80042d34` (272) et `FUN_80042e44` (304), les entrées des tâches que `SpawnAttackEventFromStream` crée pour les valeurs 0x1B, 8, 1 et 2 de `spawnData[0]` (O2).
+- Fichiers : `VS_EXE/FighterCombat.cs`, après `UpdateAttackEventTask` ; `docs/types/DbzLegendsTypes.h` et la structure `AttackEventRecord` de Ghidra (D4).
+- Étapes : gabarit commun de la phase 5. Les quatre ont la forme d'`UpdateAttackEventTask`, déjà porté : même enregistrement de 0xC0 octets, flux avancé seulement hors pause de la VM, dessin par `DrawSpriteGroup`, suppression de la tâche par elle-même. Leur branchement à `CreateTask` vient avec T5.9.
+- Validation : build ; recette inchangée, puisque rien ne les appelle avant T5.9.
+- Commit : `feat(vs): port the four attack-event task bodies`
+- Note de validation (2026-09-15) :
+  - **O2.** La table de sauts de `SpawnAttackEventFromStream` (29 mots à 0x80020710, garde `spawnData[0] - 1 < 0x1D`) donne cinq entrées : 1 `FUN_80042d34`, 2 `FUN_80042e44`, 8 `FUN_80042bf8`, 0x1B `FUN_80042854`, 0x1D `UpdateAttackEventTask`. Les 24 autres mots pointent sur le retour, 0x8004357C. Seul `UpdateAttackEventTask` avait un corps C#.
+  - **Code.** Les quatre corps sont translittérés dans `FighterCombat.cs`, après `UpdateAttackEventTask`, sans appelant jusqu'à T5.9. Chacun lit son enregistrement au +8 de `g_CurrentTask`, fait avancer le flux hors pause de la VM (bit 0 de `DAT_800b305a`), dessine par `DrawSpriteGroup` et se supprime quand le demi-mot +4 vaut 0 :
+    - `FUN_80042854` recalcule +0x7E par `LookupSpriteCell` (`EffectSystem.FUN_80045b70`) avant et après le flux, et en tire les drapeaux de dessin ;
+    - `FUN_80042bf8` fait de même avec `FUN_80045af0`, sans drapeaux ;
+    - `FUN_80042d34` ne fait que le flux et le dessin ;
+    - `FUN_80042e44` prend son échelle à +0xB4/+0xB8, et se supprime aussi quand l'octet pointé par +0x98 diffère de +0x7F.
+  - **a0 à l'entrée d'une tâche.** `ExecuteTaskList` appelle la tâche (`jalr` à 0x800537A0) avec a0 = le demi-mot de drapeaux du nœud (+0x02, `lhu` à 0x80053708). Quand la VM est en pause, `FUN_80042854` et `UpdateAttackEventTask` passent ce mot comme drapeaux de dessin (tranche de délai `sll v0, a0, 16`). Le portage le lit donc. `UpdateAttackEventTask` le supposait non initialisé et passait 0 ; ce lot le corrige.
+  - **Types (D4).** `AttackEventRecord` gagne `field_7f`, `binding_98`, `field_ac`, `field_b0`, `scaleX` et `scaleY`, dans Ghidra et dans `DbzLegendsTypes.h`, à la place de `pad_7f`, `pad_98` et `pad_ac`. Les autres champs gardent offset, taille et type ; la structure reste empaquetée, de 0xC0 octets, associée à l'archive `DbzLegendsTypes`, que l'auteur resynchronise. La décompilation de `SpawnAttackEventFromStream` affiche les nouveaux noms.
+  - **Banc avec Start et attaque** : arrêt sur « budget epuise », sans exception, compteurs inchangés. Aucun événement d'attaque n'est créé, donc aucun des quatre corps ne tourne encore.
+  - **Recette.** Build 0 erreur, sans avertissement dans `FighterCombat.cs` ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15140/8418, inchangés.
+
 ### ⏳ T5.9 — Natives, lot 2 : SpawnAttackEventFromStream
 
 - Objectif : `SpawnAttackEventFromStream` (744 octets).
-- Fichiers : le fichier des événements d'attaque du portage (O2).
+- Fichiers : `VS_EXE/FighterCombat.cs`, le fichier des événements d'attaque du portage (O2).
 - Étapes :
-  1. Vérifier O2.
+  1. Vérifier O2 : fait, voir T5.9a.
   2. Appliquer le gabarit commun de la phase 5.
 - Validation : banc avec attaque : événement d'attaque créé ; recette.
 - Commit : `feat(vs): port SpawnAttackEventFromStream`
@@ -968,7 +987,7 @@ Gabarit commun à toutes les tâches de la phase :
 | Réf | Sujet | Tâche concernée |
 |---|---|---|
 | O1 | **Résolu en T4.4.** Propriétaire et rôle de `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`. Réponse : paires (x, y) de l'ancre des groupes de six quads ; `FUN_8005a104` lit la paire 0 (136, -112) et reste le seul lecteur dans le code désassemblé. Les trois constantes sont déclarées dans `BattleManager.cs`. Détail dans la note de T4.4. | T4.4 |
-| O2 | `SpawnAttackEventFromStream` crée des tâches d'événement d'attaque. Vérifier au début de T5.9 que leurs corps existent dans le portage ; sinon, étendre le plan avant de continuer. | T5.9 |
+| O2 | **Résolu au début de T5.9.** `SpawnAttackEventFromStream` crée une tâche de 0xC0 octets sur la liste 0xB, dont l'entrée dépend de `spawnData[0]` : 1 `FUN_80042d34`, 2 `FUN_80042e44`, 8 `FUN_80042bf8`, 0x1B `FUN_80042854`, 0x1D `UpdateAttackEventTask` ; toute autre valeur ne crée rien. Seul `UpdateAttackEventTask` avait un corps dans le portage : le plan est étendu par T5.9a, qui porte les quatre autres. | T5.9, T5.9a |
 | O3 | Dans la fenêtre du jeu, une bande de sol reste visible, alors que le banc sans fenêtre n'en montre aucune. Cet écart n'est pas expliqué ; le reconfirmer après T2.1. | T2.1, T6.1 |
 | O4 | La région `RAM_local_a8` de `MemoryCard` (0x807FFF40, 64 octets, `MemoryCard.cs:269-271`) est contenue dans le tampon de jauge de `BattleManager` (0x807FFEC0..0x807FFFBF, `BattleManager.cs:4470`). Si l'initialiseur de `MemoryCard` tourne, sa région répond pour les 0x40 octets du milieu du tampon ; mesuré avec tous les initialiseurs forcés, les empreintes des deux régions divergent. Le combat n'atteint pas `MemoryCard`. À corriger avant de passer par les écrans de carte mémoire : quelle adresse lui donner ? | T2.2, hors combat |
 | O5 | Seul `PsxHeap` libère une région (`LibGpu.RamRelease` en `PsxHeap.cs:65` et `:84`). Les régions enregistrées par TITLE.EXE et SELECT.EXE restent donc dans la table quand VS.EXE démarre dans la fenêtre du jeu, alors que le banc démarre directement dans VS.EXE. Vérifier si l'une d'elles recouvre une adresse de VS.EXE ; c'est une piste pour O3. | O3, T6.1 |
