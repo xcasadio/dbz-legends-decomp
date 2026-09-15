@@ -2658,9 +2658,12 @@ internal static class FighterCombat
                 AnimStreamOps.AnimStreamOp_HitTestBoundNode(recordPtr, param_1, local_18);
                 break;
 
+            case 0x8005404C: // [8] AnimStreamOp_HitTestProximityLists
+                AnimStreamOps.AnimStreamOp_HitTestProximityLists(recordPtr, param_1, local_18);
+                break;
+
             // BLOCKED -- no effect until ported.
             case 0x80055098: // [6] AnimStreamOp_CallNative (T5.8)
-            case 0x8005404C: // [8] AnimStreamOp_HitTestProximityLists (T5.7)
             case 0x80055104: // [9] AnimStreamOp_CallNativeOnStream (T5.8)
             case 0x80055DC0: // [20] FUN_80055dc0, native (T5.8)
             case 0x800432B0: // [21] SpawnAttackEventFromStream, native (T5.9)

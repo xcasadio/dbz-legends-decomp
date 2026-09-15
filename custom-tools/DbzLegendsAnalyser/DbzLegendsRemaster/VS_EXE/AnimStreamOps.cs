@@ -17,7 +17,8 @@ namespace DbzLegendsRemaster.VS_EXE;
 // data opcodes ModifyBinding, StoreRandom and StoreDistance (T5.3); entries 0, 1 and 4, the
 // motion opcodes IntegrateBounded, AimAtTarget and ApplyVectorAlongAngles (T5.4); entries 7, 10, 17
 // and 18, ApplyRotatedVector, PlaceAtRotatedOffset, PlayVoiceTone and PlaySoundCue (T5.5); entry 16,
-// HitTestBoundNode (T5.6). The other three are listed, BLOCKED, in the dispatcher.
+// HitTestBoundNode (T5.6); entry 8, HitTestProximityLists (T5.7). The other two are listed, BLOCKED,
+// in the dispatcher.
 //
 // THE SPRITE ANIMATION BLOCK. Both sprite opcodes work on a 0x2C-byte block reached through a VM
 // binding, `stream->vmBindings[payload[0]]`. Ghidra's type is SpriteAnimBlock
@@ -637,6 +638,19 @@ internal static class AnimStreamOps
 
     private static readonly byte[] RAM_hitTestBoundNodeFrame = LibGpu.RamRegion(HitTestBoundNodeFrameAddress, 0x90);
 
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: stands for the two SVECTORs AnimStreamOp_HitTestProximityLists keeps at sp+24 (local_a8, the
+    // origin, then the hit point) and sp+32 (local_a0, the delta) and passes to FighterCombat.FUN_800438c0 by
+    // address (jal at 0x80054320). The block keeps that layout: +0x00 local_a8, +0x08 local_a0. Its angles, the
+    // turned VECTOR and the flag word go to libgte as objects. 0x807FFC88..0x807FFC97 is stack (crt0 starts SP
+    // at 0x807FFFF8) and ends exactly where HitTestBoundNodeFrameAddress (0x807FFC98) begins, the lowest block
+    // the port had carved out of the stack, so it aliases none of them.
+    private const int HitTestProximityListsFrameAddress = unchecked((int)0x807FFC88);
+    private const int LocalA8Offset = 0x00;
+    private const int LocalA0Offset = 0x08;
+
+    private static readonly byte[] RAM_hitTestProximityListsFrame = LibGpu.RamRegion(HitTestProximityListsFrameAddress, 0x10);
+
     // An explicit static constructor, so the region above is registered before the first handler of
     // this class runs rather than at whatever point the runtime chooses (beforefieldinit).
     static AnimStreamOps()
@@ -1233,6 +1247,231 @@ internal static class AnimStreamOps
         // 0x80054918: the node's own links come back; the second store is PopMatrix's delay slot.
         PsxRam.WriteI32(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 10) * 4), savedNext);
         PsxRam.WriteI32(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 10) * 4) + 4, savedPrev);
+        LibGte.PopMatrix();
+    }
+
+    // GHIDRA: AnimStreamOp_HitTestProximityLists @ 0x8005404C (VS.EXE)
+    // Entry 8. 1192 bytes, restartPtr unused. Callees: PushMatrix, RotMatrix, SetTransMatrix, SetRotMatrix,
+    // RotTrans twice per entry, FighterCombat.FUN_800438c0, and PopMatrix. AnimStreamOp_HitTestBoundNode's cast,
+    // through the two lists of HitboxNode_ARRAY_80083c78 instead of one node. The payload is laid out the same
+    // way up to payload+8 (the flag word, the hit table, the base, the three words, the hit node binding, the hit
+    // SVECTOR binding, the angle, the delta-minus-crossing binding, the halfword for word +0x0C); payload[10]
+    // holds the flags. Flags 2, 4, 8 and 0x10 act as in HitTestBoundNode, and bits 0x60 pick the lists: 0x20
+    // list 0 alone, 0x40 list 1 alone, anything else list 0 then list 1. Each list is cast in the mode of its
+    // own index, so list 0 also walks the grid cells with the ground node. The first hit ends both loops; when
+    // the hit node's ownTaskNode is -1, the ground node, the flag word also gets 0x10000000.
+    internal static void AnimStreamOp_HitTestProximityLists(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        // 0x80054088
+        int local_70 = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload) * 4);
+        PsxRam.WriteI32(local_70, PsxRam.ReadI32(local_70) & 0x7fffffff);
+
+        // 0x800540B4
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int psVar8 = PsxRam.ReadI32(PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4) + 0x1c);
+        int local_68 = (short)PsxRam.ReadU16(psVar8);
+        if (local_68 == 0)
+        {
+            return;
+        }
+
+        // 0x800540E4: the bindings read at 0x800540B8 serve again.
+        int puVar7 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 2) * 4);
+        int piVar6 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+        int hitNodeBinding = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 4) * 4);
+        int local_50 = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 5) * 4);
+        psVar8 = psVar8 + 2;
+        LibGte.SVECTOR local_98 = new()
+        {
+            vx = 0,
+            vy = (short)PsxRam.ReadU16(PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 6) * 4) + 2),
+            vz = 0,
+        };
+
+        // 0x80054168: the bindings are read again; local_48 is stored in PushMatrix's delay slot.
+        int local_48 = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 7) * 4);
+        LibGte.PushMatrix();
+
+        // 0x80054188: RotMatrix writes the rotation into MATRIX_80084ca4, and SetTransMatrix then
+        // SetRotMatrix load that matrix.
+        // JUSTIFICATION: C# language bridge only
+        // RELATION: the SDK takes MATRIX objects, so the rotation is written back to 0x80084CA4 where
+        // RotMatrix writes it, and the translation SetTransMatrix loads is read from there.
+        LibGte.MATRIX matrix = new();
+        LibGte.RotMatrix(local_98, matrix);
+        for (int i = 0; i < 9; i++)
+        {
+            PsxRam.WriteU16(AnimCmdMesh.DAT_80084ca4 + i * 2, unchecked((ushort)matrix.m[i]));
+        }
+
+        matrix.t[0] = PsxRam.ReadI32(AnimCmdMesh.DAT_80084ca4 + 0x14);
+        matrix.t[1] = PsxRam.ReadI32(AnimCmdMesh.DAT_80084ca4 + 0x18);
+        matrix.t[2] = PsxRam.ReadI32(AnimCmdMesh.DAT_80084ca4 + 0x1c);
+        LibGte.SetTransMatrix(matrix);
+        LibGte.SetRotMatrix(matrix);
+
+        // 0x800541AC: which lists.
+        byte bVar1 = PsxRam.ReadU8(payload + 10);
+        int local_58 = psVar8;
+        int uVar2;
+        int local_60;
+        if ((bVar1 & 0x60) == 0x20)
+        {
+            // 0x800541D4
+            uVar2 = 0;
+            local_60 = 1;
+        }
+        else
+        {
+            uVar2 = (bVar1 & 0x60) == 0x40 ? 1 : 0;
+            local_60 = 2;
+        }
+
+        // 0x800541E4
+        if (uVar2 < local_60)
+        {
+            LibGte.VECTOR local_90 = new();
+            int[] alStack_80 = new int[2];
+            int iVar9 = uVar2 * 0x3c;
+            do
+            {
+                // 0x80054214
+                int iVar5 = 0;
+                if (local_68 > 0)
+                {
+                    int psVar4 = psVar8 + 6;
+                    do
+                    {
+                        // 0x80054228: the delta, turned.
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset, PsxRam.ReadU16(psVar4 + 2));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2, PsxRam.ReadU16(psVar4 + 4));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4, PsxRam.ReadU16(psVar4 + 6));
+                        LibGte.RotTrans(
+                            new LibGte.SVECTOR
+                            {
+                                vx = (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset),
+                                vy = (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2),
+                                vz = (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4),
+                            },
+                            local_90, alStack_80);
+
+                        // 0x80054254
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA0Offset, unchecked((ushort)local_90.vx));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA0Offset + 2, unchecked((ushort)local_90.vy));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA0Offset + 4, unchecked((ushort)local_90.vz));
+                        if ((short)PsxRam.ReadU16(psVar8) != 0)
+                        {
+                            // 0x8005427C
+                            PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA0Offset,
+                                unchecked((ushort)(PsxRam.ReadU16(piVar6) + (ushort)local_90.vx)));
+                            PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA0Offset + 2,
+                                unchecked((ushort)(PsxRam.ReadU16(piVar6 + 4) + (ushort)local_90.vy)));
+                            PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA0Offset + 4,
+                                unchecked((ushort)(PsxRam.ReadU16(piVar6 + 8) + (ushort)local_90.vz)));
+                        }
+
+                        // 0x800542AC: the origin's offset, turned.
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset, PsxRam.ReadU16(psVar4 - 4));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2, PsxRam.ReadU16(psVar4 - 2));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4, PsxRam.ReadU16(psVar4));
+                        LibGte.RotTrans(
+                            new LibGte.SVECTOR
+                            {
+                                vx = (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset),
+                                vy = (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2),
+                                vz = (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4),
+                            },
+                            local_90, alStack_80);
+
+                        // 0x800542E4: origin = base + the turned offset.
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset,
+                            unchecked((ushort)(PsxRam.ReadU16(puVar7) + (ushort)local_90.vx)));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2,
+                            unchecked((ushort)(PsxRam.ReadU16(puVar7 + 2) + (ushort)local_90.vy)));
+                        PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4,
+                            unchecked((ushort)(PsxRam.ReadU16(puVar7 + 4) + (ushort)local_90.vz)));
+
+                        // 0x80054320: list uVar2 of HitboxNode_ARRAY_80083c78, in mode uVar2; origin and hit are the
+                        // same SVECTOR.
+                        int hitNode = FighterCombat.FUN_800438c0(
+                            FighterCombat.HitboxNode_ARRAY_80083c78Address + iVar9,
+                            HitTestProximityListsFrameAddress + LocalA8Offset,
+                            HitTestProximityListsFrameAddress + LocalA0Offset,
+                            HitTestProximityListsFrameAddress + LocalA8Offset,
+                            uVar2);
+                        if (hitNode != 0)
+                        {
+                            // 0x80054334
+                            PsxRam.WriteI32(piVar6 + 0xc, PsxRam.ReadU16(payload + 8));
+                            PsxRam.WriteI32(local_70, PsxRam.ReadI32(local_70) | unchecked((int)0x80000000));
+                            if ((bVar1 & 2) != 0)
+                            {
+                                PsxRam.WriteI32(hitNodeBinding, hitNode);
+                            }
+
+                            if ((bVar1 & 4) != 0)
+                            {
+                                // 0x80054378
+                                PsxRam.WriteU16(local_50, PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset));
+                                PsxRam.WriteU16(local_50 + 2, PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2));
+                                PsxRam.WriteU16(local_50 + 4, PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4));
+                                PsxRam.WriteU16(local_50 + 6, PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 6));
+                            }
+
+                            // 0x800543AC: the crossing, as an offset from the base.
+                            int uVar4 = PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset) - PsxRam.ReadU16(puVar7);
+                            PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset, unchecked((ushort)uVar4));
+                            PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2,
+                                unchecked((ushort)(PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2) - PsxRam.ReadU16(puVar7 + 2))));
+                            PsxRam.WriteU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4,
+                                unchecked((ushort)(PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4) - PsxRam.ReadU16(puVar7 + 4))));
+                            if ((bVar1 & 8) != 0)
+                            {
+                                // 0x800543F4
+                                PsxRam.WriteI32(piVar6, (short)uVar4);
+                                PsxRam.WriteI32(piVar6 + 4, (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2));
+                                PsxRam.WriteI32(piVar6 + 8, (short)PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4));
+                            }
+
+                            if ((bVar1 & 0x10) != 0)
+                            {
+                                // 0x80054420
+                                PsxRam.WriteU16(local_48, unchecked((ushort)(PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA0Offset)
+                                    - PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset))));
+                                PsxRam.WriteU16(local_48 + 2, unchecked((ushort)(PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA0Offset + 2)
+                                    - PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 2))));
+                                PsxRam.WriteU16(local_48 + 4, unchecked((ushort)(PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA0Offset + 4)
+                                    - PsxRam.ReadU16(HitTestProximityListsFrameAddress + LocalA8Offset + 4))));
+                            }
+
+                            // 0x8005445C: the ground node.
+                            if (PsxRam.ReadI32(hitNode + 0xc) == -1)
+                            {
+                                PsxRam.WriteI32(local_70, PsxRam.ReadI32(local_70) | 0x10000000);
+                            }
+
+                            goto LAB_800544b8;
+                        }
+
+                        // 0x80054488
+                        psVar4 = psVar4 + 14;
+                        iVar5 = iVar5 + 1;
+                        psVar8 = psVar8 + 14;
+                    }
+                    while (iVar5 < local_68);
+                }
+
+                // 0x800544A0
+                uVar2 = uVar2 + 1;
+                psVar8 = local_58;
+                iVar9 = iVar9 + 0x3c;
+            }
+            while (uVar2 < local_60);
+        }
+
+    LAB_800544b8:
         LibGte.PopMatrix();
     }
 }

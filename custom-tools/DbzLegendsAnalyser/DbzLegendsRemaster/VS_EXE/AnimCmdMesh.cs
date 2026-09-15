@@ -162,9 +162,9 @@ internal static class AnimCmdMesh
     // this file) uses exactly these five words to set the WHOLE 9-short m[] array plus its trailing
     // pad short (0x80084CA4..0x80084CB7); see that function's header for the full field mapping.
     // This is genuine engine-wide GTE scratch, not private to that function: a cross-reference
-    // census shows 0x80084CA4 also passed by address at 0x80054198, in AnimStreamOp_HitTestProximityLists
-    // (not yet ported), and at 0x80054698, in AnimStreamOp_HitTestBoundNode (AnimStreamOps.cs), which reaches
-    // this constant by qualified name. Declared here only because this file was the first to need it.
+    // census shows 0x80084CA4 also passed by address at 0x80054198, in AnimStreamOp_HitTestProximityLists,
+    // and at 0x80054698, in AnimStreamOp_HitTestBoundNode; both live in AnimStreamOps.cs and reach this
+    // constant by qualified name. Declared here only because this file was the first to need it.
     internal const int DAT_80084ca4 = unchecked((int)0x80084CA4);
     private const int DAT_80084ca8 = unchecked((int)0x80084CA8);
     private const int DAT_80084cac = unchecked((int)0x80084CAC);

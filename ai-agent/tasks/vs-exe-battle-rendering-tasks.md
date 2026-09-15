@@ -891,13 +891,27 @@ Gabarit commun à toutes les tâches de la phase :
   - **O7.** Sur le banc avec attaque, le cumul de `flagsA` vaut maintenant 0x70302DDF, bit 0x100000 compris (0x7004000E en T5.3). Le banc ne dit pas quel enregistrement pose ce bit, donc T5.3 reste 🧪.
   - **Recette.** Build 0 erreur, sans avertissement dans les trois fichiers ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés, puisque le banc de recette n'attaque pas.
 
-### ⏳ T5.7 — Coups, lot 2 : HitTestProximityLists
+### ✅ T5.7 — Coups, lot 2 : HitTestProximityLists
 
 - Objectif : `AnimStreamOp_HitTestProximityLists` (1 192 octets).
 - Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
 - Étapes : gabarit commun de la phase 5.
 - Validation : banc sans exception ; recette.
 - Commit : `feat(vs): port the proximity-list hit test`
+- Note de validation (2026-09-15) :
+  - **Code.** `AnimStreamOp_HitTestProximityLists` est translittéré instruction par instruction dans `AnimStreamOps.cs` (1 192 octets, P7) et branché à l'entrée 8.
+    - Même lancer que `HitTestBoundNode`, à travers les deux listes de `HitboxNode_ARRAY_80083c78` : les bits 0x60 de payload[10] choisissent la liste 0 (0x20), la liste 1 (0x40) ou les deux, chacune dans le mode de son indice.
+    - Un coup sur le nœud de sol (`ownTaskNode` à -1) pose aussi 0x10000000 dans le mot de drapeaux.
+    - Ses deux SVECTOR (sp+24 et sp+32) ont une région de 0x10 octets à 0x807FFC88, juste sous celle de `HitTestBoundNode`.
+    - Le commentaire de `AnimCmdMesh.DAT_80084ca4` cite désormais ses deux utilisateurs.
+  - **Banc avec Start et attaque** : arrêt sur « budget epuise » ; l'entrée 8 tourne 232 fois ; le cumul de `flagsB` vaut 0xB0040087, avec le bit 28 que pose un coup sur le sol (0xA0060087 après T5.6) ; `DeliverPendingHitEvent` est appelée 66 fois (54 après T5.6) et `AddSlotGaugeContribution` 46 fois ; `CtxCentralGauge` finit à 13308.
+  - **Console.** Dans PCSX-Redux (slot 7), trois appels de l'entrée 8 ont été relevés après `FUN_800438c0`, tous des ratés : les deux combattants sont éloignés.
+    - La sonde `scratchpad/t57/replay` rejoue le premier (payload 0x801045BE, drapeaux 0x56, liste 1 seule, flux 0x0001AF34) à partir de la mémoire lue à son entrée.
+    - Les 980 octets comparés au retour sont identiques : les deux enregistrements de combattant, les têtes de liste, `g_groundCellNode` et `MATRIX_80084ca4`. Les deux SVECTOR du cadre valent (182, 0, 0) et (80, 0, 0), comme sur la console après l'appel.
+    - Témoin négatif : avec un octet de matrice attendu faux (`--negative`), la sonde signale 1 écart.
+    - Aucun appel avec coup n'a été capturé. La branche de coup est celle de `HitTestBoundNode`, rejouée en T5.6 ; le bit du sol n'est vu qu'au banc du portage.
+    - L'état trouvé dans l'émulateur (slot 8) a été rechargé à la fin.
+  - **Recette.** Build 0 erreur, sans avertissement dans les trois fichiers ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
 
 ### ⏳ T5.8 — Natives, lot 1
 
