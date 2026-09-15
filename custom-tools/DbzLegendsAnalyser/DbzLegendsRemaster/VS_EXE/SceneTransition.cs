@@ -15,7 +15,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 //                 deletes itself -- state 3 is terminal and falls straight out of the dispatcher's
 //                 `if (iVar1 != 2) return;` every frame thereafter.
 //
-//   UpdateEffectSlotTableTask  list 0xb, id 0, no per-node workspace, created by VS_EXE_exe.FUN_80026a68 at
+//   UpdateAfterimagesTask  list 0xb, id 0, no per-node workspace, created by VS_EXE_exe.FUN_80026a68 at
 //                 boot. A thirty-slot effect drawer over VS_EXE_exe's own DAT_8008D610 block: one
 //                 0x24-byte record per slot, each with its own countdown, and each live slot is
 //                 handed to SpriteDrawer.DrawSpriteGroup once per frame until its countdown goes
@@ -29,7 +29,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 // `(*(code *)*puVar1)()`, which passes nothing and returns into the same place.
 //
 // REGISTRATION IS NOT DONE HERE, and that is deliberate: this file owns no CreateTask call site.
-// VS_EXE_exe.cs creates UpdateEffectSlotTableTask and BattleManager.cs creates RunSubScreenTransitionTask, and each of those
+// VS_EXE_exe.cs creates UpdateAfterimagesTask and BattleManager.cs creates RunSubScreenTransitionTask, and each of those
 // files must add the one `TaskSystem.RegisterCallback` line beside its own CreateTask -- see this
 // file's report. Without those two lines both tasks are still born every match and still dispatch
 // to nothing, exactly as before.
@@ -141,7 +141,7 @@ internal static class SceneTransition
     // The six per-mode entry points RunSubScreenTransitionTask's switch creates on list 10, one per value of the
     // transition's own mode word. All six are bare labels in Ghidra, none is ported in this slice,
     // and each is therefore passed to CreateTask as the raw address the console stores -- the same
-    // treatment VS_EXE_exe.cs already gives UpdateEffectSlotTableTaskAddress and StageBackdrop.cs gives
+    // treatment VS_EXE_exe.cs already gives UpdateAfterimagesTaskAddress and StageBackdrop.cs gives
     // Lab80040f78Address. They are the SUB overlays' own screen tasks (ZCEXT, VSEXT, SPENT, SPEXT),
     // which no slice has reached yet.
     private const int Lab80029a98Address = unchecked((int)0x80029A98);
@@ -167,7 +167,7 @@ internal static class SceneTransition
     // THE ADDRESS ONLY, not the storage. VS_EXE_exe.cs owns the 0x438-byte span (its own
     // `RamRegion(Dat8008d610Address, 0x438)`) and its OWNERSHIP CAVEAT asks this slice to use that
     // array rather than declare a second one -- which is exactly what happens: every access in
-    // UpdateEffectSlotTableTask goes through PsxRam at a PSX address, and the resolver hands it VS_EXE_exe's own
+    // UpdateAfterimagesTask goes through PsxRam at a PSX address, and the resolver hands it VS_EXE_exe's own
     // byte[]. The constant is repeated here only because VS_EXE_exe.cs declares ITS copy `private`;
     // this is the same "reach them by the raw literal rather than declare a second span" move
     // BattleManager.cs already makes for Roster.cs's DAT_80084184. VS_EXE_exe.Dat8008d610Address is
@@ -515,17 +515,17 @@ internal static class SceneTransition
         FUN_800297b0();
     }
 
-    // GHIDRA: UpdateEffectSlotTableTask @ 0x80026888 (VS.EXE)
+    // GHIDRA: UpdateAfterimagesTask @ 0x80026888 (VS.EXE)
     // Not a `FUN_` in Ghidra either: decompiled by address, preview `UndefinedFunction_80026888`,
     // and referenced once as a PARAMETER -- VS_EXE_exe.FUN_80026a68's
-    // `TaskSystem.CreateTask(UpdateEffectSlotTableTaskAddress, 0, 0xb, 0, 1, g_TaskListTail[0xb])`. Created with
+    // `TaskSystem.CreateTask(UpdateAfterimagesTaskAddress, 0, 0xb, 0, 1, g_TaskListTail[0xb])`. Created with
     // contextSize 0, so it has no workspace and reads none; everything it touches is the global
     // block.
     //
     // THE BLOCK IS VS_EXE_exe.DAT_8008D610, thirty 0x24-byte records, 0x438 bytes -- the extent
     // that file's own OWNERSHIP CAVEAT closed (FUN_80026a68 memsets exactly 0x438, and
     // 0x8008D610 + 0x438 lands exactly on FighterSetup.DAT_8008da48). That caveat asked the slice
-    // that ported UpdateEffectSlotTableTask to use THAT array rather than declare a second one, and this does:
+    // that ported UpdateAfterimagesTask to use THAT array rather than declare a second one, and this does:
     // the records are reached by PsxRam at their PSX addresses, which resolve into the very byte[]
     // VS_EXE_exe.cs registered. No second declaration exists anywhere in this file.
     //
@@ -558,7 +558,7 @@ internal static class SceneTransition
     // the dispatcher reaches it through `(*(code *)*puVar1)()` and never looks at v0 -- and
     // TaskSystem.RegisterCallback takes an `Action`, the same contract StageBackdrop.DrawStageTiledSpritesTask
     // already satisfies as a `void`. The constant zero has no reader on either side.
-    internal static void UpdateEffectSlotTableTask()
+    internal static void UpdateAfterimagesTask()
     {
         int piVar3 = Dat8008d610Address;
         int iVar4 = 0;

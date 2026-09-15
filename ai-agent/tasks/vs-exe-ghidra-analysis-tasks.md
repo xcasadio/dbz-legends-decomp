@@ -210,13 +210,14 @@ Gabarit commun : créer chaque fonction (`create-function`), la décompiler, ét
 - Commit : `feat(vs): create and name VM d'animation, lot 5`
 - Note de validation : quatre gestionnaires de la VM de flux créés et nommés. `AnimStreamOp_AdvanceSpriteFrame` (0x8005574C, emplacement 3) : sur le sous-enregistrement de `AnimStreamOp_SelectSpriteFrame`, décompte la durée de la frame (+0x2B), puis avance l'indice (+0x2A) jusqu'au nombre de frames (+0x29), s'arrête sur la dernière ou boucle entre deux indices donnés, recharge la durée (+0x20) et résout de nouveau les trois pointeurs (+0x14, +0x18, +0x1C). `AnimStreamOp_PlaceAtRotatedOffset` (0x800558F8, emplacement 10) : fait tourner un décalage immédiat par les angles d'un enregistrement lié (+4, et +2 moins 0x400), l'ajoute à une position liée, écrit le résultat dans une position liée et efface le bit 30 d'un mot lié. `AnimStreamOp_PlayVoiceTone` (0x80055BC4, emplacement 17) : appelle `FUN_8005f480` avec un emplacement de voix lu par liaison et un ton ; `FUN_8005f480` y fait un key-on par `FUN_8006b4a0` (huit arguments dans l'ordre de `SsUtKeyOnV` : voix, VAB, programme, ton, note, fin, volumes) puis règle le volume par `FUN_8006bdd8`. `AnimStreamOp_PlaySoundCue` (0x80055C14, emplacement 18) : sauf si le mot +0x10 de `DAT_8008d320` porte 0x4000004, appelle `FUN_8005ef20`, qui joue une ligne de la table 0x80084C10 sur la banque de +0x154 de `DAT_8008d284` (onze appelants, dont les gestionnaires de réaction aux coups). Aucun C# ne porte ces adresses.
 
-### ⏳ T2.9 — VM d'animation, lot 6 : 0x80026784, 0x80043284, 0x800432B0
+### ✅ T2.9 — VM d'animation, lot 6 : 0x80026784, 0x80043284, 0x800432B0
 
 - Objectif : créer ces fonctions, établir leur rôle, les nommer si le rôle est prouvé.
 - Sources : Ghidra `/VS.EXE`. Fichiers : portage C# qui cite ces adresses, `docs/types/DbzLegendsTypes.h` si un type change.
 - Étapes : gabarit commun de la phase 2.
 - Validation : chaque adresse est l'entrée d'une fonction ; décompilation relue ; build et vérificateur d'adresses si du C# change.
 - Commit : `feat(vs): create and name VM d'animation, lot 6`
+- Note de validation : les trois cibles sont des fonctions natives de la table 0x80083C60, appelées par `AnimStreamOp_CallNative` avec (enregistrement lié, pointeur relatif au flux). `SpawnFighterAfterimage` (0x80026784, emplacement natif 3) : si le combattant a moins de cinq images rémanentes (+0x227), prend une entrée libre de la table de 30 à 0x8008D610 et y copie pour 5 frames sa position, `spriteGroup`, ses bits de miroir, `otBias`, `clutId + 1`, `texVramX` et `texVramY`, avec le combattant propriétaire en +0x20. La tâche de T2.3 redessine ces copies en s'assombrissant : la preuve « image rémanente » est donc complète et la tâche devient `UpdateAfterimagesTask` (Ghidra et portage). `SpawnAttackEventFromStream` (0x800432B0, emplacement natif 1) : crée une tâche de contexte 0xC0 dont l'entrée dépend de la sorte (1, 2, 8, 0x1B, 0x1D → `UpdateAttackEventTask`), la remplit comme `CreateAttackEventTask` (position, rotation, `attackerTaskNode = g_CurrentTask`, liaisons) et lie son flux dans `g_AttackEffectStreams` ; sa variable locale est typée `AttackEventRecord *`. `SnapAttackEventToAttacker` (0x80043284, emplacement natif 5) : rappelle `FUN_80042f74`, qui recalcule `pos` de l'événement depuis la frame et l'orientation du combattant attaquant. Trois nouvelles entrées de tâche sans fonction découvertes (0x80042854, 0x80042BF8, 0x80042E44) : ajoutées au plan en T2.18. `effectSlotCount` (+0x227) et la table 0x8008D610 gardent leur nom jusqu'aux phases 6 et 5. Portage : `UpdateEffectSlotTableTask` renommé ; build 0 erreur ; vérificateur tenu.
 
 ### ⏳ T2.10 — VM de script, lot 1 : 0x80037374, 0x8003737C, 0x800381B4, 0x8003838C
 
@@ -281,6 +282,14 @@ Gabarit commun : créer chaque fonction (`create-function`), la décompiler, ét
 - Étapes : gabarit commun de la phase 2 ; chercher d'abord ce qui atteint ce code (appel, table, saut).
 - Validation : le bloc appartient à une fonction ; décompilation relue.
 - Commit : `feat(vs): create the function hidden between FUN_8005cf78 and FUN_8005d1f4`
+
+### ⏳ T2.18 — Entrées de tâche d'événement d'attaque : 0x80042854, 0x80042BF8, 0x80042E44
+
+- Objectif : les trois points d'entrée que `SpawnAttackEventFromStream` passe à `CreateTask` pour les sortes 0x1B, 8 et 2 (la sorte 1 vise 0x80042D34, déjà en T2.16) ; ils commencent par un prologue et n'appartiennent à aucune fonction.
+- Sources : Ghidra `/VS.EXE` (`SpawnAttackEventFromStream` @ 0x800432B0, découvert en T2.9).
+- Étapes : gabarit commun de la phase 2 ; les comparer à `UpdateAttackEventTask`, qui sert la sorte 0x1D.
+- Validation : chaque adresse est l'entrée d'une fonction ; décompilations relues avec `AttackEventRecord`.
+- Commit : `feat(vs): create and name the attack event task entries spawned from streams`
 
 ---
 
