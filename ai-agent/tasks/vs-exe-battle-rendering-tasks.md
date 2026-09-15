@@ -982,7 +982,7 @@ Gabarit commun à toutes les tâches de la phase :
 
 ## Phase 6 — Clôture
 
-### ⏳ T6.1 — Recette et vérification dans la fenêtre du jeu
+### 🧪 T6.1 — Recette et vérification dans la fenêtre du jeu
 
 - Objectif : mettre à jour les témoins de la recette, puis obtenir la validation manuelle de l'auteur.
 - Fichiers : `custom-tools/scripts/vs_acceptance.sh`, ce plan, `ai-agent/README.md`.
@@ -991,6 +991,12 @@ Gabarit commun à toutes les tâches de la phase :
   2. Demander à l'auteur de lancer TITLE → SELECT → VS dans la fenêtre du jeu.
 - Validation : recette verte ; confirmation de l'auteur, la tâche restant en 🧪 jusque-là.
 - Commit : `test(vs): update the VS acceptance witnesses after the rendering fixes`
+- Note de validation (2026-09-15) :
+  - **Recette relancée** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15581/8900.
+  - **Témoins mis à jour** dans `vs_acceptance.sh` :
+    - sprites 15120/7198 devient 15581/8900. Le témoin est passé à 15120/8398 avec les corps des combattants (T5.1), à 15140/8418 avec les images rémanentes (T5.8), puis à 15581/8900 avec les tâches d'événement d'attaque, moins les images rémanentes que plus rien ne crée (T5.9) ;
+    - l'appui de la recette, `DBZ_PAD_PRESS_MASK=0x0800`, est Start et non R1 (`PadInputBackend.Start = 0x0800`, `R1 = 0x0008`). Le commentaire et le bandeau le disent maintenant.
+  - **Reste** : l'auteur lance TITLE → SELECT → VS dans la fenêtre du jeu. La tâche reste en 🧪 jusqu'à sa confirmation.
 
 ---
 
