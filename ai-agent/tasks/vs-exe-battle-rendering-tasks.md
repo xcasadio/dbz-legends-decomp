@@ -569,7 +569,7 @@ Gabarit commun à toutes les tâches de la phase :
     - la signature C# du bouchon (`int, int, short[], short[], uint`).
   - **C#** : aucun fichier touché (`git status`).
 
-### ⏳ T5.6b — Impact sur les autres signatures et structures voisines (D5)
+### ✅ T5.6b — Impact sur les autres signatures et structures voisines (D5)
 
 - Objectif : vérifier si les types de T5.6a changent la signature ou la lecture d'autres fonctions (appelants, appelés, autres utilisateurs des mêmes enregistrements), et relever les structures que l'analyse fait découvrir.
 - Sources : Ghidra `/VS.EXE`. Fichiers : `docs/types/DbzLegendsTypes.h`.
@@ -579,6 +579,36 @@ Gabarit commun à toutes les tâches de la phase :
   3. Consigner chaque signature C# prouvée fausse ; sa correction est planifiée à part, pas faite ici.
 - Validation : la liste des signatures vérifiées avec le résultat de chaque comparaison ; aucun C# touché.
 - Commit : `feat(vs): check the signatures and records around FUN_800438c0`
+- Note de validation (2026-09-15) :
+  - **Signatures comparées, Ghidra contre C#.**
+    - `FUN_800438c0` : `ProximityNode *(ProximityList *list, SVECTOR *origin, SVECTOR *delta, SVECTOR *hit, int mode)` contre `private static int FUN_800438c0(int, int, short[], short[], uint)` (`AnimCmdEffects.cs:1352`). **Prouvée fausse** :
+      - `delta` et `hit` sont des adresses, pas des tableaux gérés ;
+      - `hit` reçoit quatre demi-mots, alors que l'appel de `AnimCmd_AttSet` lui passe un `short[3]` (`AnimCmdEffects.cs:619`) ;
+      - `AnimStreamOp_HitTestProximityLists` passe la même adresse pour `origin` et `hit`, ce que des tableaux ne peuvent pas exprimer ;
+      - la méthode est privée à `AnimCmdEffects.cs`, alors que les deux tests de coup en ont besoin.
+      - `mode` en `uint` ne change rien, puisqu'il vaut 0 ou 1.
+    - `FUN_80045998` `(ProximityList *, ProximityNode *, CollisionHull *)`, `FUN_80045a38` `(ProximityList *, ProximityNode *)` et `FUN_80045814` `(ProximityNode *node)` : conformes à `FighterCombat.cs:1526`, `:1553` et `:1441`, où les adresses sont des `int`.
+    - `FUN_80045130` `short (ProximityList *list, ushort stamp, SVECTOR *center, ushort radius)` : conforme à `EffectSystem.cs:257`, sauf le retour. L'image le lit en `lh`, le C# le déclare `ushort` ; comme il vaut 0 ou 1, cela n'a aucun effet.
+    - `FUN_80055dfc` `void (FighterRecord *fighter, void *data)` : `SceneTransition.cs:1346` ne déclare qu'un paramètre. Son seul chemin d'appel en passe deux, et le second, chargé dans la fente de délai, n'est pas lu. Aucun effet.
+    - `AnimCmd_AttSet`, `AnimCmd_HitzSet` et `StepFighterAnimAndProximity` : conformes (`AnimCmdEffects.cs:599`, `:1200`, `FighterTask.cs:1176`). Les appels de `FighterSubstitution.cs:139` et `:500` passent bien `fighter + 0xF8`, 0x80083CB4 et 0x80101BA4.
+    - `AnimStreamOp_HitTestBoundNode` et `AnimStreamOp_HitTestProximityLists` n'ont pas de corps C# (BLOCKED) : rien à comparer.
+  - **Typé dans Ghidra.**
+    - Les prototypes de `FUN_80045130`, `FUN_80045814` et `FUN_80055dfc`.
+    - Les variables locales de `FUN_80045130` (`node`, `minCellX/Z`, `maxCellX/Z`, `stamped`), `AnimCmd_HitzSet` (`node`), `AnimStreamOp_HitTestBoundNode` (`boundNodeList`, `boundNode`, `savedNext`, `savedPrev`, `hitNode`, `hitNodeBinding`) et `AnimStreamOp_HitTestProximityLists` (`hitNode`, `hitNodeBinding`).
+    - Les commentaires d'en-tête de `FUN_80045130` et `FUN_80045814`.
+    - Les décompilations se lisent en champs.
+  - **Découvert.**
+    - `StepAnimStream` appelle chaque entrée de la table 0x80083C10 avec `(payload, stream, &restart)`, mais les natives (entrées 20 à 25) attendent `(enregistrement, donnée)`. Deux gestionnaires les appellent ainsi, avec la donnée au mot de payload+2 (plus `streamBase` quand il est positif ou nul) et l'indice de native au mot de payload+6 :
+      - `AnimStreamOp_CallNative` (entrée 6), avec `stream->vmBindings[payload[0]]` ;
+      - `AnimStreamOp_CallNativeOnStream` (entrée 9), avec `stream`.
+      Les prototypes `(enregistrement, donnée)` de l'auteur sont donc justes. À reprendre en T5.8, qui branche ces entrées.
+    - `hitTargetLink` (+0xF4) contient un `ProximityNode *` : `FUN_80055dfc` efface le bit 31 de `flagsB` quand il vaut le nœud de l'adversaire (`opponentTaskNode->context + 0xF8`). Aucune instruction ne l'écrit directement. Mais `binding_38` y pointe (variable de VM 10), et les deux tests de coup rangent le nœud touché dans `vmBindings[payload[4]]` quand le bit 2 de leur drapeau est posé. Que les flux d'attaque choisissent l'indice 10 reste une question de données, non vérifiée.
+    - `opponentListLink` (+0x60), que `UpdateFighter` remplit avec `&opponent->listNext`, est la variable de VM 20. Le nœud que `HitTestBoundNode` isole est `vmBindings[payload[10]]` : ses `next` et `prev` sont sauvés, mis à zéro, puis rétablis.
+    - Le code sans fonction à 0x8003FF80..0x800405A0 : voir O9.
+  - **Non typé, avec la raison** (voir O10).
+    - Les champs de `FighterRecord` (`listNext`, `listPrev`, `hitTargetLink` et `opponentListLink` en `ProximityNode *`, `hitHullTable` en `CollisionHull *`) : `FighterRecord` vient de l'archive, et les quatre types de T5.6a sont encore dans le programme.
+    - Les globaux 0x80083C78 (`ProximityList[2]`), 0x80101BA4 (une `CollisionHull` suivie de 5 faces) et 0x800B35DC (`ProximityNode[256]`) : Ghidra nomme une donnée typée d'après son type (`VECTOR_801faa84` dans `AnimCmd_AttSet`), alors que le C# emploie les noms `DAT_` (D3).
+  - **C#** : aucun fichier touché.
 
 ### ⚠️ T5.6 — Coups, lot 1 : HitTestBoundNode
 
@@ -647,6 +677,8 @@ Gabarit commun à toutes les tâches de la phase :
 | O6 | La plage 0x80058CC0..0x800594B3 de VS.EXE (2 036 octets, entre `BuildSlotDigitQuads` et `FUN_800594b4`) n'est pas désassemblée dans Ghidra, et un balayage de l'image ne trouve rien qui l'atteigne. Elle porte des prologues à 0x80058CC0 et 0x8005932C, n'appelle rien, lit les tables d'ancrage de T4.4 et ctx+0x2C2C..0x2C44, écrit ctx+0x2C50/0x2C5C, et touche d'autres décalages du contexte jusqu'à 0x2CC8. Le portage n'en a pas besoin, puisque rien ne l'exécute. Faut-il la désassembler et la typer dans le plan d'analyse Ghidra ? Au passage, ReVa signale aussi du code sans fonction définie à 0x8003CDE4. | Plan d'analyse Ghidra |
 | O7 | Le critère de T5.3 (bit 0x100000 de `flagsA` posé par `ModifyBinding` pendant une attaque) ne peut pas être observé avant T5.6. Dans le flux d'attaque, le OU suit `HitTestBoundNode` et un `BranchIf` sur le bit 31 de `flagsB`, et au banc, `HitTestBoundNode` est atteint 9 fois mais reste BLOCKED. À revérifier en T5.6 ; T5.3 reste 🧪 jusque-là. | T5.3, T5.6 |
 | O8 | `HitTestBoundNode` (T5.6) et `HitTestProximityLists` (T5.7) ne détectent un coup que si `FUN_800438c0` renvoie un pointeur non nul. Or le portage n'a de cette fonction qu'un bouchon BLOCKED qui renvoie 0 (`AnimCmdEffects.cs:1351`) ; un troisième appelant est à 0x8003D1A0. Elle couvre 0x800438C0..0x8004512F (un seul `jr ra`, à 0x80045128), soit environ 6 250 octets et 481 lignes décompilées. Ghidra la type `undefined4 *FUN_800438c0(int *, ushort *, ushort *, undefined2 *, int)` ; ses appelés sont `FUN_80045998` et `FUN_80045a38` (déjà portés) et `SquareRoot0`. Aucune tâche du plan ne la porte, et elle dépasse P7. Décision de l'auteur (D5) : l'analyser d'abord, en T5.6a (ses types) puis T5.6b (l'impact sur les autres signatures et les structures voisines) ; sa translittération n'est pas planifiée pour l'instant. T5.6a a montré que ce n'est pas une résolution de zone d'attaque mais une coupe par segment à travers une liste de proximité. | T5.6, T5.7 |
+| O9 | Trois fonctions de VS.EXE n'ont pas de définition dans Ghidra, aux prologues 0x8003FF80, 0x80040184 et 0x8004059C. Un balayage de l'image ne trouve ni appel ni pointeur vers 0x80040184.<br>• 0x80040184 construit jusqu'à 256 `ProximityNode`, pris de 0x3C en 0x3C à 0x800B35DC, et les pousse sur la liste 0 (0x80083C78). Il lit une table d'entrées de 8 octets (coque, sorte) et une liste de placements (compte, puis entrées de 6 octets : indice, x, z). La sorte 2 ajoute trois nœuds qui couvrent un carré de 2 × 2 cellules, reliés au premier par l'octet +0x1A (4, puis -1, -2 et -3). Il crée ensuite la tâche 0x8003FF80.<br>• Cette tâche dessine chaque objet (`FUN_80051758` avec `rot`, puis `FUN_80051920` sur le bloc désigné par le mot qui précède la coque).<br>• Quand l'octet de tampon d'un nœud est non nul, la tâche reporte ce tampon sur le premier nœud de l'objet. Pour le premier nœud lui-même, elle le détache (`FUN_80045a38`) et appelle 0x8004059C, qui crée une tâche.<br>Faut-il créer ces fonctions et typer ces enregistrements dans le plan d'analyse Ghidra, comme le demande O6 pour son code ? | Plan d'analyse Ghidra |
+| O10 | Une fois `CollisionFace`, `CollisionHull`, `ProximityNode` et `ProximityList` déplacés dans l'archive :<br>• (a) Faut-il retyper, dans `FighterRecord`, `listNext`, `listPrev`, `hitTargetLink` et `opponentListLink` en `ProximityNode *`, et `hitHullTable` en `CollisionHull *` ?<br>• (b) Faut-il plutôt enchâsser un `ProximityNode` à +0xF8 ? Cela renommerait `pos`, `rot`, `cellX` et leurs voisins dans tout Ghidra, alors que rien ne montre encore que +0x124..+0x133 appartiennent au nœud.<br>• (c) Faut-il typer les globaux 0x80083C78, 0x80101BA4 et 0x800B35DC dès maintenant, ce qui change leurs étiquettes Ghidra, ou lors de la translittération de `FUN_800438c0`, en même temps que les noms C# (D3) ? | T5.6b, translittération de `FUN_800438c0` |
 
 ## Hors périmètre
 
