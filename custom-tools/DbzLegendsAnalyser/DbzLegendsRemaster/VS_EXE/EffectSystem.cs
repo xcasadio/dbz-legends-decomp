@@ -122,11 +122,13 @@ internal static class EffectSystem
     // The full-screen fade quad's own TAG address — the packet FUN_80042054 case 8 initialises and
     // FUN_800424b0 ramps. VS_EXE_exe.cs already carries this same constant privately, for its own
     // `AddPrim(DAT_8008d420 + 0x206c, &DAT_800c3bfc)` call; a constant is not storage, so repeating
-    // the address here is not the duplicate-storage defect. NO RamRegion is registered over it, and
-    // that is deliberate: 0x800C3BFC lies inside VS.EXE's own image extent (load 0x80020000, file
-    // 0xE6000 bytes less the 0x800 header = 0x80020000..0x80105800), so VS_EXE_exe.ResolveAddress
-    // already answers for it through PsxExeImage. A RamRegion here would be RESOLVED FIRST and
-    // would therefore shadow that with a second, empty copy of the same twelve bytes.
+    // the address here is not the duplicate-storage defect. The STORAGE is SceneTransition.cs's
+    // DAT_800c3bfc, a RamRegion over the packet's 0x38 bytes, and it has to be a region: the packet
+    // is AddPrim'd by address, and the rasterizer resolves links through the region table only,
+    // never through PsxExeImage. The note that stood here said no region was registered over it,
+    // and in a boot that never entered SceneTransition that was true -- case 8 then wrote the quad
+    // into the image, where FUN_800411b4's AddPrim could not reach it (measured 2026-09-15).
+    // VS_EXE_exe.ArmRegions now arms SceneTransition before main's first call into this class.
     //
     // THE PACKET IS A POLY_GT4 and every DAT_800c3cXX name below is one of its fields, read off the
     // layout rather than guessed — case 8 writes all of them and the offsets line up exactly:
@@ -195,12 +197,26 @@ internal static class EffectSystem
     // out of it run upward from 0x807FFD70 with no gaps: BattleCamera 0x807FFD70..0x807FFE80,
     // FighterCombatArms 0x807FFE80..0x807FFEC0, BattleManager 0x807FFEC0..0x807FFFC0,
     // AnimCmdControl 0x807FFFC0, BattleScene 0x807FFFD0, AnimCmdEffects 0x807FFFE0,
-    // AnimVmInterpreter 0x807FFFF0. This block sits BELOW all of them, at 0x807FFD60, so it can
-    // never overlap one. Layout, rebased to 0: +0x00 local_18, +0x02 local_16.
-    private const int Fun80042054FrameAddress = unchecked((int)0x807FFD60);
+    // AnimVmInterpreter 0x807FFFF0, and SceneTransition.cs's FUN_800297b0 frame just below them at
+    // 0x807FFD60..0x807FFD67. This block sits below that one, at 0x807FFD50, so it can never overlap
+    // one. It used to sit at 0x807FFD60 as well: two regions at one base, which the region table
+    // resolves for both with whichever registered first, while FUN_800297b0 writes its own array
+    // directly and reads it back by address. Layout, rebased to 0: +0x00 local_18, +0x02 local_16.
+    private const int Fun80042054FrameAddress = unchecked((int)0x807FFD50);
 
     private static readonly byte[] Fun80042054Frame =
         LibGpu.RamRegion(Fun80042054FrameAddress, 0x10);
+
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: declared for its PRESENCE, as in StageBackdrop.cs. Without an explicit static
+    // constructor the class is beforefieldinit, and FUN_80042054, which reaches its frame only by
+    // ADDRESS, never touches the field that registers it. Measured on 2026-09-15: main's boot call
+    // FUN_80042054(8, 0) wrote 0xFFFF and 0x1111 into a frame that did not exist yet, both stores
+    // were dropped, and the upload that follows read nothing. With this constructor declared, the
+    // region registers on the first call into the class, before its first store.
+    static EffectSystem()
+    {
+    }
 
     // =====================================================================================
     // FUN_80045130 — the attack-zone registration

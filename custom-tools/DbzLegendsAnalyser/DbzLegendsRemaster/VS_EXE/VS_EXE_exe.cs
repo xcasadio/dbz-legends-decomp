@@ -104,6 +104,10 @@ internal sealed class VS_EXE_exe
     private static bool ArmRegions()
     {
         StageBackdrop.EnsureRegions();
+
+        // The fade quad at 0x800C3BFC: EffectSystem.FUN_80042054 case 8 fills it during main's boot
+        // and FUN_800411B4 AddPrims it by address, but its region belongs to SceneTransition.
+        SceneTransition.EnsureRegions();
         return true;
     }
 

@@ -178,7 +178,7 @@ Arbitrages de l'agent, à valider par l'auteur :
   - **Grille.** La sonde du diagnostic, sans rien forcer, lit la case 0 : v3 = (0x100, 0, 0x100), code 0x2E, tpage 0x000B, clut 0x7880, et le drapeau 0x800B7216 vaut 1. Ce sont les valeurs lues sur la console.
   - **Recette.** `vs_acceptance.sh` : 14/14, 5/5, 49396, témoins `--diag-vs` inchangés.
 
-### ⏳ T2.2 — Les 14 autres classes à région
+### ✅ T2.2 — Les 14 autres classes à région
 
 - Objectif : savoir quelles autres classes perdent des écritures, et corriger celles-là (P3).
 - Fichiers : les classes prouvées cassées ; `Validation/VsBootDiagnostic.cs` si le mode de comparaison y est ajouté.
@@ -187,6 +187,26 @@ Arbitrages de l'agent, à valider par l'auteur :
   2. Corriger comme en T2.1 chaque classe dont la région diffère entre les deux courses.
 - Validation : plus aucune région ne diffère entre les deux courses ; recette.
 - Commit : `fix(vs): arm every VS.EXE region before its first write` (ou `test(vs): compare region contents with forced type initializers` si aucune classe n'est cassée)
+- Note de validation :
+  - **Mesure**, faite avec la sonde du diagnostic, sans modifier le banc. Scénario : 1 300 yields, Start au yield 300. Dans l'ordre :
+    - empreintes FNV de chaque région à 7 instants, avec et sans les 50 initialiseurs de `VS_EXE` forcés ; deux courses normales donnent des empreintes identiques, donc le démarrage est déterministe ;
+    - détecteur d'accès précoces, qui enveloppe le résolveur de PsxRam et relève la pile d'appel du premier accès. Témoin négatif, initialiseurs forcés : aucun accès.
+  - **Deux pertes prouvées, corrigées.**
+    - `EffectSystem.FUN_80042054(8, 0)`, appelée par `main` au démarrage, écrit 0xFFFF et 0x1111 dans sa pile 0x807FFD60 avant que la région n'existe. Les écritures sont perdues et le `LoadImage` qui suit ne lit rien. Correction : constructeur statique explicite dans `EffectSystem`.
+    - Le quad de fondu 0x800C3BFC est écrit par ce même appel, mais sa région appartient à `SceneTransition`, que le combat n'initialise jamais. Les écritures partent dans l'image, que l'`AddPrim` de `FUN_800411b4` ne peut pas atteindre. Correction : `SceneTransition.EnsureRegions()` et un constructeur statique, appelés depuis `ArmRegions`. Le commentaire d'`EffectSystem` qui affirmait qu'aucune région ne couvrait ce quad est corrigé.
+  - **Collision corrigée dans la foulée.** `EffectSystem` et `SceneTransition` partageaient la base synthétique 0x807FFD60, et `FUN_800297b0` écrit son propre tableau puis le relit par adresse ; armer les deux classes au démarrage rendait la collision systématique. La pile d'`EffectSystem` passe à 0x807FFD50, qu'aucun autre code n'utilise (`rg`).
+  - **Après correction.** Plus aucun accès précoce sur ces régions. Le quad de fondu et les deux piles ont les mêmes empreintes en course normale et en course forcée (yields 30, 300 et 1 200).
+  - **Restent, sans perte.**
+    - Les lectures anticipées de `CharacterPrimitives` sont servies par l'image, qui contient les mêmes octets.
+    - Le chevauchement de régions `MemoryCard`/`BattleManager` (O4) n'est pas atteint pendant le combat.
+    - Deux lectures viennent de la sonde elle-même.
+    - Limite de la mesure : les accès qui passent directement par `LibGpu.RamResolve` ne sont pas vus.
+  - **Banc** (`--diag-vs 900`, Start à 300) :
+    - image 240 inchangée ; image 600 : le décor en combat ;
+    - 182 primitives, parcours complet ;
+    - +0x98 toujours à 0, jusqu'à T5.1.
+  - **Recette.** Build 0 erreur ; 14/14, 5/5, 49396, témoins inchangés.
+  - **Commit** : `fix(vs): arm the fade quad and effect frame regions before main's boot writes`.
 
 ---
 
@@ -400,6 +420,8 @@ Gabarit commun à toutes les tâches de la phase :
 | O1 | Propriétaire et rôle de `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`. Ces tables se trouvent à 0x3F4 octets de la table des portraits de `Roster.cs` ; les établir dans Ghidra avant de les déclarer. | T4.4 |
 | O2 | `SpawnAttackEventFromStream` crée des tâches d'événement d'attaque. Vérifier au début de T5.9 que leurs corps existent dans le portage ; sinon, étendre le plan avant de continuer. | T5.9 |
 | O3 | Dans la fenêtre du jeu, une bande de sol reste visible, alors que le banc sans fenêtre n'en montre aucune. Cet écart n'est pas expliqué ; le reconfirmer après T2.1. | T2.1, T6.1 |
+| O4 | La région `RAM_local_a8` de `MemoryCard` (0x807FFF40, 64 octets, `MemoryCard.cs:269-271`) est contenue dans le tampon de jauge de `BattleManager` (0x807FFEC0..0x807FFFBF, `BattleManager.cs:4470`). Si l'initialiseur de `MemoryCard` tourne, sa région répond pour les 0x40 octets du milieu du tampon ; mesuré avec tous les initialiseurs forcés, les empreintes des deux régions divergent. Le combat n'atteint pas `MemoryCard`. À corriger avant de passer par les écrans de carte mémoire : quelle adresse lui donner ? | T2.2, hors combat |
+| O5 | Seul `PsxHeap` libère une région (`LibGpu.RamRelease` en `PsxHeap.cs:65` et `:84`). Les régions enregistrées par TITLE.EXE et SELECT.EXE restent donc dans la table quand VS.EXE démarre dans la fenêtre du jeu, alors que le banc démarre directement dans VS.EXE. Vérifier si l'une d'elles recouvre une adresse de VS.EXE ; c'est une piste pour O3. | O3, T6.1 |
 
 ## Hors périmètre
 

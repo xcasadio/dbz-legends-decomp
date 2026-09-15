@@ -97,9 +97,15 @@ internal static class SceneTransition
     // GHIDRA: DAT_800c3bfc @ 0x800C3BFC (VS.EXE)
     // The twelve bytes RunSubScreenTransitionTask zeroes at 0x800C3C00/01/02, 0C/0D/0E, 18/19/1A and 24/25/26.
     // VS_EXE_exe.cs already carries this ADDRESS as a private constant (its FUN_800411b4 submits it
-    // through `AddPrim(DAT_8008d420 + 0x206c, ...)`) but declares no STORAGE for it, so nothing in
-    // the port can currently write those bytes; this is the first declaration of the span itself,
-    // and later readers must use it rather than declare a second one.
+    // through `AddPrim(DAT_8008d420 + 0x206c, ...)`) but declares no STORAGE for it; this is the
+    // one declaration of the span itself, and later readers must use it rather than declare a
+    // second one. EffectSystem.cs's FUN_80042054 case 8 writes the whole packet through PsxRam.
+    //
+    // THE REGION MUST EXIST FROM BOOT, not from the first sub-screen transition. Case 8 runs during
+    // main's boot and FUN_800411b4 AddPrims the packet by address; neither touches a field of this
+    // class. Measured on 2026-09-15: in a boot that never entered this class, every one of those
+    // stores landed in PsxExeImage, which the rasterizer cannot reach, so the quad could not be
+    // drawn. VS_EXE_exe.ArmRegions therefore calls EnsureRegions below.
     //
     // The extent is 0x38, one POLY_GT4: the four byte triples above sit at +0x04, +0x10, +0x1C and
     // +0x28 from this base, which is exactly a POLY_GT4's four r/g/b triples, and BattleScene.cs's
@@ -125,9 +131,26 @@ internal static class SceneTransition
     // stack runs down 0x8000 bytes, and the lowest synthetic frame any other file in this port
     // claims is BattleCamera.cs's FrameBase at 0x807FFD70. This block sits eight bytes BELOW that
     // one, outside the whole 0x807FFD70..0x807FFFF8 chain those files describe as packed.
+    // EffectSystem.cs's FUN_80042054 frame claimed this same base until 2026-09-15; it now sits at
+    // 0x807FFD50, below this one.
     private const int Local10Address = unchecked((int)0x807FFD60);
 
     private static readonly byte[] local_10 = LibGpu.RamRegion(Local10Address, 8);
+
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: VS_EXE_exe.ArmRegions calls this so the fade quad's region exists before main's
+    // boot writes it (see DAT_800c3bfc above). The call runs this class's type initializer only
+    // because the explicit static constructor below exists.
+    internal static void EnsureRegions()
+    {
+    }
+
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: declared for its PRESENCE, as in StageBackdrop.cs. Without it the class is
+    // beforefieldinit, and calling the empty EnsureRegions above would register nothing.
+    static SceneTransition()
+    {
+    }
 
     // GHIDRA: DrawScreenFadeTask @ 0x800298E8 (VS.EXE)
     // The task FUN_800297b0 creates on list 5 alongside the fade quad. Ghidra has no function here
