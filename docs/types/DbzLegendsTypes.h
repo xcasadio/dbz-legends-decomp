@@ -441,7 +441,7 @@ struct CollisionHull {
  * des HitboxNode. Les noms de l archive que les preuves confirment sont gardes (next, cellX, cellZ,
  * unknown_0x08) ; vertexData devient hull, hitFlags devient hitStamp (FUN_80045130 compare sa
  * valeur, ce n est pas un jeu de bits), baseX/baseY/baseZ deviennent pos.
- *   TAILLE : trois foulees de 0x3C -- les 256 noeuds de 0x800B35DC (FUN_80040184), g_groundCellNode
+ *   TAILLE : trois foulees de 0x3C -- les 256 noeuds de g_stagePropNodes (SetupStageProps), g_groundCellNode
  *   (0x80082DE8), qui s arrete la ou 0x80045B3C reference l objet suivant (0x80082E24), et la paire de
  *   tetes de 0x80083C78. Le combattant en porte un a +0xF8 (FighterRecord reste a plat) :
  *   hitHullTable, cellX/cellZ, hitStamp, pos et rot tombent aux memes decalages.
@@ -458,13 +458,13 @@ struct CollisionHull {
  *   FUN_80045814 : cellX = pos.vx >> 9 et cellZ = pos.vz >> 9, ramenes dans -0x40..0x3F.
  *   ownTaskNode : le noeud de tache du proprietaire (CreateFighterTask). AnimCmd_AttSet et
  *     AnimCmd_HitzSet comparent ownTaskNode + 0x18, son contexte (CreateTask), aux six pointeurs de
- *     +0x18 du combattant courant. 0 pour les noeuds de 0x800B35DC, -1 pour g_groundCellNode ;
+ *     +0x18 du combattant courant. 0 pour les noeuds de g_stagePropNodes, -1 pour g_groundCellNode ;
  *     AnimStreamOp_HitTestProximityLists pose 0x10000000 dans le mot lie par payload[0] quand le
  *     noeud touche vaut -1.
  *   hitStamp : ecrit en demi-mot (FUN_80045130, FUN_800438c0), lu octet par octet (FUN_80045130 et
- *     la tache 0x8003FF80 lisent +0x18 ; AnimCmd_HitzSet lit +0x18 et +0x19 puis les remet a zero
+ *     UpdateStageProps lisent +0x18 ; AnimCmd_HitzSet lit +0x18 et +0x19 puis les remet a zero
  *     en octets ; AnimCmd_AttSet y ecrit un octet). Garde en ushort, comme dans FighterRecord.
- *   rot : la tache 0x8003FF80 le passe a FUN_80051758(rot, translation), qui le donne a RotMatrix,
+ *   rot : UpdateStageProps le passe a FUN_80051758(rot, translation), qui le donne a RotMatrix,
  *     comme FighterRecord.rot. */
 struct HitboxNode {
     struct HitboxNode *next;        /* +0x00 */
@@ -475,8 +475,8 @@ struct HitboxNode {
     short    cellX;                 /* +0x14 */
     short    cellZ;                 /* +0x16 */
     ushort   hitStamp;              /* +0x18 */
-    char     unknown_0x1A;          /* +0x1A : octet signe des noeuds de 0x800B35DC (1, 4, -1..-3) ; un negatif renvoie au
-                                       premier noeud du groupe, ce n est pas le compteur de vie que suppose ParticleData */
+    char     unknown_0x1A;          /* +0x1A : octet signe des noeuds de g_stagePropNodes (1, 4, -1..-3) ; un negatif renvoie au
+                                       premier noeud du groupe (SetupStageProps), ce n est pas le compteur de vie que supposait ParticleData */
     undefined1 unknown_0x1B;
     SVECTOR  pos;                   /* +0x1C */
     SVECTOR  rot;                   /* +0x24 */
@@ -486,7 +486,53 @@ struct HitboxNode {
 extern struct CollisionHull g_groundCellHull;               /* 0x80082D74, sa 2e face suit a 0x80082DAE */
 extern struct HitboxNode    g_groundCellNode;               /* 0x80082DE8 : ownTaskNode = -1 dans l image ; FUN_800438c0 le place au centre de chaque cellule parcourue */
 extern struct HitboxNode    HitboxNode_ARRAY_80083c78[2];   /* les deux tetes : 0 le decor et la dalle de sol, 1 les combattants */
-extern struct HitboxNode    HitboxNode_ARRAY_800b35dc[256]; /* les noeuds du decor, construits par FUN_80040184 */
+extern struct HitboxNode    g_stagePropNodes[256];          /* 0x800B35DC (GAME.EXE : 0x800C0CFC) : les noeuds des objets du decor */
+
+/* LES OBJETS DU DECOR (StageProp). Decision de l auteur (2026-09-15) : les "particules" de GAME.EXE
+ * sont des objets de decor a coque, nommes StageProp dans VS.EXE et GAME.EXE.
+ *   STGxMD.B, charge a 0x80106000, commence par deux decalages : la table de 16 MeshTableEntry (+0) et
+ *   la StagePropList (+4). Dans GAME.EXE, InitBattleStageAssets (0x80041640) les passe a
+ *   SetupStageProps ; dans VS.EXE, aucun appelant connu (O9).
+ *   SetupStageProps (VS 0x80040184, GAME 0x800402D8) cree la tache UpdateStageProps, puis pousse sur la
+ *     liste 0 un noeud de g_stagePropNodes par placement : hull = meshTable[meshIndex].meshDataOffset,
+ *     pos = (posX, 0, posZ), rot = 0, cellX/cellZ par FUN_80045814, ownTaskNode = 0, hitStamp = 0.
+ *     Sorte 2 : unknown_0x1A = 4 sur ce noeud, puis trois noeuds de plus, meme coque et meme pos, aux
+ *     cellules (x+1, z), (x+1, z-1) et (x, z-1), avec unknown_0x1A = -1, -2 et -3.
+ *     Autre sorte : unknown_0x1A = 1 est ecrit sur le noeud suivant (indice + 1), pas sur celui du
+ *     placement : s5 avance d un noeud en tete de boucle (0x8004022C) avant l ecriture (0x80040500).
+ *     La boucle de fin remet hull a 0 sur chaque noeud inutilise, mais unknown_0x1A sur le seul noeud
+ *     dont l indice vaut le compte de placements (0x8004055C, registre fp).
+ *   UpdateStageProps (VS 0x8003FF80, GAME 0x800400D4) dessine les noeuds d unknown_0x1A positif, avec la
+ *     table de rendu que situe le mot qui precede la coque. Quand l octet bas de hitStamp est non nul,
+ *     un noeud negatif le recopie sur le premier noeud de son groupe ; un noeud positif est detache
+ *     (FUN_80045a38), son unknown_0x1A remis a 0, et passe a CreateStagePropBreakEffect.
+ *   CreateStagePropBreakEffect (VS 0x8004059C, GAME 0x800406F0) cree la tache UpdateStagePropBreakEffect
+ *     (VS 0x80040684, GAME 0x800407D8) et son contexte StagePropBreakEffect, puis appelle FUN_8005ef20
+ *     (GAME.EXE : SetAttackSFXAndColor) avec 9 ou 10. La tache dessine une, deux ou trois parties selon
+ *     le compte de la table de rendu, et se supprime a l image 20. */
+struct MeshTableEntry {
+    uint     meshDataOffset;        /* +0x00 : decalage dans le fichier, reloge en adresse (0x80106000 + decalage) ; la coque */
+    uint     type;                  /* +0x04 : 1 un objet d une cellule, 2 un objet de 2 x 2 cellules */
+};
+
+struct StagePropPlacement {
+    short    meshIndex;             /* +0x00 : indice dans la table des MeshTableEntry */
+    short    posX;                  /* +0x02 : pos.vx du noeud */
+    short    posZ;                  /* +0x04 : pos.vz du noeud */
+};
+
+struct StagePropList {
+    short    count;                 /* +0x00 */
+    struct StagePropPlacement entries[1]; /* +0x02 : count placements, a la suite */
+};
+
+struct StagePropBreakEffect {       /* 0x80 octets, contexte de UpdateStagePropBreakEffect */
+    struct HitboxNode *node;        /* +0x00 : le premier noeud de l objet, detache */
+    SVECTOR  rot[3];                /* +0x04 : une par partie ; FUN_80051758, ou FUN_800517e0 avec scale */
+    VECTOR   pos[3];                /* +0x1C : node->pos a la creation */
+    VECTOR   scale[3];              /* +0x4C : 0x1000 a la creation */
+    int      frame;                 /* +0x7C : la tache se supprime a 20 */
+};
 
 /* LA LIGNE DE CRENEAU, une par combattant, douze dans le contexte a 0x15B0, foulee 0x14.
  * Chaque colonne est nommee par la fonction qui lui donne un role :

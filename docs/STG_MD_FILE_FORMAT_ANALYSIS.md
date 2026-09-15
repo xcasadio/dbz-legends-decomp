@@ -18,9 +18,9 @@ This document describes the **fully understood** format of STGxMD.B files used i
 | Offset | Size   | Description                                       |
 |--------|--------|---------------------------------------------------|
 | 0x00   | 4      | meshTableOffset (= 0x08)                          |
-| 0x04   | 4      | particleListOffset (relative to file start)       |
+| 0x04   | 4      | stagePropListOffset (relative to file start)      |
 | 0x08   | 128    | MeshTable[16] (16 × 8 bytes)                      |
-| 0x88   | varies | ParticleList (2 + count×6 bytes)                  |
+| 0x88   | varies | StagePropList (2 + count×6 bytes)                 |
 | ...    | 4      | [before each mesh blob]: renderTableRelOffset     |
 | ...    | varies | Mesh blob N (SVECTOR data + embedded RenderTable) |
 +--------------------------------------------------------------------+
@@ -30,13 +30,13 @@ This document describes the **fully understood** format of STGxMD.B files used i
 ```c
 struct STGxMD_Header {
     uint32 meshTableOffset;      // +0x00: always 0x08
-    uint32 particleListOffset;   // +0x04: offset to particle list from file start
+    uint32 stagePropListOffset;  // +0x04: offset to the stage prop list from file start
 };
 ```
 
 **STG1MD.B values:**
 - meshTableOffset = 0x08
-- particleListOffset = 0x88
+- stagePropListOffset = 0x88
 
 ---
 
@@ -45,7 +45,7 @@ struct STGxMD_Header {
 ```c
 struct MeshTableEntry {
     uint32 meshDataOffset;  // Offset in file; relocated to (0x80106000 + offset) in RAM
-    uint32 type;            // 1 = normal static mesh, 2 = animated (multi-frame)
+    uint32 type;            // 1 = prop on one collision cell, 2 = prop spread over 2×2 cells
 };
 
 MeshTableEntry meshTable[16];  // Always 16 entries; unused entries have offset=0
@@ -62,7 +62,7 @@ MeshTableEntry meshTable[16];  // Always 16 entries; unused entries have offset=
 | 4 | 0x29C4      | 0x801089C4    | 1    |
 | 5–15 | 0x0000   | 0x80106000    | 0    | (unused — base ptr)
 
-**Relocation (FUN_80041640, lines 32-36):**
+**Relocation (InitBattleStageAssets @ 0x80041640, lines 32-36):**
 ```c
 for (int i = 0; i < 16; i++)
     meshTable[i].meshDataOffset += 0x80106000;
@@ -70,17 +70,19 @@ for (int i = 0; i < 16; i++)
 
 ---
 
-### 3. Particle List
+### 3. Stage Prop List
 
-Located at file offset = `particleListOffset` (e.g. 0x88 for STG1).
+Located at file offset = `stagePropListOffset` (e.g. 0x88 for STG1).
+Earlier analyses called these entries particles. They are stage props: meshes placed at (x, 0, z),
+each with a collision hull, which break when an attack stamps their collision node.
 
 ```c
-struct ParticleNodeList {
-    uint16 count;                // Number of particles (e.g. 41)
-    ParticleNodeEntry entries[]; // count × 6 bytes
+struct StagePropList {
+    uint16 count;                  // Number of props (e.g. 41)
+    StagePropPlacement entries[];  // count × 6 bytes
 };
 
-struct ParticleNodeEntry {
+struct StagePropPlacement {
     int16 meshIndex;  // Index into mesh table (0–15)
     int16 posX;       // World X position (PSX units)
     int16 posZ;       // World Z position (PSX units)
@@ -88,17 +90,19 @@ struct ParticleNodeEntry {
 ```
 
 **STG1MD.B:**
-- count = 41 particles
+- count = 41 props
 - Each references one of the 5 valid meshes (index 0–4)
-- Particle list occupies 2 + 41×6 = 248 bytes  → ends exactly at file offset 0x180
+- The prop list occupies 2 + 41×6 = 248 bytes  → ends exactly at file offset 0x180
 
-The 4 bytes immediately following the particle list (file offset 0x180 = `meshStart[0] − 4`)
+The 4 bytes immediately following the prop list (file offset 0x180 = `meshStart[0] − 4`)
 are the **renderTableRelOffset** for mesh #0 (see next section).
 
-**Mesh type=2 (animated):**
-When `meshTableEntry[i].type == 2`, `FUN_800402d8` (SetupParticles) inserts 4 consecutive
-`g_particleArray` nodes with different `lifetimeCounter` values (4, −1, −2, −3), creating a
-multi-frame animation effect for that particle.
+**Mesh type=2 (prop spread over 2×2 cells):**
+When `meshTable[i].type == 2`, `SetupStageProps` (0x800402D8) inserts 4 consecutive
+`g_stagePropNodes` nodes that share the hull and the position. The first node gets
+`unknown_0x1A` = 4 and the next three get −1, −2 and −3, with the collision cells
+(x+1, z), (x+1, z−1) and (x, z−1). The prop therefore collides over a 2×2 cell square,
+and only the first node is drawn. This is not an animation.
 
 ---
 
@@ -125,7 +129,7 @@ uint32 renderTableRelOffset;   // byte offset from meshDataOffset to modelDataPt
 | 0    | 0x80106184           | 0x270 (624)          | 0x80106184 + 0x270 = 0x801063F4 |
 | 1    | 0x80106CE0           | 0x2E0 (736)          | 0x80106CE0 + 0x2E0 = 0x80106FC0 |
 
-The actual **meshDataPtr** used by `RenderAndUpdateParticles` (the render dispatch pointer):
+The actual **meshDataPtr** used by `UpdateStageProps` (the render dispatch pointer):
 ```c
 meshDataPtr = modelDataPtr − 4;   // points to RenderTable.partCount
 // = 0x80106184 + 0x270 - 4 = 0x801063F0  (for mesh #0)
@@ -169,11 +173,11 @@ meshDataPtr = modelDataPtr − 4;   // points to RenderTable.partCount
 
 ### 6. RenderMesh Calling Convention
 
-`RenderAndUpdateParticles` (0x800400D4) calls `RenderMesh` for each active particle:
+`UpdateStageProps` (0x800400D4) calls `RenderMesh` for each drawn prop:
 
 ```c
-// In RenderAndUpdateParticles:
-modelDataPtr  = g_particle.modelDataPtr;                    // = meshDataOffset (from InsertNodeToList)
+// In UpdateStageProps:
+modelDataPtr  = node->hull;                                 // = meshDataOffset (from InsertNodeToList)
 modelDataPtr  = *(int*)(modelDataPtr - 4) + modelDataPtr;   // = meshDataOffset + renderTableRelOffset
 meshDataPtr   = (uint*)(modelDataPtr - 4);                  // = pointer to RenderTable.partCount
 
@@ -249,26 +253,26 @@ while (numSections != 0) {
 // ---- File header ----
 struct STGxMD_Header {
     uint32 meshTableOffset;      // Always 0x08
-    uint32 particleListOffset;   // Offset to ParticleNodeList from file start
+    uint32 stagePropListOffset;  // Offset to StagePropList from file start
 };
 
 // ---- Mesh table (128 bytes) ----
 struct MeshTableEntry {
     uint32 meshDataOffset;  // File offset, relocated to RAM: 0x80106000 + offset
-    uint32 type;            // 1 = static, 2 = animated (4 frames)
+    uint32 type;            // 1 = one-cell prop, 2 = 2×2-cell prop (4 nodes)
 };
 // MeshTableEntry meshTable[16];
 
-// ---- Particle list ----
-struct ParticleNodeEntry {
+// ---- Stage prop list ----
+struct StagePropPlacement {
     int16 meshIndex;  // 0–15, index into meshTable
     int16 posX;       // World X
     int16 posZ;       // World Z
 };
 
-struct ParticleNodeList {
+struct StagePropList {
     uint16 count;
-    ParticleNodeEntry entries[/* count */];
+    StagePropPlacement entries[/* count */];
 };
 
 // ---- Per-mesh layout (accessed via meshDataOffset) ----
@@ -296,23 +300,31 @@ struct MeshPart {
 
 ## Function Reference
 
-### FUN_80041640 — Load Stage
+### InitBattleStageAssets — Load Stage
 **Address:** 0x80041640  
 Loads STGxTX.B (textures) then STGxMD.B to 0x80106000, relocates mesh pointers,
-then calls `FUN_800402d8`.
+then calls `SetupStageProps`.
 
-### FUN_800402d8 — Setup Particles
+### SetupStageProps — Place the Stage Props
 **Address:** 0x800402d8  
-**Signature:** `void FUN_800402d8(MeshTableEntry* meshTableEntry, ParticleNodeList* particleNodeList)`  
-Creates the `RenderAndUpdateParticles` task. For each particle entry, calls
-`InsertNodeToList` storing `meshTableEntry[meshIndex].meshDataOffset` as the node's
-`modelDataPtr`, then sets `posX`/`posZ` from the entry.  
-For `type == 2` meshes, inserts 4 nodes with `lifetimeCounter` = {4, −1, −2, −3}.
+**Signature:** `void SetupStageProps(MeshTableEntry* meshTable, StagePropList* placements)`  
+Creates the `UpdateStageProps` task. For each placement, calls
+`InsertNodeToList` storing `meshTable[meshIndex].meshDataOffset` as the node's
+`hull`, then sets `pos` to (`posX`, 0, `posZ`).  
+For `type == 2` meshes, inserts 4 nodes with `unknown_0x1A` = {4, −1, −2, −3} over 2×2 collision cells.
+For any other type, it writes `unknown_0x1A = 1` on the next node (index + 1), not on the placement's own node.
+The closing loop clears `hull` on every unused node, but `unknown_0x1A` only on the node whose index
+equals the placement count.
 
-### RenderAndUpdateParticles — Runtime Dispatch
+### UpdateStageProps — Runtime Dispatch
 **Address:** 0x800400D4  
-Each frame, for every active `g_particleArray` entry: applies GTE matrix, then
+Each frame, for every `g_stagePropNodes` entry with a positive `unknown_0x1A`: applies GTE matrix, then
 iterates `RenderTable.partCount` parts and calls `RenderMesh` for each.
+When the low byte of a node's `hitStamp` is non-zero, a node with a negative `unknown_0x1A` copies it
+to the first node of its group. A node with a positive one is unlinked from the collision list, its
+`unknown_0x1A` is cleared, and it is passed to `CreateStagePropBreakEffect` (0x800406F0). That
+function's task, `UpdateStagePropBreakEffect` (0x800407D8), draws one to three parts of the mesh,
+depending on its `RenderTable.partCount`, and deletes itself at frame 20.
 
 ### RenderMesh — Draw Primitive Batch
 **Address:** 0x80051CF4  
