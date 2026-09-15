@@ -753,6 +753,7 @@ Gabarit commun à toutes les tâches de la phase :
   - **Recette.**
     - Build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
     - Le build, relancé après la dernière retouche de commentaire, donne 0 erreur et aucun avertissement dans les six fichiers.
+  - **Complément après T5.6e.** Les en-têtes de `FUN_80045814`, `FUN_80045998` et `FUN_80045a38` citaient `FUN_80040184` et `FUN_8003ff80` ; ils citent désormais `SetupStageProps` et `UpdateStageProps`. Seuls des commentaires changent ; build 0 erreur.
 
 ### ⏳ T5.6g — FUN_800438c0, lot 1 : 0x800438C0..0x80043E4B (1 420 octets)
 

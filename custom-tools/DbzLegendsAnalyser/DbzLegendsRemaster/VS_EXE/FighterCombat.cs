@@ -1420,7 +1420,7 @@ internal static class FighterCombat
     // GHIDRA: FUN_80045814 @ 0x80045814 (VS.EXE)
     // 388 bytes, zero callees, `void FUN_80045814(HitboxNode *node)`. Two callers in the image:
     // StepFighterAnimAndProximity (ported in FighterTask.cs, step 9.5, jal at 0x80047720) and the
-    // scenery builder FUN_80040184 (jal at 0x80040284). At the first:
+    // stage prop builder SetupStageProps @ 0x80040184 (jal at 0x80040284). At the first:
     // `FUN_80045998(HitboxNode_ARRAY_80083c78 + 1,(HitboxNode *)&fighter->listNext,(CollisionHull *)&DAT_80101ba4);
     // FUN_80045814((HitboxNode *)&fighter->listNext);` — the SAME HitboxNode FUN_80045998/FUN_80045a38 below manage.
     //
@@ -1513,7 +1513,7 @@ internal static class FighterCombat
     // GHIDRA: FUN_80045998 @ 0x80045998 (VS.EXE)
     // 160 bytes, zero callees, `void FUN_80045998(HitboxNode *list, HitboxNode *node, CollisionHull *hull)`.
     // Callers in the image: StepFighterAnimAndProximity and ActivateFighterInSlot (list 1, the
-    // fighter's node, the hull at &DAT_80101ba4), the scenery builder FUN_80040184 (list 0) and
+    // fighter's node, the hull at &DAT_80101ba4), the stage prop builder SetupStageProps (list 0) and
     // FUN_800438c0 (the ground cell node).
     //
     // INTRUSIVE DOUBLY-LINKED LIST PUSH-FRONT — the insertion half of the pair FUN_80045a38 below
@@ -1544,7 +1544,7 @@ internal static class FighterCombat
     // GHIDRA: FUN_80045a38 @ 0x80045A38 (VS.EXE)
     // 184 bytes, zero callees, `void FUN_80045a38(HitboxNode *list, HitboxNode *node)`. Callers in
     // the image: StepFighterAnimAndProximity (before its StepAnimStream call below) and
-    // RunFighterSubstitution (list 1), the scenery task FUN_8003ff80 (list 0) and FUN_800438c0 (the
+    // RunFighterSubstitution (list 1), the stage prop task UpdateStageProps (list 0) and FUN_800438c0 (the
     // ground cell node).
     //
     // THE UNLINK HALF of FUN_80045998's push-front above, against the same HitboxNode links and the
