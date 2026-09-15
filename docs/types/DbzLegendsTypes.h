@@ -444,6 +444,49 @@ struct BattleContext {
     void     *characterData[12];        /* 0x16A0 : ActivateFighterInSlot y lit fighter->characterData */
     undefined1 pad_16d0[5776];
     uint     roundRequest;              /* 0x2D60 */
+    /* LA QUEUE, 0x2D64..0x3033. La tache est creee avec 0x3034 octets (main : CreateTask(FUN_80055e3c, ..., 9, 0x3034, ...)),
+     * et le type s arretait a 0x2D64. Chaque champ ci-dessous est un acces lu dans l image (lh/lhu/lw et sh/sw a ce
+     * deplacement sur le contexte) ; les zones sans acces restent en padding. */
+    short    field_2d64;                /* compte a rebours de RunBattleRound : recharge a 0x80, fenetres < 0x11 et 5..0x17 */
+    short    field_2d66;                /* RunBattleManagerFrame */
+    undefined1 pad_2d68[90];
+    ushort   field_2dc2;                /* RunBattleRound, FUN_80036a64, FUN_80035030 */
+    ushort   field_2dc4;                /* RunBattleManagerFrame, FUN_800594b4 */
+    ushort   field_2dc6;
+    ushort   field_2dc8;
+    ushort   field_2dca;                /* bits ; RunBattleRound pose 2 */
+    undefined1 pad_2dcc[368];
+    ushort   field_2f3c;                /* +0x2F3C..+0x2F7E : seize demi-mots par paires, pas de 8, que RunBattleManagerFrame */
+    ushort   field_2f3e;                /*   fait tourner ; la forme en tableau reste a prouver (phase 6) */
+    undefined1 pad_2f40[4];
+    ushort   field_2f44;
+    ushort   field_2f46;
+    undefined1 pad_2f48[4];
+    ushort   field_2f4c;
+    ushort   field_2f4e;
+    undefined1 pad_2f50[4];
+    ushort   field_2f54;
+    ushort   field_2f56;
+    undefined1 pad_2f58[12];
+    ushort   field_2f64;
+    ushort   field_2f66;
+    undefined1 pad_2f68[4];
+    ushort   field_2f6c;
+    ushort   field_2f6e;
+    undefined1 pad_2f70[4];
+    ushort   field_2f74;
+    ushort   field_2f76;
+    undefined1 pad_2f78[4];
+    ushort   field_2f7c;
+    ushort   field_2f7e;
+    undefined1 pad_2f80[164];
+    ushort   field_3024;                /* +0x3024..+0x3030 : InitCentralGaugeBar les remet a zero, UpdateCentralGaugeBar les lit */
+    ushort   field_3026;
+    short    field_3028;
+    short    field_302a;
+    int      gaugeBalance;              /* 0x302C : somme des gaugeContribution de l equipe A moins celle de l equipe B,
+                                           bornee a +/-30000 par RunBattleRound ; remise a 0 au debut de la manche */
+    int      field_3030;
 };
 
 /* L AURA DU COMBATTANT, lue a son rendu.

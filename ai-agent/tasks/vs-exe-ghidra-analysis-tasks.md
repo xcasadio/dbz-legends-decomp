@@ -110,7 +110,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 - Commit : `fix(types): drop AttackEventRecord's duplicated vmBindings so its fields land on their offsets`
 - Note de validation : `parse-c-structure` a mis le type à jour dans l'archive, taille 0xC0 ; `CreateAttackEventTask` se lit sans décalage (`attackerTaskNode = g_CurrentTask`, `eventFlags = 0x4000000`, `anim.vmBindings = &binding_80`, dix liaisons vers `field_10`, `pos`, `rot`, `velocity`, `eventFlags`, `spriteCell`, `targetTaskNode`, `field_50`, `field_58`, `speed`) ; `UpdateAttackEventTask` lit `spriteCell`, `spriteGroup` et `drawDepth` à leur place. Aucun C# touché.
 
-### ⏳ T1.2 — BattleContext : taille du créateur et contexte de RunBattleRound
+### ✅ T1.2 — BattleContext : taille du créateur et contexte de RunBattleRound
 
 - Objectif : `BattleContext` de 0x3034 octets, ses champs de queue prouvés, et `RunBattleRound` qui lit son contexte typé.
 - Sources : Ghidra `/VS.EXE` (`main`, `FUN_80055e3c`, `RunBattleRound`). Fichiers : `docs/types/DbzLegendsTypes.h`.
@@ -119,6 +119,17 @@ Arbitrages de l'agent, à valider par l'auteur :
   2. Typer la variable `ctx` de `RunBattleRound` en `BattleContext *` et relire les accès à +0x2D60 et +0x302C.
 - Validation : taille 0x3034 ; aucun accès de `RunBattleRound` hors du type.
 - Commit : `fix(types): size BattleContext from its creator and type RunBattleRound's context`
+- Note de validation : taille 0x3034 ; queue déclarée depuis un balayage de l'image (257 accès à un déplacement de 0x2D60..0x3033, dont ceux de `RunBattleRound`, `RunBattleManagerFrame`, `InitCentralGaugeBar`, `UpdateCentralGaugeBar`, `FUN_80036a64`, `FUN_80035030`, `FUN_800594b4`, `FUN_80055ee0`, `FUN_8005cf78`) ; `ctx` de `RunBattleRound` typé ; +0x302C nommé `gaugeBalance` (somme équipe A moins équipe B, bornée à ±30000, 14 accès lus). Le type reste dans la catégorie `/` du programme (O1). Commentaire du portage corrigé dans `BattleState.cs` (+0x3030 existe) ; build et vérificateur relancés.
+
+### ⏳ T1.3 — Consommateurs du contexte : RunBattleManagerFrame, InitCentralGaugeBar, UpdateCentralGaugeBar
+
+- Objectif : prototypes `BattleContext *` pour les trois fonctions qui reçoivent le contexte (aujourd'hui `short *` et `int`).
+- Sources : Ghidra `/VS.EXE`. Fichiers : portage C# qui déclare ces fonctions.
+- Étapes :
+  1. Décoder chaque site d'appel pour fixer le nombre d'arguments.
+  2. Poser les prototypes et relire les accès au contexte dans les trois corps.
+- Validation : décompilations relues sans transtypage du contexte ; build et vérificateur si du C# change.
+- Commit : `feat(vs): type the battle context in RunBattleManagerFrame and the central gauge bar functions`
 
 ---
 
@@ -253,6 +264,14 @@ Gabarit commun : créer chaque fonction (`create-function`), la décompiler, ét
 - Étapes : gabarit commun de la phase 2.
 - Validation : chaque adresse est l'entrée d'une fonction ; décompilation relue ; build et vérificateur d'adresses si du C# change.
 - Commit : `feat(vs): create and name callbacks, lot 2`
+
+### ⏳ T2.17 — Code sans fonction entre 0x8005CFA0 et 0x8005D1F3
+
+- Objectif : le bloc de 0x254 octets entre `FUN_8005cf78` et `FUN_8005d1f4`, qui lit `BattleContext` (+0x302C, +0x2D64) sans appartenir à une fonction.
+- Sources : Ghidra `/VS.EXE` (balayage de T1.2 : `lw $a0,0x302C($a1)` à 0x8005D020, `lh $v0,0x2D64($a1)` à 0x8005D19C).
+- Étapes : gabarit commun de la phase 2 ; chercher d'abord ce qui atteint ce code (appel, table, saut).
+- Validation : le bloc appartient à une fonction ; décompilation relue.
+- Commit : `feat(vs): create the function hidden between FUN_8005cf78 and FUN_8005d1f4`
 
 ---
 

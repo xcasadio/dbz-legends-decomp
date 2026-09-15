@@ -136,8 +136,9 @@ internal static class BattleState
     internal const int CtxTargetIndex = 0x15C0;
 
     // GHIDRA: battleContext + 0x302C (VS.EXE)
-    // THE CENTRAL GAUGE, bounded to +/-30000 — the tug-of-war bar between the two teams, and the
-    // last field of the context (0x302C + 4 = 0x3030, inside the 0x3034 the task reserves).
+    // BattleContext.gaugeBalance: RunBattleRound adds the six team-A gaugeContribution values, subtracts
+    // the six team-B ones, and clamps the result to +/-30000. One more int follows at +0x3030, the
+    // last field of the 0x3034 bytes the task reserves.
     // GHIDRA: battleContext + 0x2D60 (VS.EXE)
     // THE END-OF-ROUND REQUEST WORD, a full 32-bit field, filled by one function and drained by the
     // same call that reads it. BattleManager already documented this offset from the CALLER's side
