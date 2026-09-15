@@ -148,6 +148,9 @@ internal static class SceneTransition
     // opens RunSaveScreenTask @ 0x8002B1B8 or leaves for GAME.EXE through RunExitToExecutableTask @
     // 0x80031B5C. 0x8002E650 is its twin for SPEXT.B: it opens RunSpSaveScreenTask @ 0x8002ECC0, which
     // writes records 4..6 through FUN_80022a5c, or leaves for SP.EXE.
+    // PORTING DECISION (author): RunSaveScreenTask and RunSpSaveScreenTask dispatch their ten states through
+    // the jump tables at 0x80020514 and 0x80020574, and their C# port writes that dispatch as one switch. Ghidra
+    // still carries every case as a separate FUN_ function; that repair is deferred.
     private const int Fun80029a98Address = unchecked((int)0x80029A98);
 
     private const int RunSavePromptTaskAddress = unchecked((int)0x8002AB78);
