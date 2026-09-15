@@ -1597,17 +1597,18 @@ internal static class FighterCombat
     // onto the list and walks the 512-unit grid cells from origin toward origin + delta, and mode 0
     // unlinks that node before returning (docs/types/DbzLegendsTypes.h, HitboxNode).
     //
-    // PORTED IN LOTS of at most 1500 bytes (plan T5.6g to T5.6k, P7), in instruction order; an address
-    // in a comment marks the instruction a statement starts at, and a branch target the next lots port
-    // is a label at the end of the method that throws. Lot 1, 0x800438C0..0x80043E4B: the empty-list
-    // return, the frame copies of origin and delta, the squared length of delta, the two slopes, the end
-    // and start cells, the step signs and the ground node push. Lot 2, 0x80043E4C..0x800443BF: the
-    // ground node's move to the cell centre, the node filter (the current cell, then within 0x400 of
-    // origin on x, z and y), and for each face the plane test and the edge arrays, up to the edge loop
-    // at 0x800443C0. Lot 3, 0x800443C0..0x800448A7: the edge tests, the crossing and its squared
-    // distance, the nearest-hit update, and the step to the next face. Lot 4, 0x800448A8..0x80044DFB:
-    // the step to the next node, the end-of-list tests, the distances from walkX/walkZ to the next cell
-    // edges, the straight steps, and the first case of the diagonal step.
+    // PORTED IN FIVE LOTS of at most 1500 bytes each (plan T5.6g to T5.6k, P7), in instruction order; an
+    // address in a comment marks the instruction a statement starts at, and each label the branch target
+    // it stands for. Lot 1, 0x800438C0..0x80043E4B: the empty-list return, the frame copies of origin and
+    // delta, the squared length of delta, the two slopes, the end and start cells, the step signs and the
+    // ground node push. Lot 2, 0x80043E4C..0x800443BF: the ground node's move to the cell centre, the
+    // node filter (the current cell, then within 0x400 of origin on x, z and y), and for each face the
+    // plane test and the edge arrays. Lot 3, 0x800443C0..0x800448A7: the edge tests, the crossing and its
+    // squared distance, the nearest-hit update, and the step to the next face. Lot 4,
+    // 0x800448A8..0x80044DFB: the step to the next node, the end-of-list tests, the distances from
+    // walkX/walkZ to the next cell edges, the straight steps, and the first case of the diagonal step.
+    // Lot 5, 0x80044DFC..0x8004512F: the other cases of the diagonal step, the cell wrap, and the return,
+    // which unlinks the ground node in mode 0 and writes hit.
     //
     // FRAME SLOTS, by s8 offset, under Ghidra's names where it gives the slot one: 92/94/96 originX/Y/Z
     // and 98/100/102 deltaX/Y/Z, never written again; 120/122 walkX/walkZ, which start as
@@ -1634,15 +1635,20 @@ internal static class FighterCombat
         int iVar6;
 
         // DEVIATION: C# wants these assigned on every path, the image does not. The mode-1 path leaves
-        // all six slots unwritten, and a delta without both an x and a z part leaves the two slopes
+        // the first six slots unwritten, and a delta without both an x and a z part leaves the two slopes
         // unwritten; neither path reads them (mode 1 leaves the cell walk at 0x800448DC, and the slopes
-        // serve only the diagonal step, where stepX and stepZ are both non-zero).
+        // serve only the diagonal step, where stepX and stepZ are both non-zero). hitNode, hitX, hitY and
+        // hitZ are read only once noHit is false, and only their stores at 0x80044828 make it false.
         int slopeZX = 0;
         int slopeXZ = 0;
         ushort endCellX = 0;
         ushort endCellZ = 0;
         short stepX = 0;
         short stepZ = 0;
+        int hitNode = 0;
+        int hitX = 0;
+        int hitY = 0;
+        int hitZ = 0;
 
         // 0x800438E0
         if (PsxRam.ReadI32(list + 4) == 0 && PsxRam.ReadI32(list) == 0 && mode == 1)
@@ -1880,15 +1886,12 @@ internal static class FighterCombat
         int local_34;
         int local_30;
         int local_3c;
-        int hitNode;
-        int hitX;
-        int hitY;
-        int hitZ;
         short toCellEdgeX;
         short toCellEdgeZ;
         short local_54;
         short local_52;
 
+    LAB_80043e4c:
         // 0x80043E4C `j 0x80043E5C`; the `j 0x80045080` at 0x80043E54 after it is reached by no branch.
         // 0x80043E5C: the ground node moves to the centre of cell (cellX, cellZ).
         PsxRam.WriteU16(g_groundCellNodeAddress + 0x1c, unchecked((ushort)(((short)cellX << 9) + 0x100)));
@@ -2377,32 +2380,109 @@ internal static class FighterCombat
             cellZ = (ushort)(cellZ + stepZ);
         }
 
-        // 0x80044DFC `j 0x80044EC8`.
-        // BLOCKED: 0x80044DFC..0x8004512F is lot 5 (plan T5.6k).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80044DFC onward is not ported yet (BLOCKED, plan T5.6k)");
+        // 0x80044DFC `j 0x80044EC8`, then `j 0x80045020`, a nop before 0x80045024.
+        goto LAB_80045024;
 
     LAB_80044e04:
-        // 0x80044E04. BLOCKED: lot 5 (plan T5.6k).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80044E04 is not ported yet (BLOCKED, plan T5.6k)");
+        // 0x80044E04: the x edge comes first, or both come together.
+        if ((short)cellX != (short)endCellX)
+        {
+            cellX = (ushort)(cellX + stepX);
+        }
+
+        // 0x80044E2C
+        walkX = (ushort)(walkX + toCellEdgeX);
+        if (toCellEdgeZ * stepZ != local_52 * local_a4)
+        {
+            walkZ = (ushort)(walkZ + local_52);
+            goto LAB_80045024;
+        }
+
+        // 0x80044E8C
+        walkZ = (ushort)(walkZ + toCellEdgeZ);
+        if ((short)cellZ != (short)endCellZ)
+        {
+            cellZ = (ushort)(cellZ + stepZ);
+        }
+
+        // 0x80044EC8 `j 0x80045020`.
+        goto LAB_80045024;
 
     LAB_80044ed0:
-        // 0x80044ED0. BLOCKED: lot 5 (plan T5.6k).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80044ED0 is not ported yet (BLOCKED, plan T5.6k)");
+        // 0x80044ED0
+        if (toCellEdgeX * stepX < local_54 * local_ac)
+        {
+            // 0x80044F04: the x edge comes first.
+            walkX = (ushort)(walkX + toCellEdgeX);
+            walkZ = (ushort)(walkZ + local_52);
+            if ((short)cellX != (short)endCellX)
+            {
+                cellX = (ushort)(cellX + stepX);
+            }
+
+            // 0x80044F54 `j 0x80045020`.
+            goto LAB_80045024;
+        }
+
+        // 0x80044F5C: the z edge comes first, or both come together.
+        if ((short)cellZ != (short)endCellZ)
+        {
+            cellZ = (ushort)(cellZ + stepZ);
+        }
+
+        // 0x80044F84
+        walkZ = (ushort)(walkZ + toCellEdgeZ);
+        if (toCellEdgeX * stepX != local_54 * local_ac)
+        {
+            walkX = (ushort)(walkX + local_54);
+            goto LAB_80045024;
+        }
+
+        // 0x80044FE4
+        walkX = (ushort)(walkX + toCellEdgeX);
+        if ((short)cellX != (short)endCellX)
+        {
+            cellX = (ushort)(cellX + stepX);
+        }
 
     LAB_80045024:
-        // 0x80045024: the cell wrap, then the next cell. BLOCKED: lot 5 (plan T5.6k).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80045024 is not ported yet (BLOCKED, plan T5.6k)");
+        // 0x80045020 is a nop. 0x80045024: a cell below -0x40 gets 0x80 added, then the walk restarts at
+        // the first node.
+        if ((short)cellX < -0x40)
+        {
+            cellX = (ushort)(cellX + 0x80);
+        }
+
+        if ((short)cellZ < -0x40)
+        {
+            cellZ = (ushort)(cellZ + 0x80);
+        }
+
+        node = firstNode;
+        goto LAB_80043e4c;
 
     LAB_80045080:
         // 0x80045080 is a nop before 0x80045084.
     LAB_80045084:
-        // 0x80045084: the return. BLOCKED: lot 5 (plan T5.6k).
-        throw new System.InvalidOperationException(
-            "FUN_800438c0: 0x80045084 is not ported yet (BLOCKED, plan T5.6k)");
+        // 0x80045084: mode 0 unlinks the ground node.
+        if (mode == 0)
+        {
+            FUN_80045a38(list, g_groundCellNodeAddress);
+        }
+
+        // 0x800450A8
+        if (noHit)
+        {
+            return 0;
+        }
+
+        // 0x800450C4: hit is written only here, long after origin was copied into the frame, so a caller
+        // may pass one SVECTOR for both. Its pad takes the distance, SquareRoot0 @ 0x8007771C.
+        PsxRam.WriteU16(hit, unchecked((ushort)hitX));
+        PsxRam.WriteU16(hit + 2, unchecked((ushort)hitY));
+        PsxRam.WriteU16(hit + 4, unchecked((ushort)hitZ));
+        PsxRam.WriteU16(hit + 6, unchecked((ushort)LibGte.SquareRoot0(hitDistSq)));
+        return hitNode;
     }
 
     // GHIDRA: StepAnimStream @ 0x800539D0 (VS.EXE)
