@@ -282,7 +282,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 
 ## Phase 4 — Interface par créneau
 
-### ⏳ T4.1 — Typer les quads d'interface de FUN_800594b4 dans Ghidra
+### ✅ T4.1 — Typer les quads d'interface de FUN_800594b4 dans Ghidra
 
 - Objectif : une décompilation lisible des écritures de 0x80059640 à 0x80059E8C (D4).
 - Sources : Ghidra `/VS.EXE` (`FUN_800594b4`, 2 528 octets). Fichiers : `docs/types/DbzLegendsTypes.h` si un type change.
@@ -291,6 +291,22 @@ Arbitrages de l'agent, à valider par l'auteur :
   2. Nommer `DAT_80083e30`, `DAT_80083e40` et `DAT_80084220` si leur rôle est prouvé, et la fonction si le sien l'est.
 - Validation : la décompilation se lit en `p->champ` ; décalages confirmés sur l'image ; aucun C# touché.
 - Commit : `feat(vs): type the per-slot HUD quads in FUN_800594b4`
+- Note de validation :
+  - **Types créés ou modifiés dans Ghidra**, catégorie `/` comme `BattleContext`. Ils sont à déplacer dans l'archive par l'auteur, comme en O1 du plan d'analyse.
+    - `SlotHudRecord`, 0x1C0 octets : un en-tête de 0x30 octets qui ne déclare que les demi-mots dont un accès est lu, puis `POLY_FT4 quad[10]`.
+    - `BattleContext.slotDisplay` devient `SlotHudRecord[12]`, de 0x20 à 0x1520.
+    - `POLY_FT4 quad_2dcc[11]` couvre 0x2DCC..0x2F83. Il remplace `pad_2dcc` et les seize demi-mots `field_2f3c`..`field_2f7e`, qui sont les x/y des paquets 9 et 10 (0x2F34 et 0x2F5C). Le tableau finit à 0x2F84, où commencent les quatre quads d'`InitCentralGaugeBar`.
+    - Taille totale inchangée, 0x3034 (`get-structure-info`). Miroir `DbzLegendsTypes.h` mis à jour.
+  - **Prototype.** `void FUN_800594b4(BattleContext *ctx)` : `FUN_80055ee0` passe en a0 le contexte de la tâche (0x80055F00), la valeur même qu'il range dans `DAT_8008d320` (0x80055F04). La variable locale `local_38` est typée `SlotHudRecord *`.
+  - **Table 0x80084220** typée `byte[18]` : neuf paires u/v, avec pour seul lecteur `FUN_800594b4` (0x80059D58..0x80059D8C). Le faux symbole de chaîne `s_H_HPH_HpHpH0XPH_X_80084221` disparaît.
+  - **Lecture de la décompilation.**
+    - Se lisent maintenant en champs : les paquets (`local_38->quad`, `pPVar14[2].r0`..`v3`), `ctx->quad_2dcc`, `ctx->slotRecord[i].status` et `ctx->field_2dc4 = 1`.
+    - Restent bruts : les écritures faites par le registre curseur s3 et les curseurs de boucle. Le décompilateur ne sait pas exprimer un pointeur au milieu d'un enregistrement ; il imprime s3 comme `&ctx->slotDisplay[0].quad[1].v3`, soit l'enregistrement + 0x7D, ce qui confirme la carte. Ces décalages ont été relevés instruction par instruction (0x800597C4..0x80059E5C) et servent de source à T4.2.
+  - **Aucun nom posé.**
+    - `DAT_80083e30` et `DAT_80083e40` n'alimentent que les champs +0x18..+0x22, dont le sens n'est pas prouvé.
+    - La table 0x80084220 est prouvée comme origines u/v de `quad_2dcc[0..8]`, mais un nom ne ferait que répéter le champ.
+    - La fonction mêle plusieurs rôles : semis du roster, curseurs, copie des drapeaux, quads.
+  - **C#.** Aucun fichier touché.
 
 ### ⏳ T4.2 — Construire les portraits et les barres de vie
 

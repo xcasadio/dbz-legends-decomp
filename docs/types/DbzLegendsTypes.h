@@ -396,6 +396,47 @@ struct SlotRecord {
 };
 
 
+/* L ENREGISTREMENT D AFFICHAGE D UN CRENEAU, 0x1C0 octets, douze a BattleContext + 0x20 (slotDisplay).
+ *
+ * Un en-tete de 0x30 octets puis dix POLY_FT4 : 12 * 0x1C0 = 0x1500, et le tableau finit
+ * exactement a fighterSlot (0x1520). FUN_800594b4 construit les dix paquets (SetPolyFT4 a
+ * +0x30, +0x58, ... +0x198) et RunBattleManagerFrame les chaine a la table d ordre.
+ * L en-tete ne declare que les demi-mots dont un acces est lu dans l image :
+ *   +0x00        copie du status du creneau (FUN_800594b4, meme valeur que slotRecord.status)
+ *   +0x02..+0x06 ecrits par la boucle de FUN_800594b4 qui ne fait pas avancer son curseur
+ *   +0x0A, +0x26 lus par BuildSlotDigitQuads ; +0x0C ecrit par FUN_800594b4 ;
+ *   +0x10        decompte de RunBattleManagerFrame (5 bits bas)
+ *   +0x12, +0x14 5 pour l equipe A, 9 pour l equipe B
+ *   +0x18..+0x22 ecrits par FUN_800594b4 depuis DAT_80083e30/32 (equipe A) ou DAT_80083e40/42 (equipe B)
+ *   +0x24        bits 4 et 8 testes par RunBattleManagerFrame ; +0x28 index de ligne de FUN_80057a7c
+ * Les noms restent neutres : aucun role de champ n est prouve au-dela de ces acces. */
+struct SlotHudRecord {
+    undefined2 field_0;
+    undefined2 field_2;
+    undefined2 field_4;
+    undefined2 field_6;
+    undefined1 pad_8[2];
+    undefined2 field_a;
+    undefined2 field_c;
+    undefined1 pad_e[2];
+    undefined2 field_10;
+    undefined2 field_12;
+    undefined2 field_14;
+    undefined1 pad_16[2];
+    undefined2 field_18;
+    undefined2 field_1a;
+    undefined2 field_1c;
+    undefined2 field_1e;
+    undefined2 field_20;
+    undefined2 field_22;
+    undefined2 field_24;
+    undefined2 field_26;
+    undefined2 field_28;
+    undefined1 pad_2a[6];
+    POLY_FT4 quad[10];                  /* +0x30, psyq LIBGPU.H */
+};
+
+
 /* LE CONTEXTE DE COMBAT, ET IL PAVE DE BOUT EN BOUT.
  *
  * struct_fields.py ne rapporte que des decalages ; ce sont les APPARIEMENTS qui
@@ -437,7 +478,7 @@ struct BattleContext {
     short    actingSlotTeamA;           /* 0..5   */
     short    actingSlotTeamB;           /* 6..11  */
     undefined1 pad_18[8];
-    undefined1 slotDisplay[12][448];    /* 0x0020, foulee 0x1C0 : BuildSlotDigitQuads */
+    struct SlotHudRecord slotDisplay[12]; /* 0x0020, foulee 0x1C0 : BuildSlotDigitQuads, FUN_800594b4 */
     struct TaskNode *fighterSlot[12];   /* 0x1520, un noeud par creneau ; ->context = FighterRecord */
     ushort   slotPose[12][4];           /* 0x1550, foulee 8, trois demi-mots utilises */
     struct SlotRecord slotRecord[12];   /* 0x15B0, foulee 0x14 */
@@ -455,31 +496,11 @@ struct BattleContext {
     ushort   field_2dc6;
     ushort   field_2dc8;
     ushort   field_2dca;                /* bits ; RunBattleRound pose 2 */
-    undefined1 pad_2dcc[368];
-    ushort   field_2f3c;                /* +0x2F3C..+0x2F7E : seize demi-mots par paires, pas de 8, que RunBattleManagerFrame */
-    ushort   field_2f3e;                /*   fait tourner ; la forme en tableau reste a prouver (phase 6) */
-    undefined1 pad_2f40[4];
-    ushort   field_2f44;
-    ushort   field_2f46;
-    undefined1 pad_2f48[4];
-    ushort   field_2f4c;
-    ushort   field_2f4e;
-    undefined1 pad_2f50[4];
-    ushort   field_2f54;
-    ushort   field_2f56;
-    undefined1 pad_2f58[12];
-    ushort   field_2f64;
-    ushort   field_2f66;
-    undefined1 pad_2f68[4];
-    ushort   field_2f6c;
-    ushort   field_2f6e;
-    undefined1 pad_2f70[4];
-    ushort   field_2f74;
-    ushort   field_2f76;
-    undefined1 pad_2f78[4];
-    ushort   field_2f7c;
-    ushort   field_2f7e;
-    undefined1 pad_2f80[164];
+    POLY_FT4 quad_2dcc[11];             /* 0x2DCC..0x2F83, psyq LIBGPU.H : FUN_800594b4 construit les onze paquets,
+                                           neuf puis deux (SetPolyFT4 a 0x2DCC + k * 0x28). Les seize demi-mots
+                                           field_2f3c..field_2f7e que RunBattleManagerFrame fait tourner sont les
+                                           x/y des deux derniers paquets (0x2F34 et 0x2F5C). */
+    undefined1 pad_2f84[160];           /* 0x2F84 : les quatre POLY_FT4 d InitCentralGaugeBar, puis 0x3024 */
     ushort   field_3024;                /* +0x3024..+0x3030 : InitCentralGaugeBar les remet a zero, UpdateCentralGaugeBar les lit */
     ushort   field_3026;
     short    field_3028;
