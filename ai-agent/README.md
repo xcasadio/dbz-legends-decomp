@@ -1,0 +1,8 @@
+# Plans d'agent IA
+
+Index des plans d'exécution des agents IA de ce dépôt. Modèle : [plan-template.md](plan-template.md).
+Un plan terminé passe dans `tasks/archive/`.
+
+| Fichier | Sujet | Reste à faire |
+|---|---|---|
+| [tasks/vs-exe-ghidra-analysis-tasks.md](tasks/vs-exe-ghidra-analysis-tasks.md) | VS.EXE : terminer l'analyse Ghidra (types, fonctions, globaux, champs) par très petits lots | Phases 1 à 7 (226 tâches) |
