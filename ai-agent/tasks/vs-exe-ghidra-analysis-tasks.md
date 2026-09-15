@@ -147,13 +147,14 @@ Gabarit commun : créer chaque fonction (`create-function`), la décompiler, ét
 - Commit : `feat(vs): create and name points d'entrée de tâche, lot 1`
 - Note de validation : trois fonctions créées (`create-function`) et nommées. `RunBattleSceneTask` (0x80034EAC, 388 octets) : entrée de la tâche créée par `RunBattleRound` (liste 0xC, contexte 0x7C), aiguille sur le mot +0x76 de son contexte vers cinq phases, et c'est le seul appelant de `RenderBattleScene3D`. `RunSubScreenTransitionTask` (0x80029200, 1 456 octets) : entrée créée par `FUN_800290d0` (contexte 0xC, mode en +0) ; elle monte le fondu jusqu'au plein (`FUN_800299e8`), vide les 20 listes de tâches, puis selon le mode charge `\SUB\ZCEXT.B`, `VSEXT.B`, `SPENT.B` ou `SPEXT.B` dans 0x80110000 et crée la tâche de l'écran suivant. `DrawScreenFadeTask` (0x800298E8, 92 octets) : recopie la couleur de fondu dans le POLY_FT4 plein écran semi-transparent de 0x800B2F30 et l'ajoute à la table d'ordre. Portage : `LAB_80034eac`, `LAB_80029200`, `LAB_800298e8` renommés ; build 0 erreur ; vérificateur tenu.
 
-### ⏳ T2.2 — Points d'entrée de tâche, lot 2 : 0x8003FC88, 0x80040F78, 0x80041A1C, 0x80041704
+### ✅ T2.2 — Points d'entrée de tâche, lot 2 : 0x8003FC88, 0x80040F78, 0x80041A1C, 0x80041704
 
 - Objectif : créer ces fonctions, établir leur rôle, les nommer si le rôle est prouvé.
 - Sources : Ghidra `/VS.EXE`. Fichiers : portage C# qui cite ces adresses, `docs/types/DbzLegendsTypes.h` si un type change.
 - Étapes : gabarit commun de la phase 2.
 - Validation : chaque adresse est l'entrée d'une fonction ; décompilation relue ; build et vérificateur d'adresses si du C# change.
 - Commit : `feat(vs): create and name points d'entrée de tâche, lot 2`
+- Note de validation : quatre fonctions créées et nommées. `UpdateEffectStreamTask` (0x8003FC88, 528 octets) : créée par `FUN_8003fe98` depuis un gestionnaire de la VM de script (0x8003CEC4, après la résolution d'un vecteur de position), contexte 0x5C ; elle avance le flux d'animation, dessine le groupe de sprites à sa position, puis se détruit selon son mot de drapeaux +0x50 (fin de flux, immédiat, boucle sur la frame +0x52). `DrawStageTiledSpritesTask` (0x80040F78, 572 octets) : créée par `FUN_80040f30` ; dessine 80 sprites de la table 0x80082750, répétés tous les 2 000 unités autour de la caméra. `DrawStageGroundTask` (0x80041704, 32 octets) : relais vers `FUN_80041724`, qui dessine la grille 23 × 23 que `FUN_800414ec` pose sur le plan y = 0. `RunStageBackdropStripTask` (0x80041A1C, 140 octets) : état 0 construit huit POLY_FT4 (`FUN_80041aa8`), état 1 les transforme selon le cap de la caméra (`FUN_80041d20`). Portage : `LAB_8003fc88`, `Lab8003fc88Address`, `LAB_80040f78`, `LAB_80041704`, `LAB_80041a1c` renommés ; build 0 erreur ; vérificateur tenu.
 
 ### ⏳ T2.3 — Points d'entrée de tâche, lot 3 : 0x800436D0, 0x80060CDC, 0x80026888
 

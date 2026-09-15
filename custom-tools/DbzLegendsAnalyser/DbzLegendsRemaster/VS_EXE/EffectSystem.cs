@@ -16,7 +16,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 //   0x80045B70  FUN_80045b70    388  the facing/orientation table lookup
 //   0x800461FC  FUN_800461fc    228  a GTE rotate/translate helper
 //   0x800437EC  FUN_800437ec    212  creates the task at LAB_800436D0 and seeds its workspace
-//   0x8003FE98  FUN_8003fe98    192  creates the task at LAB_8003FC88 and seeds its workspace
+//   0x8003FE98  FUN_8003fe98    192  creates the task at UpdateEffectStreamTask and seeds its workspace
 //
 // THE DUPLICATE-SYMBOL RULE, applied before a single line was written. Every one of the nine
 // addresses was grepped across the whole of VS_EXE/ first, and eight of the nine were ALREADY
@@ -152,10 +152,10 @@ internal static class EffectSystem
     // would be worse than registering none.
     private const int Lab800436d0Address = unchecked((int)0x800436D0);
 
-    // GHIDRA: LAB_8003fc88 @ 0x8003FC88 (VS.EXE)
+    // GHIDRA: UpdateEffectStreamTask @ 0x8003FC88 (VS.EXE)
     // The task entry FUN_8003fe98 creates. Same situation and same reporting as LAB_800436D0: the
     // body is not ported, so no RegisterCallback line can be written honestly here.
-    private const int Lab8003fc88Address = unchecked((int)0x8003FC88);
+    private const int UpdateEffectStreamTaskAddress = unchecked((int)0x8003FC88);
 
     // GHIDRA: PTR_DAT_800217f0 @ 0x800217F0 (VS.EXE)
     // The vtable-like block both task seeders hand to FUN_80053970. AnimCmdEffects.cs declares the
@@ -1425,7 +1425,7 @@ internal static class EffectSystem
 
     // GHIDRA: FUN_8003fe98 @ 0x8003FE98 (VS.EXE)
     // 192 bytes, 0x8003FE98..0x8003FF57. AnimCmd_EffSet's effect constructor: the same shape as
-    // FUN_800437ec above but a different entry (LAB_8003FC88), a different workspace size (0x5C),
+    // FUN_800437ec above but a different entry (UpdateEffectStreamTask), a different workspace size (0x5C),
     // only TWO halfwords copied out of param_1 plus a third into +0x40, a pointer web one word
     // shorter (+0x0C -> +0x48, +0x48 -> +0x10, +0x4C -> +0x3C), and param_2 stored at +0x54 as well
     // as handed to FUN_80053970.
@@ -1437,14 +1437,14 @@ internal static class EffectSystem
     // be silent — stated here for that reason.
     //
     // THE TASK ENTRY NEEDS A RegisterCallback AND DOES NOT HAVE ONE — same situation as
-    // FUN_800437ec, for LAB_8003FC88 this time. Reported.
+    // FUN_800437ec, for UpdateEffectStreamTask this time. Reported.
     //
     // The `(int, int)` signature and `int` return are the stub's, kept so AnimCmd_EffSet's one call
     // site needs only to be qualified. param_2 is an `undefined2` on the console and is narrowed at
     // the two places it is actually stored.
     internal static int FUN_8003fe98(int param_1, int param_2)
     {
-        int iVar2 = TaskSystem.CreateTask(Lab8003fc88Address, 0, 0xb, 0x5c, 0,
+        int iVar2 = TaskSystem.CreateTask(UpdateEffectStreamTaskAddress, 0, 0xb, 0x5c, 0,
             TaskSystem.g_TaskListTail[0xb]);
         if (iVar2 == 0)
         {

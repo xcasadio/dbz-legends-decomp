@@ -556,7 +556,7 @@ internal static class SceneTransition
     //
     // THE RETURN IS DROPPED. Ghidra types it `undefined4` and its last statement is `return 0`, but
     // the dispatcher reaches it through `(*(code *)*puVar1)()` and never looks at v0 -- and
-    // TaskSystem.RegisterCallback takes an `Action`, the same contract StageBackdrop.LAB_80040f78
+    // TaskSystem.RegisterCallback takes an `Action`, the same contract StageBackdrop.DrawStageTiledSpritesTask
     // already satisfies as a `void`. The constant zero has no reader on either side.
     internal static void LAB_80026888()
     {

@@ -1107,14 +1107,14 @@ internal sealed class VS_EXE_exe
         0xC0, 0xA0, 0xF0,
     };
 
-    // GHIDRA: LAB_80041a1c @ 0x80041A1C (VS.EXE)
+    // GHIDRA: RunStageBackdropStripTask @ 0x80041A1C (VS.EXE)
     // BLOCKED: a task entry point Ghidra never promoted to a function -- id 0x100, list 1, 4 bytes
     // of workspace, tail-inserted on list 1. Only referenced by FUN_800414ec's own CreateTask call
     // (find-cross-references: one PARAM reference, from 0x800414fc). Same raw-address treatment as
     // Lab80040f78Address and neighbours.
     private const int Lab80041a1cAddress = unchecked((int)0x80041A1C);
 
-    // GHIDRA: LAB_80041704 @ 0x80041704 (VS.EXE)
+    // GHIDRA: DrawStageGroundTask @ 0x80041704 (VS.EXE)
     // BLOCKED: a second task entry point Ghidra never promoted -- id 0x54, also list 1, no per-node
     // workspace, also tail-inserted on list 1. Only referenced by FUN_800414ec's own CreateTask
     // call (find-cross-references: one PARAM reference, from 0x80041540). Its return value (v0,
@@ -1132,7 +1132,7 @@ internal sealed class VS_EXE_exe
 
     // GHIDRA: FUN_800414ec @ 0x800414EC (VS.EXE)
     // Fed `rand() & 7` by main -- one of eight stage variants, chosen once at boot. Registers two
-    // still-unpromoted list-1 tasks (LAB_80041a1c, LAB_80041704); only if the second CreateTask
+    // still-unpromoted list-1 tasks (RunStageBackdropStripTask, DrawStageGroundTask); only if the second CreateTask
     // returns non-zero does it read the variant's background texture (VariantFileNameTable) into
     // g_cdFileBufferTable, upload the table-driven records inside it through FUN_80061bd8, latch
     // the variant's background colour triplet (VariantBackgroundColorTable) into DAT_8008d394 /
@@ -1163,8 +1163,8 @@ internal sealed class VS_EXE_exe
         // per-list dispatch reaches only a body it has a registered delegate for. Both bodies are
         // VS_EXE/StageBackdrop.cs's; without these two lines the stage's own backdrop and grid sit
         // on list 1's schedule and draw nothing -- the same gap that hid the battle camera.
-        TaskSystem.RegisterCallback(Lab80041a1cAddress, StageBackdrop.LAB_80041a1c);
-        TaskSystem.RegisterCallback(Lab80041704Address, StageBackdrop.LAB_80041704);
+        TaskSystem.RegisterCallback(Lab80041a1cAddress, StageBackdrop.RunStageBackdropStripTask);
+        TaskSystem.RegisterCallback(Lab80041704Address, StageBackdrop.DrawStageGroundTask);
         TaskSystem.CreateTask(Lab80041a1cAddress, 0x100, 1, 4, 0, TaskSystem.g_TaskListTail[1]);
         int iVar2 = TaskSystem.CreateTask(Lab80041704Address, 0x54, 1, 0, 0, TaskSystem.g_TaskListTail[1]);
         if (iVar2 != 0)
@@ -1227,11 +1227,11 @@ internal sealed class VS_EXE_exe
     private static short DAT_8008d3d0;
 
     // GHIDRA: DAT_8008d39c @ 0x8008D39C (VS.EXE)
-    // Written here from param_1; also read at 0x800410A0, inside LAB_80040f78's own unpromoted body
+    // Written here from param_1; also read at 0x800410A0, inside DrawStageTiledSpritesTask's own unpromoted body
     // -- see that task entry's own const just below -- so the read site stays undescribed here.
     internal static short DAT_8008d39c;
 
-    // GHIDRA: LAB_80040f78 @ 0x80040F78 (VS.EXE)
+    // GHIDRA: DrawStageTiledSpritesTask @ 0x80040F78 (VS.EXE)
     // BLOCKED: a task entry point Ghidra never promoted to a function -- task id 0, list 0xd, 0xc
     // bytes of workspace, tail-inserted on list 0xd. Same raw-address treatment as the other task
     // entries in this file (Lab8005d1fcAddress and neighbours).
@@ -1251,7 +1251,7 @@ internal sealed class VS_EXE_exe
         DAT_8008d3d0 = 0;
         DAT_8008d39c = param_1;
         // Same reason as the pair above; this one is the 0x50-sprite backdrop layer on list 0xD.
-        TaskSystem.RegisterCallback(Lab80040f78Address, StageBackdrop.LAB_80040f78);
+        TaskSystem.RegisterCallback(Lab80040f78Address, StageBackdrop.DrawStageTiledSpritesTask);
         TaskSystem.CreateTask(Lab80040f78Address, 0, 0xd, 0xc, 0, TaskSystem.g_TaskListTail[0xd]);
     }
 

@@ -5,11 +5,11 @@ namespace DbzLegendsRemaster.VS_EXE;
 // THE STAGE BACKGROUND OF VS.EXE. Three task entry points that FUN_800414ec and FUN_80040f30
 // create every match and that, until now, dispatched to nothing:
 //
-//   LAB_80040F78  list 0xd, id 0, 0xc bytes of context. Draws 0x50 sprites out of the 12-byte
+//   DrawStageTiledSpritesTask  list 0xd, id 0, 0xc bytes of context. Draws 0x50 sprites out of the 12-byte
 //                 table at DAT_80082750 through SpriteDrawer.DrawSpriteGroup.
-//   LAB_80041704  list 1, id 0x54, no context. A one-line thunk to FUN_80041724, the 23 x 23
+//   DrawStageGroundTask  list 1, id 0x54, no context. A one-line thunk to FUN_80041724, the 23 x 23
 //                 depth-shaded ground grid at DAT_800B7484.
-//   LAB_80041A1C  list 1, id 0x100, 4 bytes of context. A two-state task: state 0 builds the eight
+//   RunStageBackdropStripTask  list 1, id 0x100, 4 bytes of context. A two-state task: state 0 builds the eight
 //                 POLY_FT4 packets at DAT_800B733C, state 1 transforms and submits them.
 //
 // FUN_80041724 IS THE RELINKED TWIN of TITLE.EXE's LAB_80037BF0, whose grid TITLE_EXE/StageBackdrop.cs
@@ -68,7 +68,7 @@ internal static class StageBackdrop
     private static readonly byte[] RAM_800b7210 = LibGpu.RamRegion(BlockBase, 0x270);
 
     // GHIDRA: DAT_800b7216 @ 0x800B7216 (VS.EXE)
-    // A halfword flag word. FUN_80041aa8 ORs bit 0 into it once the packets are built; LAB_80041A1C
+    // A halfword flag word. FUN_80041aa8 ORs bit 0 into it once the packets are built; RunStageBackdropStripTask
     // tests that same bit before it will run FUN_80041d20. It is the handshake between the task's
     // two states, and it is checked EVERY frame rather than only once, so clearing bit 0 from
     // anywhere would stop the backdrop being submitted.
@@ -226,10 +226,10 @@ internal static class StageBackdrop
     private static POLY_FT4Ref PolyFt4At(int address) => new(RAM_800b7210, address - BlockBase);
 
     // ============================================================================================
-    // LAB_80040F78 -- the 0x50-sprite task
+    // DrawStageTiledSpritesTask -- the 0x50-sprite task
     // ============================================================================================
 
-    // GHIDRA: LAB_80040f78 @ 0x80040F78 (VS.EXE)
+    // GHIDRA: DrawStageTiledSpritesTask @ 0x80040F78 (VS.EXE)
     // A TASK ENTRY POINT Ghidra never promoted to a function, so it was decompiled by address and
     // every offset below was checked against the instructions at 0x80040F78..0x800411AC.
     // VS_EXE_exe.cs owns its CreateTask (id 0, list 0xd, 0xc bytes of context, from FUN_80040f30);
@@ -244,7 +244,7 @@ internal static class StageBackdrop
     // THE GATE IS UNSIGNED. `sltiu v0,a0,0x3e8` at 0x80041090 compares DAT_1f8000b8 as UNSIGNED
     // against 1000, so a negative value of that word passes the test as a very large one. Written as
     // (uint) here for that reason, not as Ghidra's `999 < DAT_1f8000b8`.
-    internal static void LAB_80040f78()
+    internal static void DrawStageTiledSpritesTask()
     {
         uint uVar7 = 0;
         int iVar6 = 0;
@@ -293,21 +293,21 @@ internal static class StageBackdrop
     }
 
     // ============================================================================================
-    // LAB_80041704 -- the thunk, and FUN_80041724 -- the ground grid
+    // DrawStageGroundTask -- the thunk, and FUN_80041724 -- the ground grid
     // ============================================================================================
 
-    // GHIDRA: LAB_80041704 @ 0x80041704 (VS.EXE)
+    // GHIDRA: DrawStageGroundTask @ 0x80041704 (VS.EXE)
     // A TASK ENTRY POINT Ghidra never promoted. Thirty-two bytes of which the only useful ones are
     // `jal 0x80041724` at 0x8004170C: it builds a stack frame, calls, tears it down, returns. It
     // still needs its own TaskSystem.RegisterCallback in VS_EXE_exe.cs -- the CreateTask there
     // (id 0x54, list 1, no context) names THIS address, not FUN_80041724's.
-    internal static void LAB_80041704()
+    internal static void DrawStageGroundTask()
     {
         FUN_80041724();
     }
 
     // GHIDRA: FUN_80041724 @ 0x80041724 (VS.EXE)
-    // 760 bytes, five callees, one caller (LAB_80041704 above). The 23 x 23 ground grid: every cell
+    // 760 bytes, five callees, one caller (DrawStageGroundTask above). The 23 x 23 ground grid: every cell
     // is projected through the GTE, depth-shaded from its own OTZ, and spliced into the ordering
     // table at DAT_8008d420 + 0x78.
     //
@@ -501,10 +501,10 @@ internal static class StageBackdrop
     }
 
     // ============================================================================================
-    // LAB_80041A1C -- the two-state backdrop-quad task
+    // RunStageBackdropStripTask -- the two-state backdrop-quad task
     // ============================================================================================
 
-    // GHIDRA: LAB_80041a1c @ 0x80041A1C (VS.EXE)
+    // GHIDRA: RunStageBackdropStripTask @ 0x80041A1C (VS.EXE)
     // A TASK ENTRY POINT Ghidra never promoted. VS_EXE_exe.cs creates it with id 0x100 on list 1
     // with a 4-byte context; it needs its own TaskSystem.RegisterCallback there.
     //
@@ -512,7 +512,7 @@ internal static class StageBackdrop
     // runs the per-frame transform, but only while DAT_800b7216 bit 0 is set -- the bit FUN_80041aa8
     // itself raised. Any other state value does nothing, which is the `j 0x80041A94` fall-through at
     // 0x80041A50.
-    internal static void LAB_80041a1c()
+    internal static void RunStageBackdropStripTask()
     {
         int piVar1 = PsxRam.ReadI32(TaskSystem.g_CurrentTask + 8);
 
@@ -530,7 +530,7 @@ internal static class StageBackdrop
     // GHIDRA: FUN_80041aa8 @ 0x80041AA8 (VS.EXE)
     // 632 bytes, three callees (SetPolyFT4, SetSemiTrans, SetShadeTex), one caller. Builds the eight
     // POLY_FT4 packets at DAT_800B733C and the eight four-corner SVECTOR sets at DAT_800B7234, then
-    // raises DAT_800b7216 bit 0 so LAB_80041A1C's state 1 will start submitting them.
+    // raises DAT_800b7216 bit 0 so RunStageBackdropStripTask's state 1 will start submitting them.
     //
     // The eight quads form one strip: each is 0x100 wide in x (sVar5/sVar6 step by 0x80 and the
     // corners are laid out at -0x200/-0x180 growing) at a fixed z of 0x9d8, with y at -124 on the
@@ -618,7 +618,7 @@ internal static class StageBackdrop
     }
 
     // GHIDRA: FUN_80041d20 @ 0x80041D20 (VS.EXE)
-    // 820 bytes, eleven callees. The per-frame half of LAB_80041A1C: it scrolls the eight quads
+    // 820 bytes, eleven callees. The per-frame half of RunStageBackdropStripTask: it scrolls the eight quads
     // sideways from the camera's own angle and world offset, transforms all four corners of each,
     // and splices all eight into the ordering table at DAT_8008d420 + 0x78.
     //
