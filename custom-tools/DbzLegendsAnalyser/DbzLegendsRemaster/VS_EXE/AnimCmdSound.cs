@@ -31,19 +31,20 @@ namespace DbzLegendsRemaster.VS_EXE;
 // 0x8003EF04 has no name. IT IS NOT NAMED BY NEIGHBOURHOOD HERE. What it does is described below
 // and its C# name stays the raw address.
 //
-// NONE OF THE FIVE IS A GHIDRA FUNCTION. Ghidra has not promoted any of these five addresses; each
-// is reached only by the DATA reference from its dispatch slot, and the decompilation comes back
-// as an undefined-function preview named UndefinedFunction_<addr>. That is what the `GHIDRA:` lines
-// below spell, because that is what the project database actually carries. The C# names come from
-// the image's own name table, which is evidence, not decoration. Neither is a rename in Ghidra:
-// nothing in this slice writes to the Ghidra database.
+// GHIDRA FUNCTIONS. Each of the five is reached only by the DATA reference from its dispatch slot.
+// The VS.EXE Ghidra pass creates them as functions under the image's names: chse_call and chse_vol
+// are AnimCmd_ChseCall and AnimCmd_ChseVol. voice_call, atse_call and 0x8003EF04 are not functions
+// yet; their decompilation still comes back as an undefined-function preview named
+// UndefinedFunction_<addr>, and that is what their `GHIDRA:` lines spell. The C# names come from
+// the image's own name table, which is evidence, not decoration.
 //
 // HANDLER SIGNATURE. The interpreter calls with two arguments, `(puVar2, iVar6 >> 0x10)`, but all
 // five of these handlers read only the first: the decompiler prints `ushort *f(ushort *param_1)`
 // for each, and the disassembly of 0x8003EB20 confirms a1 is written (`sra a1,v0,0x10`) before it
 // is ever read. The mesh index in the second argument is simply not used by the sound opcodes. The
-// ported signature is therefore one parameter, matching both Ghidra and the one handler in this
-// family Ghidra HAS named, AnimCmd_ChEffSet @ 0x8003DCBC (`ushort *AnimCmd_ChEffSet(ushort *)`).
+// ported signature is therefore one parameter. It matches the prototype the VS.EXE Ghidra pass
+// gives these handlers, `ushort *(ushort *cmd)`, and AnimCmd_ChEffSet @ 0x8003DCBC
+// (`ushort *AnimCmd_ChEffSet(ushort *)`).
 //
 // THE STREAM IS PSX MEMORY, NOT A COPY. streamPtr is the raw PSX address the interpreter is
 // standing on, halfwords are read through PsxRam, and the return value is an ADDRESS the
@@ -141,10 +142,10 @@ internal static class AnimCmdSound
     // OWNERSHIP: sound-driver state, declared here for the reason given in the file header.
     internal static short DAT_8008d384;
 
-    // GHIDRA: UndefinedFunction_8003eb20 @ 0x8003EB20 (VS.EXE)
-    // Opcode 45, which the image's name table calls `chse_call` (0x80082690). Ghidra has NOT
-    // promoted this address to a function; the name above is what its decompilation preview
-    // carries, and the only reference to it is the DATA reference from dispatch slot 0x800823A8.
+    // GHIDRA: AnimCmd_ChseCall @ 0x8003EB20 (VS.EXE)
+    // Opcode 45, which the image's name table calls `chse_call` (0x80082690). Created as a function
+    // by the VS.EXE Ghidra pass under that name; the only reference to it is the DATA reference from
+    // dispatch slot 0x800823A8.
     //
     // Two halfwords. h0: low byte is the opcode, high byte is the channel operand. h1: low byte is
     // the sound index, high byte is the volume operand. Either operand byte with bit 7 set is an
@@ -192,9 +193,10 @@ internal static class AnimCmdSound
         return streamPtr + 4;
     }
 
-    // GHIDRA: UndefinedFunction_8003ec04 @ 0x8003EC04 (VS.EXE)
-    // Opcode 46, which the image's name table calls `chse_vol` (0x800826A0). Ghidra has not
-    // promoted this address either; the only reference is the DATA reference from slot 0x800823AC.
+    // GHIDRA: AnimCmd_ChseVol @ 0x8003EC04 (VS.EXE)
+    // Opcode 46, which the image's name table calls `chse_vol` (0x800826A0). Created as a function
+    // by the VS.EXE Ghidra pass under that name; the only reference is the DATA reference from slot
+    // 0x800823AC.
     //
     // Arms the volume ramp StepVolumeRamp steps once per frame. h0's top 5 bits are the slope, sign
     // extended by the `^ 0xffe0` below; h0's high byte masked to 3 bits is the channel; h1's low

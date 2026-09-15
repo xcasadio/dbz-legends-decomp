@@ -38,8 +38,8 @@ namespace DbzLegendsRemaster.VS_EXE;
 //   | 32 | uv0123_set  | 0x8003C9EC | AnimCmd_Uv0123Set              |
 //   | 37 | xy0123_set  | 0x8003D42C | AnimCmd_Xy0123Set              |
 //   | 38 | ot_z_set    | 0x8003D974 | AnimCmd_OtZSet                 |
-//   | 42 | auto_otz    | 0x8003E7C4 | LAB_8003e7c4 (no function)     |
-//   | 43 | auto_rgb    | 0x8003E86C | (no symbol, no function)       |
+//   | 42 | auto_otz    | 0x8003E7C4 | AnimCmd_AutoOtz                |
+//   | 43 | auto_rgb    | 0x8003E86C | AnimCmd_AutoRgb                |
 //
 // (*) two Ghidra names this slice had to adjudicate; see the two ADJUDICATION blocks below.
 //
@@ -1638,10 +1638,9 @@ internal static class AnimCmdAppearance
     // Opcode 42 — `auto_otz`
     // =====================================================================================
 
-    // GHIDRA: LAB_8003e7c4 @ 0x8003E7C4 (VS.EXE)
-    // Opcode 42, `auto_otz`. GHIDRA HAS NO FUNCTION HERE — only the bare label the dispatch table's
-    // word at 0x8008239C creates, exactly as PrimitivePools found at 0x80060CDC — so the annotation
-    // above states the label, which is what the database holds. The C# name is the image's.
+    // GHIDRA: AnimCmd_AutoOtz @ 0x8003E7C4 (VS.EXE)
+    // Opcode 42, `auto_otz`. Created as a function by the VS.EXE Ghidra pass under the image's name;
+    // the only reference is the dispatch table's word at 0x8008239C.
     //
     // Two halfwords. Writes one int at +0x140 of the render state hanging off the running task, and
     // the entry it picks comes from the header byte & 7 indexing the context's pointer array at
@@ -1685,12 +1684,9 @@ internal static class AnimCmdAppearance
     // Opcode 43 — `auto_rgb`
     // =====================================================================================
 
-    // GHIDRA: FUN_8003e86c @ 0x8003E86C (VS.EXE)
-    // Opcode 43, `auto_rgb`. GHIDRA HAS NEITHER A FUNCTION NOR A SYMBOL HERE — the dispatch table's
-    // word at 0x800823A0 is the only reference, and the decompiler only produces a temporary
-    // UndefinedFunction_8003e86c for it. The annotation above uses the raw FUN_ form of the address
-    // because that is what the database will carry the moment a function is defined; no name has
-    // been invented for it. The C# name is the image's.
+    // GHIDRA: AnimCmd_AutoRgb @ 0x8003E86C (VS.EXE)
+    // Opcode 43, `auto_rgb`. Created as a function by the VS.EXE Ghidra pass under the image's name;
+    // the only reference is the dispatch table's word at 0x800823A0.
     //
     // Four halfwords. Applies three independent operator/operand pairs — packed as three nibbles of
     // streamPtr[1], with bits 4, 9 and 14 of the same halfword marking each operand as a variable
