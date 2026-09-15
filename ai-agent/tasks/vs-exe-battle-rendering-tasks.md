@@ -438,13 +438,33 @@ Gabarit commun à toutes les tâches de la phase :
     - Le texte du témoin dans `vs_acceptance.sh` sera mis à jour en T6.1.
     - Aucun avertissement du build dans les fichiers touchés.
 
-### ⏳ T5.2 — Contrôle du flux
+### ✅ T5.2 — Contrôle du flux
 
 - Objectif : `AnimStreamOp_BranchIf` (652 octets), `AnimStreamOp_JumpStream` (52), `AnimStreamOp_BranchOnFrame` (256), `AnimStreamOp_Nop` (8).
 - Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
 - Étapes : gabarit commun de la phase 5.
 - Validation : banc sans exception, et comptes des phases et des sprites sans régression inexpliquée ; recette.
 - Commit : `feat(vs): port the animation stream control opcodes`
+- Note de validation :
+  - **Code.** Les quatre gestionnaires sont translittérés instruction par instruction dans `AnimStreamOps.cs` (968 octets, P7) et branchés aux entrées 5, 11, 14 et 19 du répartiteur.
+    - Aucun type nouveau : ils ne lisent que `AnimStreamHeader` et les octets du payload.
+    - La table des 11 tests de `BranchIf` (0x800208B4) a été relue dans l'image ; ses adresses tombent sur les tests lus dans les instructions.
+  - **Deux comportements de la console ne sont pas reproductibles, et le code le dit.**
+    - `BranchIf` en mode 0x30 ne charge rien : la console compare alors t1, jamais initialisé, à a2 = &local_18. Les tests 1 à 10 lèvent une exception dans ce mode ; le test 0 (toujours) et les tests 11 à 15 (jamais) sont gardés. Aucun des 7 enregistrements `BranchIf` des 20 flux d'effets de l'EXE n'utilise ce mode : ils utilisent 0x00, 0x01 et 0x02.
+    - `BranchOnFrame` avec une période nulle : l'image piège par `break 7` ; le portage lève une exception.
+  - **`JumpStream`** écrit la moitié basse de `local_18[0]` (`sh`) et garde la moitié haute, comme l'image. `StepAnimStream` restaurait déjà `streamPtr` depuis `local_18[0]`.
+  - **PCSX-Redux, même combat qu'en T5.1.**
+    - `BranchIf` sur le combattant du créneau 0 : payload 0x80103CEE `02 07 01 00 | 00000080 | FC3C1080`. Mode 0x02, liaison 7 = `flagsB` (+0x134), b = 0x80000000, image 1, cible 0x80103CFC.
+    - `flagsB` valait 0x04000002, bit 31 à 0, donc le test 2 réussit. Au retour dans `StepAnimStream` : `frame` 1 (au lieu de 2) et `streamPtr` 0x80103CEE, soit la cible moins 14, ce que calcule le code porté.
+    - `JumpStream` et `BranchOnFrame` : aucun appel en 15 s de combat avec un point d'arrêt sur chaque entrée. Les flux d'effets de l'EXE ne les utilisent pas non plus (opcodes présents : 0, 2, 3, 4, 5, 6, 8 et 18). Pas de comparaison console possible pour ces deux-là à ce stade.
+  - **Banc par défaut, pression à l'image 300.**
+    - Sans exception ; phases 2..9 = 1200, sprites 15120/8398, comme en T5.1.
+    - Table d'ordre : 300, 428 et 420 primitives aux images 597, 879 et 897 (T5.1 : 300, 420, 428). Parcours complet, aucun nœud de longueur 0 hors table.
+    - Les deux derniers comptes changent de quelques primitives, ce qui est le seul effet attendu de branchements qui modifient désormais l'image et le curseur des flux.
+  - **Banc avec la poignée de main de la console.**
+    - Sans exception ; +0x98 identique à la console pour les six créneaux ; phases 400, sprites 13520/6473, comme en T5.1.
+    - Table d'ordre : 237, 284 et 284 primitives (T5.1 : 237, 284, 276).
+  - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Aucun avertissement du build dans les fichiers touchés.
 
 ### ⏳ T5.3 — Données du flux
 

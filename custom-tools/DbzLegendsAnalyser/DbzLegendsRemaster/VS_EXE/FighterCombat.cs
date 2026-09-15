@@ -1656,10 +1656,9 @@ internal static class FighterCombat
     // is StepAnimStream's cursor snapshot, read again after this call, and a handler may write either
     // element.
     //
-    // Entries 2 (SelectSpriteFrame) and 3 (AdvanceSpriteFrame) are ported, in VS_EXE/AnimStreamOps.cs.
-    // The other eighteen handlers and the six natives at entries 20..25 are BLOCKED: each case names
-    // its target and the plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md),
-    // and does nothing. Three of the natives already have bodies in this port (FUN_80055c6c and
+    // Entries 2, 3, 5, 11, 14 and 19 are ported, in VS_EXE/AnimStreamOps.cs. The other fourteen
+    // handlers and the six natives at entries 20..25 are BLOCKED: each case names its target and the
+    // plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md), and does nothing. Three of the natives already have bodies in this port (FUN_80055c6c and
     // FUN_80055dc0 below, FUN_80055dfc in SceneTransition.cs); they are wired with the others in T5.8.
     // Any other word -- the zeros from entry 26 on -- would be a jump to nowhere on the console, so it
     // throws.
@@ -1676,25 +1675,37 @@ internal static class FighterCombat
                 AnimStreamOps.AnimStreamOp_AdvanceSpriteFrame(recordPtr, param_1, local_18);
                 break;
 
+            case 0x8005515C: // [5] AnimStreamOp_BranchIf
+                AnimStreamOps.AnimStreamOp_BranchIf(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80053AE8: // [11] AnimStreamOp_JumpStream
+                AnimStreamOps.AnimStreamOp_JumpStream(recordPtr, param_1, local_18);
+                break;
+
+            case 0x800553E8: // [14] AnimStreamOp_BranchOnFrame
+                AnimStreamOps.AnimStreamOp_BranchOnFrame(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80053AE0: // [19] AnimStreamOp_Nop
+                AnimStreamOps.AnimStreamOp_Nop(recordPtr, param_1, local_18);
+                break;
+
             // BLOCKED -- no effect until ported.
             case 0x80054E24: // [0] AnimStreamOp_IntegrateBounded (T5.4)
             case 0x80054C10: // [1] AnimStreamOp_AimAtTarget (T5.4)
             case 0x80054990: // [4] AnimStreamOp_ApplyVectorAlongAngles (T5.4)
-            case 0x8005515C: // [5] AnimStreamOp_BranchIf (T5.2)
             case 0x80055098: // [6] AnimStreamOp_CallNative (T5.8)
             case 0x80054AEC: // [7] AnimStreamOp_ApplyRotatedVector (T5.5)
             case 0x8005404C: // [8] AnimStreamOp_HitTestProximityLists (T5.7)
             case 0x80055104: // [9] AnimStreamOp_CallNativeOnStream (T5.8)
             case 0x800558F8: // [10] AnimStreamOp_PlaceAtRotatedOffset (T5.5)
-            case 0x80053AE8: // [11] AnimStreamOp_JumpStream (T5.2)
             case 0x80053B1C: // [12] AnimStreamOp_ModifyBinding (T5.3)
             case 0x80053F04: // [13] AnimStreamOp_StoreRandom (T5.3)
-            case 0x800553E8: // [14] AnimStreamOp_BranchOnFrame (T5.2)
             case 0x80054DA4: // [15] AnimStreamOp_StoreDistance (T5.3)
             case 0x800544F4: // [16] AnimStreamOp_HitTestBoundNode (T5.6)
             case 0x80055BC4: // [17] AnimStreamOp_PlayVoiceTone (T5.5)
             case 0x80055C14: // [18] AnimStreamOp_PlaySoundCue (T5.5)
-            case 0x80053AE0: // [19] AnimStreamOp_Nop (T5.2)
             case 0x80055DC0: // [20] FUN_80055dc0, native (T5.8)
             case 0x800432B0: // [21] SpawnAttackEventFromStream, native (T5.9)
             case 0x80055C6C: // [22] FUN_80055c6c, native (T5.8)

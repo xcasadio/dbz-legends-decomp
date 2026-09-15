@@ -12,8 +12,9 @@ namespace DbzLegendsRemaster.VS_EXE;
 // cursor snapshot StepAnimStream restores at the end. The port passes the stream as its PSX address
 // and restartPtr as the same int[] StepAnimStream owns.
 //
-// PORTED SO FAR: entry 2 (AnimStreamOp_SelectSpriteFrame) and entry 3
-// (AnimStreamOp_AdvanceSpriteFrame). The other eighteen are listed, BLOCKED, in the dispatcher.
+// PORTED SO FAR: entries 2 and 3, the sprite opcodes (T5.1), and entries 5, 11, 14 and 19, the
+// control opcodes BranchIf, JumpStream, BranchOnFrame and Nop (T5.2). The other fourteen are
+// listed, BLOCKED, in the dispatcher.
 //
 // THE SPRITE ANIMATION BLOCK. Both sprite opcodes work on a 0x2C-byte block reached through a VM
 // binding, `stream->vmBindings[payload[0]]`. Ghidra's type is SpriteAnimBlock
@@ -205,5 +206,216 @@ internal static class AnimStreamOps
         {
             PsxRam.WriteI32(block + 0x1c, unchecked((int)entry10 + PsxRam.ReadI32(stream)));
         }
+    }
+
+    // GHIDRA: AnimStreamOp_BranchIf @ 0x8005515C (VS.EXE)
+    // Entry 5. 652 bytes, no callees, restartPtr never written (the image reuses a2 as a scratch
+    // register). Compares two values, and when the test holds moves the cursor:
+    //   payload[0]      bits 0x30: how the first value is read; bit 0x80: the second value is read
+    //                   through a binding too; bits 0x0F: the test
+    //   payload[1]      the binding the first value is read through
+    //   payload+2       halfword: the new frame when the branch is taken and this is not 0
+    //   payload+4..+7   the second value, built from two halfwords; with bit 0x80 it is the INDEX of
+    //                   the binding the second value is read through
+    //   payload+8..+11  the target, built the same way
+    //   payload[12/13]  the offsets for the first and second value
+    // Bits 0x30 — 0x00: `lw` at binding + (offset & 0xFC); 0x10: `lh` at binding + (offset & 0xFE);
+    // 0x20: `lbu` at the binding, plus payload[12] added to the VALUE for the first value but to the
+    // ADDRESS for the second, as the image does. 0x30 loads nothing, so the test would compare the
+    // incoming t1, a register StepAnimStream never sets, with the incoming a2, &local_18. Only test 0
+    // (always) and tests 11..15 (never) are defined in that mode; the others throw rather than invent
+    // a value for t1. None of the seven BranchIf records in the EXE's own effect streams uses it.
+    // Tests, through the jump table at 0x800208B4 (a = first value, b = second, signed): 0 always;
+    // 1 (a & b) != 0; 2 (a & b) != b; 3 (a & b) == b; 4 (a & b) == 0; 5 a == b; 6 a != b; 7 a < b;
+    // 8 a <= b; 9 a > b; 10 a >= b; 11..15 never (`sltiu 11`).
+    // Taken: streamPtr = target - 14, plus streamBase when that is not negative; StepAnimStream then
+    // steps from there by the record's own length.
+    internal static void AnimStreamOp_BranchIf(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        byte mode = PsxRam.ReadU8(payload);
+        ushort newFrame = PsxRam.ReadU16(payload + 2);
+        int first = 0;
+        int second = 0;
+        bool loaded = true;
+
+        switch (mode & 0x30)
+        {
+            case 0x00:
+            {
+                // 0x800551B0 — words.
+                int bindings = PsxRam.ReadI32(stream + 0xc);
+                second = PsxRam.ReadU16(payload + 4) + (PsxRam.ReadU16(payload + 6) << 16);
+                first = PsxRam.ReadI32((PsxRam.ReadU8(payload + 12) & 0xfc) + PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4));
+                if ((mode & 0x80) != 0)
+                {
+                    second = PsxRam.ReadI32((PsxRam.ReadU8(payload + 13) & 0xfc) + PsxRam.ReadI32(bindings + second * 4));
+                }
+                break;
+            }
+
+            case 0x10:
+            {
+                // 0x80055210 — signed halfwords.
+                int bindings = PsxRam.ReadI32(stream + 0xc);
+                second = PsxRam.ReadU16(payload + 4) + (PsxRam.ReadU16(payload + 6) << 16);
+                first = (short)PsxRam.ReadU16((PsxRam.ReadU8(payload + 12) & 0xfe) + PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4));
+                if ((mode & 0x80) != 0)
+                {
+                    second = (short)PsxRam.ReadU16((PsxRam.ReadU8(payload + 13) & 0xfe) + PsxRam.ReadI32(bindings + second * 4));
+                }
+                break;
+            }
+
+            case 0x20:
+            {
+                // 0x80055270 — bytes.
+                int bindings = PsxRam.ReadI32(stream + 0xc);
+                first = PsxRam.ReadU8(PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4)) + PsxRam.ReadU8(payload + 12);
+                second = PsxRam.ReadU16(payload + 4) + (PsxRam.ReadU16(payload + 6) << 16);
+                if ((mode & 0x80) != 0)
+                {
+                    second = PsxRam.ReadU8(PsxRam.ReadI32(bindings + second * 4) + PsxRam.ReadU8(payload + 13));
+                }
+                break;
+            }
+
+            default:
+                loaded = false;
+                break;
+        }
+
+        // 0x800552C8 — the test.
+        int test = mode & 0x0f;
+        if (!loaded && test != 0 && test < 11)
+        {
+            throw new System.InvalidOperationException(
+                $"AnimStreamOp_BranchIf: mode 0x{mode:X2} at 0x{payload:X8} tests the uninitialised t1 register (bits 0x30 = 0x30)");
+        }
+
+        bool taken = test switch
+        {
+            0 => true,
+            1 => (first & second) != 0,
+            2 => (first & second) != second,
+            3 => (first & second) == second,
+            4 => (first & second) == 0,
+            5 => first == second,
+            6 => first != second,
+            7 => first < second,
+            8 => first <= second,
+            9 => first > second,
+            10 => first >= second,
+            _ => false,
+        };
+
+        if (!taken)
+        {
+            return;
+        }
+
+        // 0x800553A4 — the target less 14, `bltz`, then the frame.
+        int target = PsxRam.ReadU16(payload + 8) + (PsxRam.ReadU16(payload + 10) << 16) - 14;
+        PsxRam.WriteI32(stream + 8, target);
+        if (target >= 0)
+        {
+            PsxRam.WriteI32(stream + 8, target + PsxRam.ReadI32(stream));
+        }
+
+        if (newFrame != 0)
+        {
+            PsxRam.WriteU16(stream + 4, newFrame);
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_JumpStream @ 0x80053AE8 (VS.EXE)
+    // Entry 11. 52 bytes, no callees. Changes where StepAnimStream puts the cursor back when it reaches
+    // the stream's end: `sh` stores the halfword at payload+2 into the LOW half of *restartPtr
+    // (local_18[0], StepAnimStream's cursor snapshot) and keeps the high half; `lw` then reads the
+    // whole word back, and streamBase is added when it is not negative.
+    internal static void AnimStreamOp_JumpStream(int payload, int stream, int[] restartPtr)
+    {
+        restartPtr[0] = (restartPtr[0] & unchecked((int)0xffff0000)) | PsxRam.ReadU16(payload + 2);
+
+        if (restartPtr[0] >= 0)
+        {
+            restartPtr[0] = restartPtr[0] + PsxRam.ReadI32(stream);
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_BranchOnFrame @ 0x800553E8 (VS.EXE)
+    // Entry 14. 256 bytes, no callees, restartPtr unused. Moves the cursor on a frame condition, where
+    // `start` is the current record's own start frame, the halfword at streamPtr - 6:
+    //   payload[0] = 0: taken when frame != start and (frame - start) % payload+2 == 0, a signed `div`
+    //                   whose zero divisor the image traps with `break 7` (thrown here);
+    //   payload[0] = 1: taken when start + the halfword binding payload[2] points at < frame (`slt`);
+    //   anything else: never taken.
+    //   payload+4       halfword: the new frame when taken and this is not 0
+    //   payload+6       word (`lw`): the target; streamPtr = target - 10, plus streamBase when that is
+    //                   not negative
+    internal static void AnimStreamOp_BranchOnFrame(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        byte kind = PsxRam.ReadU8(payload);
+        if (kind == 0)
+        {
+            // 0x8005540C
+            int frame = PsxRam.ReadU16(stream + 4);
+            int start = PsxRam.ReadU16(PsxRam.ReadI32(stream + 8) - 6);
+            if (frame == start)
+            {
+                return;
+            }
+
+            int period = PsxRam.ReadU16(payload + 2);
+            if (period == 0)
+            {
+                throw new System.InvalidOperationException(
+                    $"AnimStreamOp_BranchOnFrame: zero period at 0x{payload:X8} (the image traps with break 7)");
+            }
+
+            if ((frame - start) % period != 0)
+            {
+                return;
+            }
+        }
+        else if (kind == 1)
+        {
+            // 0x8005546C
+            int bound = PsxRam.ReadU16(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 2) * 4));
+            int start = PsxRam.ReadU16(PsxRam.ReadI32(stream + 8) - 6);
+            if (start + bound >= PsxRam.ReadU16(stream + 4))
+            {
+                return;
+            }
+        }
+        else
+        {
+            return;
+        }
+
+        // 0x800554A0 — the frame, then the target less 10.
+        if (PsxRam.ReadU16(payload + 4) != 0)
+        {
+            PsxRam.WriteU16(stream + 4, PsxRam.ReadU16(payload + 4));
+        }
+
+        int target = PsxRam.ReadI32(payload + 6) - 10;
+        PsxRam.WriteI32(stream + 8, target);
+        if (target >= 0)
+        {
+            PsxRam.WriteI32(stream + 8, target + PsxRam.ReadI32(stream));
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_Nop @ 0x80053AE0 (VS.EXE)
+    // Entry 19. 8 bytes in the image: `jr ra` and its delay slot, nothing else.
+    internal static void AnimStreamOp_Nop(int payload, int stream, int[] restartPtr)
+    {
+        _ = payload;
+        _ = stream;
+        _ = restartPtr;
     }
 }
