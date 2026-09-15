@@ -489,13 +489,27 @@ Gabarit commun à toutes les tâches de la phase :
   - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Build complet : aucun avertissement dans le code ajouté (les CS8632 de `VsBootDiagnostic.cs` portent sur des `string?` déjà présents).
   - **Statut 🧪** : tout est validé sauf le critère `flagsA`, qui attend le test de coup de T5.6.
 
-### ⏳ T5.4 — Mouvement, lot 1
+### ✅ T5.4 — Mouvement, lot 1
 
 - Objectif : `AnimStreamOp_IntegrateBounded` (628 octets), `AnimStreamOp_AimAtTarget` (404), `AnimStreamOp_ApplyVectorAlongAngles` (348).
 - Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`.
 - Étapes : gabarit commun de la phase 5.
 - Validation : banc sans exception ; positions des combattants en combat relevées dans la note ; recette.
 - Commit : `feat(vs): port the first animation stream motion opcodes`
+- Note de validation :
+  - **Code.** Les trois gestionnaires sont translittérés instruction par instruction dans `AnimStreamOps.cs` (1 380 octets, P7) et branchés aux entrées 0, 1 et 4.
+    - Appelés déjà portés : `AnimCmdMesh.ComputeYawPitchToTarget`, `FighterCombat.FUN_80045af0`, `EffectSystem.FUN_80045b70` (le `LookupSpriteCell` de Ghidra) et `EffectSystem.FUN_800461fc` (`RotateVectorByAngles`). `AimAtTarget` fait un OU du mot entier que rend `FUN_80045b70` ; l'image montre que ce retour est un octet étendu par zéros (`lbu` puis `andi 0xFFFF`), ce qui rend le retour `byte` du portage exact.
+    - `ApplyVectorAlongAngles` passe à `RotateVectorByAngles` l'adresse de deux tampons de sa pile (les angles à sp+16, un VECTOR à sp+24). Le portage leur donne une région de pile synthétique à 0x807FFD38 (0x18 octets), juste sous le plus bas des blocs existants (0x807FFD50), armée par un constructeur statique explicite (P2). Contrôle strict des doublons : 43 régions, aucun stockage contenu dans une autre.
+  - **Banc.** `--diag-vs` affiche maintenant la position (+0x114) des créneaux occupés (`Validation/VsBootDiagnostic.cs`).
+  - **Banc par défaut, pression 0x0800 à l'image 300.**
+    - Sans exception ; phases 2..9 = 1200, sprites 15120/8398, inchangés. Entrées 0, 1 et 4 appelées 119, 1 048 et 81 fois.
+    - Positions à la fin : 0:(160,0,0), 1:(-47,0,14), 2:(-28,0,-18), 6:(-160,0,0), 7:(-138,0,73), 8:(-65,0,-41).
+    - Table d'ordre : 252, 292 et 292 primitives aux images 597, 879 et 897 (T5.2 : 300, 428, 420). Parcours complet, aucun nœud de longueur 0 hors table.
+    - L'image 880 montre les combattants répartis sur le terrain au lieu d'être groupés au centre : la baisse du nombre de primitives suit ce déplacement.
+  - **Banc avec la poignée de main de la console.** Sans exception ; +0x98 identique à la console ; phases 400 ; sprites 13520/6222 (T5.3 : 6473) ; 214, 249 et 226 primitives. Le créneau 0 finit à (160,0,0) et le créneau 6 à (322,0,0). L'image 880 montre les deux combattants écartés, là où T5.1 montrait Goku seul au centre.
+  - **Banc avec attaque.** Sans exception ; `flagsB` vaut maintenant 0x00000087 en cumulé (0 avant T5.4), bit 31 toujours jamais vu (O7).
+  - **PCSX-Redux.** Dans le combat chargé, positions des créneaux 0 (-20468, 0, -26391) et 6 (-19958, 0, -26383), à un moment sans rapport avec le banc. Aucun appel à `IntegrateBounded` en 15 s, ni en maintenant DROITE sur la manette 1 : pas de comparaison console dans cette session.
+  - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398. Aucun avertissement du build dans `AnimStreamOps.cs` ni `FighterCombat.cs`.
 
 ### ⏳ T5.5 — Mouvement, lot 2, et son
 

@@ -14,8 +14,9 @@ namespace DbzLegendsRemaster.VS_EXE;
 //
 // PORTED SO FAR: entries 2 and 3, the sprite opcodes (T5.1); entries 5, 11, 14 and 19, the
 // control opcodes BranchIf, JumpStream, BranchOnFrame and Nop (T5.2); entries 12, 13 and 15, the
-// data opcodes ModifyBinding, StoreRandom and StoreDistance (T5.3). The other eleven are listed,
-// BLOCKED, in the dispatcher.
+// data opcodes ModifyBinding, StoreRandom and StoreDistance (T5.3); entries 0, 1 and 4, the
+// motion opcodes IntegrateBounded, AimAtTarget and ApplyVectorAlongAngles (T5.4). The other eight
+// are listed, BLOCKED, in the dispatcher.
 //
 // THE SPRITE ANIMATION BLOCK. Both sprite opcodes work on a 0x2C-byte block reached through a VM
 // binding, `stream->vmBindings[payload[0]]`. Ghidra's type is SpriteAnimBlock
@@ -602,5 +603,243 @@ internal static class AnimStreamOps
 
         int target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + PsxRam.ReadU8(payload + 1) * 4);
         PsxRam.WriteU16((PsxRam.ReadU8(payload + 2) & 0xfe) + target, unchecked((ushort)distance));
+    }
+
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: AnimStreamOp_ApplyVectorAlongAngles keeps two buffers on its own stack frame and hands
+    // their ADDRESSES to RotateVectorByAngles (EffectSystem.FUN_800461fc): the angles at sp+16, which the
+    // callee reads, and a VECTOR at sp+24, which it writes in one arm. The port has no PSX address for a
+    // C# local, so this block gives them one, laid out as the frame lays them out: +0x00 the angles,
+    // +0x08 the VECTOR. 0x807FFD38..0x807FFD4F is stack (crt0 starts SP at 0x807FFFF8) and ends exactly
+    // where EffectSystem.cs's Fun80042054FrameAddress (0x807FFD50) begins, the lowest of the blocks the
+    // port has carved out of the stack, so it aliases none of them.
+    private const int ApplyVectorFrameAddress = unchecked((int)0x807FFD38);
+
+    private static readonly byte[] RAM_applyVectorFrame = LibGpu.RamRegion(ApplyVectorFrameAddress, 0x18);
+
+    // An explicit static constructor, so the region above is registered before the first handler of
+    // this class runs rather than at whatever point the runtime chooses (beforefieldinit).
+    static AnimStreamOps()
+    {
+    }
+
+    // GHIDRA: AnimStreamOp_IntegrateBounded @ 0x80054E24 (VS.EXE)
+    // Entry 0. 628 bytes, no callees, restartPtr unused. Adds a velocity to a position unless the step
+    // would leave a box. The five bindings, in payload order: [0] the velocity (three words), [1] the
+    // position, [2] the minimum and [3] the maximum (three halfwords each), [4] a flag word.
+    // payload[5] = 0: bits 16..18 of the flag word are cleared first; then, for each axis whose minimum
+    // and maximum differ, bit 16 + axis is set when position + velocity would fall below the minimum
+    // (velocity < 0) or rise above the maximum (velocity > 0), compared signed on 32 bits.
+    // payload[5] != 0 skips that test. Then, when the flag word has no bit of 0x70000 set, or when
+    // payload[5] != 0, each position halfword gets the LOW halfword of its velocity added. The flag word
+    // is read at that point in both modes, as the image does. Every store follows the instruction order.
+    internal static void AnimStreamOp_IntegrateBounded(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int velocity = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload) * 4);
+        int position = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4);
+        int minimum = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 2) * 4);
+        int maximum = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 3) * 4);
+        int flags = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 4) * 4);
+
+        if (PsxRam.ReadU8(payload + 5) == 0)
+        {
+            // 0x80054E9C — clear bits 16..18.
+            int cleared = PsxRam.ReadI32(flags) & unchecked((int)0xfff8ffff);
+            PsxRam.WriteI32(flags, cleared);
+
+            // 0x80054EAC — X. The below-minimum store ORs onto the value just written, not a re-read.
+            int low = (short)PsxRam.ReadU16(minimum);
+            if (low != (short)PsxRam.ReadU16(maximum))
+            {
+                int step = PsxRam.ReadI32(velocity);
+                if (step < 0 && (short)PsxRam.ReadU16(position) + step < low)
+                {
+                    PsxRam.WriteI32(flags, cleared | 0x10000);
+                }
+
+                step = PsxRam.ReadI32(velocity);
+                if (step > 0 && (short)PsxRam.ReadU16(maximum) < (short)PsxRam.ReadU16(position) + step)
+                {
+                    PsxRam.WriteI32(flags, PsxRam.ReadI32(flags) | 0x10000);
+                }
+            }
+
+            // 0x80054F28 — Y.
+            low = (short)PsxRam.ReadU16(minimum + 2);
+            if (low != (short)PsxRam.ReadU16(maximum + 2))
+            {
+                int step = PsxRam.ReadI32(velocity + 4);
+                if (step < 0 && (short)PsxRam.ReadU16(position + 2) + step < low)
+                {
+                    PsxRam.WriteI32(flags, PsxRam.ReadI32(flags) | 0x20000);
+                }
+
+                step = PsxRam.ReadI32(velocity + 4);
+                if (step > 0 && (short)PsxRam.ReadU16(maximum + 2) < (short)PsxRam.ReadU16(position + 2) + step)
+                {
+                    PsxRam.WriteI32(flags, PsxRam.ReadI32(flags) | 0x20000);
+                }
+            }
+
+            // 0x80054FAC — Z.
+            low = (short)PsxRam.ReadU16(minimum + 4);
+            if (low != (short)PsxRam.ReadU16(maximum + 4))
+            {
+                int step = PsxRam.ReadI32(velocity + 8);
+                if (step < 0 && (short)PsxRam.ReadU16(position + 4) + step < low)
+                {
+                    PsxRam.WriteI32(flags, PsxRam.ReadI32(flags) | 0x40000);
+                }
+
+                step = PsxRam.ReadI32(velocity + 8);
+                if (step > 0 && (short)PsxRam.ReadU16(maximum + 4) < (short)PsxRam.ReadU16(position + 4) + step)
+                {
+                    PsxRam.WriteI32(flags, PsxRam.ReadI32(flags) | 0x40000);
+                }
+            }
+        }
+
+        // 0x80055030 — integrate: `lhu` the position and the velocity's low halfword, `addu`, `sh`.
+        if ((PsxRam.ReadI32(flags) & 0x70000) == 0 || PsxRam.ReadU8(payload + 5) != 0)
+        {
+            PsxRam.WriteU16(position, (ushort)(PsxRam.ReadU16(position) + PsxRam.ReadU16(velocity)));
+            PsxRam.WriteU16(position + 2, (ushort)(PsxRam.ReadU16(position + 2) + PsxRam.ReadU16(velocity + 4)));
+            PsxRam.WriteU16(position + 4, (ushort)(PsxRam.ReadU16(position + 4) + PsxRam.ReadU16(velocity + 8)));
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_AimAtTarget @ 0x80054C10 (VS.EXE)
+    // Entry 1. 404 bytes, three callees, restartPtr unused. ComputeYawPitchToTarget (AnimCmdMesh.cs) writes
+    // the angles from the position binding payload[0] points at to the one payload[1] points at, into the
+    // three halfwords binding payload[2] points at. payload[3] holds flags, and the bytes after it are read
+    // through a cursor that only advances for the flags that are set:
+    //   1        add the halfword at cursor + 1 to angles[1], masked 0xFFF; the cursor moves by 2
+    //   2        the same for angles[2]
+    //   4 or 8   the byte at cursor + 1 is a binding index; the low byte of that binding's word is
+    //            cleared, then 4 ORs in FUN_80045af0(angles[1]) & 0xFFFF and 8 ORs in the sprite cell
+    //            EffectSystem.FUN_80045b70(angles[2], angles[1]) (Ghidra's LookupSpriteCell), which the
+    //            image returns zero-extended (`lbu`, `andi 0xFFFF`).
+    // vmBindings is read again after each call, as the image does.
+    internal static void AnimStreamOp_AimAtTarget(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int angles = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 2) * 4);
+        AnimCmdMesh.ComputeYawPitchToTarget(
+            PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload) * 4),
+            PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4),
+            angles);
+
+        // 0x80054C78
+        byte flags = PsxRam.ReadU8(payload + 3);
+        if (flags == 0)
+        {
+            return;
+        }
+
+        int cursor = payload + 3;
+        if ((flags & 1) != 0)
+        {
+            cursor += 1;
+            PsxRam.WriteU16(angles + 2, (ushort)((PsxRam.ReadU16(angles + 2) + PsxRam.ReadU16(cursor)) & 0xfff));
+            cursor += 1;
+        }
+
+        if ((flags & 2) != 0)
+        {
+            cursor += 1;
+            PsxRam.WriteU16(angles + 4, (ushort)((PsxRam.ReadU16(angles + 4) + PsxRam.ReadU16(cursor)) & 0xfff));
+            cursor += 1;
+        }
+
+        if ((flags & 0xc) == 0)
+        {
+            return;
+        }
+
+        // 0x80054CE0 — the binding, its low byte cleared.
+        int slot = PsxRam.ReadU8(cursor + 1) * 4;
+        int target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + slot);
+        PsxRam.WriteI32(target, PsxRam.ReadI32(target) & unchecked((int)0xffffff00));
+
+        if ((flags & 4) != 0)
+        {
+            // 0x80054D14
+            ushort value = FighterCombat.FUN_80045af0((short)PsxRam.ReadU16(angles + 2));
+            target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + slot);
+            PsxRam.WriteI32(target, (value & 0xffff) | PsxRam.ReadI32(target));
+        }
+
+        if ((flags & 8) != 0)
+        {
+            // 0x80054D50
+            byte cell = EffectSystem.FUN_80045b70((short)PsxRam.ReadU16(angles + 4), (short)PsxRam.ReadU16(angles + 2));
+            target = PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + slot);
+            PsxRam.WriteI32(target, (cell & 0xffff) | PsxRam.ReadI32(target));
+        }
+    }
+
+    // GHIDRA: AnimStreamOp_ApplyVectorAlongAngles @ 0x80054990 (VS.EXE)
+    // Entry 4. 348 bytes, one callee (RotateVectorByAngles, EffectSystem.FUN_800461fc), restartPtr
+    // unused. Rotates the vector (vx, 0, 0) by three angles into a VECTOR:
+    //   payload[0]  the binding holding the halfword triple the angles are taken from
+    //   payload[1]  the binding holding the output VECTOR (three words)
+    //   payload+8   halfword flags — 2: angles[1] = source[1] + the halfword at payload+4, unmasked;
+    //               4: angles[2] = (source[2] + the halfword at payload+2) & 0xFFF; angles[0], and an
+    //               angle whose flag is clear, stay 0;
+    //               8: vx is the halfword the binding at the SIGNED index payload+6 points at, otherwise
+    //               the halfword at payload+6 itself;
+    //               1: rotate into a scratch VECTOR and ADD it to the output word by word, otherwise
+    //               rotate straight into the output.
+    // The angles and the scratch VECTOR sit at ApplyVectorFrameAddress, as they sit on the image's frame.
+    internal static void AnimStreamOp_ApplyVectorAlongAngles(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        // 0x800549B0 — both angle words cleared.
+        PsxRam.WriteI32(ApplyVectorFrameAddress + 4, 0);
+        PsxRam.WriteI32(ApplyVectorFrameAddress, 0);
+
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int source = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload) * 4);
+        int output = PsxRam.ReadI32(bindings + PsxRam.ReadU8(payload + 1) * 4);
+
+        if ((PsxRam.ReadU16(payload + 8) & 2) != 0)
+        {
+            PsxRam.WriteU16(ApplyVectorFrameAddress + 2, (ushort)(PsxRam.ReadU16(source + 2) + PsxRam.ReadU16(payload + 4)));
+        }
+
+        if ((PsxRam.ReadU16(payload + 8) & 4) != 0)
+        {
+            PsxRam.WriteU16(ApplyVectorFrameAddress + 4, (ushort)((PsxRam.ReadU16(source + 4) + PsxRam.ReadU16(payload + 2)) & 0xfff));
+        }
+
+        // 0x80054A24 — vx.
+        ushort vx;
+        if ((PsxRam.ReadU16(payload + 8) & 8) != 0)
+        {
+            vx = PsxRam.ReadU16(PsxRam.ReadI32(PsxRam.ReadI32(stream + 0xc) + (short)PsxRam.ReadU16(payload + 6) * 4));
+        }
+        else
+        {
+            vx = PsxRam.ReadU16(payload + 6);
+        }
+
+        // 0x80054A6C — rotate.
+        if ((PsxRam.ReadU16(payload + 8) & 1) != 0)
+        {
+            EffectSystem.FUN_800461fc((short)vx, 0, 0, ApplyVectorFrameAddress, ApplyVectorFrameAddress + 8);
+            PsxRam.WriteI32(output, PsxRam.ReadI32(output) + PsxRam.ReadI32(ApplyVectorFrameAddress + 8));
+            PsxRam.WriteI32(output + 4, PsxRam.ReadI32(output + 4) + PsxRam.ReadI32(ApplyVectorFrameAddress + 12));
+            PsxRam.WriteI32(output + 8, PsxRam.ReadI32(output + 8) + PsxRam.ReadI32(ApplyVectorFrameAddress + 16));
+        }
+        else
+        {
+            EffectSystem.FUN_800461fc((short)vx, 0, 0, ApplyVectorFrameAddress, output);
+        }
     }
 }

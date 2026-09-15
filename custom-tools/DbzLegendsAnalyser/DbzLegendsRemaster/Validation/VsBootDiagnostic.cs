@@ -583,6 +583,26 @@ internal static class VsBootDiagnostic
 
         Console.WriteLine(anySlot ? string.Empty : " aucun");
 
+        // Where each occupied slot's fighter stands at the end (FighterRecord.pos, +0x114), which the
+        // stream VM's motion opcodes move.
+        Console.Write("  +0x114 DES CRENEAUX OCCUPES (position x, y, z) :");
+        anySlot = false;
+        if (battleContext != 0)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                int slotNode = PsxRam.ReadI32(battleContext + BattleState.CtxFighterSlots + (i * 4));
+                if (slotNode != 0)
+                {
+                    int fighter = PsxRam.ReadI32(slotNode + 8);
+                    Console.Write($" {i}:({(short)PsxRam.ReadU16(fighter + 0x114)},{(short)PsxRam.ReadU16(fighter + 0x116)},{(short)PsxRam.ReadU16(fighter + 0x118)})");
+                    anySlot = true;
+                }
+            }
+        }
+
+        Console.WriteLine(anySlot ? string.Empty : " aucun");
+
         return 0;
     }
 

@@ -1662,8 +1662,8 @@ internal static class FighterCombat
     // is StepAnimStream's cursor snapshot, read again after this call, and a handler may write either
     // element.
     //
-    // Entries 2, 3, 5, 11, 12, 13, 14, 15 and 19 are ported, in VS_EXE/AnimStreamOps.cs. The other
-    // eleven handlers and the six natives at entries 20..25 are BLOCKED: each case names its target and
+    // Entries 0 to 5, 11 to 15 and 19 are ported, in VS_EXE/AnimStreamOps.cs. The other eight
+    // handlers and the six natives at entries 20..25 are BLOCKED: each case names its target and
     // the plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md), and does nothing.
     // Three of the natives already have bodies in this port (FUN_80055c6c and FUN_80055dc0 below,
     // FUN_80055dfc in SceneTransition.cs); they are wired with the others in T5.8. Any other word --
@@ -1711,10 +1711,19 @@ internal static class FighterCombat
                 AnimStreamOps.AnimStreamOp_StoreDistance(recordPtr, param_1, local_18);
                 break;
 
+            case 0x80054E24: // [0] AnimStreamOp_IntegrateBounded
+                AnimStreamOps.AnimStreamOp_IntegrateBounded(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80054C10: // [1] AnimStreamOp_AimAtTarget
+                AnimStreamOps.AnimStreamOp_AimAtTarget(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80054990: // [4] AnimStreamOp_ApplyVectorAlongAngles
+                AnimStreamOps.AnimStreamOp_ApplyVectorAlongAngles(recordPtr, param_1, local_18);
+                break;
+
             // BLOCKED -- no effect until ported.
-            case 0x80054E24: // [0] AnimStreamOp_IntegrateBounded (T5.4)
-            case 0x80054C10: // [1] AnimStreamOp_AimAtTarget (T5.4)
-            case 0x80054990: // [4] AnimStreamOp_ApplyVectorAlongAngles (T5.4)
             case 0x80055098: // [6] AnimStreamOp_CallNative (T5.8)
             case 0x80054AEC: // [7] AnimStreamOp_ApplyRotatedVector (T5.5)
             case 0x8005404C: // [8] AnimStreamOp_HitTestProximityLists (T5.7)
