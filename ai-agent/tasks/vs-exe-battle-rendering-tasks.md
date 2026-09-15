@@ -212,7 +212,7 @@ Arbitrages de l'agent, à valider par l'auteur :
 
 ## Phase 3 — Jauge et aura
 
-### ⏳ T3.1 — Déclarer les fiches combattants comme région
+### ✅ T3.1 — Déclarer les fiches combattants comme région
 
 - Objectif : que le rastériseur résolve les primitives chaînées dans `FighterSetup.DAT_8008da48`.
 - Fichiers : `VS_EXE/FighterSetup.cs`.
@@ -224,6 +224,16 @@ Arbitrages de l'agent, à valider par l'auteur :
   - comptes du banc inchangés ;
   - recette.
 - Commit : `fix(vs): declare the fighter slots as a RamRegion so their primitives resolve`
+- Note de validation :
+  - **Code.**
+    - `DAT_8008da48` est déclaré par `LibGpu.RamRegion(0x8008DA48, 0xB610)`, avec un constructeur statique explicite (P2).
+    - Le commentaire réfuté est remplacé par la mesure du lien 0x093F50.
+    - `FighterSetup.Resolve` reste dans la chaîne (P5), et son commentaire explique pourquoi.
+    - Le paragraphe d'en-tête « WIRING GAP », devenu faux, est corrigé.
+  - **Doublons.** `check_duplicate_symbols.py` : 0 stockage contenu dans une région. Ses deux angles morts préexistants (`TITLE_EXE/LoadingScreen.cs`, `VS_EXE/SoundDriver.cs`) ne touchent pas ce bloc.
+  - **Parcours avec aura.** La sonde a recopié la base de la table d'ordre en RAM et la profondeur d'aura, comme le feront T3.2 et T3.3. Start au yield 600, rien d'enregistré à la main. À l'image 360, le parcours atteint le terminateur et les 48 primitives d'aura : 38 POLY_GT4 (code 0x3E) et 10 POLY_GT3 (code 0x36), tpage 0x00AE.
+  - **Build et banc.** Build 0 erreur. `--diag-vs 900` : 182 primitives à l'image 897, parcours complet ; comptes inchangés.
+  - **Recette.** 14/14, 5/5, 49396, témoins inchangés.
 
 ### ⏳ T3.2 — Lire la base de la table d'ordre dans le champ de main
 

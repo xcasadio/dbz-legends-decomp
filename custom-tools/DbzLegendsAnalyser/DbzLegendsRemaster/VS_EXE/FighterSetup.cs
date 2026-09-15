@@ -31,10 +31,9 @@ namespace DbzLegendsRemaster.VS_EXE;
 // and it closed no more than this. Nothing below calls into that overlay: it is a separate link at
 // separate addresses, and a call into it would make every `GHIDRA:` line in this file false.
 //
-// WIRING GAP, inherited and stated rather than papered over: PsxSdkBridges installs
-// PsxRam.AddressResolver per overlay and still has no VS.EXE row, so the reads and writes below
-// resolve to nothing and answer zero until one exists. That is the same gap AnimVm, AnimCmdMesh and
-// FileIo already record, and closing it means editing PsxSdkBridges and VS_EXE_exe, not this file.
+// WIRING, closed since this note was first written: PsxSdkBridges.ActivateVsExe installs
+// VS_EXE_exe.ResolveAddress, which consults the region table first and then chains this file's
+// Resolve, so the reads and writes below reach DAT_8008da48.
 internal static class FighterSetup
 {
     // GHIDRA: DAT_8008da48 @ 0x8008DA48 (VS.EXE)
@@ -48,16 +47,33 @@ internal static class FighterSetup
     // it. When that memset lands it must use THIS array, not a second one at the same address:
     // two declarations of one PSX address is the exact defect BattleState.cs exists to prevent.
     //
-    // A plain byte[] rather than LibGpu.RamRegion, for the reason TITLE_EXE/SecondScreenSetup.cs
-    // gives for the same block in that overlay: nothing in this cluster AddPrims out of it.
+    // A LibGpu.RamRegion, because primitives ARE linked out of this block. The note that stood here
+    // said nothing in this cluster AddPrims out of it, following TITLE_EXE/SecondScreenSetup.cs for
+    // the same block in that overlay; VS.EXE refutes it. SceneGeometry.cs's aura splice chains
+    // POLY_GT4 and POLY_GT3 packets that live in these slots into the ordering table. Measured on
+    // 2026-09-15 with the table base read correctly: the rasterizer's walk stopped on link 0x093F50
+    // (0x80093F50 = this block + 0x6508, a POLY_GT4), because a plain byte[] is invisible to
+    // LibGpu.RamResolveLink, and every primitive linked behind it was dropped. Registered, the walk
+    // reaches the terminator.
     private const int Dat8008da48Address = unchecked((int)0x8008DA48);
 
-    internal static readonly byte[] DAT_8008da48 = new byte[0xb610];
+    internal static readonly byte[] DAT_8008da48 = LibGpu.RamRegion(Dat8008da48Address, 0xb610);
+
+    // JUSTIFICATION: C# language bridge only
+    // RELATION: declared for its PRESENCE, as in StageBackdrop.cs: with it, the region above
+    // registers at the first access to any member of this class rather than whenever the runtime
+    // chooses to run a beforefieldinit initializer.
+    static FighterSetup()
+    {
+    }
 
     // JUSTIFICATION: PSX hardware adaptation only
     // RELATION: this class's row for the overlay address resolver, in the shape TITLE_EXE_exe's
-    // per-module `Resolve` chain uses and VS_EXE/AnimVm.cs already copies. Not installed anywhere
-    // yet — see the wiring gap noted above.
+    // per-module `Resolve` chain uses and VS_EXE/AnimVm.cs already copies; VS_EXE_exe.ResolveAddress
+    // chains it. With the block registered as a region, the region lookup ahead of this row answers
+    // first. The row stays for a store that reaches the block before anything has touched this
+    // class: reading DAT_8008da48 here runs the type initializer, which registers the region, and
+    // the store lands in that same buffer.
     internal static (byte[] Buffer, int Offset)? Resolve(int address)
     {
         int offset = address - Dat8008da48Address;
