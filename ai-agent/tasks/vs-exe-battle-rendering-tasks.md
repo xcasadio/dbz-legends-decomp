@@ -308,7 +308,7 @@ Arbitrages de l'agent, à valider par l'auteur :
     - La fonction mêle plusieurs rôles : semis du roster, curseurs, copie des drapeaux, quads.
   - **C#.** Aucun fichier touché.
 
-### ⏳ T4.2 — Construire les portraits et les barres de vie
+### ✅ T4.2 — Construire les portraits et les barres de vie
 
 - Objectif : construire les paquets par créneau que `RunBattleManagerFrame` chaîne déjà, 5 par créneau.
 - Fichiers : `VS_EXE/BattleManager.cs`.
@@ -320,6 +320,19 @@ Arbitrages de l'agent, à valider par l'auteur :
   - image de l'intro : portraits et barres de vie aux positions de la capture PCSX-Redux (état 3) ;
   - recette.
 - Commit : `feat(vs): build the per-slot portrait and life-bar quads`
+- Note de validation :
+  - **Plage réelle : 0x80059808..0x80059CEC.** Le 0x80059640 de l'étape venait de l'ancien commentaire BLOCKED, mais la boucle des triplets qui s'y trouve était déjà portée. À chaque tour :
+    - l'en-tête : +0x12/+0x14 et +0x18..+0x22, avec la double écriture de +0x18/+0x1A gardée dans l'ordre machine ;
+    - puis les dix POLY_FT4 : SetPolyFT4, SetSemiTrans et SetShadeTex, u/v, clut et tpage, et les huit sommets du premier paquet à -100.
+    Chaque écriture a été relevée instruction par instruction.
+  - **Code aussi touché.**
+    - Constantes `Dat80083e30Address` et `Dat80083e40Address` ajoutées.
+    - L'en-tête de la fonction ne déclare plus BLOCKED que la queue.
+    - Le paramètre C# `param_1` devient `ctx`, comme le prototype Ghidra de T4.1 (D3) : 21 occurrences, limitées à la fonction.
+  - **Banc sans Start**, poignée de main par défaut : 203 primitives, dont 64 dans le tas (4 quads de jauge et 60 paquets par créneau). Aucun nœud de longueur 0 hors table, parcours complet. L'image montre portraits, barres de vie et portrait de la cible pour les trois combattants de chaque équipe.
+  - **Banc avec la poignée de main de la console** (mode 1, roster 1,0,0,4,0,0), image 240 : même disposition que la capture PCSX-Redux de l'état 3, une ligne par équipe avec portrait, barres et portrait adverse. Seule la variante de décor diffère.
+  - **Banc avec Start à 300** : 294 puis 422 primitives, parcours complet, témoins inchangés.
+  - **Recette**, relancée après le renommage : build 0 erreur ; 14/14, 5/5, 49396, témoins inchangés.
 
 ### ⏳ T4.3 — Le compteur
 

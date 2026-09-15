@@ -5000,36 +5000,40 @@ internal static class BattleManager
         }
     }
 
+    // GHIDRA: DAT_80083e30 @ 0x80083E30, DAT_80083e32 @ 0x80083E32 (VS.EXE)
+    // A pair of halfwords in .data that FUN_800594b4 copies into every TEAM-A slot record's +0x18/+0x1A
+    // and +0x20/+0x22 (`lhu` at 0x80059850/0x80059860 and 0x8005986C/0x8005987C); that function is
+    // its only reader. What the pair means is not closed, so the name stays Ghidra's.
+    private const int Dat80083e30Address = unchecked((int)0x80083E30);
+
+    // GHIDRA: DAT_80083e40 @ 0x80083E40, DAT_80083e42 @ 0x80083E42 (VS.EXE)
+    // The team-B pair, same use (`lhu` at 0x8005989C/0x800598AC and 0x800598B8/0x800598C8).
+    private const int Dat80083e40Address = unchecked((int)0x80083E40);
+
     // GHIDRA: FUN_800594b4 @ 0x800594B4 (VS.EXE)
     // 2528 bytes. First of the three sub-initialisers state 0 runs, and it reads DAT_8008d320
     // three times — which is why that global is written BEFORE these calls and not after.
     //
-    // PARTIAL. Four callees: three are real SDK (SetPolyFT4/SetSemiTrans/SetShadeTex, all called
-    // only inside the blocked tail below) and the fourth, FUN_80026ac0 above, is now ported. Every
-    // STATE write this function makes onto the battle context is closed and transliterated below:
-    // the roster's character ids seeded into each slot record (feeding FUN_80026d08's filename
-    // lookup), the two acting-slot cursors and the +0x18 index, the flag-run copy from Roster's
-    // own record into both per-slot tables, the FUN_80026ac0 call itself, and the two default
-    // target-index sweeps that follow it.
+    // PARTIAL. Four callees: three are real SDK (SetPolyFT4/SetSemiTrans/SetShadeTex) and the
+    // fourth, FUN_80026ac0 above, is ported. Every STATE write this function makes onto the battle
+    // context is closed and transliterated below: the roster's character ids seeded into each slot
+    // record (feeding FUN_80026d08's filename lookup), the two acting-slot cursors and the +0x18
+    // index, the flag-run copy from Roster's own record into both per-slot tables, the FUN_80026ac0
+    // call itself, and the two default target-index sweeps that follow it.
     //
-    // BLOCKED, and it is everything after: from 0x80059640 (inside the flag-run loop) through
-    // 0x80059e8c, the original builds roughly thirty POLY_FT4 quads — a per-slot HUD pair anchored
-    // on Roster's own DAT_80084184/DAT_80084186 portrait-coordinate columns plus two small local
-    // tables (DAT_80083e30, DAT_80083e40 — two (short,short) pairs, each read twice, both reads
-    // inside this function and nowhere else in the overlay) and a numeric-tally element anchored on
-    // DAT_80084220 and a byte table the decompiler renders as the string literal
-    // "s_H_HPH_HpHpH0XPH_X_80084221". Ghidra fails to recognise most of these stores as POLY_FT4
-    // fields at all — they decompile as a `char *`/`undefined2 *` walk with wraparound negative
-    // offsets (`pcVar19[-0xffffffff0000005f]`), unlike the clean `p->field` shape
-    // InitCentralGaugeBar's own PART ONE gets for the same primitive type. Hand-mapping roughly 250
-    // lines of that arithmetic without a working disassembly cross-check is exactly the situation
-    // FUN_8005a104's own inner block above already declined for a smaller, cleaner case; this one is
-    // both larger and messier, so it is left unperformed the same way, with the loop shell that
-    // carries the two closed writes kept so the boundary is visible. The trailing
-    // `*(undefined2 *)(param_1 + 0x2dc4) = 1` (CtxTallyValue = 1) is included in the block rather
-    // than ported on its own: it is the "these primitives are ready" flag for geometry this function
-    // never builds, and setting it without the geometry risks a worse outcome than leaving it at 0.
-    private static void FUN_800594b4(int param_1)
+    // THE PER-SLOT RECORDS ARE CLOSED, 0x80059808..0x80059CEC: each record's head and its ten
+    // POLY_FT4 packets, anchored on Roster's own DAT_80084184/DAT_80084186 portrait-coordinate
+    // columns and on the two team pairs DAT_80083e30/DAT_80083e40 above. The note that stood here
+    // declined them because Ghidra printed the stores as a `char *` walk with 64-bit wraparound
+    // offsets; they were mapped instead on the instructions, register by register, after Ghidra's
+    // BattleContext was given its SlotHudRecord array (see the loop's own comment).
+    //
+    // BLOCKED, and it is only the tail now: 0x80059CF4..0x80059E5C builds eleven more POLY_FT4 at
+    // ctx+0x2DCC off the 18-byte table DAT_80084220, and 0x80059E5C stores CtxTallyValue
+    // (ctx+0x2DC4) = 1. The store stays with the block rather than being ported on its own: it is
+    // the "these primitives are ready" flag for geometry this function does not build yet, and
+    // setting it without the geometry risks a worse outcome than leaving it at 0.
+    private static void FUN_800594b4(int ctx)
     {
         int puVar6 = Roster.PTR_DAT_800844b8;
 
@@ -5039,12 +5043,12 @@ internal static class BattleManager
         {
             int psVar24 = puVar6 + 0x52;
             short sVar20 = (short)(SharedHighRam.DAT_801ff01c * 0x25);
-            int local_38 = param_1 + BattleState.CtxSlotSubRecords;
+            int local_38 = ctx + BattleState.CtxSlotSubRecords;
 
             for (int uVar13 = 0; uVar13 < 0xc; uVar13++)
             {
                 short id = (short)PsxRam.ReadU16(psVar24);
-                PsxRam.WriteU16(param_1 + uVar13 * BattleState.CtxSlotRecordStride + 0x15bc, (ushort)id);
+                PsxRam.WriteU16(ctx + uVar13 * BattleState.CtxSlotRecordStride + 0x15bc, (ushort)id);
                 psVar24 += 2;
                 PsxRam.WriteU16(local_38 + 0xc, (ushort)(sVar20 - 1 + id));
                 local_38 += BattleState.CtxSlotSubRecordStride;
@@ -5070,11 +5074,11 @@ internal static class BattleManager
                 teamACursor = 0;
             }
 
-            PsxRam.WriteU16(param_1 + BattleState.CtxActingSlotTeamA, teamACursor);
+            PsxRam.WriteU16(ctx + BattleState.CtxActingSlotTeamA, teamACursor);
             // +0x18, unnamed: this file's own header calls it "a slot index compared against
             // +0x2DC2 and against the +0x1520 walk index" — here it is stamped with the same value
             // as the team-A cursor, at arming time only.
-            PsxRam.WriteU16(param_1 + 0x18, teamACursor);
+            PsxRam.WriteU16(ctx + 0x18, teamACursor);
 
             ushort teamBCursor = 6;
             do
@@ -5092,7 +5096,7 @@ internal static class BattleManager
                 teamBCursor = 6;
             }
 
-            PsxRam.WriteU16(param_1 + BattleState.CtxActingSlotTeamB, teamBCursor);
+            PsxRam.WriteU16(ctx + BattleState.CtxActingSlotTeamB, teamBCursor);
         }
 
         // 0x8005961C — copy Roster's own flag-triplet run (record+0x82, twelve rows of three
@@ -5101,22 +5105,22 @@ internal static class BattleManager
         // that are overwritten every turn of the loop, so only the LAST slot's triplet survives
         // there. Reproduced exactly as printed, not corrected.
         {
-            PsxRam.WriteU16(param_1 + 0x1c, 0); // unnamed, next to +0x18/+0x1A in the head
+            PsxRam.WriteU16(ctx + 0x1c, 0); // unnamed, next to +0x18/+0x1A in the head
             int puVar25 = puVar6 + 0x82;
 
             for (uint uVar13 = 0; uVar13 < 0xc; uVar13++)
             {
                 ushort v0 = PsxRam.ReadU16(puVar25);
-                PsxRam.WriteU16(param_1 + 0x22, v0);
-                int iVar11 = param_1 + (int)uVar13 * BattleState.CtxSlotRecordStride;
+                PsxRam.WriteU16(ctx + 0x22, v0);
+                int iVar11 = ctx + (int)uVar13 * BattleState.CtxSlotRecordStride;
                 PsxRam.WriteU16(iVar11 + 0x15b2, v0); // CtxSlotRecords + 2, unnamed
 
                 ushort v1 = PsxRam.ReadU16(puVar25 + 2);
-                PsxRam.WriteU16(param_1 + 0x24, v1);
+                PsxRam.WriteU16(ctx + 0x24, v1);
                 PsxRam.WriteU16(iVar11 + BattleState.CtxKiGauge, v1);
 
                 ushort v2 = PsxRam.ReadU16(puVar25 + 4);
-                PsxRam.WriteU16(param_1 + 0x26, v2);
+                PsxRam.WriteU16(ctx + 0x26, v2);
                 PsxRam.WriteU16(iVar11 + 0x15b6, v2); // CtxSlotRecords + 6, unnamed
 
                 puVar25 += 6;
@@ -5141,7 +5145,7 @@ internal static class BattleManager
             // on the strength of one writer.
             for (uint uVar13 = 0; uVar13 < 0xc; uVar13++)
             {
-                int iVar11 = param_1 + (int)uVar13 * 8;
+                int iVar11 = ctx + (int)uVar13 * 8;
                 PsxRam.WriteU16(iVar11 + 0x1550, PsxRam.ReadU16(puVar25));
                 PsxRam.WriteU16(iVar11 + 0x1552, PsxRam.ReadU16(puVar25 + 2));
                 PsxRam.WriteU16(iVar11 + 0x1554, PsxRam.ReadU16(puVar25 + 4));
@@ -5152,7 +5156,7 @@ internal static class BattleManager
         // 0x800596D4 — THE CALL THIS SLICE EXISTS TO UNBLOCK. param_2 is Roster's own ordinal
         // array (+0x112); param_3 = 0 selects the arm that scans it. param_4's incoming value is
         // dead (see the comment above FUN_80026ac0) and is passed as 0.
-        FUN_80026ac0(param_1, puVar6 + 0x112, 0, 0);
+        FUN_80026ac0(ctx, puVar6 + 0x112, 0, 0);
 
         // 0x800596E4 — TEAM A'S DEFAULT TARGET. For slots 0..2, default CtxTargetIndex to 6 when
         // team B's matching id slot (record+0x5E) is empty, else to a running 6, 7, 8...
@@ -5164,14 +5168,14 @@ internal static class BattleManager
                 if (PsxRam.ReadU16(teamBIds) == 0)
                 {
                     PsxRam.WriteU16(
-                        param_1 + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex, 6);
+                        ctx + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex, 6);
                     teamBIds = puVar6 + 0x60;
                     seq = 7;
                 }
                 else
                 {
                     PsxRam.WriteU16(
-                        param_1 + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex,
+                        ctx + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex,
                         (ushort)seq);
                     teamBIds += 2;
                     seq++;
@@ -5195,14 +5199,14 @@ internal static class BattleManager
                 if (PsxRam.ReadU16(teamAIds) == 0)
                 {
                     PsxRam.WriteU16(
-                        param_1 + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex, 0);
+                        ctx + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex, 0);
                     teamAIds = puVar6 + 0x54;
                     seq = 1;
                 }
                 else
                 {
                     PsxRam.WriteU16(
-                        param_1 + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex,
+                        ctx + uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex,
                         (ushort)seq);
                     teamAIds += 2;
                     seq++;
@@ -5210,24 +5214,213 @@ internal static class BattleManager
             }
         }
 
-        // 0x80059758..0x80059CE8 — the loop shell is kept because two of its writes are closed
-        // (Roster's own flags run, copied into both per-slot tables' own +0x00); everything else
-        // this loop's body builds is the blocked POLY_FT4 pair the comment above the function
-        // describes, and is not performed.
+        // 0x800597C4..0x80059CEC — THE PER-SLOT RECORDS. One SlotHudRecord (Ghidra's type: a 0x30-byte
+        // head, then ten POLY_FT4) per slot at ctx + 0x20 + i * 0x1C0, twelve of them ending exactly
+        // at CtxFighterSlots. Each turn copies Roster's flag run, seeds the head and builds all ten
+        // packets RunBattleManagerFrame links; the packets' vertex positions are left to the
+        // per-frame code, except the first packet's eight, which start at -100.
+        //
+        // EVERY STORE BELOW WAS MAPPED ON THE INSTRUCTIONS, not on the decompilation. Ghidra reaches
+        // most of them through $s3 = record + 0x7D (`&slotDisplay[i].quad[1].v3`), a cursor into the
+        // middle of the record that it cannot print as fields. The machine order is kept, and it is
+        // load-bearing for +0x18 and +0x1A: both are written twice per turn, and the second store,
+        // the per-team pair, is the one that survives.
         {
             int puVar25 = puVar6 + 0xa;
-            int local_38 = param_1 + BattleState.CtxSlotSubRecords;
+            int local_38 = ctx + BattleState.CtxSlotSubRecords;
+
+            // JUSTIFICATION: C# language bridge only
+            // RELATION: the packets are POLY_FT4Ref views into the buffer ctx resolves to, the same
+            // shape InitCentralGaugeBar uses for its own four quads at +0x2F84.
+            (byte[] buffer, int offset)? ctxSpan = PsxRam.AddressResolver?.Invoke(ctx);
 
             for (uint uVar22 = 0; uVar22 < 0xc; uVar22++)
             {
                 ushort flagRun = PsxRam.ReadU16(puVar25);
                 puVar25 += 2;
                 PsxRam.WriteU16(
-                    param_1 + (int)uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords, flagRun);
+                    ctx + (int)uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxSlotRecords, flagRun);
                 PsxRam.WriteU16(local_38 + BattleState.SubRecordFlags, flagRun);
 
-                // BLOCKED — see the comment above the function: the per-slot POLY_FT4 pair this
-                // iteration also builds (0x80059640..0x80059ce8 in the image) is not performed.
+                // 0x80059808 — the head. +0x1E and +0x1A take 0x78, +0x1C and +0x18 take -100 for
+                // team A and 0x1A4 for team B; then +0x14 and +0x12 take 5 or 9, and +0x18/+0x1A and
+                // +0x20/+0x22 take the team's own pair of halfwords out of .data.
+                PsxRam.WriteU16(local_38 + 0x1e, 0x78);
+                PsxRam.WriteU16(local_38 + 0x1a, 0x78);
+                if (uVar22 < 6)
+                {
+                    PsxRam.WriteU16(local_38 + 0x1c, unchecked((ushort)-100));
+                    PsxRam.WriteU16(local_38 + 0x18, unchecked((ushort)-100));
+                }
+                else
+                {
+                    PsxRam.WriteU16(local_38 + 0x1c, 0x1a4);
+                    PsxRam.WriteU16(local_38 + 0x18, 0x1a4);
+                }
+
+                ushort teamValue = uVar22 < 6 ? (ushort)5 : (ushort)9;
+                int teamPair = uVar22 < 6 ? Dat80083e30Address : Dat80083e40Address;
+                PsxRam.WriteU16(local_38 + 0x14, teamValue);
+                PsxRam.WriteU16(local_38 + 0x12, teamValue);
+                PsxRam.WriteU16(local_38 + 0x18, PsxRam.ReadU16(teamPair));
+                PsxRam.WriteU16(local_38 + 0x1a, PsxRam.ReadU16(teamPair + 2));
+                PsxRam.WriteU16(local_38 + 0x20, PsxRam.ReadU16(teamPair));
+                PsxRam.WriteU16(local_38 + 0x22, PsxRam.ReadU16(teamPair + 2));
+
+                if (ctxSpan != null)
+                {
+                    (byte[] buffer, int offset) = ctxSpan.Value;
+                    POLY_FT4Ref quads = new POLY_FT4Ref(buffer, offset + (local_38 - ctx) + 0x30);
+
+                    // `((i & 0xffff) < 6) ^ 1`, kept in a stack halfword at sp+0x20 and read back with
+                    // lbu (quads 0, 1, 9) or lhu (quad 4); 0 for team A, 1 for team B either way.
+                    ushort teamB = (ushort)((uVar22 < 6 ? 1 : 0) ^ 1);
+
+                    // 0x800598E0 — quad 0.
+                    POLY_FT4Ref q = quads[0];
+                    LibGpu.SetPolyFT4(q);
+                    LibGpu.SetSemiTrans(q, 0);
+                    LibGpu.SetShadeTex(q, 1);
+                    q.tpage = 0x19;
+                    q.v3 = 0x17;
+                    q.v2 = 0x17;
+                    q.clut = (ushort)(teamB + 0x7980);
+                    q.u2 = 0;
+                    q.u0 = 0;
+                    q.v1 = 0;
+                    q.v0 = 0;
+                    q.r0 = 0x80;
+                    q.g0 = 0x80;
+                    q.b0 = 0x80;
+                    q.x0 = -100;
+                    q.y0 = -100;
+                    q.x1 = -100;
+                    q.y1 = -100;
+                    q.x2 = -100;
+                    q.y2 = -100;
+                    q.x3 = -100;
+                    q.y3 = -100;
+                    q.u3 = (byte)(0x5f - teamB);
+                    q.u1 = (byte)(0x5f - teamB);
+
+                    // Both columns of Roster's portrait coordinate table, row = this slot.
+                    ushort col0 = PsxRam.ReadU16(Dat80084184Address + (int)uVar22 * 12);
+                    ushort col1 = PsxRam.ReadU16(Dat80084184Address + 2 + (int)uVar22 * 12);
+
+                    // 0x800599B8 — quad 1. tpage = ((short)col0 >> 6) + ((col1 >> 4) & 0x10), low five
+                    // bits; u = (col0 & 0x3F) << 2; the far u is `u - (teamB - 0x30) - 1`.
+                    q = quads[1];
+                    LibGpu.SetPolyFT4(q);
+                    LibGpu.SetSemiTrans(q, 0);
+                    LibGpu.SetShadeTex(q, 0);
+                    byte u = (byte)((col0 & 0x3f) << 2);
+                    byte uFar = (byte)(u - (teamB - 0x30) - 1);
+                    q.clut = (ushort)(0x798a + uVar22);
+                    q.r0 = 0x80;
+                    q.g0 = 0x80;
+                    q.u2 = u;
+                    q.b0 = 0x80;
+                    q.tpage = (ushort)((((short)col0 >> 6) + ((col1 >> 4) & 0x10)) & 0x1f);
+                    q.u0 = u;
+                    q.v0 = (byte)col1;
+                    q.u1 = uFar;
+                    q.v1 = (byte)col1;
+                    q.v2 = (byte)(col1 + 0x2f);
+                    q.u3 = uFar;
+                    q.v3 = (byte)(col1 + 0x2f);
+
+                    // 0x80059A54 — quads 2 and 3: an 8x8 cell each, k * 8 down the same column.
+                    for (int k = 0; k < 2; k++)
+                    {
+                        q = quads[2 + k];
+                        LibGpu.SetPolyFT4(q);
+                        LibGpu.SetSemiTrans(q, 0);
+                        LibGpu.SetShadeTex(q, 1);
+                        byte vTop = (byte)(k << 3);
+                        q.r0 = 0x80;
+                        q.g0 = 0x80;
+                        q.b0 = 0x80;
+                        q.u2 = 0x60;
+                        q.u0 = 0x60;
+                        q.u3 = 0x67;
+                        q.v1 = vTop;
+                        q.v0 = vTop;
+                        q.clut = 0x7982;
+                        q.u1 = 0x67;
+                        q.v3 = (byte)(vTop | 7);
+                        q.v2 = (byte)(vTop | 7);
+                        q.tpage = 0x19;
+                    }
+
+                    // 0x80059AE0 — quad 4.
+                    q = quads[4];
+                    LibGpu.SetPolyFT4(q);
+                    LibGpu.SetSemiTrans(q, 0);
+                    LibGpu.SetShadeTex(q, 0);
+                    q.r0 = 0xc0;
+                    q.g0 = 0xc0;
+                    q.b0 = 0xc0;
+                    q.tpage = 0x19;
+                    q.clut = (ushort)(teamB + 0x7980);
+                    q.u2 = 0x30;
+                    q.u0 = 0x30;
+                    q.u3 = 0x68;
+                    q.u1 = 0x68;
+                    q.v1 = 0x38;
+                    q.v0 = 0x38;
+                    q.v3 = 0x48;
+                    q.v2 = 0x48;
+
+                    // 0x80059B64 — quads 5 to 8: the 24-texel digit cells BuildSlotDigitQuads positions.
+                    for (int k = 0; k < 4; k++)
+                    {
+                        q = quads[5 + k];
+                        LibGpu.SetPolyFT4(q);
+                        LibGpu.SetSemiTrans(q, 0);
+                        LibGpu.SetShadeTex(q, 0);
+                        int uLeft = k * 0x18;
+                        q.r0 = 0x80;
+                        q.g0 = 0x80;
+                        q.tpage = 0x1e;
+                        q.clut = 0x7985;
+                        q.b0 = 0x80;
+                        q.u2 = (byte)uLeft;
+                        q.u0 = (byte)uLeft;
+                        q.u3 = (byte)(uLeft + 0x18);
+                        q.u1 = (byte)(uLeft + 0x18);
+                        q.v1 = 0xe0;
+                        q.v0 = 0xe0;
+                        q.v3 = 0xff;
+                        q.v2 = 0xff;
+                    }
+
+                    // 0x80059BF0 — quad 9: the same portrait cell as quad 1, but read at the row of this
+                    // slot's CURRENT TARGET (ctx reloaded from DAT_8008d320, as the image does), with
+                    // this slot's own clut.
+                    short target = (short)PsxRam.ReadU16(
+                        DAT_8008d320 + (int)uVar22 * BattleState.CtxSlotRecordStride + BattleState.CtxTargetIndex);
+                    ushort tcol0 = PsxRam.ReadU16(Dat80084184Address + target * 12);
+                    ushort tcol1 = PsxRam.ReadU16(Dat80084184Address + 2 + target * 12);
+                    q = quads[9];
+                    LibGpu.SetPolyFT4(q);
+                    LibGpu.SetSemiTrans(q, 0);
+                    LibGpu.SetShadeTex(q, 0);
+                    byte tu = (byte)((tcol0 & 0x3f) << 2);
+                    byte tuFar = (byte)(tu - (teamB - 0x30) - 1);
+                    q.r0 = 0x80;
+                    q.g0 = 0x80;
+                    q.b0 = 0x80;
+                    q.clut = (ushort)(0x798a + uVar22);
+                    q.tpage = (ushort)((((short)tcol0 >> 6) + ((tcol1 >> 4) & 0x10)) & 0x1f);
+                    q.u0 = tu;
+                    q.v0 = (byte)tcol1;
+                    q.v1 = (byte)tcol1;
+                    q.u2 = tu;
+                    q.u1 = tuFar;
+                    q.u3 = tuFar;
+                    q.v2 = (byte)(tcol1 + 0x2f);
+                    q.v3 = (byte)(tcol1 + 0x2f);
+                }
 
                 local_38 += BattleState.CtxSlotSubRecordStride;
             }
