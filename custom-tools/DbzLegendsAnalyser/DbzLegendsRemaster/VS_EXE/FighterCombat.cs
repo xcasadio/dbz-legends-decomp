@@ -2578,9 +2578,9 @@ internal static class FighterCombat
     // element.
     //
     // Entries 0 to 19 are the twenty handlers, in VS_EXE/AnimStreamOps.cs. The six natives at entries
-    // 20..25 go to CallStreamNative below with this `jalr`'s own a0 and a1, the payload and the stream;
-    // SpawnAttackEventFromStream (native 21) is still BLOCKED there, for plan T5.9. Any other word --
-    // the zeros from entry 26 on -- would be a jump to nowhere on the console, so it throws.
+    // 20..25 go to CallStreamNative below with this `jalr`'s own a0 and a1, the payload and the stream.
+    // Any other word -- the zeros from entry 26 on -- would be a jump to nowhere on the console, so it
+    // throws.
     private static void DispatchHitStreamRecord(byte handlerIndex, int recordPtr, int param_1, int[] local_18)
     {
         DiagStreamOpCalls[handlerIndex]++;
@@ -2669,7 +2669,7 @@ internal static class FighterCombat
                 break;
 
             case 0x80055DC0: // [20] FUN_80055dc0
-            case 0x800432B0: // [21] SpawnAttackEventFromStream (BLOCKED, T5.9)
+            case 0x800432B0: // [21] SpawnAttackEventFromStream
             case 0x80055C6C: // [22] FUN_80055c6c
             case 0x80026784: // [23] SpawnFighterAfterimage
             case 0x80055DFC: // [24] FUN_80055dfc
@@ -2697,9 +2697,8 @@ internal static class FighterCombat
     // caller loaded; FUN_80055dc0, whose body does not read a1, gets a0 only. v0 is dropped: neither
     // handler reads it after its call, and StepAnimStream's next instructions load v1 and t0. Four of the
     // six have no `jal` caller in the image, only their table word: SpawnAttackEventFromStream,
-    // SpawnFighterAfterimage, FUN_80055dfc and SnapAttackEventToAttacker. SpawnAttackEventFromStream is
-    // BLOCKED until plan T5.9 and does nothing. Nothing bounds a handler's index, so any other target
-    // throws, as in DispatchHitStreamRecord.
+    // SpawnFighterAfterimage, FUN_80055dfc and SnapAttackEventToAttacker. Nothing bounds a handler's
+    // index, so any other target throws, as in DispatchHitStreamRecord.
     internal static void CallStreamNative(uint target, int a0, int a1)
     {
         switch (target)
@@ -2709,7 +2708,7 @@ internal static class FighterCombat
                 break;
 
             case 0x800432B0: // [21] SpawnAttackEventFromStream
-                // BLOCKED -- no effect until plan T5.9 ports it.
+                SpawnAttackEventFromStream(a0, a1);
                 break;
 
             case 0x80055C6C: // [22] FUN_80055c6c
@@ -3053,6 +3052,167 @@ internal static class FighterCombat
     // GHIDRA: UpdateAttackEventTask @ 0x800429A8 (VS.EXE)
     private const int UpdateAttackEventTask_Address = unchecked((int)0x800429A8);
 
+    // GHIDRA: FUN_80042854 @ 0x80042854 (VS.EXE)
+    private const int FUN_80042854_Address = unchecked((int)0x80042854);
+
+    // GHIDRA: FUN_80042bf8 @ 0x80042BF8 (VS.EXE)
+    private const int FUN_80042bf8_Address = unchecked((int)0x80042BF8);
+
+    // GHIDRA: FUN_80042d34 @ 0x80042D34 (VS.EXE)
+    private const int FUN_80042d34_Address = unchecked((int)0x80042D34);
+
+    // GHIDRA: FUN_80042e44 @ 0x80042E44 (VS.EXE)
+    private const int FUN_80042e44_Address = unchecked((int)0x80042E44);
+
+    // GHIDRA: SpawnAttackEventFromStream @ 0x800432B0 (VS.EXE)
+    // 744 bytes, native 21 of the stream table: `void SpawnAttackEventFromStream(AnimStreamHeader *source,
+    // short *spawnData)`, reached only through its table word (0x80083C64). Three callees: CreateTask,
+    // EffectSystem.FUN_80042f74 and BindAnimStream (this file's FUN_80053970).
+    //
+    // spawnData[0], a halfword, picks the task entry through the 29-word jump table at 0x80020710, behind
+    // the guard `spawnData[0] - 1 < 0x1D`: 1 FUN_80042d34, 2 FUN_80042e44, 8 FUN_80042bf8, 0x1B
+    // FUN_80042854, 0x1D UpdateAttackEventTask. The other 24 words, and the values the guard rejects,
+    // return without a task. The task is created as CreateAttackEventTask creates its own: id 0, list 0xB,
+    // 0xC0 bytes, at g_TaskListTail[0xB]. The new AttackEventRecord is then filled from the bytes of
+    // spawnData, where "binding N" below is source->vmBindings[byte N]:
+    //   byte 2 == 3: FUN_80042f74(record, source) places it; otherwise pos = the three halfwords of
+    //   binding 3 plus the signed bytes 5, 6 and 7;
+    //   rot = the three halfwords of binding 4; drawDepth = the word at byte 8; field_7f = byte 0xD;
+    //   speed = 0x20; anim.vmBindings and ten of its slots as CreateAttackEventTask sets them, plus
+    //   binding_98 = the value of binding 0xC; eventFlags = 0; attackerTaskNode = g_CurrentTask;
+    //   field_ac = g_CurrentTask->context + 0x138; field_b0 = the record;
+    //   scaleX/scaleY = 0x200, except for spawnData[0] == 2, which takes the two words DAT_8008d53c
+    //   points at when byte 2 is 4 and bit 26 of g_CurrentTask->context's +0x134 is set, and otherwise
+    //   the two words binding 0xE points at;
+    //   field_bc = byte 2, then BindAnimStream(record, g_AttackEffectStreams at 0x800217F0, byte 2).
+    // Every store follows the instruction order.
+    //
+    // DAT_8008d53c IS READ FROM BattleScene'S FIELD, not from 0x8008D53C. Its one write in the image
+    // (0x8003569C, in FUN_80035030) is ported as a store to that field, and the image's initial word is 0,
+    // as the field's is.
+    // JUSTIFICATION: backend MonoGame only
+    // RELATION: diagnostic counters, read only by Validation/VsBootDiagnostic.cs: how many times this
+    // native ran, and how many tasks it created for each value of spawnData[0].
+    internal static int DiagSpawnAttackEventCalls;
+
+    internal static readonly int[] DiagSpawnAttackEventTasks = new int[0x1e];
+
+    internal static void SpawnAttackEventFromStream(int source, int spawnData)
+    {
+        DiagSpawnAttackEventCalls++;
+
+        ushort kind = PsxRam.ReadU16(spawnData);
+        int entry;
+        switch (kind)
+        {
+            case 1:
+                entry = FUN_80042d34_Address;
+                TaskSystem.RegisterCallback(entry, FUN_80042d34);
+                break;
+
+            case 2:
+                entry = FUN_80042e44_Address;
+                TaskSystem.RegisterCallback(entry, FUN_80042e44);
+                break;
+
+            case 8:
+                entry = FUN_80042bf8_Address;
+                TaskSystem.RegisterCallback(entry, FUN_80042bf8);
+                break;
+
+            case 0x1b:
+                entry = FUN_80042854_Address;
+                TaskSystem.RegisterCallback(entry, FUN_80042854);
+                break;
+
+            case 0x1d:
+                entry = UpdateAttackEventTask_Address;
+                TaskSystem.RegisterCallback(entry, UpdateAttackEventTask);
+                break;
+
+            default:
+                return;
+        }
+
+        // 0x8004334C
+        int taskNode = TaskSystem.CreateTask(entry, 0, 0xb, 0xc0, 0, TaskSystem.g_TaskListTail[0xb]);
+        if (taskNode == 0)
+        {
+            return;
+        }
+
+        DiagSpawnAttackEventTasks[kind]++;
+        int record = PsxRam.ReadI32(taskNode + 8);
+        if (PsxRam.ReadU8(spawnData + 2) == 3)
+        {
+            EffectSystem.FUN_80042f74(record, source);
+        }
+        else
+        {
+            // 0x80043394
+            int position = PsxRam.ReadI32(PsxRam.ReadI32(source + 0xc) + PsxRam.ReadU8(spawnData + 3) * 4);
+            PsxRam.WriteU16(record + 0x40, unchecked((ushort)((sbyte)PsxRam.ReadU8(spawnData + 5) + PsxRam.ReadU16(position))));
+            PsxRam.WriteU16(record + 0x42, unchecked((ushort)((sbyte)PsxRam.ReadU8(spawnData + 6) + PsxRam.ReadU16(position + 2))));
+            PsxRam.WriteU16(record + 0x44, unchecked((ushort)((sbyte)PsxRam.ReadU8(spawnData + 7) + PsxRam.ReadU16(position + 4))));
+        }
+
+        // 0x800433F0
+        int rotation = PsxRam.ReadI32(PsxRam.ReadI32(source + 0xc) + PsxRam.ReadU8(spawnData + 4) * 4);
+        PsxRam.WriteU16(record + 0x48, PsxRam.ReadU16(rotation));
+        PsxRam.WriteU16(record + 0x4a, PsxRam.ReadU16(rotation + 2));
+        PsxRam.WriteU16(record + 0x4c, PsxRam.ReadU16(rotation + 4));
+        PsxRam.WriteI32(record + 0x74, PsxRam.ReadI32(spawnData + 8));
+        byte field7f = PsxRam.ReadU8(spawnData + 0xd);
+        PsxRam.WriteU16(record + 0x7c, 0x20);
+        PsxRam.WriteI32(record + 0xc, record + 0x80);
+        PsxRam.WriteI32(record + 0x80, record + 0x10);
+        PsxRam.WriteI32(record + 0x84, record + 0x40);
+        PsxRam.WriteI32(record + 0x88, record + 0x48);
+        PsxRam.WriteI32(record + 0x8c, record + 0x60);
+        PsxRam.WriteI32(record + 0x90, record + 0x78);
+        PsxRam.WriteU8(record + 0x7f, field7f);
+        int currentTask = TaskSystem.g_CurrentTask;
+        PsxRam.WriteI32(record + 0x78, 0);
+        PsxRam.WriteI32(record + 0x94, record + 0x7e);
+        PsxRam.WriteI32(record + 0x3c, currentTask);
+        int binding98 = PsxRam.ReadI32(PsxRam.ReadI32(source + 0xc) + PsxRam.ReadU8(spawnData + 0xc) * 4);
+        PsxRam.WriteI32(record + 0x9c, record + 0x70);
+        PsxRam.WriteI32(record + 0xa0, record + 0x50);
+        PsxRam.WriteI32(record + 0xa4, record + 0x58);
+        PsxRam.WriteI32(record + 0xa8, record + 0x7c);
+        PsxRam.WriteI32(record + 0x98, binding98);
+        PsxRam.WriteI32(record + 0xac, PsxRam.ReadI32(currentTask + 8) + 0x138);
+        PsxRam.WriteI32(record + 0xb0, record);
+        if (PsxRam.ReadU16(spawnData) == 2)
+        {
+            int pair;
+            if (PsxRam.ReadU8(spawnData + 2) == 4
+                && (PsxRam.ReadI32(PsxRam.ReadI32(currentTask + 8) + 0x134) & 0x4000000) != 0)
+            {
+                // 0x80043518: `lw $v1, 0x440($gp)`.
+                pair = BattleScene.DAT_8008d53c;
+            }
+            else
+            {
+                // 0x80043524
+                pair = PsxRam.ReadI32(PsxRam.ReadI32(source + 0xc) + PsxRam.ReadU8(spawnData + 0xe) * 4);
+            }
+
+            PsxRam.WriteI32(record + 0xb4, PsxRam.ReadI32(pair));
+            PsxRam.WriteI32(record + 0xb8, PsxRam.ReadI32(pair + 4));
+        }
+        else
+        {
+            // 0x80043554
+            PsxRam.WriteI32(record + 0xb4, 0x200);
+            PsxRam.WriteI32(record + 0xb8, 0x200);
+        }
+
+        // 0x8004355C
+        PsxRam.WriteU8(record + 0xbc, PsxRam.ReadU8(spawnData + 2));
+        FUN_80053970(record, unchecked((int)0x800217F0), PsxRam.ReadU8(spawnData + 2));
+    }
+
     // GHIDRA: CreateAttackEventTask @ 0x80043598 (VS.EXE)
     // 312 bytes. One caller: AnimCmd_ChDanSet's "clear" arm in VS_EXE/AnimCmdEffects.cs
     // (`CreateAttackEventTask(iVar2, iVar8, (short)uVar6, uVar1 & 0xff);`, opcode 40's own two resolved
@@ -3305,8 +3465,8 @@ internal static class FighterCombat
     // GHIDRA: FUN_80042854 @ 0x80042854 (VS.EXE)
     // 340 bytes, no caller: SpawnAttackEventFromStream (0x800432B0) passes its address to CreateTask when
     // spawnData[0] is 0x1B. The next three entries are its other choices (1, 2 and 8; 0x1D is
-    // UpdateAttackEventTask above), and T5.9 ports that spawner and registers them. All four run on the
-    // same 0xC0-byte AttackEventRecord, the node's +8 context.
+    // UpdateAttackEventTask above), and the spawner, above too, registers each one before its CreateTask.
+    // All four run on the same 0xC0-byte AttackEventRecord, the node's +8 context.
     //
     // UpdateAttackEventTask without the +0x78 bit and without the hit resolution:
     //   while the anim VM runs (AnimVm.DAT_800b305a bit 0 clear): +0x7E = LookupSpriteCell(+0x4C, +0x4A)

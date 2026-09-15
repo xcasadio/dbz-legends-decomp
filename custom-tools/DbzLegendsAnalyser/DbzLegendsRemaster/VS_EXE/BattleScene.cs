@@ -151,8 +151,9 @@ internal static class BattleScene
     internal static uint DAT_8008d340;
 
     // GHIDRA: DAT_8008d53c @ 0x8008D53C (VS.EXE)
-    // Ghidra types it undefined4. Phase 0 copies fighter 0's +0x6C into it and nothing in this
-    // slice reads it back. BLOCKED beyond that.
+    // Ghidra types it undefined4. Phase 0 copies fighter 0's +0x6C into it, the one write in the image
+    // (0x8003569C). Two functions read it: UpdateEffectStreamTask (0x8003FCF8, not ported) and
+    // FighterCombat.SpawnAttackEventFromStream (0x80043518), which reads this field.
     internal static int DAT_8008d53c;
 
     // GHIDRA: DAT_1f80012c @ 0x1F80012C (VS.EXE)

@@ -496,6 +496,18 @@ internal static class VsBootDiagnostic
         Console.WriteLine(
             $"   CreateAttackEventTask appelee : {FighterCombat.DiagCreateAttackEventCalls}"
             + $"   UpdateAttackEventTask appelee : {FighterCombat.DiagUpdateAttackEventCalls}");
+        var spawnTasks = new System.Text.StringBuilder();
+        for (int spawnKind = 0; spawnKind < FighterCombat.DiagSpawnAttackEventTasks.Length; spawnKind++)
+        {
+            if (FighterCombat.DiagSpawnAttackEventTasks[spawnKind] != 0)
+            {
+                spawnTasks.Append($" 0x{spawnKind:X}:{FighterCombat.DiagSpawnAttackEventTasks[spawnKind]}");
+            }
+        }
+
+        Console.WriteLine(
+            $"   SpawnAttackEventFromStream (native 21) appelee : {FighterCombat.DiagSpawnAttackEventCalls}"
+            + $"   taches creees par spawnData[0] :{spawnTasks}");
         Console.WriteLine(
             $"   +0x78 de l evenement, cumule : 0x{FighterCombat.DiagAttackEvent78EverSeen:X8}"
             + $"   frames ou il etait NEGATIF (la porte de la racine A) : {FighterCombat.DiagAttackEventNegative}");

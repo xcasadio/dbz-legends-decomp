@@ -941,7 +941,7 @@ internal static class EffectSystem
     // GHIDRA: FUN_80042f74 @ 0x80042F74 (VS.EXE)
     // 784 bytes, 0x80042F74..0x80043283. Two `jal` callers, both natives of the stream VM, which only
     // their table word reaches: SnapAttackEventToAttacker (jal at 0x80043298, native 25, FighterCombat.cs)
-    // and SpawnAttackEventFromStream (jal at 0x80043384, native 21, not ported yet).
+    // and SpawnAttackEventFromStream (jal at 0x80043384, native 21, FighterCombat.cs).
     //
     // WHAT IT DOES: picks one of three camera-distance bands from the fighter's own +0x120, walks
     // two levels of relocated table (the `< 0x80000000` tests are the image's own "this word is a

@@ -954,15 +954,29 @@ Gabarit commun à toutes les tâches de la phase :
   - **Banc avec Start et attaque** : arrêt sur « budget epuise », sans exception, compteurs inchangés. Aucun événement d'attaque n'est créé, donc aucun des quatre corps ne tourne encore.
   - **Recette.** Build 0 erreur, sans avertissement dans `FighterCombat.cs` ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15140/8418, inchangés.
 
-### ⏳ T5.9 — Natives, lot 2 : SpawnAttackEventFromStream
+### ✅ T5.9 — Natives, lot 2 : SpawnAttackEventFromStream
 
 - Objectif : `SpawnAttackEventFromStream` (744 octets).
-- Fichiers : `VS_EXE/FighterCombat.cs`, le fichier des événements d'attaque du portage (O2).
+- Fichiers : `VS_EXE/FighterCombat.cs`, le fichier des événements d'attaque du portage (O2) ; les commentaires de `VS_EXE/EffectSystem.cs` et `VS_EXE/BattleScene.cs` ; l'affichage de `Validation/VsBootDiagnostic.cs`.
 - Étapes :
   1. Vérifier O2 : fait, voir T5.9a.
   2. Appliquer le gabarit commun de la phase 5.
 - Validation : banc avec attaque : événement d'attaque créé ; recette.
 - Commit : `feat(vs): port SpawnAttackEventFromStream`
+- Note de validation (2026-09-15) :
+  - **Code.** `SpawnAttackEventFromStream` est translittéré dans `FighterCombat.cs`, avant `CreateAttackEventTask`, et branché comme native 21 dans `CallStreamNative` : plus aucune native n'est BLOCKED.
+    - `spawnData[0]` choisit l'entrée par la table de 0x80020710. Le lanceur enregistre l'entrée choisie par `TaskSystem.RegisterCallback`, puis crée la tâche comme `CreateAttackEventTask` (id 0, liste 0xB, 0xC0 octets).
+    - L'enregistrement est rempli dans l'ordre de l'image, avec les champs typés en T5.9a. La paire d'échelle du type 2 peut venir de `DAT_8008d53c` : le portage lit le champ `BattleScene.DAT_8008d53c`, puisque la seule écriture de l'image (0x8003569C, dans `FUN_80035030`) y est portée et que le mot initial de l'image vaut 0.
+    - Deux compteurs de diagnostic (`DiagSpawnAttackEventCalls`, `DiagSpawnAttackEventTasks`) sont affichés par `--diag-vs`. Les commentaires de `EffectSystem.FUN_80042f74` et de `BattleScene.DAT_8008d53c` citent le nouveau lecteur.
+  - **Banc avec Start et attaque** : arrêt sur « budget epuise », sans exception.
+    - La native 21 tourne 58 fois et crée 58 tâches : type 1 8 fois, type 8 35 fois, type 0x1D 15 fois. Les types 2 et 0x1B n'apparaissent pas, donc `FUN_80042e44` et `FUN_80042854` ne sont pas encore exercés.
+    - `UpdateAttackEventTask`, qui ne tournait jamais, tourne 160 fois et appelle `FUN_8004ee48` (racine A) 3 fois.
+    - Le combat change : `CtxCentralGauge` 13776 (13308 avant), `DeliverPendingHitEvent` 51 (66), `AddSlotGaugeContribution` 37 (46), positions et commandes de l'IA différentes.
+  - **Mesure.** Une sonde temporaire (lignes sur stderr ; empreinte SHA-1 de `FighterCombat.cs` et `git diff --stat` identiques avant et après) donne les mêmes chiffres sur les deux bancs :
+    - natives : 20 1 167 fois, 21 58, 22 43, 23 aucune, 24 37, 25 56 ; `SnapAttackEventToAttacker` fait donc tourner `FUN_80042f74`, que le lanceur appelle aussi 15 fois (octet 2 égal à 3) ;
+    - dessins des tâches d'événement : `UpdateAttackEventTask` 160 appels et 160 quads, `FUN_80042bf8` 220 et 220, `FUN_80042d34` 81 et 122.
+  - **Témoin de sprites.** Il passe de 15140/8418 à 15581/8900 sur la recette, et de 15140/8301 à 15581/8783 sur le banc avec attaque, soit +441 appels et +482 quads. Les tâches d'événement en dessinent +461 et +502 ; les −20 restants sont les quatre images rémanentes de T5.8, que plus rien ne crée (native 23 : aucun appel).
+  - **Recette.** Build 0 erreur, sans avertissement dans les fichiers touchés ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15581/8900.
 
 ---
 
