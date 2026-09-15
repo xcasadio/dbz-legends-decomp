@@ -171,7 +171,7 @@ internal static class Heap
     // THE ONLY WAY OUT OF THE OVERLAY. main is an infinite frame loop with no break and no return;
     // this is called from inside a task and never comes back.
     //
-    // Six call sites, all in one mode dispatcher — the undefined function at 0x80031B5C, state 5 —
+    // Six call sites, all in one mode dispatcher — RunExitToExecutableTask @ 0x80031B5C, state 5 —
     // and five distinct targets. VS.EXE holds exactly five "cdrom:" strings and this is where all
     // five go:
     //     case 0        0x80031D50  "cdrom:\\DEMO.EXE;1"    @ 0x80020464

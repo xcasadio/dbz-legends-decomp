@@ -137,15 +137,17 @@ internal static class SceneTransition
     private const int Lab800298e8Address = unchecked((int)0x800298E8);
 
     // GHIDRA: FUN_80029a98 @ 0x80029A98, RunSavePromptTask @ 0x8002AB78, LAB_800313f4 @ 0x800313F4,
-    // GHIDRA: LAB_800305ec @ 0x800305EC, FUN_8002c504 @ 0x8002C504, LAB_8002e650 @ 0x8002E650 (VS.EXE)
+    // GHIDRA: LAB_800305ec @ 0x800305EC, FUN_8002c504 @ 0x8002C504, RunSpSavePromptTask @ 0x8002E650 (VS.EXE)
     // The six per-mode entry points RunSubScreenTransitionTask's switch creates on list 10, one per value of the
-    // transition's own mode word. The VS.EXE Ghidra pass made functions of 0x80029A98, 0x8002AB78 and
-    // 0x8002C504; the other three are still bare labels. None is ported in this slice,
+    // transition's own mode word. The VS.EXE Ghidra pass made functions of 0x80029A98, 0x8002AB78,
+    // 0x8002C504 and 0x8002E650; 0x800313F4 and 0x800305EC are still bare labels. None is ported in this slice,
     // and each is therefore passed to CreateTask as the raw address the console stores -- the same
     // treatment VS_EXE_exe.cs already gives UpdateAfterimagesTaskAddress and StageBackdrop.cs gives
     // Lab80040f78Address. They are the SUB overlays' own screen tasks (ZCEXT, VSEXT, SPENT, SPEXT),
     // which no slice has reached yet. 0x8002AB78 is named for its role: a two-choice prompt that either
-    // opens RunSaveScreenTask @ 0x8002B1B8 or leaves for GAME.EXE through the task at 0x80031B5C.
+    // opens RunSaveScreenTask @ 0x8002B1B8 or leaves for GAME.EXE through RunExitToExecutableTask @
+    // 0x80031B5C. 0x8002E650 is its twin for SPEXT.B: it opens RunSpSaveScreenTask @ 0x8002ECC0, which
+    // writes records 4..6 through FUN_80022a5c, or leaves for SP.EXE.
     private const int Fun80029a98Address = unchecked((int)0x80029A98);
 
     private const int RunSavePromptTaskAddress = unchecked((int)0x8002AB78);
@@ -156,7 +158,7 @@ internal static class SceneTransition
 
     private const int Fun8002c504Address = unchecked((int)0x8002C504);
 
-    private const int Lab8002e650Address = unchecked((int)0x8002E650);
+    private const int RunSpSavePromptTaskAddress = unchecked((int)0x8002E650);
 
     // GHIDRA: FUN_800411b4 @ 0x800411B4 (VS.EXE)
     // The camera/geometry task RunSubScreenTransitionTask both creates and calls directly. VS_EXE_exe.cs carries
@@ -463,8 +465,8 @@ internal static class SceneTransition
                 // in the image (the original's LAB_800296B4); see case 1's DEVIATION note for why
                 // the port spells it twice.
                 FileIo.ReadFile("\\SUB\\SPEXT.B;1".ToCharArray(), VS_EXE_exe.Dat80110000Address, 0);
-                puVar3 = Lab8002e650Address;
-                TaskSystem.CreateTask(Lab8002e650Address, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
+                puVar3 = RunSpSavePromptTaskAddress;
+                TaskSystem.CreateTask(RunSpSavePromptTaskAddress, 0, 10, 0x78, 0, TaskSystem.g_TaskListTail[10]);
                 SoundEffects.FUN_80060364();   // see case 0.
                 uVar4 = 4;
                 uVar5 = 6;
