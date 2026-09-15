@@ -63,11 +63,11 @@ namespace DbzLegendsRemaster.VS_EXE;
 //
 // TWO OF THE EIGHT ARE NOT ACTUALLY LEAVES, once decompiled — the workflow that named them as such
 // could not see this without decompiling them, which this port now has:
-//   FUN_800539d0 dispatches, through a 16-entry function-pointer table at 0x80083C10 (no Ghidra
-//   symbol resolves any of the sixteen targets to more than an UndefinedFunction preview — Ghidra
-//   has not analyzed any of them), to one of sixteen substantial, wholly unanalyzed handler
-//   functions. That dispatch is BLOCKED below (DispatchHitStreamRecord); the list-walk driving it
-//   is not, and is ported in full.
+//   StepAnimStream (ex-FUN_800539d0) dispatches through the 26-entry function-pointer table at
+//   0x80083C10: the twenty AnimStreamOp_* handlers, then six natives. This note used to count
+//   sixteen targets and say Ghidra had analyzed none of them; Ghidra now has a function at all
+//   twenty-six. The dispatch is DispatchHitStreamRecord below, the handlers move to
+//   VS_EXE/AnimStreamOps.cs as they are ported, and the list-walk driving it is ported in full.
 //   FUN_80049e30 dispatches to four callees (FUN_80047cf8, FUN_800496a8, FUN_80049a24,
 //   FUN_80049534 — 288/892/996/372 bytes) that Ghidra HAS fully analyzed but that were far outside
 //   this slice. A LATER WAVE CLOSED THEM, and moved the dispatcher out with them: all five now
@@ -1540,7 +1540,7 @@ internal static class FighterCombat
 
     // GHIDRA: FUN_80045a38 @ 0x80045A38 (VS.EXE)
     // 184 bytes, zero callees. Three callers: StepFighterAnimAndProximity (FighterTask.cs's own BLOCKED stub,
-    // step 9.5, immediately before its own FUN_800539d0 call below) —
+    // step 9.5, immediately before its own StepAnimStream call below) —
     // `FUN_80045a38(&DAT_80083cb4, param_1+0xf8)`; FUN_80026d98 and FUN_800438c0 (neither in this
     // slice).
     //
@@ -1570,35 +1570,34 @@ internal static class FighterCombat
         }
     }
 
-    // GHIDRA: FUN_800539d0 @ 0x800539D0 (VS.EXE)
-    // 272 bytes, zero callees OF ITS OWN CODE -- but one INDIRECT call through a 16-entry
-    // function-pointer table at 0x80083C10 (`PTR_LAB_80083c10`), decoded off the raw bytes: 0x80054E24,
-    // 0x80054C10, 0x800554E8, 0x8005574C, 0x80054990, 0x8005515C, 0x80055098, 0x80054AEC,
-    // 0x8005404C, 0x80055104, 0x800558F8, 0x80053AE8, 0x80053B1C, 0x80053F04, 0x800553E8,
-    // 0x80054DA4. Ghidra has not analyzed ANY of the sixteen -- each resolves only to an
-    // "UndefinedFunction" preview, not a real Function -- so none can be ported this wave; see
-    // DispatchHitStreamRecord below. Nine jal sites in the image; the two this port names: StepFighterAnimAndProximity (ported in
-    // FighterTask.cs, step 9.5) — `FUN_800539d0(param_1)`, the fighter workspace itself, NOT the
-    // +0xf8 sub-record FUN_80045998/FUN_80045a38 above use — and FUN_80027340 (not in this slice).
+    // GHIDRA: StepAnimStream @ 0x800539D0 (VS.EXE)
+    // 272 bytes. The animation stream player every AnimStreamHeader shares (docs/types/DbzLegendsTypes.h):
+    // callers in this port are StepFighterAnimAndProximity (FighterTask.cs, step 9.5) and
+    // ActivateFighterInSlot (FighterSubstitution.cs) for fighters, and UpdateAttackEventTask below for
+    // attack events. Renamed from FUN_800539d0 to Ghidra's name (D3).
     //
-    // A KEYFRAME-STREAM SCANNER against a record array whose cursor lives at fighter+8, walked one
-    // 6-byte record at a time: record+0/+1 = start-frame (0xFFFF terminates the stream), +2/+3 =
-    // end-frame, +4 = byte step to the record AFTER this one's 6-byte header, +5 = a handler index
-    // 0..15 into the table above. Fighter+4 is the frame counter this function itself increments
-    // every call -- the SAME raw offset ApplyFighterCommandState's own header note above already names ("the
-    // halfword at +4... no BattleState name covers offset 4"), now with a second, consistent use.
-    // Fighter+6 is a one-shot "started" flag this function sets once and never clears.
+    // No callee of its own, but one INDIRECT call, `jalr` at 0x80053A64, through the 26-entry
+    // function-pointer table at 0x80083C10 (Ghidra's PTR_AnimStreamOp_IntegrateBounded_80083c10): the
+    // twenty AnimStreamOp_* handlers at entries 0..19 (VS_EXE/AnimStreamOps.cs), six natives at 20..25,
+    // and zero words after them. DispatchHitStreamRecord below performs that call.
+    //
+    // A KEYFRAME-STREAM SCANNER against a record array whose cursor lives at stream+8 (streamPtr),
+    // walked one 6-byte record at a time: record+0/+1 = start-frame (0xFFFF terminates the stream),
+    // +2/+3 = end-frame, +4 = byte step to the record AFTER this one's 6-byte header, +5 = an index
+    // into the table above. Stream+4 is the frame counter this function itself increments every call
+    // (AnimStreamHeader.frame -- the SAME raw offset ApplyFighterCommandState's own header note above
+    // names, "the halfword at +4"), and stream+6 is a one-shot "started" flag this function sets once
+    // and never clears (field_6).
     //
     // For each record whose [start,end] window contains the (freshly incremented) frame counter,
     // this stashes the cursor just past the record's 6-byte header, calls the indexed handler
-    // (record data, fighter, &local scratch pair) through the table, then RE-READS both the cursor
-    // and the frame counter from the fighter afterward -- the handler may advance either. Whether
-    // matched or not, the next record is reached by stepping the (possibly handler-updated) cursor
-    // forward by the CURRENT record's own byte-4 step. At stream end (start-frame 0xFFFF), the
-    // cursor is restored to where it stood before the FIRST record this call examined, and the
-    // frame counter is reset to 0 if the terminator's own end-frame (word 1 of the sentinel record)
-    // is not still ahead of it.
-    internal static void FUN_800539d0(int param_1)
+    // (payload, stream, &local_18) through the table, then RE-READS both the cursor and the frame
+    // counter from the stream afterward -- the handler may advance either. Whether matched or not,
+    // the next record is reached by stepping the (possibly handler-updated) cursor forward by the
+    // CURRENT record's own byte-4 step. At stream end (start-frame 0xFFFF), the cursor is restored to
+    // where it stood before the FIRST record this call examined, and the frame counter is reset to 0
+    // if the terminator's own end-frame (word 1 of the sentinel record) is not still ahead of it.
+    internal static void StepAnimStream(int param_1)
     {
         int puVar6 = PsxRam.ReadI32(param_1 + 8);
         ushort uVar4 = unchecked((ushort)((short)PsxRam.ReadU16(param_1 + 4) + 1));
@@ -1643,20 +1642,71 @@ internal static class FighterCombat
         }
     }
 
-    // GHIDRA: none -- this is FUN_800539d0's own indirect call through PTR_LAB_80083c10, given a
-    // name because the original call site has none (an indirect call has no symbol to inherit).
-    // BLOCKED: all sixteen real targets (listed on FUN_800539d0's own header note above) are
-    // wholly unanalyzed by Ghidra -- not even decompiled once, let alone in this slice. `local_18`
-    // is passed by reference exactly as the original passes &local_18, so a future port of any of
-    // the sixteen handlers can read or write local_18[1] (local_18[0] is FUN_800539d0's own cursor
-    // snapshot, already meaningful before this call and read again after it) without this
-    // signature changing.
+    // GHIDRA: PTR_AnimStreamOp_IntegrateBounded_80083c10 @ 0x80083C10 (VS.EXE)
+    // The stream opcode table: 26 words in .data, then zeros, read through PsxRam out of the image.
+    private const int AnimStreamOpTableAddress = unchecked((int)0x80083C10);
+
+    // GHIDRA: none -- this is StepAnimStream's own indirect call, the `jalr` at 0x80053A64 through the
+    // word at 0x80083C10 + index * 4, given a name because an indirect call has no symbol to inherit.
+    //
+    // THE PORT SWITCHES ON THE ADDRESS, NOT ON THE INDEX. The word is read through PsxRam, out of the
+    // image, as the `lw` at 0x80053A5C reads it, so the table's order lives in one place only: the
+    // image. The arguments are the original's: a0 = recordPtr (the payload), a1 = param_1 (the stream),
+    // a2 = &local_18. `local_18` is passed by reference as the original passes &local_18: local_18[0]
+    // is StepAnimStream's cursor snapshot, read again after this call, and a handler may write either
+    // element.
+    //
+    // Entries 2 (SelectSpriteFrame) and 3 (AdvanceSpriteFrame) are ported, in VS_EXE/AnimStreamOps.cs.
+    // The other eighteen handlers and the six natives at entries 20..25 are BLOCKED: each case names
+    // its target and the plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md),
+    // and does nothing. Three of the natives already have bodies in this port (FUN_80055c6c and
+    // FUN_80055dc0 below, FUN_80055dfc in SceneTransition.cs); they are wired with the others in T5.8.
+    // Any other word -- the zeros from entry 26 on -- would be a jump to nowhere on the console, so it
+    // throws.
     private static void DispatchHitStreamRecord(byte handlerIndex, int recordPtr, int param_1, int[] local_18)
     {
-        _ = handlerIndex;
-        _ = recordPtr;
-        _ = param_1;
-        _ = local_18;
+        uint target = unchecked((uint)PsxRam.ReadI32(AnimStreamOpTableAddress + handlerIndex * 4));
+        switch (target)
+        {
+            case 0x800554E8: // [2] AnimStreamOp_SelectSpriteFrame
+                AnimStreamOps.AnimStreamOp_SelectSpriteFrame(recordPtr, param_1, local_18);
+                break;
+
+            case 0x8005574C: // [3] AnimStreamOp_AdvanceSpriteFrame
+                AnimStreamOps.AnimStreamOp_AdvanceSpriteFrame(recordPtr, param_1, local_18);
+                break;
+
+            // BLOCKED -- no effect until ported.
+            case 0x80054E24: // [0] AnimStreamOp_IntegrateBounded (T5.4)
+            case 0x80054C10: // [1] AnimStreamOp_AimAtTarget (T5.4)
+            case 0x80054990: // [4] AnimStreamOp_ApplyVectorAlongAngles (T5.4)
+            case 0x8005515C: // [5] AnimStreamOp_BranchIf (T5.2)
+            case 0x80055098: // [6] AnimStreamOp_CallNative (T5.8)
+            case 0x80054AEC: // [7] AnimStreamOp_ApplyRotatedVector (T5.5)
+            case 0x8005404C: // [8] AnimStreamOp_HitTestProximityLists (T5.7)
+            case 0x80055104: // [9] AnimStreamOp_CallNativeOnStream (T5.8)
+            case 0x800558F8: // [10] AnimStreamOp_PlaceAtRotatedOffset (T5.5)
+            case 0x80053AE8: // [11] AnimStreamOp_JumpStream (T5.2)
+            case 0x80053B1C: // [12] AnimStreamOp_ModifyBinding (T5.3)
+            case 0x80053F04: // [13] AnimStreamOp_StoreRandom (T5.3)
+            case 0x800553E8: // [14] AnimStreamOp_BranchOnFrame (T5.2)
+            case 0x80054DA4: // [15] AnimStreamOp_StoreDistance (T5.3)
+            case 0x800544F4: // [16] AnimStreamOp_HitTestBoundNode (T5.6)
+            case 0x80055BC4: // [17] AnimStreamOp_PlayVoiceTone (T5.5)
+            case 0x80055C14: // [18] AnimStreamOp_PlaySoundCue (T5.5)
+            case 0x80053AE0: // [19] AnimStreamOp_Nop (T5.2)
+            case 0x80055DC0: // [20] FUN_80055dc0, native (T5.8)
+            case 0x800432B0: // [21] SpawnAttackEventFromStream, native (T5.9)
+            case 0x80055C6C: // [22] FUN_80055c6c, native (T5.8)
+            case 0x80026784: // [23] SpawnFighterAfterimage, native (T5.8)
+            case 0x80055DFC: // [24] FUN_80055dfc, native (T5.8)
+            case 0x80043284: // [25] SnapAttackEventToAttacker, native (T5.8)
+                break;
+
+            default:
+                throw new System.InvalidOperationException(
+                    $"StepAnimStream: opcode {handlerIndex} of the record at 0x{recordPtr - 6:X8} selects 0x{target:X8}, which is not one of the table's 26 targets");
+        }
     }
 
     // GHIDRA: FUN_80026a28 @ 0x80026A28 (VS.EXE)
@@ -2007,7 +2057,7 @@ internal static class FighterCombat
     // EVERY FRAME (while the anim VM is not globally paused, AnimVm.DAT_800b305a bit 0 clear):
     // sets the workspace's own +0x78 bit 1; computes an orientation byte at +0x7e from its own
     // +0x4c/+0x4a fields (FUN_80045b70, BLOCKED below -- an unnamed table lookup); calls
-    // FUN_800539d0(workspace) -- this file's own already-ported keyframe-stream scanner; recomputes
+    // StepAnimStream(workspace) -- this file's own already-ported keyframe-stream scanner; recomputes
     // +0x7e the SAME way a second time (kept literal, not de-duplicated, exactly as Ghidra's own
     // decompilation renders it twice); and folds the freshly recomputed +0x7e's own top two bits
     // into `param_1` for the draw call below.
@@ -2069,7 +2119,7 @@ internal static class FighterCombat
             byte bVar1 = EffectSystem.FUN_80045b70((short)PsxRam.ReadU16(iVar4 + 0x4c), (short)PsxRam.ReadU16(iVar4 + 0x4a));
             PsxRam.WriteU8(iVar4 + 0x7e, (byte)(bVar1 & 0x3f));
 
-            FUN_800539d0(iVar4);
+            StepAnimStream(iVar4);
 
             byte uVar2 = EffectSystem.FUN_80045b70((short)PsxRam.ReadU16(iVar4 + 0x4c), (short)PsxRam.ReadU16(iVar4 + 0x4a));
             PsxRam.WriteU8(iVar4 + 0x7e, uVar2);

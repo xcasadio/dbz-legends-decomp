@@ -415,7 +415,7 @@ internal static class FighterSubstitution
     //   8. Point +0x50 at the slot's own Ki gauge, unlink the fighter's list node, clear the
     //      per-fighter state block, and set +0x134/+0x138 from the record's bit 15 and from two
     //      CtxFlags bits.
-    //   9. Seed the animation cursor through FighterCombat.FUN_80053970 and run FUN_800539d0.
+    //   9. Seed the animation cursor through FighterCombat.FUN_80053970 and run StepAnimStream.
     internal static void ActivateFighterInSlot(int param_1, uint param_2)
     {
         uint uVar5 = param_2 & 0xffff;
@@ -535,7 +535,7 @@ internal static class FighterSubstitution
         PsxRam.WriteU8(puVar6 + 0x16b, 0);
 
         FighterCombat.FUN_80053970(puVar6, PsxRam.ReadI32(PsxRam.ReadI32(puVar6 + 0x148) + 0x38), 0);
-        FighterCombat.FUN_800539d0(puVar6);
+        FighterCombat.StepAnimStream(puVar6);
         PsxRam.WriteU8(puVar6 + 0xaa, 0);
     }
 

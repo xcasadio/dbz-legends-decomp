@@ -399,7 +399,7 @@ Gabarit commun à toutes les tâches de la phase :
 3. Relancer le banc avec Start.
 4. Quand un flux utilise le gestionnaire pendant la course, relever son payload et son effet dans PCSX-Redux, avec un point d'arrêt sur son entrée, et les comparer au portage.
 
-### ⏳ T5.1 — Répartiteur et images de sprite
+### ✅ T5.1 — Répartiteur et images de sprite
 
 - Objectif : les corps des combattants dessinés.
 - Fichiers : `VS_EXE/FighterCombat.cs`, `VS_EXE/AnimStreamOps.cs`.
@@ -412,6 +412,31 @@ Gabarit commun à toutes les tâches de la phase :
   - image en combat : les corps des combattants sont dessinés ;
   - recette.
 - Commit : `feat(vs): dispatch the animation stream and select sprite frames`
+- Note de validation :
+  - **Structure d'abord (D4).** Les deux gestionnaires travaillent sur un bloc de 0x2C octets, `stream->vmBindings[payload[0]]`. Il est créé dans Ghidra sous le nom `SpriteAnimBlock`, catégorie `/`, à déplacer dans l'archive. Les variables locales des deux gestionnaires sont retypées.
+    - Les noms ne décrivent que la mécanique des deux fonctions : `groupTable`, `delayTable`, `sequenceTable`, `spriteGroup`, `frameDelays`, `sequence`, `sequenceId`, `frameCount`, `frameIndex`, `delayCountdown`. Les autres restent neutres : `table_04`, `table_10`, `field_14`, `field_1c`.
+    - Chez le combattant, le bloc va de +0x80 à +0xAB. Chez l'événement d'attaque, il va de +0x10 à +0x3B. Dans les deux cas, il finit là où commence le champ connu suivant, et son +0x18 est le `spriteGroup` dessiné.
+    - Miroir `DbzLegendsTypes.h` mis à jour. Son commentaire rattachait aussi 0x80083C10 à « la table de 51 opcodes » de `check_vs_dispatch.py`, qui est en fait `g_animStreamDispatchTable` (0x800822F4) : corrigé.
+  - **Code.**
+    - `DispatchHitStreamRecord` lit le mot de la table 0x80083C10 par PsxRam et bascule sur l'adresse, pas sur l'indice : l'ordre de la table ne vit que dans l'image.
+    - Les entrées 2 et 3 sont portées dans le nouveau `VS_EXE/AnimStreamOps.cs` (P9). Les 18 autres gestionnaires et les 6 natives (entrées 20 à 25) restent BLOCKED, chacun avec sa tâche. Une adresse hors des 26 lève une exception.
+    - `FUN_800539d0` devient `StepAnimStream` (D3) dans `FighterCombat.cs` ; ses appels sont renommés dans `FighterSubstitution.cs` et `FighterTask.cs`. Les commentaires qui annonçaient 16 entrées non analysées sont corrigés.
+  - **PCSX-Redux, pendant un combat** (contexte 0x00017EE4, mode 1, roster 1,0,0,4,0,0).
+    - Entrée de `SelectSpriteFrame` : payload 0x80021992, drapeaux 0x08, séquence 6, rangée de délais 0. Le flux est l'espace de `UpdateHitEffectTask` (0x800436D0), créé par `FUN_800437ec`, dont la liaison 0 vaut +0x10.
+    - Au retour (0x80053A6C), les 14 champs du bloc valent ce que le code porté calcule à partir des tables lues : entre autres `spriteGroup` 0x8007F3AC (= `groupTable[0x24]`), `frameCount` 5, `frameIndex` 0 et `delayCountdown` 0.
+    - Un point d'arrêt en écriture sur +0x98 du combattant du créneau 0 s'arrête dans `FUN_80055c6c` (native 22, `sw` à 0x80055D58), appelée depuis `FUN_80055dc0` (native 20). Cette native relit le bloc directement à +0x80..+0xAA du combattant, ce qui confirme son emplacement. Son câblage est prévu en T5.8.
+  - **Banc avec la poignée de main de la console** (`--diag-vs 900 1 1 0 0 4 0 0`, pression 0x0800 à l'image 300).
+    - +0x98 vaut 0x801207A8 au créneau 0, 0x80129EA8 au créneau 6, et 0 aux créneaux 1, 2, 7 et 8 : c'est la RAM de PCSX-Redux pour les six créneaux.
+    - Phases 2..9 à 400, sprites 13520/6473, parcours complet.
+    - L'image 880 montre un seul corps au centre ; la capture PCSX-Redux du même combat n'en montre qu'un aussi. Seule la variante de décor diffère.
+  - **Banc par défaut, pression à l'image 300.**
+    - +0x98 est non nul pour les six créneaux.
+    - 300, 420 et 428 primitives aux images 597, 879 et 897. Parcours complet, aucun nœud de longueur 0 hors table.
+    - L'image 880 montre les corps des deux combattants actifs, avec leur aura.
+  - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200.
+    - Les sprites passent de 15120/7198 à 15120/8398. Les +1200 quads sont les corps des deux combattants actifs, 2 par image sur les 600 images qui suivent la pression.
+    - Le texte du témoin dans `vs_acceptance.sh` sera mis à jour en T6.1.
+    - Aucun avertissement du build dans les fichiers touchés.
 
 ### ⏳ T5.2 — Contrôle du flux
 

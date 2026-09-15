@@ -1165,7 +1165,7 @@ internal static class FighterTask
     // also called by the four early-out arms above (UpdateHeldFighter/824/501b8) and by FUN_8005070c —
     // it clears +0x134 bit 31 and then pushes/pops the fighter's own +0xf8 sub-record on the
     // DAT_80083cb4 chain FighterCombat's own FUN_80045998/FUN_80045a38 already document, and runs
-    // the keyframe-stream scanner FighterCombat.FUN_800539d0.
+    // the keyframe-stream scanner FighterCombat.StepAnimStream.
     //
     // &DAT_80083cb4 and &DAT_80101ba4 are ADDRESSES the callees use as opaque keys, not values —
     // VS_EXE/AnimCmdEffects.cs already names the first privately as `DAT_80083cb4Address` for an
@@ -1179,7 +1179,7 @@ internal static class FighterTask
 
         // &DAT_80083cb4 -- the list-head record FighterCombat.FUN_80045998/FUN_80045a38 use.
         FighterCombat.FUN_80045a38(unchecked((int)0x80083cb4), fighter + 0xf8);
-        FighterCombat.FUN_800539d0(fighter);
+        FighterCombat.StepAnimStream(fighter);
 
         // &DAT_80083cb4 (list head) and &DAT_80101ba4 (opaque payload address).
         FighterCombat.FUN_80045998(unchecked((int)0x80083cb4), fighter + 0xf8, unchecked((int)0x80101ba4));

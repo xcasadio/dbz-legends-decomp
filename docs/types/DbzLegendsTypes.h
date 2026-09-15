@@ -20,8 +20,10 @@
  *       (+ streamBase quand l entree est relative, c est-a-dire < 0x80000000)
  *   StepAnimStream (0x800539D0) : frame += 1, puis parcourt le flux depuis streamPtr par
  *       entrees [debut, fin, longueur | opcode] et distribue chaque opcode dont la fenetre
- *       contient frame via PTR_LAB_80083C10 -- LA TABLE DE 51 OPCODES que check_vs_dispatch.py
- *       verifie. Au terminateur 0xFFFF : si fin <= frame, frame = 0 (boucle) ; si field_6 == 0,
+ *       contient frame via la table 0x80083C10 : 26 pointeurs, les 20 AnimStreamOp_* puis
+ *       6 natives, et des zeros ensuite. (Ce n est PAS la table de 51 opcodes que
+ *       check_vs_dispatch.py verifie : celle-la est g_animStreamDispatchTable, 0x800822F4.)
+ *       Au terminateur 0xFFFF : si fin <= frame, frame = 0 (boucle) ; si field_6 == 0,
  *       field_6 = 1.
  *
  * ET LES DEUX RECOIVENT DES COMBATTANTS AUSSI BIEN QUE DES EVENEMENTS : ActivateFighterInSlot
@@ -41,6 +43,38 @@ struct AnimStreamHeader {
     void     **vmBindings;          /* +0x0C : la table des variables de VM -- +0x10 chez le
                                        combattant (28 entrees), +0x80 chez l evenement (10) ;
                                        les deux createurs l ecrivent, d ou sa place ici */
+};
+
+/* LE BLOC D ANIMATION DE SPRITE, 0x2C octets, lu et ecrit par AnimStreamOp_SelectSpriteFrame (0x800554E8)
+ * et AnimStreamOp_AdvanceSpriteFrame (0x8005574C) au travers d une liaison de VM, stream->vmBindings[payload[0]].
+ *
+ *   combattant          : liaison 3 (binding_1c) -> +0x80 ; le bloc finit a +0xAC (opponentTaskNode), et son
+ *                         +0x18 est le +0x98 spriteGroup que dessine DrawFighterSprite
+ *   evenement d attaque : liaison 0 (binding_80) -> +0x10 ; le bloc finit a +0x3C (attackerTaskNode), et son
+ *                         +0x18 est le +0x28 spriteGroup
+ *   taches d effet      : FUN_800437ec et FUN_8003fe98 lient aussi +0x10 en liaison 0 ; PCSX-Redux l a montre
+ *                         en combat depuis UpdateHitEffectTask (0x800436D0)
+ *
+ * Une sequence commence par son nombre d images, puis un triplet d octets par image, qui indexe groupTable,
+ * table_04 et table_10 pour donner spriteGroup, field_14 et field_1c. frameDelays donne un octet par image,
+ * charge dans delayCountdown. Une entree de table est un decalage a ajouter a streamBase, sauf si elle est
+ * deja une adresse (negative). Les noms decrivent la mecanique des deux gestionnaires, rien de plus. Type cree
+ * dans le programme (categorie /), a deplacer dans l archive. */
+struct SpriteAnimBlock {
+    int      *groupTable;           /* +0x00 : indexe par sequence[i*3+1], donne spriteGroup */
+    uint     *table_04;             /* +0x04 : indexe par sequence[i*3+2], donne field_14 */
+    int      *delayTable;           /* +0x08 : indexe par payload[3] ou l octet d une liaison, donne frameDelays */
+    int      *sequenceTable;        /* +0x0C : indexe par payload[2] ou l octet d une liaison, donne sequence */
+    uint     *table_10;             /* +0x10 : indexe par sequence[i*3+3], donne field_1c */
+    void     *field_14;             /* +0x14 : chez le combattant, +0x94 frameImageBlob */
+    int      *spriteGroup;          /* +0x18 : premier argument de DrawSpriteGroup */
+    void     *field_1c;             /* +0x1C */
+    byte     *frameDelays;          /* +0x20 */
+    byte     *sequence;             /* +0x24 */
+    byte     sequenceId;            /* +0x28 : payload[2], quand il n est pas lu dans une liaison */
+    byte     frameCount;            /* +0x29 = sequence[0] */
+    byte     frameIndex;            /* +0x2A */
+    byte     delayCountdown;        /* +0x2B : decremente par AdvanceSpriteFrame ; a 0xFF, image suivante */
 };
 
 /* LE COMBATTANT, lu chez ses DEUX createurs : CreateFighterTask (0x800512CC, ex-
