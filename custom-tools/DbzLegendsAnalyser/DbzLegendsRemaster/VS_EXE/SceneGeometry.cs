@@ -1589,13 +1589,12 @@ internal static class SceneGeometry
     // primitive can be rejected on its own depth and yet, when accepted, is filed under the whole
     // object's depth. That reads like a defect and it is reproduced exactly; Rule 12.
     //
-    // PARTIAL: `DAT_1f800128`, the low end of the accepted depth range, is the PSX scratchpad word
-    // at 0x1F800128. It is hardware, shared by every overlay, and it already has exactly one
-    // declaration in this port -- TITLE_EXE/GteScratch.cs. It is referenced there rather than
-    // declared a second time here, because a second declaration of one hardware address is the
-    // defect check_duplicate_symbols.py exists to catch. That it lives under a TITLE_EXE namespace
-    // is an artefact of which overlay was ported first; moving it beside _DAT_1f8000b4 in the
-    // shared Scratchpad.cs would be right, and is reported upward rather than done here.
+    // `DAT_1f800128`, the low end of the accepted depth range, is the scratchpad word at 0x1F800128
+    // (`lui v1,0x1f80` / `lw v1,0x128(v1)` at 0x80033EC8). VS.EXE's own FUN_800411b4 writes it every
+    // frame into VS_EXE_exe.DAT_1f800128, and that is the storage read below. This test used to read
+    // TITLE_EXE/GteScratch.cs's copy instead, on the stated belief that it was the port's only
+    // declaration of the word; it was not, and TITLE's copy holds whatever TITLE.EXE last computed,
+    // so the aura's accepted depth range came from another overlay's camera (corrected 2026-09-15).
     internal static void RenderFighterAuraPass(int pass, int aura, int screenSpaceRotation)
     {
         int psVar1;
@@ -1720,7 +1719,7 @@ internal static class SceneGeometry
                 PsxRam.WriteU16(puVar7 + 0x2e, BitConverter.ToUInt16(local_38, 14));
                 iVar10 = iVar10 + 0x34;
 
-                if ((TITLE_EXE.GteScratch.DAT_1f800128 < 0x800 - lVar3) && (0x800 - lVar3 < 0x800))
+                if ((VS_EXE_exe.DAT_1f800128 < 0x800 - lVar3) && (0x800 - lVar3 < 0x800))
                 {
                     // The ordering-table insert, spelled exactly as the image spells it: the
                     // packet's own first word keeps its top byte (the primitive's length code) and

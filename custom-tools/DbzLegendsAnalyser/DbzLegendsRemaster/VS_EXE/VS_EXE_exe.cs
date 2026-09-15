@@ -584,8 +584,9 @@ internal sealed class VS_EXE_exe
     internal static int DAT_1f800098;
 
     // GHIDRA: DAT_1f800128 @ 0x1F800128 (VS.EXE)
-    // The depth-projected table offset FUN_800411b4 computes every frame; nothing else in this
-    // slice reads it back yet.
+    // The depth-projected table offset FUN_800411b4 computes every frame, and VS.EXE's one storage
+    // for that scratchpad word: StageBackdrop's ground and tiled-sprite tests, FighterMotion's two
+    // DrawSpriteGroup calls and SceneGeometry's aura depth test read it by this name.
     internal static int DAT_1f800128;
 
     // GHIDRA: DAT_8008d398 @ 0x8008D398 (VS.EXE)

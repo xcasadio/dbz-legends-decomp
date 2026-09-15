@@ -256,7 +256,7 @@ Arbitrages de l'agent, à valider par l'auteur :
     - Parcours complet. L'image 600 montre la jauge et une aura. +0x98 reste à 0 (T5.1).
   - **Recette.** Build 0 erreur ; 14/14, 5/5, 49396, témoins inchangés.
 
-### ⏳ T3.3 — Test de profondeur de l'aura sur la copie VS.EXE
+### ✅ T3.3 — Test de profondeur de l'aura sur la copie VS.EXE
 
 - Objectif : supprimer la lecture de `TITLE_EXE.GteScratch.DAT_1f800128` depuis VS.EXE.
 - Fichiers : `VS_EXE/SceneGeometry.cs`.
@@ -268,6 +268,15 @@ Arbitrages de l'agent, à valider par l'auteur :
   - le nombre de primitives d'aura en combat est relevé dans la note ;
   - recette.
 - Commit : `fix(vs): gate the fighter aura on VS.EXE's own depth offset`
+- Note de validation :
+  - **Ghidra et image.** `RenderFighterAuraPass` (0x80033C64) teste `DAT_1f800128 < 0x800 - lVar3`. Instructions : `lui $v1,0x1f80` en 0x80033EC8, puis `lw $v1,0x128($v1)` en 0x80033ECC.
+  - **Code.**
+    - `SceneGeometry` lit maintenant `VS_EXE_exe.DAT_1f800128`.
+    - Le commentaire qui justifiait la copie de TITLE, en la disant seule déclaration du mot, est remplacé.
+    - Le commentaire de `VS_EXE_exe.DAT_1f800128`, qui disait que personne ne le relisait, liste maintenant ses lecteurs.
+  - **`rg "TITLE_EXE\."` dans VS_EXE.** Il ne reste que des commentaires : `PrimitivePools.cs:27`, `TaskSystem.cs:15`, `:30` et `:65`.
+  - **Banc.** Primitives d'aura inchangées par rapport à T3.2 : 48 à l'image 597, 35 + 141 à l'image 897. Le banc démarre directement dans VS.EXE, donc la copie de TITLE y valait 0. Dans la fenêtre du jeu, elle contenait la dernière valeur calculée par TITLE.EXE.
+  - **Recette.** Build 0 erreur ; 14/14, 5/5, 49396, témoins inchangés.
 
 ---
 
