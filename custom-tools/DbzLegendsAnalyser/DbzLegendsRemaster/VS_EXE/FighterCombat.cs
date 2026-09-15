@@ -68,8 +68,8 @@ namespace DbzLegendsRemaster.VS_EXE;
 //   StepAnimStream (ex-FUN_800539d0) dispatches through the 26-entry function-pointer table at
 //   0x80083C10: the twenty AnimStreamOp_* handlers, then six natives. This note used to count
 //   sixteen targets and say Ghidra had analyzed none of them; Ghidra now has a function at all
-//   twenty-six. The dispatch is DispatchHitStreamRecord below, the handlers move to
-//   VS_EXE/AnimStreamOps.cs as they are ported, and the list-walk driving it is ported in full.
+//   twenty-six. The dispatch is DispatchHitStreamRecord below, the twenty handlers are in
+//   VS_EXE/AnimStreamOps.cs, the natives go through CallStreamNative, and the list-walk is ported in full.
 //   FUN_80049e30 dispatches to four callees (FUN_80047cf8, FUN_800496a8, FUN_80049a24,
 //   FUN_80049534 — 288/892/996/372 bytes) that Ghidra HAS fully analyzed but that were far outside
 //   this slice. A LATER WAVE CLOSED THEM, and moved the dispatcher out with them: all five now
@@ -2521,7 +2521,7 @@ internal static class FighterCombat
         ushort uVar2 = PsxRam.ReadU16(puVar6);
 
         // local_18[0] in the original -- the cursor snapshot restored at the end. Passed by
-        // reference to the (BLOCKED) handler below exactly as the original passes &local_18.
+        // reference to the handler below exactly as the original passes &local_18.
         int[] local_18 = new int[2];
         local_18[0] = puVar6;
 
@@ -2577,11 +2577,9 @@ internal static class FighterCombat
     // is StepAnimStream's cursor snapshot, read again after this call, and a handler may write either
     // element.
     //
-    // Entries 0 to 5, 7, 10 to 15 and 17 to 19 are ported, in VS_EXE/AnimStreamOps.cs. The other four
-    // handlers and the six natives at entries 20..25 are BLOCKED: each case names its target and
-    // the plan task that ports it (ai-agent/tasks/vs-exe-battle-rendering-tasks.md), and does nothing.
-    // Three of the natives already have bodies in this port (FUN_80055c6c and FUN_80055dc0 below,
-    // FUN_80055dfc in SceneTransition.cs); they are wired with the others in T5.8. Any other word --
+    // Entries 0 to 19 are the twenty handlers, in VS_EXE/AnimStreamOps.cs. The six natives at entries
+    // 20..25 go to CallStreamNative below with this `jalr`'s own a0 and a1, the payload and the stream;
+    // SpawnAttackEventFromStream (native 21) is still BLOCKED there, for plan T5.9. Any other word --
     // the zeros from entry 26 on -- would be a jump to nowhere on the console, so it throws.
     private static void DispatchHitStreamRecord(byte handlerIndex, int recordPtr, int param_1, int[] local_18)
     {
@@ -2662,21 +2660,151 @@ internal static class FighterCombat
                 AnimStreamOps.AnimStreamOp_HitTestProximityLists(recordPtr, param_1, local_18);
                 break;
 
-            // BLOCKED -- no effect until ported.
-            case 0x80055098: // [6] AnimStreamOp_CallNative (T5.8)
-            case 0x80055104: // [9] AnimStreamOp_CallNativeOnStream (T5.8)
-            case 0x80055DC0: // [20] FUN_80055dc0, native (T5.8)
-            case 0x800432B0: // [21] SpawnAttackEventFromStream, native (T5.9)
-            case 0x80055C6C: // [22] FUN_80055c6c, native (T5.8)
-            case 0x80026784: // [23] SpawnFighterAfterimage, native (T5.8)
-            case 0x80055DFC: // [24] FUN_80055dfc, native (T5.8)
-            case 0x80043284: // [25] SnapAttackEventToAttacker, native (T5.8)
+            case 0x80055098: // [6] AnimStreamOp_CallNative
+                AnimStreamOps.AnimStreamOp_CallNative(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80055104: // [9] AnimStreamOp_CallNativeOnStream
+                AnimStreamOps.AnimStreamOp_CallNativeOnStream(recordPtr, param_1, local_18);
+                break;
+
+            case 0x80055DC0: // [20] FUN_80055dc0
+            case 0x800432B0: // [21] SpawnAttackEventFromStream (BLOCKED, T5.9)
+            case 0x80055C6C: // [22] FUN_80055c6c
+            case 0x80026784: // [23] SpawnFighterAfterimage
+            case 0x80055DFC: // [24] FUN_80055dfc
+            case 0x80043284: // [25] SnapAttackEventToAttacker
+                CallStreamNative(target, recordPtr, param_1);
                 break;
 
             default:
                 throw new System.InvalidOperationException(
                     $"StepAnimStream: opcode {handlerIndex} of the record at 0x{recordPtr - 6:X8} selects 0x{target:X8}, which is not one of the table's 26 targets");
         }
+    }
+
+    // GHIDRA: PTR_FUN_80083c60 @ 0x80083C60 (VS.EXE)
+    // The six natives: entries 20..25 of the opcode table above, which AnimStreamOp_CallNative and
+    // AnimStreamOp_CallNativeOnStream index from here.
+    internal const int StreamNativeTableAddress = AnimStreamOpTableAddress + 20 * 4;
+
+    // GHIDRA: none -- the `jalr` through a native's word: at 0x800550EC in AnimStreamOp_CallNative, at
+    // 0x80055144 in AnimStreamOp_CallNativeOnStream, and StepAnimStream's own at 0x80053A64 when a record
+    // selects entries 20..25. Named for the reason DispatchHitStreamRecord is: an indirect call has no
+    // symbol to inherit.
+    //
+    // THE PORT SWITCHES ON THE ADDRESS its caller read out of the image, and passes the a0 and a1 that
+    // caller loaded; FUN_80055dc0, whose body does not read a1, gets a0 only. v0 is dropped: neither
+    // handler reads it after its call, and StepAnimStream's next instructions load v1 and t0. Four of the
+    // six have no `jal` caller in the image, only their table word: SpawnAttackEventFromStream,
+    // SpawnFighterAfterimage, FUN_80055dfc and SnapAttackEventToAttacker. SpawnAttackEventFromStream is
+    // BLOCKED until plan T5.9 and does nothing. Nothing bounds a handler's index, so any other target
+    // throws, as in DispatchHitStreamRecord.
+    internal static void CallStreamNative(uint target, int a0, int a1)
+    {
+        switch (target)
+        {
+            case 0x80055DC0: // [20] FUN_80055dc0
+                FUN_80055dc0(a0);
+                break;
+
+            case 0x800432B0: // [21] SpawnAttackEventFromStream
+                // BLOCKED -- no effect until plan T5.9 ports it.
+                break;
+
+            case 0x80055C6C: // [22] FUN_80055c6c
+                FUN_80055c6c(a0, unchecked((uint)a1));
+                break;
+
+            case 0x80026784: // [23] SpawnFighterAfterimage
+                SpawnFighterAfterimage(a0, a1);
+                break;
+
+            case 0x80055DFC: // [24] FUN_80055dfc
+                SceneTransition.FUN_80055dfc(a0, a1);
+                break;
+
+            case 0x80043284: // [25] SnapAttackEventToAttacker
+                SnapAttackEventToAttacker(a0, a1);
+                break;
+
+            default:
+                throw new System.InvalidOperationException(
+                    $"CallStreamNative: 0x{target:X8} is not one of the six natives");
+        }
+    }
+
+    // GHIDRA: SpawnFighterAfterimage @ 0x80026784 (VS.EXE)
+    // 260 bytes, no callee, native 23: `int SpawnFighterAfterimage(FighterRecord *fighter, void *data)`.
+    // Fills a free record among the thirty 0x24-byte records at DAT_8008d610, the ones
+    // SceneTransition.UpdateAfterimagesTask draws, counts down and retires:
+    //   effectSlotCount (+0x227, loaded with `lb`) >= 5 returns -1 at once;
+    //   otherwise effectSlotCount += 1 first; with no record whose word 0 is 0 it returns -1, and the
+    //   count keeps its increment;
+    //   the first free record takes, in this order, +0x00 = 1, +0x08..+0x0F = the eight bytes of pos
+    //   (+0x114), +0x04 = 5 (the countdown), +0x10 = spriteGroup (+0x98), +0x18 = the bits 0xC0 of
+    //   flagsB's low byte shifted left 8, +0x14 = otBias (+0x140), +0x1A = clutId (+0x15A) + 1, +0x1C =
+    //   texVramX (+0x156), +0x20 = fighter and +0x1E = texVramY (+0x158); texVramY is returned.
+    // The pos copy is GCC's unaligned block move, lwl/lwr then swl/swr, which moves the same four bytes as
+    // lw/sw. data is not read.
+    internal static int SpawnFighterAfterimage(int fighter, int data)
+    {
+        _ = data;
+
+        sbyte effectSlotCount = (sbyte)PsxRam.ReadU8(fighter + 0x227);
+        if (effectSlotCount >= 5)
+        {
+            return -1;
+        }
+
+        PsxRam.WriteU8(fighter + 0x227, unchecked((byte)(effectSlotCount + 1)));
+        int record = 0;
+        int i = 0;
+        int offset = 0;
+        do
+        {
+            i = i + 1;
+            if (PsxRam.ReadI32(VS_EXE_exe.Dat8008d610Address + offset) == 0)
+            {
+                record = VS_EXE_exe.Dat8008d610Address + offset;
+                break;
+            }
+
+            offset = offset + 0x24;
+        }
+        while (i < 30);
+
+        // 0x800267F4
+        if (record == 0)
+        {
+            return -1;
+        }
+
+        PsxRam.WriteI32(record, 1);
+        int posLow = PsxRam.ReadI32(fighter + 0x114);
+        int posHigh = PsxRam.ReadI32(fighter + 0x118);
+        PsxRam.WriteI32(record + 8, posLow);
+        PsxRam.WriteI32(record + 0xc, posHigh);
+        PsxRam.WriteI32(record + 4, 5);
+        PsxRam.WriteI32(record + 0x10, PsxRam.ReadI32(fighter + 0x98));
+        PsxRam.WriteU16(record + 0x18, (ushort)((PsxRam.ReadU8(fighter + 0x134) << 8) & 0xc000));
+        PsxRam.WriteI32(record + 0x14, PsxRam.ReadI32(fighter + 0x140));
+        PsxRam.WriteU16(record + 0x1a, unchecked((ushort)(PsxRam.ReadU16(fighter + 0x15a) + 1)));
+        PsxRam.WriteU16(record + 0x1c, PsxRam.ReadU16(fighter + 0x156));
+        ushort texVramY = PsxRam.ReadU16(fighter + 0x158);
+        PsxRam.WriteI32(record + 0x20, fighter);
+        PsxRam.WriteU16(record + 0x1e, texVramY);
+        return texVramY;
+    }
+
+    // GHIDRA: SnapAttackEventToAttacker @ 0x80043284 (VS.EXE)
+    // 44 bytes, native 25: `void SnapAttackEventToAttacker(AttackEventRecord *event, void *data)`. One call,
+    // `FUN_80042f74(event, event->attackerTaskNode->context)`: attackerTaskNode is +0x3C, and a TaskNode's
+    // context its +0x08. data is not read.
+    internal static void SnapAttackEventToAttacker(int @event, int data)
+    {
+        _ = data;
+        EffectSystem.FUN_80042f74(@event, PsxRam.ReadI32(PsxRam.ReadI32(@event + 0x3c) + 8));
     }
 
     // GHIDRA: FUN_80026a28 @ 0x80026A28 (VS.EXE)
@@ -2746,6 +2874,7 @@ internal static class FighterCombat
     // 340 bytes, zero callees. One caller, FUN_80055dc0 below: `FUN_80055c6c(param_1, uVar1)`,
     // where uVar1 is FUN_80045af0's table-lookup result above. Not one of the eight named leaves --
     // FUN_80055dc0's own second callee, added here per this file's header note ("WAVE 2").
+    // It is also native 22 (the word at 0x80083C68): CallStreamNative passes its caller's a1 as param_2.
     //
     // STAMPS THE LOW BYTE OF +0x134 FROM param_2, THEN CHASES FOUR TABLE INDIRECTIONS off a base
     // pointer read from +0x148. Each of the four shares one shape: read a raw value, store it
@@ -2819,6 +2948,7 @@ internal static class FighterCombat
     // (`void FUN_80055dc0(int param_1)`); the caller's second literal argument (0) is never read
     // by this body, matching this port's existing convention of exposing the signature the body
     // actually uses (see SpendFighterKi's own header note for the precedent).
+    // It is also native 20 (the word at 0x80083C60), which CallStreamNative calls with a0 only.
     //
     // Chains this file's own FUN_80045af0 (the scratchpad-keyed table lookup) into FUN_80055c6c
     // (the four-indirection resolver), both above: looks up a table row keyed on the fighter's own

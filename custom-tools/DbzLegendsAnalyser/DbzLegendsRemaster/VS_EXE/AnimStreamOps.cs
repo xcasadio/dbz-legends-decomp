@@ -12,13 +12,13 @@ namespace DbzLegendsRemaster.VS_EXE;
 // cursor snapshot StepAnimStream restores at the end. The port passes the stream as its PSX address
 // and restartPtr as the same int[] StepAnimStream owns.
 //
-// PORTED SO FAR: entries 2 and 3, the sprite opcodes (T5.1); entries 5, 11, 14 and 19, the
+// ALL TWENTY ARE PORTED: entries 2 and 3, the sprite opcodes (T5.1); entries 5, 11, 14 and 19, the
 // control opcodes BranchIf, JumpStream, BranchOnFrame and Nop (T5.2); entries 12, 13 and 15, the
 // data opcodes ModifyBinding, StoreRandom and StoreDistance (T5.3); entries 0, 1 and 4, the
 // motion opcodes IntegrateBounded, AimAtTarget and ApplyVectorAlongAngles (T5.4); entries 7, 10, 17
 // and 18, ApplyRotatedVector, PlaceAtRotatedOffset, PlayVoiceTone and PlaySoundCue (T5.5); entry 16,
-// HitTestBoundNode (T5.6); entry 8, HitTestProximityLists (T5.7). The other two are listed, BLOCKED,
-// in the dispatcher.
+// HitTestBoundNode (T5.6); entry 8, HitTestProximityLists (T5.7); entries 6 and 9, CallNative and
+// CallNativeOnStream (T5.8), which reach the natives through FighterCombat.CallStreamNative.
 //
 // THE SPRITE ANIMATION BLOCK. Both sprite opcodes work on a 0x2C-byte block reached through a VM
 // binding, `stream->vmBindings[payload[0]]`. Ghidra's type is SpriteAnimBlock
@@ -1473,5 +1473,48 @@ internal static class AnimStreamOps
 
     LAB_800544b8:
         LibGte.PopMatrix();
+    }
+
+    // GHIDRA: AnimStreamOp_CallNative @ 0x80055098 (VS.EXE)
+    // Entry 6. 108 bytes, restartPtr unused. Calls a native of the table PTR_FUN_80083c60 (entries 20..25 of
+    // the opcode table): the index is the word at payload+6, a0 is the value of binding payload[0], and a1
+    // is the word at payload+2, plus stream->streamBase when that word is not negative. Nothing bounds the
+    // index. The `jalr` at 0x800550EC goes through FighterCombat.CallStreamNative, and the handler returns
+    // right after it.
+    internal static void AnimStreamOp_CallNative(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        byte slot = PsxRam.ReadU8(payload);
+        int data = PsxRam.ReadI32(payload + 2);
+        int bindings = PsxRam.ReadI32(stream + 0xc);
+        int index = PsxRam.ReadI32(payload + 6);
+        int binding = PsxRam.ReadI32(bindings + slot * 4);
+        uint target = unchecked((uint)PsxRam.ReadI32(FighterCombat.StreamNativeTableAddress + index * 4));
+        if (data >= 0)
+        {
+            data = data + PsxRam.ReadI32(stream);
+        }
+
+        FighterCombat.CallStreamNative(target, binding, data);
+    }
+
+    // GHIDRA: AnimStreamOp_CallNativeOnStream @ 0x80055104 (VS.EXE)
+    // Entry 9. 88 bytes, restartPtr unused. AnimStreamOp_CallNative with the stream itself in a0 instead of a
+    // binding's value. The image reads the index at payload+6 before the word at payload+2, and the port
+    // keeps that order (`jalr` at 0x80055144).
+    internal static void AnimStreamOp_CallNativeOnStream(int payload, int stream, int[] restartPtr)
+    {
+        _ = restartPtr;
+
+        int index = PsxRam.ReadI32(payload + 6);
+        int data = PsxRam.ReadI32(payload + 2);
+        uint target = unchecked((uint)PsxRam.ReadI32(FighterCombat.StreamNativeTableAddress + index * 4));
+        if (data >= 0)
+        {
+            data = data + PsxRam.ReadI32(stream);
+        }
+
+        FighterCombat.CallStreamNative(target, stream, data);
     }
 }

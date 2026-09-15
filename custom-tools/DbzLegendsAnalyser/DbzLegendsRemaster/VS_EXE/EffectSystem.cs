@@ -11,7 +11,7 @@ namespace DbzLegendsRemaster.VS_EXE;
 //   0x80045130  FUN_80045130   1764  the radius stamp over a collision list, fired twice by AnimCmd_HitzSet
 //   0x80042054  FUN_80042054   1116  the screen-fade CONTROLLER (five callers, two read $v0)
 //   0x800424B0  FUN_800424b0    932  the screen-fade FRAME, the task 0x80042054 creates
-//   0x80042F74  FUN_80042f74    784  a GTE-placed effect anchor (zero callers in the image)
+//   0x80042F74  FUN_80042f74    784  a GTE-placed effect anchor (called by natives 21 and 25)
 //   0x8003F994  FUN_8003f994    756  the per-frame transform interpolator opcode 12 drives
 //   0x80045B70  FUN_80045b70    388  the facing/orientation table lookup
 //   0x800461FC  FUN_800461fc    228  a GTE rotate/translate helper
@@ -939,11 +939,9 @@ internal static class EffectSystem
     // =====================================================================================
 
     // GHIDRA: FUN_80042f74 @ 0x80042F74 (VS.EXE)
-    // 784 bytes, 0x80042F74..0x80043283, and ZERO CALLERS in the image. Reported as such rather
-    // than silently ported as if it were live: Ghidra finds no reference to this address from any
-    // function in /VS.EXE, so it is either reached only through a pointer this analysis has not
-    // resolved, or it is dead code the linker kept. Its body is complete and unambiguous, so it is
-    // transliterated in full; nothing in the port calls it yet, and nothing should be invented to.
+    // 784 bytes, 0x80042F74..0x80043283. Two `jal` callers, both natives of the stream VM, which only
+    // their table word reaches: SnapAttackEventToAttacker (jal at 0x80043298, native 25, FighterCombat.cs)
+    // and SpawnAttackEventFromStream (jal at 0x80043384, native 21, not ported yet).
     //
     // WHAT IT DOES: picks one of three camera-distance bands from the fighter's own +0x120, walks
     // two levels of relocated table (the `< 0x80000000` tests are the image's own "this word is a

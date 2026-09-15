@@ -913,13 +913,27 @@ Gabarit commun à toutes les tâches de la phase :
     - L'état trouvé dans l'émulateur (slot 8) a été rechargé à la fin.
   - **Recette.** Build 0 erreur, sans avertissement dans les trois fichiers ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15120/8398, inchangés.
 
-### ⏳ T5.8 — Natives, lot 1
+### ✅ T5.8 — Natives, lot 1
 
 - Objectif : `AnimStreamOp_CallNative` (108 octets), `AnimStreamOp_CallNativeOnStream` (88), `SnapAttackEventToAttacker` (44), `SpawnFighterAfterimage` (260).
 - Fichiers : `VS_EXE/AnimStreamOps.cs`, `VS_EXE/FighterCombat.cs`, et le fichier qui porte déjà les natives voisines si l'une y appartient.
 - Étapes : gabarit commun de la phase 5 ; brancher les index de natives 20 à 25, dont trois sont déjà portées.
 - Validation : banc sans exception ; recette.
 - Commit : `feat(vs): port the native-call stream opcodes and two natives`
+- Note de validation (2026-09-15) :
+  - **Code.** `AnimStreamOp_CallNative` et `AnimStreamOp_CallNativeOnStream` sont translittérés dans `AnimStreamOps.cs` et branchés aux entrées 6 et 9 : les vingt gestionnaires sont portés.
+    - Les deux lisent l'indice de native au mot de payload+6 et la donnée au mot de payload+2, plus `streamBase` quand elle est positive ou nulle, dans l'ordre de l'image. a0 vaut la liaison payload[0] pour l'entrée 6, et le flux pour l'entrée 9. Rien ne borne l'indice.
+    - `FighterCombat.CallStreamNative` tient lieu de `jalr` : il aiguille sur l'adresse lue dans `PTR_FUN_80083c60` (0x80083C60, entrées 20 à 25) et lève une exception sur toute autre adresse. Une entrée 20 à 25 atteinte directement par `StepAnimStream` y passe aussi, avec (payload, flux) comme dans l'image.
+    - `SpawnFighterAfterimage` et `SnapAttackEventToAttacker` sont portés dans `FighterCombat.cs`, et les trois natives déjà portées sont branchées (`FUN_80055dc0`, `FUN_80055c6c`, `SceneTransition.FUN_80055dfc`). `SpawnAttackEventFromStream` (native 21) reste BLOCKED jusqu'à T5.9.
+    - L'en-tête de `EffectSystem.FUN_80042f74` disait « zéro appelant » : deux natives l'appellent, `SnapAttackEventToAttacker` (jal à 0x80043298) et `SpawnAttackEventFromStream` (jal à 0x80043384). Il est corrigé.
+  - **Mesure.** Une sonde temporaire (lignes sur stderr, retirées ensuite ; `git diff --stat` identique avant et après) compte les appels sur les deux bancs, avec les mêmes chiffres :
+    - 1 349 appels de native, autant que les entrées 6 (1 275) et 9 (74) réunies ;
+    - native 20 : 1 136 ; 21 : 74 (BLOCKED) ; 22 : 84 ; 23 : 4 ; 24 : 51 ; 25 : aucun ;
+    - les quatre appels de `SpawnFighterAfterimage` prennent un enregistrement (retour 256).
+  - **Témoin de sprites.** Il passe de 15120/8398 à 15140/8418 sur la recette, et de 15120/8281 à 15140/8301 sur le banc avec attaque. La sonde attribue tout l'écart aux images rémanentes : `UpdateAfterimagesTask` dessine 20 fois, pour 20 appels et 20 quads du dessineur, soit les cinq images du décompte de chacun des quatre enregistrements. T6.1 met à jour le texte de la recette.
+  - **Banc avec Start et attaque** : arrêt sur « budget epuise », sans exception. Coups et jauge inchangés : entrée 16 89 fois, entrée 8 232 fois, `DeliverPendingHitEvent` 66, `AddSlotGaugeContribution` 46, `CtxCentralGauge` 13308, cumul de `flagsB` 0xB0040087.
+  - **Non exercé.** Aucun banc n'atteint la native 25, car aucun événement d'attaque n'est créé (`CreateAttackEventTask` 0). `SnapAttackEventToAttacker` et `FUN_80042f74` ne tournent donc pas encore dans le portage ; T5.9 porte le créateur d'événements.
+  - **Recette.** Build 0 erreur, sans avertissement dans les trois fichiers ; 14/14, 5/5, 49396 ; phases 2..9 = 1200 ; sprites 15140/8418.
 
 ### ⏳ T5.9 — Natives, lot 2 : SpawnAttackEventFromStream
 
