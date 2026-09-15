@@ -355,7 +355,7 @@ Arbitrages de l'agent, à valider par l'auteur :
   - **Banc** : 203 primitives sans Start, 294 puis 422 avec Start à 300, parcours complet, aucun nœud de longueur 0 hors table.
   - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200, sprites 15120/7198.
 
-### ⏳ T4.4 — Le groupe de six quads de FUN_8005a104
+### ✅ T4.4 — Le groupe de six quads de FUN_8005a104
 
 - Objectif : les six POLY_FT4 par créneau (créneaux 0 à 5), ancrés sur `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`.
 - Sources : Ghidra `/VS.EXE`. Fichiers : `VS_EXE/BattleManager.cs`, et la classe propriétaire des trois tables (O1).
@@ -366,7 +366,28 @@ Arbitrages de l'agent, à valider par l'auteur :
   - banc : les paquets `ctx + créneau × 0xF0 + 0x16D0` sont construits ;
   - image de l'intro comparée à l'état 3 ;
   - recette.
-- Commit : `feat(vs): build the six-quad per-fighter HUD group`
+- Commit : `feat(vs): build the six-quad groups of slots 0..5`. Le message prévu disait « per-fighter HUD group » ; il a été corrigé, car les groupes ne couvrent que les créneaux 0 à 5 et ne sont jamais dessinés (voir la note).
+- Note de validation :
+  - **O1 résolu, dans Ghidra et dans l'image.**
+    - `DAT_80084578`/`DAT_8008457a` : paires (x, y) de demi-mots, foulée 4. `FUN_8005a104` en lit une seule, à l'indice du demi-mot `DAT_800845d0`. Cet indice vaut 0 dans l'image comme dans la RAM de PCSX-Redux (contexte à 0x00017EE4, en état 1) : l'ancre est la paire 0, x 136 et y -112, au-dessus du haut de l'écran.
+    - Propriétaire : `BattleManager`, puisque `FUN_8005a104` est le seul lecteur dans le code désassemblé. Les trois adresses y sont déclarées une seule fois, en constantes lues par PsxRam.
+    - `find-cross-references` ne montrait que ce lecteur, à tort. Un balayage brut des deux blocs .text trouve trois autres lectures `lhu` à indice calculé (0x80058DFC, 0x80058E24, 0x80058E48), dans 0x80058CC0..0x800594B3. Ghidra n'a pas désassemblé cette plage, et rien dans l'image ne l'atteint : ni jal/j, ni paire lui/addiu, ni mot de données. Voir O6.
+  - **Types Ghidra**, catégorie `/` comme en T4.1.
+    - `BattleContext.pad_16d0` devient `POLY_FT4 quad_16d0[6][6]`, `pad_1c70[4004]`, `ushort field_2c14[12]`, cinq `undefined2 field_2c2c`..`field_2c5c[6]` et `pad_2c68[248]`. Taille inchangée, 0x3034, aucun champ perdu (`get-structure-info`).
+    - Prototype `void FUN_8005a104(BattleContext *ctx)` : `FUN_80055ee0` passe le contexte en a0, dans le slot de délai de l'appel (0x80055F24).
+    - `RunBattleRound` et `RunBattleManagerFrame` se lisent maintenant en `ctx->field_2c14[i]` et `ctx->quad_16d0[i][5]`. Miroir `DbzLegendsTypes.h` mis à jour.
+  - **Code.** Bloc interne translittéré instruction par instruction (0x8005A150..0x8005A56C) : cinq demi-mots par créneau, puis les paquets 0, 1, 2, 3 et 5, le 4 étant sauté par `addiu $s1,$s1,80`. BLOCKED retiré, `param_1` renommé `ctx`, liste des champs du contexte complétée en tête de `BattleManager.cs`.
+  - **Ces paquets ne sont jamais dessinés, sur console non plus.**
+    - Les seules instructions `addiu 0x16D0` de l'image sont celles de `FUN_8005a104`, de `RunBattleManagerFrame` (0x8005B324, qui ne réécrit que le rgb et le portrait du paquet 5) et deux dans la plage non désassemblée.
+    - Les AddPrim de `RunBattleManagerFrame` ne prennent que `slotDisplay` et `quad_2dcc`.
+    - Dans la RAM de PCSX-Redux, chaque paquet construit a une longueur 9, un code 0x2C et une adresse de chaînage nulle.
+  - **Comparaison à la console.** Sonde à l'image 240 : les 1 644 octets de ctx+0x16D0..0x1C6F et de ctx+0x2C14..0x2CDF sont identiques à la RAM de PCSX-Redux. Les vidages VRAM de la sonde sont identiques avant et après la tâche. La comparaison de l'image de l'intro à l'état 3 se réduit donc à cette identité : rien ne change à l'écran.
+  - **Banc.**
+    - Sans pression : 203, 217 et 210 primitives aux images 237, 597 et 897.
+    - Avec la pression 0x0800 à l'image 300 : 203, 294 et 422, comme en T4.3.
+    - Parcours complet, aucun nœud de longueur 0 hors table, toujours 64 primitives dans le tas.
+  - **Contrôle des doublons**, mode strict : 0 problème bloquant.
+  - **Recette** : build 0 erreur ; 14/14, 5/5, 49396 ; phases 2..9 = 1200, sprites 15120/7198. Build complet sans incrément : aucun avertissement dans le code ajouté.
 
 ---
 
@@ -482,11 +503,12 @@ Gabarit commun à toutes les tâches de la phase :
 
 | Réf | Sujet | Tâche concernée |
 |---|---|---|
-| O1 | Propriétaire et rôle de `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`. Ces tables se trouvent à 0x3F4 octets de la table des portraits de `Roster.cs` ; les établir dans Ghidra avant de les déclarer. | T4.4 |
+| O1 | **Résolu en T4.4.** Propriétaire et rôle de `DAT_80084578`, `DAT_8008457a` et `DAT_800845d0`. Réponse : paires (x, y) de l'ancre des groupes de six quads ; `FUN_8005a104` lit la paire 0 (136, -112) et reste le seul lecteur dans le code désassemblé. Les trois constantes sont déclarées dans `BattleManager.cs`. Détail dans la note de T4.4. | T4.4 |
 | O2 | `SpawnAttackEventFromStream` crée des tâches d'événement d'attaque. Vérifier au début de T5.9 que leurs corps existent dans le portage ; sinon, étendre le plan avant de continuer. | T5.9 |
 | O3 | Dans la fenêtre du jeu, une bande de sol reste visible, alors que le banc sans fenêtre n'en montre aucune. Cet écart n'est pas expliqué ; le reconfirmer après T2.1. | T2.1, T6.1 |
 | O4 | La région `RAM_local_a8` de `MemoryCard` (0x807FFF40, 64 octets, `MemoryCard.cs:269-271`) est contenue dans le tampon de jauge de `BattleManager` (0x807FFEC0..0x807FFFBF, `BattleManager.cs:4470`). Si l'initialiseur de `MemoryCard` tourne, sa région répond pour les 0x40 octets du milieu du tampon ; mesuré avec tous les initialiseurs forcés, les empreintes des deux régions divergent. Le combat n'atteint pas `MemoryCard`. À corriger avant de passer par les écrans de carte mémoire : quelle adresse lui donner ? | T2.2, hors combat |
 | O5 | Seul `PsxHeap` libère une région (`LibGpu.RamRelease` en `PsxHeap.cs:65` et `:84`). Les régions enregistrées par TITLE.EXE et SELECT.EXE restent donc dans la table quand VS.EXE démarre dans la fenêtre du jeu, alors que le banc démarre directement dans VS.EXE. Vérifier si l'une d'elles recouvre une adresse de VS.EXE ; c'est une piste pour O3. | O3, T6.1 |
+| O6 | La plage 0x80058CC0..0x800594B3 de VS.EXE (2 036 octets, entre `BuildSlotDigitQuads` et `FUN_800594b4`) n'est pas désassemblée dans Ghidra, et un balayage de l'image ne trouve rien qui l'atteigne. Elle porte des prologues à 0x80058CC0 et 0x8005932C, n'appelle rien, lit les tables d'ancrage de T4.4 et ctx+0x2C2C..0x2C44, écrit ctx+0x2C50/0x2C5C, et touche d'autres décalages du contexte jusqu'à 0x2CC8. Le portage n'en a pas besoin, puisque rien ne l'exécute. Faut-il la désassembler et la typer dans le plan d'analyse Ghidra ? Au passage, ReVa signale aussi du code sans fonction définie à 0x8003CDE4. | Plan d'analyse Ghidra |
 
 ## Hors périmètre
 

@@ -70,8 +70,12 @@ namespace DbzLegendsRemaster.VS_EXE;
 //   +0x16  halfword   the acting-slot cursor for slots 6..11
 //   +0x18  halfword   a slot index compared against +0x2DC2 and against the +0x1520 walk index
 //   +0x1A  halfword   published copy of a cursor
+//   +0x16D0           six groups of six POLY_FT4 (Ghidra's quad_16d0[6][6]), slots 0..5 — built by
+//                     FUN_8005a104, packet 5 rewritten by RunBattleManagerFrame, never submitted
 //   +0x2C14           an array of halfwords, stride 2, twelve entries — a SECOND per-slot table
 //                     distinct from the 0x14-byte records at +0x15B0
+//   +0x2C2C..+0x2C67  five halfword arrays, six entries each, seeded by FUN_8005a104 with 0 and
+//                     the anchor pair twice
 //   +0x2D60  word     zeroed when the match is armed, later OR'd with 3
 //   +0x2D64  halfword  the knock-out timer: seeded 0x80 and counted down inside the 0x10000000 arm
 //   +0x2DC2  halfword  a copy of what FUN_8005cf78 returns
@@ -5651,53 +5655,250 @@ internal static class BattleManager
         PsxRam.WriteI32(ctx + 0x3030, 0);
     }
 
+    // GHIDRA: DAT_80084578 @ 0x80084578 (VS.EXE)
+    // Halfword (x, y) pairs in .data, stride 4, read through PsxRam out of the image; this is the x
+    // column (`lhu` at 0x8005A1B0). FUN_8005a104 reads ONE pair, at the index DAT_800845d0 holds, and
+    // is the only reader in the code Ghidra has disassembled. The other reads, at 0x80058E1C and
+    // 0x80058E40, lie in 0x80058CC0..0x800594B3 — see FUN_8005a104's header.
+    private const int Dat80084578Address = unchecked((int)0x80084578);
+
+    // GHIDRA: DAT_8008457a @ 0x8008457A (VS.EXE) — the y column of the same pairs (`lhu` at 0x8005A1C0).
+    private const int Dat8008457aAddress = unchecked((int)0x8008457A);
+
+    // GHIDRA: DAT_800845d0 @ 0x800845D0 (VS.EXE)
+    // The halfword FUN_8005a104 indexes those pairs with (`lh` at 0x8005A190, then `sll 2`). It holds 0
+    // in the image and in PCSX-Redux RAM with the battle manager in state 1, so the anchor is pair 0,
+    // bytes 88 00 90 FF: x 136, y -112. Its only other access, at 0x80058DF4, lies in the same
+    // undisassembled range.
+    private const int Dat800845d0Address = unchecked((int)0x800845D0);
+
     // GHIDRA: FUN_8005a104 @ 0x8005A104 (VS.EXE)
-    // Third sub-initialiser, ending at 0x8005A5AF, one byte below RunBattleManagerFrame. 1196 bytes, and
-    // ALMOST ALL of it is one primitive-setup block this slice cannot close.
+    // Third sub-initialiser, ending at 0x8005A5AF, one byte below RunBattleManagerFrame. 1196 bytes.
+    // Ghidra's prototype is `void FUN_8005a104(BattleContext *ctx)`: FUN_80055ee0 passes the task's
+    // context in a0 (the delay slot of the call at 0x80055F20), the same $s0 it stores in DAT_8008d320.
     //
-    // THE OUTER LOOP, closed: twelve iterations (sVar12 = 0..11), and on every one of them —
-    // whether or not the inner block below runs — a halfword is copied from
-    // Roster.PTR_DAT_800844b8+0x22 (the battle setup record VS_EXE/Roster.cs already owns and
-    // names; its own OWNERSHIP CAVEAT names this exact read) into ctx+0x2C14, this file's own
-    // "SECOND per-slot table" its header already documents. So THIS is where that table's bit 0x40
-    // — the one the inner block below tests — is first populated, once, at arming.
+    // CLOSED. Three callees, all real SDK, called in this order for every packet: SetPolyFT4,
+    // SetShadeTex, SetSemiTrans. The stores below follow the instruction order (0x8005A150..0x8005A56C),
+    // and every load width is the instruction's own.
     //
-    // THE INNER BLOCK (sVar12 < 6), BLOCKED. `p = (POLY_FT4 *)(param_1 + sVar12*0xf0 + 0x16d0)` is
-    // a group of (at least) six POLY_FT4 packets per slot — a per-fighter HUD element, given the
-    // loop only ever reaches six of the twelve slots. Ghidra types `p` as a REAL `POLY_FT4 *` here
-    // (unlike InitCentralGaugeBar), so every `p->field` / `p[n].field` below already names its own
-    // POLY_FT4Ref field one-for-one — including the two the decompiler prints as `p->_2` / `p->_3`,
-    // which get-structure-info resolves to `v0` (offset 0x0D) and `v1` (offset 0x15) of the
-    // `psyq330` POLY_FT4 layout, i.e. POLY_FT4Ref's own `v0`/`v1`. None of THAT is what blocks it.
+    // THE OUTER LOOP: twelve iterations, and on every one of them a halfword is copied from
+    // Roster.PTR_DAT_800844b8+0x22 (the battle setup record VS_EXE/Roster.cs owns; its OWNERSHIP
+    // CAVEAT names this exact read) into ctx->field_2c14, this file's "SECOND per-slot table". This is
+    // where that table's bit 0x40, which the inner block tests, is first populated.
     //
-    // What blocks it is the ANCHOR every one of those six packets is positioned from:
-    //     sVar1 = *(short *)(&DAT_80084578 + DAT_800845d0 * 4);
-    //     sVar2 = *(short *)(&DAT_8008457a + DAT_800845d0 * 4);
-    // a stride-4 (x, y) pair table indexed by DAT_800845d0, plus a second table pair —
-    // `&DAT_80084184 + sVar12*6` / `&DAT_80084186 + sVar12*6`, a 12-byte-stride row per slot — that
-    // feeds the sixth packet's tpage/u/v. The second pair is VS_EXE/Roster.cs's own "portrait
-    // coordinate table" (its GHIDRA: DAT_80084184 comment names the same 12-byte stride and the
-    // same twelve rows), so it is not new; but DAT_80084578, DAT_8008457a and DAT_800845d0 are not
-    // declared ANYWHERE in this port. They sit 0x3F4 bytes past DAT_80084184 in the image — plausibly
-    // one more column of Roster's own table domain, an anchor per formation rather than per slot —
-    // but that is a guess this slice has no evidence to close, and every other function this port
-    // has ported treats a table like this as belonging to whichever file already owns its
-    // neighbours. Declaring it here, in a file that owns none of Roster's other tables, would risk
-    // exactly the two-spellings-of-one-field defect VS_EXE/BattleState.cs exists to prevent. So the
-    // whole `if (sVar12 < 6)` body is left unperformed; every packet it would have built keeps
-    // whatever the heap/image already holds there.
+    // THE INNER BLOCK, slots 0..5. Five halfwords into field_2c2c..field_2c5c (0, x, y, x, y), then
+    // packets 0, 1, 2, 3 and 5 of ctx->quad_16d0[slot]; packet 4 is skipped (`addiu $s1,$s1,80` at
+    // 0x8005A44C) and keeps whatever the heap holds. All five are positioned from one anchor pair,
+    // DAT_80084578/DAT_8008457a at the index DAT_800845d0: (136, -112), above the top of the screen.
+    // Packet 5's clut is 0x798A + slot, and its tpage/u/v come from Roster's portrait coordinate table
+    // (DAT_80084184/DAT_80084186, 12-byte rows), the same columns RunBattleManagerFrame rewrites. The
+    // decompiler's `p->_2`/`p->_3` are v0 (+0x0D) and v1 (+0x15).
     //
-    // THE TAIL, closed: two more of this file's own gp-relative globals, zeroed unconditionally
-    // after the loop.
-    private static void FUN_8005a104(int param_1)
+    // NOTHING DRAWS THESE PACKETS, on the console either. VS.EXE's four `addiu 0x16D0` instructions are
+    // this function's, RunBattleManagerFrame's (0x8005B324, which only stores packet 5's colour and
+    // portrait), and two in 0x80058CC0..0x800594B3; RunBattleManagerFrame's AddPrim calls take
+    // slotDisplay's quads and quad_2dcc. In PCSX-Redux RAM with the battle manager in state 1, every
+    // packet this function builds has length 9 and code 0x2C with a zero link address: AddPrim never
+    // saw them. The port builds them so the context holds what the console's holds; nothing on screen
+    // changes.
+    //
+    // 0x80058CC0..0x800594B3 IS NOT PORTED. Ghidra has not disassembled it, and a scan of the image finds
+    // nothing that reaches it: no jal/j, no lui/addiu pair and no data word pointing into it. It holds
+    // prologues at 0x80058CC0 and 0x8005932C, calls nothing, and is the only other code that reads the
+    // anchor tables, reads field_2c2c/field_2c38/field_2c44 and writes field_2c50/field_2c5c.
+    //
+    // THE TAIL: two of this file's own gp-relative globals, zeroed unconditionally after the loop.
+    private static void FUN_8005a104(int ctx)
     {
+        (byte[] buffer, int offset)? ctxSpan = PsxRam.AddressResolver?.Invoke(ctx);
+
         for (short sVar12 = 0; sVar12 < 0xc; sVar12++)
         {
-            PsxRam.WriteU16(param_1 + 0x2c14 + sVar12 * 2,
+            // 0x8005A150 — `lhu` from the setup record, `sh` into ctx->field_2c14[sVar12].
+            PsxRam.WriteU16(ctx + 0x2c14 + sVar12 * 2,
                 PsxRam.ReadU16(Roster.PTR_DAT_800844b8 + 0x22 + sVar12 * 2));
 
-            // BLOCKED for sVar12 < 6 — see the comment above the function: the six-packet
-            // POLY_FT4 group anchored on DAT_80084578/DAT_8008457a/DAT_800845d0 is not built.
+            if (sVar12 >= 6)
+            {
+                continue;
+            }
+
+            // 0x8005A18C — the anchor, read again on every slot: `lh` of the index, `sll 2`, then `lhu`
+            // of x and of y.
+            int pair = (short)PsxRam.ReadU16(Dat800845d0Address) * 4;
+            short sVar1 = (short)PsxRam.ReadU16(Dat80084578Address + pair);
+            short sVar2 = (short)PsxRam.ReadU16(Dat8008457aAddress + pair);
+
+            // 0x8005A1C8..0x8005A1DC — the five per-slot halfwords, the last one in the delay slot of
+            // the first SetPolyFT4 call.
+            PsxRam.WriteU16(ctx + 0x2c2c + sVar12 * 2, 0);
+            PsxRam.WriteU16(ctx + 0x2c38 + sVar12 * 2, (ushort)sVar1);
+            PsxRam.WriteU16(ctx + 0x2c44 + sVar12 * 2, (ushort)sVar2);
+            PsxRam.WriteU16(ctx + 0x2c50 + sVar12 * 2, (ushort)sVar1);
+            PsxRam.WriteU16(ctx + 0x2c5c + sVar12 * 2, (ushort)sVar2);
+
+            if (ctxSpan == null)
+            {
+                continue;
+            }
+
+            (byte[] buffer, int offset) = ctxSpan.Value;
+            POLY_FT4Ref quads = new POLY_FT4Ref(buffer, offset + 0x16d0 + sVar12 * 0xf0);
+
+            // Packet 0, SetPolyFT4 at 0x8005A1D8.
+            POLY_FT4Ref p = quads[0];
+            LibGpu.SetPolyFT4(p);
+            LibGpu.SetShadeTex(p, 0);
+            LibGpu.SetSemiTrans(p, 0);
+            p.clut = 0x7983;
+            p.r0 = 0x80;
+            p.g0 = 0x80;
+            p.b0 = 0x80;
+            p.tpage = 0x19;
+            p.x2 = (short)(sVar1 + 8);
+            p.x0 = (short)(sVar1 + 8);
+            p.x3 = (short)(sVar1 + 0x2f);
+            p.x1 = (short)(sVar1 + 0x2f);
+            p.y1 = (short)(sVar2 + 0x28);
+            p.y0 = (short)(sVar2 + 0x28);
+            p.y3 = (short)(sVar2 + 0x37);
+            p.y2 = (short)(sVar2 + 0x37);
+            p.u2 = 0;
+            p.u0 = 0;
+            p.u3 = 0x28;
+            p.u1 = 0x28;
+            // 0x8005A258 — `lhu` of this slot's field_2c14 entry, bit 0x40.
+            if ((PsxRam.ReadU16(ctx + 0x2c14 + sVar12 * 2) & 0x40) == 0)
+            {
+                p.v1 = 0x68;
+                p.v0 = 0x68;
+                p.v3 = 0x77;
+                p.v2 = 0x77;
+            }
+            else
+            {
+                p.v1 = 0x58;
+                p.v0 = 0x58;
+                p.v3 = 0x67;
+                p.v2 = 0x67;
+            }
+
+            // Packet 1, SetPolyFT4 at 0x8005A298.
+            p = quads[1];
+            LibGpu.SetPolyFT4(p);
+            LibGpu.SetShadeTex(p, 0);
+            LibGpu.SetSemiTrans(p, 0);
+            short sVar9 = (short)(sVar1 + 0x2f);
+            p.clut = 0x7980;
+            p.u3 = 0x2f;
+            p.u1 = 0x2f;
+            p.v1 = 0x20;
+            p.v0 = 0x20;
+            p.r0 = 0x80;
+            p.g0 = 0x80;
+            p.b0 = 0x80;
+            p.tpage = 0x19;
+            p.x2 = sVar1;
+            p.x0 = sVar1;
+            p.x3 = sVar9;
+            p.x1 = sVar9;
+            p.y1 = sVar2;
+            p.y0 = sVar2;
+            p.y3 = (short)(sVar2 + 0x37);
+            p.y2 = (short)(sVar2 + 0x37);
+            p.u2 = 0;
+            p.u0 = 0;
+            p.v3 = 0x57;
+            p.v2 = 0x57;
+
+            // Packet 2, SetPolyFT4 at 0x8005A32C.
+            p = quads[2];
+            LibGpu.SetPolyFT4(p);
+            LibGpu.SetShadeTex(p, 0);
+            LibGpu.SetSemiTrans(p, 0);
+            p.clut = 0x7982;
+            p.y3 = (short)(sVar2 + 0xb);
+            p.y2 = (short)(sVar2 + 0xb);
+            p.u2 = 0x30;
+            p.u0 = 0x30;
+            p.tpage = 0x19;
+            p.v1 = 0x22;
+            p.r0 = 0x80;
+            p.g0 = 0x80;
+            p.b0 = 0x80;
+            p.x2 = sVar1;
+            p.x0 = sVar1;
+            p.x3 = sVar9;
+            p.x1 = sVar9;
+            p.y1 = sVar2;
+            p.y0 = sVar2;
+            p.u3 = 0x37;
+            p.u1 = 0x37;
+            p.v0 = 0x22;
+            p.v3 = 0x29;
+            p.v2 = 0x29;
+
+            // Packet 3, SetPolyFT4 at 0x8005A3BC.
+            p = quads[3];
+            LibGpu.SetPolyFT4(p);
+            LibGpu.SetShadeTex(p, 0);
+            LibGpu.SetSemiTrans(p, 0);
+            p.clut = 0x7982;
+            p.y1 = (short)(sVar2 + 8);
+            p.y0 = (short)(sVar2 + 8);
+            p.u2 = 0x38;
+            p.u0 = 0x38;
+            p.tpage = 0x19;
+            p.v1 = 0x22;
+            p.r0 = 0x80;
+            p.g0 = 0x80;
+            p.b0 = 0x80;
+            p.x2 = sVar1;
+            p.x0 = sVar1;
+            p.x3 = sVar9;
+            p.x1 = sVar9;
+            p.y3 = (short)(sVar2 + 0x13);
+            p.y2 = (short)(sVar2 + 0x13);
+            p.u3 = 0x3f;
+            p.u1 = 0x3f;
+            p.v0 = 0x22;
+            p.v3 = 0x29;
+            p.v2 = 0x29;
+
+            // Packet 5, SetPolyFT4 at 0x8005A450: the slot's portrait, off Roster's 12-byte rows.
+            p = quads[5];
+            LibGpu.SetPolyFT4(p);
+            LibGpu.SetShadeTex(p, 0);
+            LibGpu.SetSemiTrans(p, 0);
+            p.clut = (ushort)(sVar12 + 0x798a);
+            int col0 = Dat80084184Address + sVar12 * 12;
+            int col1 = Dat80084184Address + 2 + sVar12 * 12;
+            p.r0 = 0x80;
+            p.g0 = 0x80;
+            p.b0 = 0x80;
+            ushort uVar3 = PsxRam.ReadU16(col0);
+            ushort uVar4 = PsxRam.ReadU16(col1);
+            p.x2 = (short)(sVar1 + 1);
+            p.x0 = (short)(sVar1 + 1);
+            p.x3 = (short)(sVar1 + 0x30);
+            p.x1 = (short)(sVar1 + 0x30);
+            p.y1 = (short)(sVar2 - 4);
+            p.y0 = (short)(sVar2 - 4);
+            p.y3 = (short)(sVar2 + 0x2b);
+            p.y2 = (short)(sVar2 + 0x2b);
+            p.tpage = (ushort)((((short)uVar3 >> 6) + ((uVar4 >> 4) & 0x10)) & 0x1f);
+            byte uVar5 = (byte)((PsxRam.ReadU16(col0) & 0x3f) << 2);
+            p.u2 = uVar5;
+            p.u0 = uVar5;
+            uVar5 = (byte)(((PsxRam.ReadU16(col0) & 0x3f) << 2) + 0x2f);
+            p.u3 = uVar5;
+            p.u1 = uVar5;
+            uVar5 = PsxRam.ReadU8(col1);
+            p.v1 = uVar5;
+            p.v0 = uVar5;
+            uVar5 = (byte)(PsxRam.ReadU8(col1) + 0x2f);
+            p.v3 = uVar5;
+            p.v2 = uVar5;
         }
 
         DAT_8008d458 = 0;

@@ -483,7 +483,20 @@ struct BattleContext {
     ushort   slotPose[12][4];           /* 0x1550, foulee 8, trois demi-mots utilises */
     struct SlotRecord slotRecord[12];   /* 0x15B0, foulee 0x14 */
     void     *characterData[12];        /* 0x16A0 : ActivateFighterInSlot y lit fighter->characterData */
-    undefined1 pad_16d0[5776];
+    POLY_FT4 quad_16d0[6][6];           /* 0x16D0, psyq LIBGPU.H : six groupes de six paquets, creneaux 0..5 (foulee 0xF0).
+                                           FUN_8005a104 construit les paquets 0..3 et 5 (le 4 est saute), RunBattleManagerFrame
+                                           reecrit le rgb, le tpage et les u/v du paquet 5. Aucun AddPrim ne les chaine. */
+    undefined1 pad_1c70[4004];
+    ushort   field_2c14[12];            /* 0x2C14 : copie de PTR_DAT_800844b8 + 0x22 par FUN_8005a104 ; bits lus et ecrits par
+                                           RunBattleRound et RunBattleManagerFrame */
+    undefined2 field_2c2c[6];           /* 0x2C2C..0x2C67 : cinq tableaux de six demi-mots que FUN_8005a104 seme avec 0, x, y, x, y
+                                           (l ancre DAT_80084578/DAT_8008457a). Le seul autre acces est dans 0x80058CC0..0x800594B3,
+                                           du code que Ghidra n a pas desassemble et que rien n appelle. */
+    undefined2 field_2c38[6];
+    undefined2 field_2c44[6];
+    undefined2 field_2c50[6];
+    undefined2 field_2c5c[6];
+    undefined1 pad_2c68[248];
     uint     roundRequest;              /* 0x2D60 */
     /* LA QUEUE, 0x2D64..0x3033. La tache est creee avec 0x3034 octets (main : CreateTask(FUN_80055e3c, ..., 9, 0x3034, ...)),
      * et le type s arretait a 0x2D64. Chaque champ ci-dessous est un acces lu dans l image (lh/lhu/lw et sh/sw a ce
