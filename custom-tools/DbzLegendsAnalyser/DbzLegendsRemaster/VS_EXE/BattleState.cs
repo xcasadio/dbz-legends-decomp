@@ -79,9 +79,15 @@ internal static class BattleState
     //
     // THIS IS THE BASE THREE OTHER FUNCTIONS WERE MISSING. BattleManager's note on FUN_80057a7c
     // says its param_1 "is a per-slot sub-record the caller reaches by an offset the still-blocked
-    // caller doesn't expose"; FUN_80058120 works on the same record; BuildSlotDigitQuads's own note
-    // independently derives `ctx + slot * 0x1C0 + 0x20` for the numeric readout it draws. All three
-    // were describing this array from the inside without being able to name where it starts.
+    // caller doesn't expose"; FUN_80058120 works on the same record; BuildSlotDigitQuads's own first
+    // statement, `ctx + slot * 0x1C0 + 0x20`, independently derives the record it draws from. All
+    // three were describing this array from the inside without being able to name where it starts.
+    //
+    // THE `+ 0x20` IN THAT EXPRESSION IS THIS CONSTANT, NOT A FIELD. `ctx + slot * 0x1C0 + 0x20` is
+    // the BASE of sub-record `slot` -- the array starts at ctx + 0x20 -- and says nothing about the
+    // halfword at offset +0x20 INSIDE the record (SubRecordMoveTarget below). An earlier revision
+    // conflated the two and named that field after the digits BuildSlotDigitQuads draws, which it
+    // actually reads from +0x0A and +0x26 of the record.
     internal const int CtxSlotSubRecords = 0x20;
 
     internal const int CtxSlotSubRecordStride = 0x1C0;
@@ -95,12 +101,19 @@ internal static class BattleState
     //   +0x14  a halfword written three ways in one call: the literal 5 for slots 0..5 and 9 for
     //          slots 6..11, then overwritten with a sequential 0,1,2 (restarting at 6 for the
     //          second team) for at most three slots per team, acting slot first.
-    //   +0x20  the numeric-readout sub-record BuildSlotDigitQuads splits into digits.
+    //   +0x20  a halfword, paired with +0x22: the TARGET of the slot's move, whose start is
+    //          +0x18/+0x1A. FUN_800594b4 seeds +0x20/+0x22 equal to +0x18/+0x1A (the same team row,
+    //          DAT_80083e30 or DAT_80083e40); RunBattleManagerFrame at 0x8005AF64 reloads them from
+    //          DAT_80083e1c/1e[SubRecordOrdinal] (4-byte stride) whenever +0x14 differs from its
+    //          +0x12 shadow, and zeroes the step at +0x16; FUN_80057a7c writes
+    //          +0x18 + (+0x20 - +0x18) * +0x16 / 8 into +0x1C, and the +0x1A/+0x22 twin into +0x1E.
+    //          Named from that arithmetic only; the Ghidra field (SlotHudRecord.field_20) stays
+    //          neutral. It is NOT the value BuildSlotDigitQuads draws -- see CtxSlotSubRecords above.
     internal const int SubRecordFlags = 0x00;
 
     internal const int SubRecordOrdinal = 0x14;
 
-    internal const int SubRecordNumericReadout = 0x20;
+    internal const int SubRecordMoveTarget = 0x20;
 
     // GHIDRA: battleContext + 0x1520 (VS.EXE)
     // TWELVE fighter slots, four bytes each — but only six ever hold a fighter. FUN_800511A8

@@ -2447,7 +2447,7 @@ internal static class BattleManager
             // +0x1A -> +0x1E, look the new ordinal up in DAT_80083e1c/1e (12 rows of two shorts,
             // 0x80083E1C..0x80083E4C -- the gap Roster.cs's own 300-byte record closes on one side and
             // this file's own Dat80083e4cAddress table closes on the other, single-owner confirmed
-            // with find-cross-references) into SubRecordNumericReadout (subrecord+0x20) and
+            // with find-cross-references) into SubRecordMoveTarget (subrecord+0x20) and
             // subrecord+0x22, zero subrecord+0x16, and OR SubRecordFlags bit 0x100.
             iVar5 = 0;
             psVar12 = ctx + 0x36;
