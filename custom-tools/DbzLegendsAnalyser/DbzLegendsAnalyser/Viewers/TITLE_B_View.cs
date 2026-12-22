@@ -154,7 +154,7 @@ namespace DbzLegendsAnalyser.Viewers
                     : PsxImageDecoder.PsxPixelMode.Bpp8;
 
                 byte[] imageData = ReadImageData(file, imageEntry);
-                var texture = PsxImageDecoder.DecodeToTexture2D(
+                var texture = PsxTextureFactory.DecodeToTexture2D(
                     GraphicsDevice,
                     imageData,
                     new PsxImageDecoder.PsxImageLayout((int)imageEntry.WidthWords, (int)imageEntry.Height),

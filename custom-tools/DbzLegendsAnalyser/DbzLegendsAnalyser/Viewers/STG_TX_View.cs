@@ -122,7 +122,7 @@ namespace DbzLegendsAnalyser.Viewers
                         }
                     }
 
-                    var texture = PsxImageDecoder.DecodeToTexture2D(
+                    var texture = PsxTextureFactory.DecodeToTexture2D(
                         GraphicsDevice,
                         imageData,
                         new PsxImageDecoder.PsxImageLayout((int)width, (int)height),

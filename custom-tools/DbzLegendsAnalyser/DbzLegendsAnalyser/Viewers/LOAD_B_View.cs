@@ -44,7 +44,7 @@ namespace DbzLegendsAnalyser.Viewers
                 // 8bpp: VramWidthWords = 160 → 320 pixels wide, height = 240
                 try
                 {
-                    var texture = PsxImageDecoder.DecodeToTexture2D(
+                    var texture = PsxTextureFactory.DecodeToTexture2D(
                         GraphicsDevice,
                         decompressed,
                         new PsxImageDecoder.PsxImageLayout(160, 240),

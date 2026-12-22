@@ -1,11 +1,9 @@
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-
 namespace PsxTools;
 
 /// <summary>
 /// PSX raw image decoder — supports 4bpp/8bpp/16bpp with BGR555 CLUTs.
-/// Returns MonoGame Texture2D instead of System.Drawing.Bitmap.
+/// Returns RGBA bytes (R, G, B, A per pixel, rows top to bottom), with no graphics API:
+/// PsxTools.PsxTextureFactory turns them into a texture for the viewers (ADR-0001).
 /// Equivalent of PsxTools2/PsxImageLoader.cs.
 /// </summary>
 public static class PsxImageDecoder
@@ -34,32 +32,38 @@ public static class PsxImageDecoder
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private static Color Bgr555ToColor(ushort c, bool treatZeroAsTransparent)
+    /// <summary>A decoded image: RGBA bytes, 4 per pixel.</summary>
+    public sealed record RgbaImage(int Width, int Height, byte[] Rgba);
+
+    private const uint Transparent = 0;
+
+    // Packed as R | G << 8 | B << 16 | A << 24, the byte order R, G, B, A in memory.
+    private static uint Bgr555ToRgba(ushort c, bool treatZeroAsTransparent)
     {
         if (treatZeroAsTransparent && c == 0)
-            return Color.Transparent;
+            return Transparent;
 
         int r5 = (c & 0x1F);
         int g5 = (c >> 5) & 0x1F;
         int b5 = (c >> 10) & 0x1F;
 
-        int r8 = (r5 * 255) / 31;
-        int g8 = (g5 * 255) / 31;
-        int b8 = (b5 * 255) / 31;
+        uint r8 = (uint)((r5 * 255) / 31);
+        uint g8 = (uint)((g5 * 255) / 31);
+        uint b8 = (uint)((b5 * 255) / 31);
 
-        return new Color(r8, g8, b8, 255);
+        return r8 | (g8 << 8) | (b8 << 16) | (255u << 24);
     }
 
-    private static Color[] BuildPalette(PsxClut clut, int paletteIndex, int neededColors)
+    private static uint[] BuildPalette(PsxClut clut, int paletteIndex, int neededColors)
     {
         if (clut.ColorsPerPalette != neededColors)
             throw new ArgumentException($"CLUT ColorsPerPalette must be {neededColors} for this mode.");
 
         var pal555 = clut.GetPalette(paletteIndex);
-        Color[] pal = new Color[neededColors];
+        uint[] pal = new uint[neededColors];
 
         for (int i = 0; i < neededColors; i++)
-            pal[i] = Bgr555ToColor(pal555[i], treatZeroAsTransparent: false);
+            pal[i] = Bgr555ToRgba(pal555[i], treatZeroAsTransparent: false);
 
         return pal;
     }
@@ -67,10 +71,9 @@ public static class PsxImageDecoder
     // ── Main decode ──────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Decodes raw PSX image data into a MonoGame Texture2D.
+    /// Decodes raw PSX image data into RGBA bytes.
     /// </summary>
-    public static Texture2D DecodeToTexture2D(
-        GraphicsDevice graphicsDevice,
+    public static RgbaImage DecodeToRgba(
         ReadOnlySpan<byte> raw,
         PsxImageLayout layout,
         PsxImageFormat fmt,
@@ -92,7 +95,7 @@ public static class PsxImageDecoder
             _ => throw new ArgumentOutOfRangeException()
         };
 
-        Color[]? pal = null;
+        uint[]? pal = null;
         if (fmt.PixelMode == PsxPixelMode.Bpp4)
         {
             if (clut is null) throw new ArgumentNullException(nameof(clut));
@@ -104,7 +107,7 @@ public static class PsxImageDecoder
             pal = BuildPalette(clut, paletteIndex, neededColors: 256);
         }
 
-        Color[] pixels = new Color[widthPixels * h];
+        uint[] pixels = new uint[widthPixels * h];
         int srcPos = 0;
 
         if (fmt.PixelMode == PsxPixelMode.Bpp16)
@@ -116,7 +119,7 @@ public static class PsxImageDecoder
                 {
                     ushort c = (ushort)(raw[srcPos] | (raw[srcPos + 1] << 8));
                     srcPos += 2;
-                    pixels[dstOff + x] = Bgr555ToColor(c, fmt.Color0TransparentFor16bpp);
+                    pixels[dstOff + x] = Bgr555ToRgba(c, fmt.Color0TransparentFor16bpp);
                 }
             }
         }
@@ -129,7 +132,7 @@ public static class PsxImageDecoder
                 {
                     byte idx = raw[srcPos++];
                     if (fmt.Index0Transparent && idx == 0)
-                        pixels[dstOff + x] = Color.Transparent;
+                        pixels[dstOff + x] = Transparent;
                     else
                         pixels[dstOff + x] = pal![idx];
                 }
@@ -148,15 +151,23 @@ public static class PsxImageDecoder
                     int i0 = b & 0x0F;
                     int i1 = (b >> 4) & 0x0F;
 
-                    pixels[dstOff + x] = (fmt.Index0Transparent && i0 == 0) ? Color.Transparent : pal![i0];
-                    pixels[dstOff + x + 1] = (fmt.Index0Transparent && i1 == 0) ? Color.Transparent : pal![i1];
+                    pixels[dstOff + x] = (fmt.Index0Transparent && i0 == 0) ? Transparent : pal![i0];
+                    pixels[dstOff + x + 1] = (fmt.Index0Transparent && i1 == 0) ? Transparent : pal![i1];
                     x += 2;
                 }
             }
         }
 
-        var texture = new Texture2D(graphicsDevice, widthPixels, h, false, SurfaceFormat.Color);
-        texture.SetData(pixels);
-        return texture;
+        byte[] rgba = new byte[pixels.Length * 4];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            uint p = pixels[i];
+            rgba[i * 4 + 0] = (byte)p;
+            rgba[i * 4 + 1] = (byte)(p >> 8);
+            rgba[i * 4 + 2] = (byte)(p >> 16);
+            rgba[i * 4 + 3] = (byte)(p >> 24);
+        }
+
+        return new RgbaImage(widthPixels, h, rgba);
     }
 }

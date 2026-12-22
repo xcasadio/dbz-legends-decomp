@@ -46,7 +46,7 @@ namespace DbzLegendsAnalyser.Viewers
 
                 for (int i = 0; i < region.NumPalettes; i++)
                 {
-                    var texture = PsxImageDecoder.DecodeToTexture2D(
+                    var texture = PsxTextureFactory.DecodeToTexture2D(
                         GraphicsDevice,
                         regionData,
                         new PsxImageDecoder.PsxImageLayout(region.WidthWords, region.Height),

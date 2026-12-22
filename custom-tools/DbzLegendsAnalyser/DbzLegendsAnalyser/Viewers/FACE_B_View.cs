@@ -40,7 +40,7 @@ namespace DbzLegendsAnalyser.Viewers
 
                     try
                     {
-                        var texture = PsxImageDecoder.DecodeToTexture2D(
+                        var texture = PsxTextureFactory.DecodeToTexture2D(
                             GraphicsDevice,
                             imgData,
                             new PsxImageDecoder.PsxImageLayout(ImageWidth, ImageHeight),

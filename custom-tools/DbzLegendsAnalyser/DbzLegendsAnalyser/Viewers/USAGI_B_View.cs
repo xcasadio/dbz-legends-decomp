@@ -466,7 +466,7 @@ namespace DbzLegendsAnalyser.Viewers
 
             if (pixelMode == PsxImageDecoder.PsxPixelMode.Bpp8)
             {
-                return PsxImageDecoder.DecodeToTexture2D(
+                return PsxTextureFactory.DecodeToTexture2D(
                     _graphicsDevice,
                     decoded,
                     new PsxImageDecoder.PsxImageLayout(chunk.WidthWords, chunk.Height),
@@ -475,7 +475,7 @@ namespace DbzLegendsAnalyser.Viewers
                     0);
             }
 
-            return PsxImageDecoder.DecodeToTexture2D(
+            return PsxTextureFactory.DecodeToTexture2D(
                 _graphicsDevice,
                 decoded,
                 new PsxImageDecoder.PsxImageLayout(chunk.WidthWords, chunk.Height),
@@ -609,7 +609,7 @@ namespace DbzLegendsAnalyser.Viewers
                 byte[] tileData = new byte[TileByteCount];
                 Array.Copy(decoded, tileIndex * TileByteCount, tileData, 0, TileByteCount);
 
-                Texture2D tileTexture = PsxImageDecoder.DecodeToTexture2D(
+                Texture2D tileTexture = PsxTextureFactory.DecodeToTexture2D(
                     _graphicsDevice,
                     tileData,
                     new PsxImageDecoder.PsxImageLayout(TileWidthWords, TileHeight),

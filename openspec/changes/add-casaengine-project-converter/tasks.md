@@ -16,7 +16,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
     - `DbzLegendsAnalyser` référence `DesktopGL` 3.8.4.1 et `WindowsDX` 3.8.* : le mélange des deux variantes existait déjà.
   - Conflit mesuré : un projet de sonde qui référence `PsxTools` et `CasaEngine.csproj` se construit, mais il résout DesktopGL et WindowsDX en 3.8.6.1. Sa sortie contient un seul `MonoGame.Framework.dll` (celui de DesktopGL 3.8.6.1, choisi par l'ordre de copie) et, à côté, les DLL SharpDX de WindowsDX. CasaEngine tourne donc sur une version (3.8.6.1) qui n'est pas celle sur laquelle il est construit (3.8.5.1), et la variante dépend de l'ordre de copie.
   - Réponse de l'auteur (2026-12-22) : option (a), sortir les décodeurs sans MonoGame de `PsxTools` (design, décision 5). Traité par la tâche 1.2.
-- [ ] ⏳ 1.2 Créer la bibliothèque `custom-tools/DbzLegendsAnalyser/PsxFormats/` sans MonoGame (design, décision 5) :
+- [x] ✅ 1.2 Créer la bibliothèque `custom-tools/DbzLegendsAnalyser/PsxFormats/` sans MonoGame (design, décision 5) :
   - projet `net9.0` sans paquet, espace de noms `PsxTools`, ajouté à `DbzLegendsAnalyser.slnx`, et référencé par `PsxTools` ;
   - y déplacer (`git mv`) `LzssDecompressor.cs` et `BinaryReaderHelper.cs` ;
   - y mettre `PsxImageDecoder` sans MonoGame (ses types et `DecodeToRgba`, qui rend des octets RGBA) ;
@@ -27,6 +27,13 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe ;
   - un test compare, pour un atlas de `TITLE.B`, les octets de `DecodeToRgba` à ceux de l'ancien décodeur (valeurs relevées avant le déplacement) ;
   - les viewers qui décodent des images s'affichent comme avant (vérification visuelle notée, faite avec la tâche 1.3).
+  - Fait :
+    - `PsxFormats` (`net9.0`, sans paquet) contient `LzssDecompressor`, `BinaryReaderHelper` (déplacés par `git mv`) et `PsxImageDecoder.DecodeToRgba` ; `PsxTools.PsxTextureFactory.DecodeToTexture2D` crée la texture ; 10 appels renommés dans 8 viewers.
+    - `rg -n "Microsoft.Xna|MonoGame" custom-tools/DbzLegendsAnalyser/PsxFormats` : aucun résultat.
+    - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` : 0 erreur (DbzLegendsAnalyser, DbzLegendsRemaster, PsxTools, PsxFormats, PsxFormats.Tests).
+    - Empreintes de référence relevées avant le déplacement par un programme jetable qui appelait l'ancien `DecodeToTexture2D` sur une vraie `GraphicsDevice` puis `GetData`. Le test `PsxFormats.Tests` (xunit, versions de CasaEngine.Tests) retrouve les 3 empreintes SHA-256 : 3/3. Contrôle négatif : une empreinte modifiée fait échouer 1 test.
+    - Le test lit `data/` (jonction locale vers le checkout principal, non commitée) ou `DBZ_LEGENDS_DATA`.
+    - La vérification visuelle des viewers est faite avec la tâche 1.3.
 - [ ] ⏳ 1.3 N'utiliser qu'un seul MGUI, celui de CasaEngine (design, décision 2) :
   - retirer le sous-module `custom-tools/MGUI` (`git submodule deinit`, `git rm`, `.gitmodules`) ;
   - repointer les 4 `ProjectReference` de `DbzLegendsAnalyser.csproj` et les 6 projets de `DbzLegendsAnalyser.slnx` vers `../CasaEngineMonogame/MGUI/...` ;

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- PSX file formats with no graphics API, shared by PsxTools, the viewers and the
+       CasaEngine converter (ADR-0001). No graphics package may be referenced here. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PsxTools</RootNamespace>
+  </PropertyGroup>
+
+</Project>

@@ -1138,7 +1138,7 @@ namespace DbzLegendsAnalyser.Viewers
                                 subPal = new PsxImageDecoder.PsxClut(c256, 256);
                             }
 
-                            var tex = PsxImageDecoder.DecodeToTexture2D(gd, imgData, layout, fmt, subPal, 0);
+                            var tex = PsxTextureFactory.DecodeToTexture2D(gd, imgData, layout, fmt, subPal, 0);
                             _ownedTextures.Add(tex);
 
                             // Sub-palette VRAM position: base X + sp*16 (each sub-palette is 16 entries wide)
