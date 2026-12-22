@@ -89,7 +89,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
 
 ## Phase 0 — Prérequis
 
-### ⏳ T0.1 — Vérifier les prérequis machine
+### ✅ T0.1 — Vérifier les prérequis machine
 
 - Objectif : s'assurer que T0.1 et T0.2 du plan CasaEngine sont ✅.
 - Fichiers : ce plan uniquement.
@@ -98,6 +98,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   2. `openspec --version` affiche `2.4.2`.
 - Validation : les deux commandes donnent le résultat attendu ; sinon ⚠️ et arrêt.
 - Commit : `docs(openspec): record the machine prerequisites as checked`
+- Note (2026-12-22) : `git config --get core.symlinks` = `true` (local passé à `true`) ; `openspec --version` = `2.4.2` ; création d'un lien sans élévation réussie.
 
 ---
 
