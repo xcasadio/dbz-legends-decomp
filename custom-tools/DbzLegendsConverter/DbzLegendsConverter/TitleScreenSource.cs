@@ -25,7 +25,8 @@ public sealed class TitleScreenSource
 
     public IReadOnlyList<TitleBSpriteGroup> Groups { get; }
 
-    /// <summary>The decoded images, in <see cref="TitleBLoader.AtlasEntryPairs"/> order.</summary>
+    /// <summary>The decoded images, in <see cref="TitleBLoader.AtlasEntryPairs"/> order, with the console's transparency
+    /// rule: a texel whose CLUT colour is 0x0000 is transparent.</summary>
     public IReadOnlyList<TitleBAtlas> Atlases { get; }
 
     /// <exception cref="InvalidDataException">The file does not have the expected layout; the message says what differs.</exception>
@@ -40,7 +41,7 @@ public sealed class TitleScreenSource
         var atlases = new List<TitleBAtlas>(TitleBLoader.AtlasEntryPairs.Count);
         foreach ((int imageIndex, int clutIndex) in TitleBLoader.AtlasEntryPairs)
         {
-            TitleBAtlas atlas = TitleBLoader.DecodeAtlas(file, entries, imageIndex, clutIndex)
+            TitleBAtlas atlas = TitleBLoader.DecodeAtlas(file, entries, imageIndex, clutIndex, hardwareTransparency: true)
                 ?? throw new InvalidDataException($"'{titleBPath}': load-script entries {imageIndex} and {clutIndex} are not an image and its CLUT.");
             atlases.Add(atlas);
         }

@@ -117,8 +117,16 @@ public static class TitleBLoader
     /// Decodes the image entry <paramref name="imageIndex"/> with the CLUT entry <paramref name="clutIndex"/>, palette 0.
     /// Null when an index is out of range or the entries are not an image and a CLUT.
     /// </summary>
+    /// <param name="hardwareTransparency">True: a texel is transparent when its CLUT colour is 0x0000, as on the console
+    /// (<see cref="PsxImageDecoder.PsxImageFormat.HardwareTransparency"/>). False: index 0 is transparent, the viewer's
+    /// historical convention.</param>
     /// <exception cref="InvalidDataException">An entry points outside the file.</exception>
-    public static TitleBAtlas? DecodeAtlas(byte[] file, IReadOnlyList<TitleBLoadEntry> entries, int imageIndex, int clutIndex)
+    public static TitleBAtlas? DecodeAtlas(
+        byte[] file,
+        IReadOnlyList<TitleBLoadEntry> entries,
+        int imageIndex,
+        int clutIndex,
+        bool hardwareTransparency = false)
     {
         if ((uint)imageIndex >= (uint)entries.Count || (uint)clutIndex >= (uint)entries.Count)
             return null;
@@ -137,7 +145,7 @@ public static class TitleBLoader
         PsxImageDecoder.RgbaImage image = PsxImageDecoder.DecodeToRgba(
             imageData,
             new PsxImageDecoder.PsxImageLayout((int)imageEntry.WidthWords, (int)imageEntry.Height),
-            new PsxImageDecoder.PsxImageFormat(pixelMode),
+            new PsxImageDecoder.PsxImageFormat(pixelMode, HardwareTransparency: hardwareTransparency),
             clut,
             0);
 

@@ -24,10 +24,14 @@ public static class PsxImageDecoder
 
     public readonly record struct PsxImageLayout(int VramWidthWords, int Height);
 
+    /// <param name="HardwareTransparency">Indexed modes only: the PSX GPU rule. A texel is transparent when the CLUT
+    /// colour it resolves to is 0x0000, whatever its index, and <paramref name="Index0Transparent"/> is ignored
+    /// (PsxSdkMonogame/LibGpu.cs, correction of 2026-08-01). Off by default, which keeps the index-0 convention.</param>
     public readonly record struct PsxImageFormat(
         PsxPixelMode PixelMode,
         bool Index0Transparent = true,
-        bool Color0TransparentFor16bpp = false
+        bool Color0TransparentFor16bpp = false,
+        bool HardwareTransparency = false
     );
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -54,7 +58,7 @@ public static class PsxImageDecoder
         return r8 | (g8 << 8) | (b8 << 16) | (255u << 24);
     }
 
-    private static uint[] BuildPalette(PsxClut clut, int paletteIndex, int neededColors)
+    private static uint[] BuildPalette(PsxClut clut, int paletteIndex, int neededColors, bool treatZeroAsTransparent)
     {
         if (clut.ColorsPerPalette != neededColors)
             throw new ArgumentException($"CLUT ColorsPerPalette must be {neededColors} for this mode.");
@@ -63,7 +67,7 @@ public static class PsxImageDecoder
         uint[] pal = new uint[neededColors];
 
         for (int i = 0; i < neededColors; i++)
-            pal[i] = Bgr555ToRgba(pal555[i], treatZeroAsTransparent: false);
+            pal[i] = Bgr555ToRgba(pal555[i], treatZeroAsTransparent);
 
         return pal;
     }
@@ -99,14 +103,15 @@ public static class PsxImageDecoder
         if (fmt.PixelMode == PsxPixelMode.Bpp4)
         {
             if (clut is null) throw new ArgumentNullException(nameof(clut));
-            pal = BuildPalette(clut, paletteIndex, neededColors: 16);
+            pal = BuildPalette(clut, paletteIndex, neededColors: 16, fmt.HardwareTransparency);
         }
         else if (fmt.PixelMode == PsxPixelMode.Bpp8)
         {
             if (clut is null) throw new ArgumentNullException(nameof(clut));
-            pal = BuildPalette(clut, paletteIndex, neededColors: 256);
+            pal = BuildPalette(clut, paletteIndex, neededColors: 256, fmt.HardwareTransparency);
         }
 
+        bool index0Transparent = fmt.Index0Transparent && !fmt.HardwareTransparency;
         uint[] pixels = new uint[widthPixels * h];
         int srcPos = 0;
 
@@ -131,7 +136,7 @@ public static class PsxImageDecoder
                 for (int x = 0; x < widthPixels; x++)
                 {
                     byte idx = raw[srcPos++];
-                    if (fmt.Index0Transparent && idx == 0)
+                    if (index0Transparent && idx == 0)
                         pixels[dstOff + x] = Transparent;
                     else
                         pixels[dstOff + x] = pal![idx];
@@ -151,8 +156,8 @@ public static class PsxImageDecoder
                     int i0 = b & 0x0F;
                     int i1 = (b >> 4) & 0x0F;
 
-                    pixels[dstOff + x] = (fmt.Index0Transparent && i0 == 0) ? Transparent : pal![i0];
-                    pixels[dstOff + x + 1] = (fmt.Index0Transparent && i1 == 0) ? Transparent : pal![i1];
+                    pixels[dstOff + x] = (index0Transparent && i0 == 0) ? Transparent : pal![i0];
+                    pixels[dstOff + x + 1] = (index0Transparent && i1 == 0) ? Transparent : pal![i1];
                     x += 2;
                 }
             }

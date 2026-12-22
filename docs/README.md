@@ -10,6 +10,7 @@ This folder contains documentation for the DBZ Legends decompilation project.
 | [DECOMPILATION_GUIDE.md](DECOMPILATION_GUIDE.md) | Complete decompilation workflow (compile, compare, iterate) |
 | [DECOMPILATION_NOTES.md](DECOMPILATION_NOTES.md) | Knowledge base with patterns, tips, and discoveries |
 | [decisions/](decisions/README.md) | Architecture Decision Records |
+| [DBZ_LEGENDS_CONVERTER.md](DBZ_LEGENDS_CONVERTER.md) | DBZ Legends to CasaEngine project converter |
 
 ## Quick Reference
 
