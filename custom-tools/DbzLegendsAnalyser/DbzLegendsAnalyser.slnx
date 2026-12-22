@@ -1,11 +1,11 @@
 <Solution>
   <Folder Name="/MGUI/">
-    <Project Path="../MGUI/MGUI.Core/MGUI.Core.csproj" />
-    <Project Path="../MGUI/MGUI.FontStashSharp/MGUI.FontStashSharp.csproj" />
-    <Project Path="../MGUI/MGUI.MonoGame.Integration/MGUI.MonoGame.Integration.csproj" />
-    <Project Path="../MGUI/MGUI.MonoGame.LegacyRenderer/MGUI.MonoGame.LegacyRenderer.csproj" />
-    <Project Path="../MGUI/MGUI.Rendering.Abstractions/MGUI.Rendering.Abstractions.csproj" />
-    <Project Path="../MGUI/MGUI.Shared/MGUI.Shared.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.Core/MGUI.Core.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.FontStashSharp/MGUI.FontStashSharp.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.MonoGame.Integration/MGUI.MonoGame.Integration.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.MonoGame.LegacyRenderer/MGUI.MonoGame.LegacyRenderer.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.Rendering.Abstractions/MGUI.Rendering.Abstractions.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.Shared/MGUI.Shared.csproj" />
   </Folder>
   <Project Path="../PsxSdkMonogame/PsxSdkMonogame/PsxSdkMonogame.csproj" />
   <Project Path="DbzLegendsAnalyser/DbzLegendsAnalyser.csproj" />

@@ -12,15 +12,15 @@
     <ApplicationIcon>Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4.1" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.5.1" />
     <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.*" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.*" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\MGUI\MGUI.Core\MGUI.Core.csproj" />
-    <ProjectReference Include="..\..\MGUI\MGUI.FontStashSharp\MGUI.FontStashSharp.csproj" />
-    <ProjectReference Include="..\..\MGUI\MGUI.MonoGame.LegacyRenderer\MGUI.MonoGame.LegacyRenderer.csproj" />
-    <ProjectReference Include="..\..\MGUI\MGUI.Shared\MGUI.Shared.csproj" />
+    <ProjectReference Include="..\..\CasaEngineMonogame\MGUI\MGUI.Core\MGUI.Core.csproj" />
+    <ProjectReference Include="..\..\CasaEngineMonogame\MGUI\MGUI.FontStashSharp\MGUI.FontStashSharp.csproj" />
+    <ProjectReference Include="..\..\CasaEngineMonogame\MGUI\MGUI.MonoGame.LegacyRenderer\MGUI.MonoGame.LegacyRenderer.csproj" />
+    <ProjectReference Include="..\..\CasaEngineMonogame\MGUI\MGUI.Shared\MGUI.Shared.csproj" />
     <ProjectReference Include="..\PsxTools\PsxTools.csproj" />
   </ItemGroup>
   <Target Name="RestoreDotnetTools" BeforeTargets="CollectPackageReferences">

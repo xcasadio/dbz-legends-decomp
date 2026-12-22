@@ -34,7 +34,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
     - Empreintes de référence relevées avant le déplacement par un programme jetable qui appelait l'ancien `DecodeToTexture2D` sur une vraie `GraphicsDevice` puis `GetData`. Le test `PsxFormats.Tests` (xunit, versions de CasaEngine.Tests) retrouve les 3 empreintes SHA-256 : 3/3. Contrôle négatif : une empreinte modifiée fait échouer 1 test.
     - Le test lit `data/` (jonction locale vers le checkout principal, non commitée) ou `DBZ_LEGENDS_DATA`.
     - La vérification visuelle des viewers est faite avec la tâche 1.3.
-- [ ] ⏳ 1.3 N'utiliser qu'un seul MGUI, celui de CasaEngine (design, décision 2) :
+- [ ] 🧪 1.3 N'utiliser qu'un seul MGUI, celui de CasaEngine (design, décision 2) :
   - retirer le sous-module `custom-tools/MGUI` (`git submodule deinit`, `git rm`, `.gitmodules`) ;
   - repointer les 4 `ProjectReference` de `DbzLegendsAnalyser.csproj` et les 6 projets de `DbzLegendsAnalyser.slnx` vers `../CasaEngineMonogame/MGUI/...` ;
   - adapter DbzLegendsAnalyser a minima si l'API de MGUI a changé.
@@ -44,6 +44,13 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - `rg -n MGUI -g "*.csproj" -g "*.slnx" custom-tools/DbzLegendsAnalyser` ne montre plus que des chemins `../CasaEngineMonogame/MGUI/...`, et `.gitmodules` n'a plus d'entrée MGUI ;
   - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe ;
   - DbzLegendsAnalyser se lance, et l'interface MGUI de ses viewers s'affiche (vérification notée).
+  - Fait :
+    - sous-module `custom-tools/MGUI` retiré (`git submodule deinit`, `git rm`) ; `.gitmodules` n'a plus d'entrée MGUI ;
+    - 4 `ProjectReference` et 6 projets de la solution repointés vers `../CasaEngineMonogame/MGUI/...` (`rg` ne montre plus que ces chemins) ;
+    - adaptation a minima : `DbzLegendsAnalyser.csproj` passe `MonoGame.Framework.DesktopGL` de 3.8.4.1 à 3.8.5.1, sinon NU1605 (le MGUI de CasaEngine exige ≥ 3.8.5.1) ; aucun changement de code ;
+    - `custom-tools/PsxSdkMonogame` initialisé (`4720dd2`) : aucune référence à MGUI ;
+    - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` : 0 erreur ;
+    - DbzLegendsAnalyser se lance (fenêtre « DbzLegendsAnalyser » ouverte, processus vivant après 8 s). La capture automatique ne voit pas la surface OpenGL : la vérification visuelle de l'interface MGUI et des viewers qui décodent des images (dont celle de la tâche 1.2) reste à faire par l'auteur.
 - [ ] ⏳ 1.4 Créer `custom-tools/DbzLegendsConverter/` : projet console `net9.0-windows`, solution `DbzLegendsConverter.slnx`, références vers `PsxFormats` (jamais `PsxTools`) et CasaEngine. Il prend en paramètres le dossier d'entrée et le dossier de sortie, et s'arrête sur un fichier d'entrée manquant. Ajouter `projects/` à `.gitignore`. Vérifier, pour `.sprite`, `.world`, `.cutscene`, `AssetInfos.json` et le fichier projet, qu'un chemin d'écriture existe dans le runtime de CasaEngine, et noter ces chemins (⚠️ s'il en manque un, design décision 4). Validation : `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` passe ; un lancement sans `SUB/TITLE.B` sort en erreur avec le nom du fichier ; `git check-ignore projects/DbzLegends/x` répond.
 
 ## 2. Lecture des ressources de l'écran titre
