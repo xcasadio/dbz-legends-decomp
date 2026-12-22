@@ -36,6 +36,7 @@ rules:
   design:
     - "Ne rien commiter de data/ ; toute ressource du jeu qui entrerait dans git (images, sons, projet généré) est une décision de l'auteur, posée en question."
     - "Réutiliser le code existant de custom-tools/DbzLegendsAnalyser avant d'en écrire un nouveau ; ne pas dupliquer un lecteur de format."
+    - "Le projet CasaEngine généré fonctionne par le temps, jamais par le nombre de frames (décision de l'auteur du 2026-12-22) : une durée ou un pas par frame du jeu d'origine est converti en secondes ou en unités par seconde avec la cadence PSX mesurée, jamais rendu par une action comptée en frames."
   tasks:
     - "Préfixer chaque tâche d'une icône de statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done, ⚠️ Blocked."
     - "Une tâche = un commit atomique, message en anglais au format type(area): summary, qui inclut la mise à jour de tasks.md."
