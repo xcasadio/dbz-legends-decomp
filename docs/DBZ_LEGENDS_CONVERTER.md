@@ -63,6 +63,23 @@ offset is `0x800 + address - t_addr`, `t_addr` read from the PS-X EXE header at 
   (0xa8, 0x80) and the `VSync(3)` argument of `RunFrameLoop` @ 0x800587A8. The converter turns them into seconds
   (design, decision 7).
 
+## Title screen frame rate
+
+The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 = about 19.942 frames per second
+(`TitleExeConstants.FramesPerSecond`).
+
+- Code: `RunFrameLoop` @ 0x800587A8 calls `VSync(3)` once per iteration (argument at 0x800587F8, read and checked
+  as `FrameVSyncInterval`). The other calls in the loop are `VSync(1)`, which returns a counter without waiting.
+- Measure (PCSX-Redux, save state 4 on the title screen, 2026-12-22): between two pauses, the libgpu vblank counter
+  at 0x8008248C went from 933 to 1135 (202 vblanks) while the title task's idle counter (context +0x52, at
+  0x80017D06) and `g_FrameCounter` @ 0x80083504 both advanced by 68. 202 / 68 = 2.97, which is 3 vblanks per frame
+  give or take the partial frame at each pause.
+- Refresh rate: 59.826 Hz, psx-spx "GPU Timings", "Vertical Refresh Rates", NTSC mode on NTSC video clock,
+  non-interlaced (https://psx-spx.consoledev.net/graphicsprocessingunitgpu/). The disc is SLPS (NTSC), and the
+  display is non-interlaced: `SetDefDispEnv` @ 0x80074F78 sets `isinter = 0`, and `RunFrameLoop` passes that
+  DISPENV to `PutDispEnv` unchanged. PCSX-Redux itself paces NTSC at 60 Hz (`psxcounters.h`, `FrameRate`), which does
+  not change the count of vblanks per frame.
+
 ## Limits
 
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that

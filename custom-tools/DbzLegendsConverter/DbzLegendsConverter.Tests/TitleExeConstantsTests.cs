@@ -79,6 +79,16 @@ public class TitleExeConstantsTests
         Assert.Equal(8, constants.BlinkPeriodFrames);
     }
 
+    // 59.826 Hz / VSync(3): the title screen runs at about 19.94 frames per second.
+    [Fact]
+    public void The_frame_rate_is_the_NTSC_refresh_rate_over_the_VSync_interval()
+    {
+        TitleExeConstants constants = TitleExeConstants.Read(GameData.File(ConverterInputs.TitleExe));
+
+        Assert.Equal(19.942, constants.FramesPerSecond, 3);
+        Assert.Equal(3 / 59.826, constants.SecondsPerFrame, 9);
+    }
+
     [Fact]
     public void A_different_instruction_is_refused_with_constant_address_and_bytes()
     {

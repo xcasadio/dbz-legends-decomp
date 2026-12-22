@@ -113,6 +113,21 @@ public sealed class TitleExeConstants
     /// <summary>The blink toggles when the frame counter's low bits are zero, every mask + 1 frames.</summary>
     public int BlinkPeriodFrames => BlinkPeriodMask + 1;
 
+    /// <summary>
+    /// The vertical refresh rate of an NTSC console in non-interlaced mode, psx-spx "GPU Timings", "Vertical Refresh
+    /// Rates", NTSC mode on NTSC video clock (https://psx-spx.consoledev.net/graphicsprocessingunitgpu/). The disc is
+    /// SLPS (Japan, NTSC), and RunFrameLoop displays 320x240 non-interlaced: SetDefDispEnv @ 0x80074F78 sets
+    /// isinter = 0 and the loop passes the DISPENV to PutDispEnv unchanged.
+    /// </summary>
+    public const double NtscNonInterlacedRefreshHz = 59.826;
+
+    /// <summary>The title screen's frame rate: one game frame every <see cref="FrameVSyncInterval"/> vertical
+    /// blanks, measured in PCSX-Redux on 2026-12-22 (202 vblanks for 68 title updates).</summary>
+    public double FramesPerSecond => NtscNonInterlacedRefreshHz / FrameVSyncInterval;
+
+    /// <summary>The duration of one game frame, in seconds.</summary>
+    public double SecondsPerFrame => 1.0 / FramesPerSecond;
+
     public int Get(string name) => _values[name];
 
     /// <exception cref="InvalidDataException">The file is not a PS-X EXE, an address is outside its text, or an
