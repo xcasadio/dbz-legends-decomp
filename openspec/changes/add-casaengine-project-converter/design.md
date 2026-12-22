@@ -30,6 +30,8 @@ Voir `proposal.md` (Why) et `specs/casaengine-project-converter/spec.md` (exigen
 
 ## Decisions
 
+Chaque décision ci-dessous est vérifiée contre la règle « moteur moderne » (`proposal.md`). Le convertisseur traduit les données du jeu d'origine en assets et en actions standard du moteur ; il ne reproduit aucun mécanisme de la PSX (VRAM, CLUT à l'exécution, semi-transparence PSX, comptage de frames).
+
 1. **Sous-module `custom-tools/CasaEngineMonogame`**, épinglé sur un commit de `main` de CasaEngine, avec ses sous-modules initialisés en récursif.
    - *Alternatives :* une référence de projet par chemin local, ou un paquet NuGet. L'auteur a choisi le sous-module : le build est reproductible sur une autre machine, et la version de CasaEngine est fixée par le commit.
 2. **Un seul MGUI, celui de CasaEngine** (décision de l'auteur). Le sous-module `custom-tools/MGUI` est retiré (`git submodule deinit`, `git rm`, entrée de `.gitmodules`). `DbzLegendsAnalyser.csproj` et `DbzLegendsAnalyser.slnx` pointent vers `../CasaEngineMonogame/MGUI/...`.
@@ -56,7 +58,7 @@ Voir `proposal.md` (Why) et `specs/casaengine-project-converter/spec.md` (exigen
    - clignotement : `Repeat` (0 = sans fin), avec `ShowSprite`, `HideSprite` et `Wait` ;
    - sortie : `ExitOnInput` sur Start, et le délai d'inactivité par `Wait`.
    - Le design exact de la sortie sur délai, dans un `Parallel` avec le clignotement sans fin, est vérifié contre la sémantique des actions existantes (spec `cutscene-actions` de CasaEngine). Si les actions existantes ne permettent pas de l'exprimer, la tâche passe ⚠️ et un changement CasaEngine est proposé.
-9. **Les bandes soustractives.** D'après `docs/tasks/TITLE_EXE_STATUS.md:102-106`, les deux bandes échantillonnent le texel `0xFFFF` (bit de semi-transparence posé), que la tâche titre téléverse elle-même, avec `abr = 2` (soustraction) : ce sont les barres noires. Ce texel ne vient donc pas de `TITLE.B`. Le convertisseur génère cette petite image blanche et cite l'adresse du téléversement. Les bandes sont rendues par des sprites avec le mode PSX `Mode2` de CasaEngine (`docs/engine/sprite-psx-semi-transparency.md`), ou avec `SpriteBlendMode.Subtractive`. Le choix entre les deux se fait sur une comparaison de capture avec PCSX-Redux.
+9. **Les bandes soustractives.** D'après `docs/tasks/TITLE_EXE_STATUS.md:102-106`, les deux bandes échantillonnent le texel `0xFFFF` (bit de semi-transparence posé), que la tâche titre téléverse elle-même, avec `abr = 2` (soustraction) : ce sont les barres noires. Ce texel ne vient donc pas de `TITLE.B`. Le convertisseur génère cette petite image blanche et cite l'adresse du téléversement. Les bandes sont rendues par des sprites en `SpriteBlendMode.Subtractive`, le mélange soustractif standard du moteur. Le mode `Mode2` de la semi-transparence PSX de CasaEngine n'est pas utilisé : la règle « moteur moderne » interdit de recréer le fonctionnement PSX. L'écart visuel éventuel avec une capture de PCSX-Redux est noté, pas corrigé par une feature PSX.
 10. **Le dossier de sortie par défaut est `projects/DbzLegends/`** à la racine du dépôt, ignoré par une ligne de `.gitignore`.
 
 ## Risks / Trade-offs

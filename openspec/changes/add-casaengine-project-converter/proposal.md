@@ -1,5 +1,9 @@
 # Proposal
 
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
 ## Why
 
 Les menus de DRAGON BALL Z LEGENDS doivent être refaits dans CasaEngine.Editor. Il faut pour cela un projet CasaEngine qui contient les images, les sprites, les mondes et les cinématiques du jeu d'origine.

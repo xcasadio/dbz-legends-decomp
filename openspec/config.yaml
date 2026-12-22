@@ -5,6 +5,8 @@ context: |
   All artifacts must be written in French (fr-FR).
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
+  Règle « moteur moderne » : Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
   Projet : décompilation de DRAGON BALL Z LEGENDS (SLPS_003.55, PlayStation, MIPS).
   Contenu du dépôt :
   - analyse Ghidra (ReVa) et émulateur PCSX-Redux comme sources de preuve ;
@@ -27,6 +29,7 @@ context: |
 
 rules:
   proposal:
+    - "Recopier mot pour mot, en tête de la proposition, la section « Règle moteur moderne » : Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22)."
     - "Poser à l'auteur, en une seule fois, toutes les questions dont la réponse change le travail, avant d'écrire la proposition."
     - "Séparer les faits vérifiés (adresse Ghidra, fichier:ligne, mesure dans l'émulateur) des hypothèses ; une hypothèse non confirmée devient une question."
     - "Écrire explicitement le périmètre et le hors-périmètre."
@@ -34,10 +37,12 @@ rules:
   specs:
     - "Pour un comportement du jeu d'origine, citer la preuve (fonction et adresse Ghidra, ou mesure dans l'émulateur) et son niveau (CERTAIN, PROBABLE, INCONNU)."
   design:
+    - "Vérifier chaque décision contre la règle « moteur moderne » et l'écrire dans la décision : pas de recréation du fonctionnement PSX, pas de feature moteur non moderne, pas de contournement du moteur dans la DLL gameplay."
     - "Ne rien commiter de data/ ; toute ressource du jeu qui entrerait dans git (images, sons, projet généré) est une décision de l'auteur, posée en question."
     - "Réutiliser le code existant de custom-tools/DbzLegendsAnalyser avant d'en écrire un nouveau ; ne pas dupliquer un lecteur de format."
     - "Le projet CasaEngine généré fonctionne par le temps, jamais par le nombre de frames (décision de l'auteur du 2026-12-22) : une durée ou un pas par frame du jeu d'origine est converti en secondes ou en unités par seconde avec la cadence PSX mesurée, jamais rendu par une action comptée en frames."
   tasks:
+    - "Recopier en tête de tasks.md la règle « moteur moderne » : Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22)."
     - "Préfixer chaque tâche d'une icône de statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done, ⚠️ Blocked."
     - "Une tâche = un commit atomique, message en anglais au format type(area): summary, qui inclut la mise à jour de tasks.md."
     - "Indiquer pour chaque tâche sa validation : la commande de build du projet touché, vérifiée dans le dépôt avant d'être écrite, et les tests ou la vérification visuelle."

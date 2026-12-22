@@ -1,5 +1,9 @@
 # Tasks
 
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
 Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt). Branche dédiée créée depuis `main`. Jamais de ressource du jeu commitée. Les conclusions de rétro-ingénierie (adresses, motifs d'instruction, cadence) restent dans la session principale.
 
 ## 1. Socle
@@ -35,7 +39,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 4. Monde et cinématique
 
-- [ ] ⏳ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes avec le mode de semi-transparence choisi sur capture (design, décision 9) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+- [ ] ⏳ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes en `SpriteBlendMode.Subtractive` (design, décision 9) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
 - [ ] ⏳ 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
   - la cinématique passe la validation du moteur ;
   - un test vérifie qu'aucune `WaitFrames` ni `FadeScreenFrames` n'est générée ;
