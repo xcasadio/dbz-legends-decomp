@@ -165,7 +165,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
 
 ## Phase 2 — Premier changement
 
-### ⏳ T2.1 — Proposer `add-casaengine-project-converter` (sans l'implémenter)
+### 🧪 T2.1 — Proposer `add-casaengine-project-converter` (sans l'implémenter)
 
 - Objectif : valider le circuit complet sur le premier vrai besoin du dépôt, le convertisseur (D4).
 - Fichiers : `openspec/changes/add-casaengine-project-converter/` (`proposal.md`, `design.md`, `tasks.md`, specs).
@@ -178,6 +178,12 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   3. Soumettre la proposition à l'auteur. **Aucune implémentation dans ce plan.**
 - Validation : `openspec validate` passe ; `openspec status --change add-casaengine-project-converter` montre les artefacts complets.
 - Commit : `docs(openspec): propose the CasaEngine project converter`
+- Note (2026-12-22) :
+  - Réponses de l'auteur : CasaEngine en sous-module ; projet généré ignoré par git ; écran titre seul ; valeurs d'animation lues dans `TITLE.EXE` à leurs adresses Ghidra, avec vérification de l'instruction ; tout par le temps, jamais par frames (cadence PSX mesurée).
+  - Constat : le pilote n'utilise que des actions CasaEngine existantes, donc aucune dépendance envers `add-sprite-scale-rotation-tween`.
+  - Artefacts : `proposal.md`, `design.md` (9 décisions), `tasks.md` (9 tâches en 5 groupes) et la spec `casaengine-project-converter` (8 exigences).
+  - Validation : `openspec validate add-casaengine-project-converter` passe.
+  - 🧪 : en attente de la revue de l'auteur.
 
 ---
 

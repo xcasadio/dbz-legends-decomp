@@ -1,0 +1,45 @@
+# Proposal
+
+## Why
+
+Les menus de DRAGON BALL Z LEGENDS doivent être refaits dans CasaEngine.Editor. Il faut pour cela un projet CasaEngine qui contient les images, les sprites, les mondes et les cinématiques du jeu d'origine.
+
+Écrire ce projet à la main recopierait des centaines de valeurs : rectangles de sprites, palettes, positions, durées, pas d'animation. Aucune de ces recopies ne serait vérifiable.
+
+Un convertisseur lit les ressources du jeu et génère ce projet. Tant qu'il n'existe pas, aucun écran ne peut être refait. L'écran titre (TITLE.EXE et `SUB/TITLE.B`) sert de pilote : il est le mieux documenté (`docs/tasks/TITLE_EXE_*.md`, `docs/TITLE_B_FILE_FORMAT_ANALYSIS.md`), et ses animations n'ont besoin d'aucune action CasaEngine nouvelle (analyse du 2026-12-22).
+
+## What Changes
+
+- **CasaEngineMonogame devient un sous-module git** de ce dépôt (décision de l'auteur du 2026-12-22). Le convertisseur référence ses bibliothèques pour écrire les assets dans le format exact du moteur.
+- **Un nouvel outil console C#** dans `custom-tools/`, le convertisseur :
+  - il prend en entrée le dossier des fichiers extraits du disque (`data/`, ignoré par git) et en sortie le dossier du projet généré ;
+  - plus tard, il lira directement l'ISO ; ce changement ne le fait pas.
+- **Réutilisation du code existant, sans duplication.** Les décodeurs de `custom-tools/DbzLegendsAnalyser/PsxTools` (`LzssDecompressor`, `PsxImageDecoder`, `TimLoader`) sont référencés. La lecture de la structure de `TITLE.B` (script de chargement, groupes de sprites), qui vit aujourd'hui dans le viewer `TITLE_B_View`, passe dans `PsxTools`, et le viewer l'utilise depuis là.
+- **Projet généré pour l'écran titre** :
+  - le projet et son `AssetInfos.json` ;
+  - les images du fond 320×240 et de l'atlas 256×256, décodées avec leurs palettes ;
+  - un `.sprite` par sprite des 5 groupes de `TITLE.B` ;
+  - un monde avec une entité par sprite ;
+  - une cinématique qui rejoue l'écran : fondu d'entrée, glissements, clignotement de PRESS START, sortie sur Start ou au bout du délai d'inactivité, fondu de sortie.
+- **Valeurs d'animation lues dans `data/TITLE.EXE`**, jamais recopiées dans le code (décision de l'auteur du 2026-12-22). Chaque constante est lue à son adresse prouvée dans Ghidra. Le convertisseur vérifie que l'instruction attendue s'y trouve, et s'arrête sur une erreur qui nomme l'adresse sinon.
+- **Temps, pas frames** (décision de l'auteur du 2026-12-22) : les durées et les pas par frame du jeu sont convertis en secondes et en unités par seconde, avec la cadence PSX mesurée. Le projet généré n'utilise aucune action comptée en frames.
+- **Le projet généré est ignoré par git** (décision de l'auteur du 2026-12-22) : il se reconstruit à partir de `data/` avec le convertisseur.
+
+## Capabilities
+
+### New Capabilities
+
+- `casaengine-project-converter` : générer, à partir des fichiers extraits du disque de DBZ Legends, un projet CasaEngine ouvrable dans l'éditeur. Pour ce changement, cela couvre l'écran titre : images, sprites, monde et cinématique, avec des valeurs d'animation lues dans l'exécutable d'origine et converties en temps.
+
+### Modified Capabilities
+
+Aucune.
+
+## Impact
+
+- **Nouveau sous-module** `custom-tools/CasaEngineMonogame`, avec ses propres sous-modules MGUI et NvgSharp. Le dépôt a déjà un sous-module `custom-tools/MGUI`, ce qui fait deux copies de MGUI (voir le design).
+- **Nouveau projet** `custom-tools/DbzLegendsConverter/` (nom proposé), ajouté à `custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` ou à une solution à part (voir le design).
+- **Code existant modifié** : `PsxTools` reçoit le lecteur de structure de `TITLE.B`, et `DbzLegendsAnalyser/Viewers/TITLE_B_View.cs` s'en sert.
+- **`.gitignore`** : le dossier du projet généré.
+- **Documentation** : un document du convertisseur dans `docs/`.
+- **Aucune dépendance vers un changement CasaEngine en cours** : le pilote n'utilise que des actions existantes (ShowSprite, HideSprite, MoveSprite, TintSprite, FadeScreen, Wait, Repeat, Parallel, ExitOnInput).

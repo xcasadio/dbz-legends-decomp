@@ -1,0 +1,45 @@
+# Tasks
+
+Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt). Branche dédiée créée depuis `main`. Jamais de ressource du jeu commitée. Les conclusions de rétro-ingénierie (adresses, motifs d'instruction, cadence) restent dans la session principale.
+
+## 1. Socle
+
+- [ ] ⏳ 1.1 Ajouter le sous-module `custom-tools/CasaEngineMonogame` (URL du dépôt CasaEngineMonogame, épinglé sur un commit de `main`) et initialiser ses sous-modules en récursif. Relever les versions et les variantes de MonoGame de CasaEngine et de `PsxTools`, et vérifier que `custom-tools/MGUI` n'entre pas dans le build CasaEngine. Validation : `git submodule status --recursive` montre les trois sous-modules de CasaEngine initialisés, `dotnet build` du projet `CasaEngine.csproj` du sous-module passe, et le relevé des versions MonoGame est noté sous la tâche (⚠️ en cas de conflit).
+- [ ] ⏳ 1.2 Créer `custom-tools/DbzLegendsConverter/` : projet console `net9.0-windows`, solution `DbzLegendsConverter.slnx`, références vers `PsxTools` et CasaEngine. Il prend en paramètres le dossier d'entrée et le dossier de sortie, et s'arrête sur un fichier d'entrée manquant. Ajouter `projects/` à `.gitignore`. Vérifier, pour `.sprite`, `.world`, `.cutscene`, `AssetInfos.json` et le fichier projet, qu'un chemin d'écriture existe dans le runtime de CasaEngine, et noter ces chemins (⚠️ s'il en manque un, design décision 3). Validation : `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` passe ; un lancement sans `SUB/TITLE.B` sort en erreur avec le nom du fichier ; `git check-ignore projects/DbzLegends/x` répond.
+
+## 2. Lecture des ressources de l'écran titre
+
+- [ ] ⏳ 2.1 Déplacer la lecture de la structure de `TITLE.B` du viewer `TITLE_B_View` vers `PsxTools` (`TitleBLoader`), et la faire utiliser par le viewer et par le convertisseur. Validation :
+  - un test (ou une sortie console comparée) montre que le viewer et le convertisseur obtiennent les mêmes 5 groupes et les mêmes 6 entrées de chargement sur `data/SUB/TITLE.B` ;
+  - l'affichage du viewer est identique avant et après (vérification visuelle notée) ;
+  - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe.
+- [ ] ⏳ 2.2 Générer les images (fond 320×240 et atlas 256×256, avec leurs palettes) et un `.sprite` par sprite des 5 groupes : rectangle, taille et origine lus dans `TITLE.B`. Les écrire avec le code de CasaEngine. Mettre à jour la doc du convertisseur (`docs/`). Validation : les images générées sont comparées à celles du viewer `TITLE_B_View` (vérification visuelle notée) ; les `.sprite` se chargent par le runtime de CasaEngine dans un test ou un lancement du convertisseur.
+
+## 3. Constantes et cadence
+
+- [ ] ⏳ 3.1 Relever dans Ghidra (ReVa), à partir des annotations de `TitleScreenTask.cs`, l'adresse et le motif d'instruction de chaque valeur d'animation de l'écran titre : durée et pas du fondu, positions de départ et pas des glissements et leur nombre de frames, période du clignotement, délai d'inactivité. Écrire la table du convertisseur et la lecture vérifiée dans `TITLE.EXE`, avec l'offset calculé depuis `t_addr` de l'en-tête PS-X EXE. Validation :
+  - chaque entrée de la table cite son adresse Ghidra vérifiée ;
+  - un test lit toutes les constantes sur `data/TITLE.EXE` et retrouve les valeurs du port (`TitleScreenTask.cs`) ;
+  - un test sur un fichier modifié à une adresse échoue avec le message attendu (constante, adresse, octets attendus et trouvés).
+- [ ] ⏳ 3.2 Mesurer la cadence d'images de l'écran titre (design, décision 6) : l'intervalle VSync lu dans le code à son adresse Ghidra, confirmé dans PCSX-Redux par un comptage de frames sur une durée connue. Écrire la valeur, sa preuve et la source de la fréquence NTSC dans la doc du convertisseur. Validation : la preuve (adresse et mesure) est notée sous la tâche. Sans mesure possible, ⚠️ et arrêt.
+
+## 4. Monde et cinématique
+
+- [ ] ⏳ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes avec le mode de semi-transparence choisi sur capture (design, décision 8) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+- [ ] ⏳ 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 7) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
+  - la cinématique passe la validation du moteur ;
+  - un test vérifie qu'aucune `WaitFrames` ni `FadeScreenFrames` n'est générée ;
+  - un test vérifie qu'une vitesse de glissement vaut `pas × cadence` ;
+  - le lancement du projet montre l'enchaînement, sortie par Start et par délai comprises (vérification notée).
+
+  La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+
+## 5. Intégration
+
+- [ ] ⏳ 5.1 Lancer une conversion complète depuis le checkout principal (`D:\development\repo\dbz-legends-decomp\data`) vers `projects/DbzLegends/`. Vérifier que `git status` ne montre aucun fichier généré, faire tourner les builds des deux solutions et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : les sorties des commandes et le verdict du verifier sont notés sous la tâche.
+
+## Workflow follow-up
+
+- Recette de l'auteur dans CasaEngine.Editor (tâches 4.1 et 4.2 en 🧪 jusque-là).
+- `openspec archive add-casaengine-project-converter` après la fusion.
+- Changements suivants : les écrans de SELECT.EXE, qui dépendront de `add-sprite-scale-rotation-tween` dans CasaEngineMonogame.
