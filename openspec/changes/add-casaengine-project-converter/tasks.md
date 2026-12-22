@@ -9,6 +9,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - retirer le sous-module `custom-tools/MGUI` (`git submodule deinit`, `git rm`, `.gitmodules`) ;
   - repointer les 4 `ProjectReference` de `DbzLegendsAnalyser.csproj` et les 6 projets de `DbzLegendsAnalyser.slnx` vers `../CasaEngineMonogame/MGUI/...` ;
   - adapter DbzLegendsAnalyser a minima si l'API de MGUI a changé.
+  - le sous-module `custom-tools/PsxSdkMonogame` n'est initialisé ni dans le worktree ni dans le checkout principal : l'initialiser et vérifier qu'il ne référence pas `custom-tools/MGUI` (sinon, le repointer aussi, dans le sous-module et selon ses règles).
 
   Validation :
   - `rg -n MGUI -g "*.csproj" -g "*.slnx" custom-tools/DbzLegendsAnalyser` ne montre plus que des chemins `../CasaEngineMonogame/MGUI/...`, et `.gitmodules` n'a plus d'entrée MGUI ;
