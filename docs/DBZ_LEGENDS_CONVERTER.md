@@ -29,6 +29,8 @@ unexpected layout.
 - `DbzLegendsConverter/TitleScreenAssetWriter.cs` — writes the images and the sprites with CasaEngine's writers
   (`EditorAssetWriterService`, `EditorAssetCatalogService`).
 - `DbzLegendsConverter/TitleScreenWorldWriter.cs` — the title world, through `EditorWorldWriter.SaveWorld(world, entities)`.
+- `DbzLegendsConverter/TitleScreenCutsceneWriter.cs` — the title entrance and exit cutscenes and the `title-input`
+  buttons mapping, every duration in seconds.
 - `DbzLegendsConverter/ProjectWriter.cs` — the whole project: assets, world, `AssetInfos.json`, project file
   (`ProjectSettingsHelper.Save`).
 - `DbzLegendsConverter/PngEncoder.cs` — RGBA to PNG with .NET's `ZLibStream`; the engine only saves PNGs from a GPU
@@ -93,6 +95,26 @@ offset is `0x800 + address - t_addr`, `t_addr` read from the PS-X EXE header at 
   exit on Start (0x800) or after 0x191 frames; 4 fade out by 8), plus the `SetupGeometry` screen offset of `main`
   (0xa8, 0x80) and the `VSync(3)` argument of `RunFrameLoop` @ 0x800587A8. The converter turns them into seconds
   (design, decision 7).
+
+## Title screen cutscenes
+
+`TitleScreenCutsceneWriter` turns the state machine of `UpdateTitleScreen` @ 0x80021E28 into two cutscenes made of
+existing actions, every duration in seconds (frames / `TitleExeConstants.FramesPerSecond`):
+
+- `Cutscenes/TitleScreenEntrance.cutscene`, the world's startup cutscene:
+  1. state 0, one frame: background, logo and copyright tinted black;
+  2. state 1, fade in 0 to 0x80 by 8, 16 frames: `TintSprite` to white over 16 frames;
+  3. state 2, slide 0x280 by 0xa0, 4 frames: `MoveSprite` on the logo, the copyright and both bands, speed
+     `|step| x scale x frame rate` (80 x 19.942 px/s for all four);
+  4. state 3: `ExitOnInput` on `title-input` / `start` leads to `TitleScreenExit`; then a `Repeat` of 25 rounds
+     (`Wait` 8 frames, `ShowSprite` PRESS START, `Wait` 8 frames, `HideSprite`), which is the 0x191-frame idle limit
+     with the toggle every 8 frames, plus the one-frame tail;
+  5. state 4, fade out by 8, 16 frames: PRESS START hidden, `TintSprite` to black over 16 frames.
+- `Cutscenes/TitleScreenExit.cutscene`: the same fade out.
+- `title-input.buttonsMapping`: input `start` = game pad one Start, keyboard Enter as the alternative.
+
+`TitleScreenTimeline.From` refuses constants whose steps do not divide their distances, a band slide that does not
+match the group slide, or an odd toggle count. Each cutscene passes `CutsceneAsset.Validate()` before it is saved.
 
 ## Title screen frame rate
 

@@ -113,14 +113,19 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Projection : origine d'un groupe à l'écran = (0xa8 + x / 2, 0x80). Le facteur 1/2 est mesuré : la recomposition de l'état final à partir des fichiers générés, comparée à la capture PCSX-Redux de l'état 4, donne un écart absolu moyen de 11,5 / 11,3 / 8,7 (RVB) pour 1/2, et de 43 à 81 pour 1/4, 3/4 et 1. L'écart restant vient de l'étirement de la PSX (UV de u0 à u0 + w − 1 sur w pixels) : la moitié droite des sprites est décalée d'un pixel, et la dernière colonne n'est jamais affichée. Il n'est pas reproduit (règle « moteur moderne ») ; effet visible : une ligne blanche à x 160 dans le copyright. Noté dans la doc, section « Limits ».
   - Tests `TitleScreenWorldWriterTests` (6) : le monde se recharge par `World.Load` ; chaque entité nomme un sprite du catalogue ; bandes soustractives à 191 entre fond et texte ; positions de départ et finales ; PRESS START caché ; fichier projet. Convertisseur : 42/42. Build : 0 avertissement, 0 erreur.
   - Éditeur : `CasaEngine.Editor --project projects/DbzLegends/DbzLegends.json --open-asset TitleScreen.world` ouvre le monde, 14 entités, aucun avertissement ni erreur dans le journal. En Play (`--remote`, `casa-editor call play.start` puis `capture.viewport`), le monde s'affiche dans sa disposition de départ.
-  - Reste pour ✅ : la comparaison de l'état final de l'entrée dans le moteur, qui demande la cinématique (4.2), et la vérification visuelle de l'auteur.
-- [ ] ⏳ 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
+  - Comparaison faite avec la 4.2 : l'état final de l'entrée dans le moteur (Play, capture du viewport) contre la capture PCSX-Redux de l'état 4 donne un écart absolu moyen de 11,78 / 11,51 / 8,77 (RVB), le même que la recomposition hors moteur.
+  - Reste pour ✅ : la vérification visuelle de l'auteur.
+- [ ] 🧪 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
   - la cinématique passe la validation du moteur ;
   - un test vérifie qu'aucune `WaitFrames` ni `FadeScreenFrames` n'est générée ;
   - un test vérifie qu'une vitesse de glissement vaut `pas × cadence` ;
   - le lancement du projet montre l'enchaînement, sortie par Start et par délai comprises (vérification notée).
 
   La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+  - Fait : `TitleScreenCutsceneWriter.cs` écrit `Cutscenes/TitleScreenEntrance.cutscene` (cinématique de démarrage du monde), `Cutscenes/TitleScreenExit.cutscene` et `title-input.buttonsMapping`. Détail des étapes dans la doc, section « Title screen cutscenes ». Toutes les durées sont des secondes (frames / 19,942).
+  - Tests `TitleScreenCutsceneWriterTests` : les deux cinématiques se rechargent et passent `Validate()` ; aucune `WaitFrames` ni `FadeScreenFrames` ; vitesse de glissement = 80 × 19,942 px/s pour le logo, le copyright et les deux bandes ; durées 16 / 4 / 8 / 25 tours / 1 / 16 frames ; `startup_cutscene_asset_id` du monde = id catalogue de l'entrée. Convertisseur : 49/49. Build : 0 avertissement, 0 erreur.
+  - Éditeur (Play, `casa-editor call play.start` puis `capture.viewport`) : l'entrée se termine, PRESS START clignote (visible puis caché sur deux captures successives), et après environ 22 s le fondu de sortie sur délai donne un écran noir.
+  - **Non confirmé : la sortie par Start.** Entrée envoyée à la fenêtre de l'éditeur (WScript `SendKeys`, puis `keybd_event` après `SetForegroundWindow`, touche tenue 150 ms) : les captures 0,3 s et 1,8 s après sont identiques à celle d'avant (moyenne RVB 86,4 / 73,2 / 72,2). Le contrôle à distance n'a aucune commande d'entrée (`casa-editor commands` : seulement `play.status`, `play.start`, `play.stop`). Cause non établie ; à vérifier à la main par l'auteur (Entrée ou Start de la manette en Play).
 
 ## 5. Intégration
 
@@ -134,6 +139,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## Workflow follow-up
 
-- Recette de l'auteur dans CasaEngine.Editor (tâches 4.1 et 4.2 en 🧪 jusque-là).
+- Recette de l'auteur dans CasaEngine.Editor (tâches 4.1 et 4.2 en 🧪 jusque-là), sortie par Start comprise.
+- **4.2, question :** la touche Entrée du clavier comme alternative à Start dans `title-input` est un choix du convertisseur, pas une donnée du jeu. À garder, changer ou retirer ?
 - `openspec archive add-casaengine-project-converter` après la fusion.
 - Changements suivants : les écrans de SELECT.EXE, qui dépendront de `add-sprite-scale-rotation-tween` dans CasaEngineMonogame.

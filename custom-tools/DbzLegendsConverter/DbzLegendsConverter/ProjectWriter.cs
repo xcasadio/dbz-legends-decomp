@@ -4,7 +4,7 @@ using CasaEngine.Framework.Configuration.Project;
 
 namespace DbzLegendsConverter;
 
-/// <summary>Writes the whole CasaEngine project: the title screen assets and world, the catalog and the project file.</summary>
+/// <summary>Writes the whole CasaEngine project: the title screen assets, cutscenes and world, the catalog and the project file.</summary>
 public static class ProjectWriter
 {
     public const string ProjectName = "DbzLegends";
@@ -22,7 +22,9 @@ public static class ProjectWriter
         try
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen);
-            TitleScreenWorld world = TitleScreenWorldWriter.Write(assets, constants);
+            IReadOnlyList<TitleWorldEntity> layout = TitleScreenWorldWriter.WriteBandAssetsAndLayout(assets, constants);
+            TitleScreenCutscenes cutscenes = TitleScreenCutsceneWriter.Write(layout, constants);
+            TitleScreenWorld world = TitleScreenWorldWriter.Write(layout, cutscenes.EntranceId);
             EditorAssetCatalogService.Save();
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);

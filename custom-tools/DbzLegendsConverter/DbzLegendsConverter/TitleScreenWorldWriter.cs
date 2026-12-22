@@ -11,8 +11,27 @@ using PsxTools;
 
 namespace DbzLegendsConverter;
 
+/// <summary>The role of an entity of the title world, which decides how the cutscene animates it.</summary>
+public enum TitleEntityRole
+{
+    Background,
+    Logo,
+    Copyright,
+    PressStart,
+    Band,
+}
+
 /// <summary>One entity of the title world, with where it starts and where the entrance brings it.</summary>
-public sealed record TitleWorldEntity(string Name, string SpriteName, Vector2 Start, Vector2 Final, bool StartsVisible);
+public sealed record TitleWorldEntity(
+    string Name,
+    string SpriteName,
+    TitleEntityRole Role,
+    Vector2 Start,
+    Vector2 Final,
+    bool StartsVisible,
+    int DrawOrder,
+    SpriteBlendMode BlendMode,
+    Color Color);
 
 /// <summary>What <see cref="TitleScreenWorldWriter.Write"/> wrote.</summary>
 public sealed record TitleScreenWorld(string RelativePath, IReadOnlyList<TitleWorldEntity> Entities);
@@ -48,43 +67,69 @@ public static class TitleScreenWorldWriter
     // larger band.
     public const string BandImageName = "title-band";
 
-    public static TitleScreenWorld Write(TitleScreenAssets assets, TitleExeConstants constants)
+    /// <summary>
+    /// The entities of the title world, in draw submission order: one per TITLE.B sprite, then the two bands. Writes the
+    /// band image and the band sprites, which do not come from TITLE.B.
+    /// </summary>
+    public static IReadOnlyList<TitleWorldEntity> WriteBandAssetsAndLayout(TitleScreenAssets assets, TitleExeConstants constants)
     {
         ArgumentNullException.ThrowIfNull(assets);
         ArgumentNullException.ThrowIfNull(constants);
 
-        var entities = new List<Entity>();
         var layout = new List<TitleWorldEntity>();
-
         foreach (TitleSpriteAsset sprite in assets.Sprites)
         {
             (int startGroupX, int finalGroupX) = GroupX(sprite.GroupIndex, constants);
-            Vector2 start = ToWorld(GroupOriginOnScreen(startGroupX, constants));
-            Vector2 final = ToWorld(GroupOriginOnScreen(finalGroupX, constants));
-            bool startsVisible = sprite.GroupIndex != PressStart;
-            int drawOrder = sprite.GroupIndex is BackgroundLeft or BackgroundRight ? BackgroundDrawOrder : ForegroundDrawOrder;
-            string entityName = sprite.Name;
-
-            entities.Add(CreateSpriteEntity(entityName, sprite.Name, start, drawOrder, SpriteBlendMode.Opaque, Color.White, startsVisible));
-            layout.Add(new TitleWorldEntity(entityName, sprite.Name, start, final, startsVisible));
+            TitleEntityRole role = Role(sprite.GroupIndex);
+            layout.Add(new TitleWorldEntity(
+                sprite.Name,
+                sprite.Name,
+                role,
+                ToWorld(GroupOriginOnScreen(startGroupX, constants)),
+                ToWorld(GroupOriginOnScreen(finalGroupX, constants)),
+                StartsVisible: role != TitleEntityRole.PressStart,
+                role == TitleEntityRole.Background ? BackgroundDrawOrder : ForegroundDrawOrder,
+                SpriteBlendMode.Opaque,
+                Color.White));
         }
 
-        foreach ((string name, string spriteName, Vector2 start, Vector2 final) in WriteBands(constants))
+        foreach ((string name, Vector2 start, Vector2 final) in WriteBands(constants))
         {
-            entities.Add(CreateSpriteEntity(name, spriteName, start, BandDrawOrder, SpriteBlendMode.Subtractive,
-                BandColor(constants), visible: true));
-            layout.Add(new TitleWorldEntity(name, spriteName, start, final, StartsVisible: true));
+            layout.Add(new TitleWorldEntity(name, name, TitleEntityRole.Band, start, final, StartsVisible: true,
+                BandDrawOrder, SpriteBlendMode.Subtractive, BandColor(constants)));
         }
 
-        entities.Insert(0, CreateCamera());
+        return layout;
+    }
 
-        var world = new World { Name = WorldName, FileName = WorldRelativePath };
+    /// <summary>Writes the world with the layout's entities and a 2D camera; the world starts the given cutscene.</summary>
+    public static TitleScreenWorld Write(IReadOnlyList<TitleWorldEntity> layout, Guid startupCutsceneAssetId)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+
+        var entities = new List<Entity>(layout.Count + 1) { CreateCamera() };
+        foreach (TitleWorldEntity entity in layout)
+        {
+            entities.Add(CreateSpriteEntity(entity.Name, entity.SpriteName, entity.Start, entity.DrawOrder, entity.BlendMode,
+                entity.Color, entity.StartsVisible));
+        }
+
+        var world = new World { Name = WorldName, FileName = WorldRelativePath, StartupCutsceneAssetId = startupCutsceneAssetId };
         world.EnvironmentSettings.BackgroundColor = Color.Black;
         EditorWorldWriter.SaveWorld(world, entities);
         EditorAssetCatalogService.Add(world.Id, WorldName, WorldRelativePath);
 
         return new TitleScreenWorld(WorldRelativePath, layout);
     }
+
+    private static TitleEntityRole Role(int groupIndex) => groupIndex switch
+    {
+        BackgroundLeft or BackgroundRight => TitleEntityRole.Background,
+        Logo => TitleEntityRole.Logo,
+        Copyright => TitleEntityRole.Copyright,
+        PressStart => TitleEntityRole.PressStart,
+        _ => throw new InvalidDataException($"TITLE.B group {groupIndex} has no role on the title screen."),
+    };
 
     /// <summary>
     /// The group's x at the start and at the end of the entrance (UpdateTitleScreen @ 0x80021E28). The slide offset goes
@@ -118,7 +163,7 @@ public static class TitleScreenWorldWriter
         return new Color(channel, channel, channel, 255);
     }
 
-    private static IEnumerable<(string Name, string SpriteName, Vector2 Start, Vector2 Final)> WriteBands(TitleExeConstants constants)
+    private static IEnumerable<(string Name, Vector2 Start, Vector2 Final)> WriteBands(TitleExeConstants constants)
     {
         int width = constants.BandWidth;
         int upperHeight = constants.UpperBandBottom;
@@ -134,9 +179,9 @@ public static class TitleScreenWorldWriter
 
         // The bands are screen-space quads: x0 = -x for the upper band and x0 = x for the lower one, x going from
         // BandStartX to 0 (UpdateTitleScreen states 0 and 2).
-        yield return (upper, upper,
+        yield return (upper,
             ToWorld(new Vector2(-constants.BandStartX, 0)), ToWorld(Vector2.Zero));
-        yield return (lower, lower,
+        yield return (lower,
             ToWorld(new Vector2(constants.BandStartX, constants.LowerBandTop)), ToWorld(new Vector2(0, constants.LowerBandTop)));
     }
 
