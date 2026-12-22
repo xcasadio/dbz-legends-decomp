@@ -123,7 +123,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   - Aucun `AGENTS.md` n'a été créé (P1). `.claude/agents/`, `.github/` et `.codex/config.toml` ne sont pas modifiés.
   - Validation : `openspec validate --all` ne trouve rien à valider pour l'instant. `.serena/` n'est pas indexé.
 
-### ⏳ T1.2 — Écrire `openspec/config.yaml`
+### ✅ T1.2 — Écrire `openspec/config.yaml`
 
 - Objectif : faire porter aux artefacts les règles de ce dépôt.
 - Fichiers : `openspec/config.yaml`.
@@ -143,6 +143,12 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   5. **Actions de cycle de vie** : build et revue à la fin de l'apply, vérification de la doc avant l'archive.
 - Validation : `openspec validate` ; `openspec lifecycle` ; `openspec instructions apply`.
 - Commit : `chore(openspec): configure project context, artifact rules and lifecycle actions`
+- Note (2026-12-22) :
+  - Même format que CasaEngine. Tous les éléments de `rules` et d'`operations` sont entre guillemets : un « : » non protégé fait ignorer les règles de l'artefact.
+  - Le contexte décrit le dépôt, `data/` et la règle de dépendance vers CasaEngine (D3).
+  - La règle de build ne fige aucune commande non vérifiée (P2) : chaque tâche écrit celle de son projet, après l'avoir vérifiée.
+  - Actions de cycle de vie : `build-and-test` (auto) ; `no-game-assets-check` (auto), qui liste les ressources du jeu commitées et les signale si aucune décision de l'auteur n'existe (O3 reste ouvert) ; `independent-review` (suggest).
+  - Validation : `openspec validate --all` passe ; `openspec lifecycle actions` liste les actions ; `openspec update --dry-run --json` ne montre aucun avertissement.
 
 ### ⏳ T1.3 — Mettre à jour les règles des agents
 

@@ -4,28 +4,90 @@ context: |
   Language: French (fr-FR)
   All artifacts must be written in French (fr-FR).
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Projet : décompilation de DRAGON BALL Z LEGENDS (SLPS_003.55, PlayStation, MIPS).
+  Contenu du dépôt :
+  - analyse Ghidra (ReVa) et émulateur PCSX-Redux comme sources de preuve ;
+  - port C# du runtime d'origine dans custom-tools/DbzLegendsAnalyser/DbzLegendsRemaster ;
+  - outils de lecture des formats dans custom-tools/DbzLegendsAnalyser ;
+  - un convertisseur (à venir) qui crée un projet CasaEngine à partir des ressources du jeu,
+    et les menus de DBZ Legends refaits dans CasaEngine.Editor.
+  Les ressources extraites du disque sont dans data/ (ignoré par git, présent dans le
+  checkout principal D:\development\repo\dbz-legends-decomp). Le dépôt est public ; le
+  suivi git du projet CasaEngine généré n'est pas encore décidé (question de l'auteur).
+  Le moteur et l'éditeur vivent dans le dépôt CasaEngineMonogame, qui a son propre
+  openspec/. Un besoin moteur ou éditeur s'y formule en changement générique ; un
+  changement d'ici cite l'identifiant du changement CasaEngine dont il dépend.
+  Règles des agents : .github/copilot-instructions.md (importé par CLAUDE.md). Les
+  conclusions de rétro-ingénierie et les choix de fidélité du port restent dans la
+  session principale ; les résultats des sous-agents sont des entrées à vérifier.
+  Principe absolu : ne rien inventer, ne rien supposer, demander. Toute adresse, tout
+  format, tout comportement affirmé vient de Ghidra, de l'émulateur, du code ou de
+  l'auteur, avec sa source citée.
+
+rules:
+  proposal:
+    - "Poser à l'auteur, en une seule fois, toutes les questions dont la réponse change le travail, avant d'écrire la proposition."
+    - "Séparer les faits vérifiés (adresse Ghidra, fichier:ligne, mesure dans l'émulateur) des hypothèses ; une hypothèse non confirmée devient une question."
+    - "Écrire explicitement le périmètre et le hors-périmètre."
+    - "Lister les changements CasaEngineMonogame dont ce changement dépend, par identifiant ; la tâche concernée reste ⚠️ tant que ce changement n'est pas archivé."
+  specs:
+    - "Pour un comportement du jeu d'origine, citer la preuve (fonction et adresse Ghidra, ou mesure dans l'émulateur) et son niveau (CERTAIN, PROBABLE, INCONNU)."
+  design:
+    - "Ne rien commiter de data/ ; toute ressource du jeu qui entrerait dans git (images, sons, projet généré) est une décision de l'auteur, posée en question."
+    - "Réutiliser le code existant de custom-tools/DbzLegendsAnalyser avant d'en écrire un nouveau ; ne pas dupliquer un lecteur de format."
+  tasks:
+    - "Préfixer chaque tâche d'une icône de statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done, ⚠️ Blocked."
+    - "Une tâche = un commit atomique, message en anglais au format type(area): summary, qui inclut la mise à jour de tasks.md."
+    - "Indiquer pour chaque tâche sa validation : la commande de build du projet touché, vérifiée dans le dépôt avant d'être écrite, et les tests ou la vérification visuelle."
+
+operations:
+  apply:
+    guidance:
+      - "Travailler sur une branche dédiée créée depuis main ; ne jamais committer sur main, ne jamais pousser."
+      - "Une seule tâche à la fois ; passer la tâche en 🚧 avant de commencer, en ✅ ou 🧪 à la fin ; ne jamais laisser de 🚧 en fin de session."
+      - "Information manquante, contradiction ou décision à prendre — passer la tâche en ⚠️, écrire la question dans tasks.md et s'arrêter."
+      - "Indexer fichier par fichier (git add <chemin>), jamais git add -A ni git add . ; ne jamais indexer .serena/ ni un secret."
+      - "Build obligatoire avant ✅ dès que du code est touché ; si le build est impossible, la tâche reste 🧪 avec la raison écrite."
+  archive:
+    guidance:
+      - "Terminer par le rapport de fin de tâche (Changed files, Validation, Assumptions, Risks, Next useful step)."
+
+lifecycle:
+  actions:
+    build-and-test:
+      title: Build et tests de fin d'implémentation
+      instructions: |
+        Lancer la commande de build de chaque projet touché par le changement (celle écrite
+        dans tasks.md), puis ses tests s'il en a. Rapporter le résultat exact. En cas
+        d'échec, ne pas déclarer l'implémentation terminée : repasser la tâche concernée en
+        ⚠️ ou 🧪 avec la sortie d'erreur.
+    no-game-assets-check:
+      title: Ressources du jeu dans le changement
+      instructions: |
+        Lister avec git diff main --stat les ressources du jeu que le changement commite
+        (images, sons, fichiers du disque, projet généré). S'il y en a sans décision écrite
+        de l'auteur, les lui signaler avant de continuer.
+    independent-review:
+      title: Revue indépendante
+      instructions: |
+        Pour un changement non trivial, faire vérifier l'implémentation par l'agent verifier
+        avant de la déclarer faite. Rapporter son verdict tel quel.
+
+  triggers:
+    - on: change.apply.completed
+      action: build-and-test
+      mode: auto
+    - on: change.apply.completed
+      action: no-game-assets-check
+      mode: auto
+    - on: change.apply.completed
+      action: independent-review
+      mode: suggest
+    - on: change.archive.before
+      action: no-game-assets-check
+      mode: auto
+
 githubCopilot:
   cloudAgent: false
 skillsScope: project
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
