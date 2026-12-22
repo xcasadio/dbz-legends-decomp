@@ -11,7 +11,7 @@ Voir `proposal.md` (Why) et `specs/casaengine-project-converter/spec.md` (exigen
   - CasaEngine : `DotNetVersion` = 9.0 (`Directory.Build.props:3`), et `CasaEngine.csproj` cible `net$(DotNetVersion)-windows`.
 - **Décodeurs déjà présents dans `PsxTools`** : `LzssDecompressor`, `PsxImageDecoder`, `TimLoader`, `BinaryReaderHelper`. `PsxTools` référence les paquets `MonoGame.Framework.DesktopGL` et `MonoGame.Framework.WindowsDX` 3.8.*.
 - **Structure de `TITLE.B`.** Elle est décrite par `docs/TITLE_B_FILE_FORMAT_ANALYSIS.md` : un en-tête, un script de chargement de 6 entrées, 5 groupes de sprites, des palettes. Elle est lue aujourd'hui dans le viewer `DbzLegendsAnalyser/Viewers/TITLE_B_View.cs`, et rejouée par le port (`DbzLegendsRemaster/TITLE_EXE/TitleImages.cs`, `TitleScreenTask.cs`).
-- **Un projet CasaEngine** est un fichier `.json`, avec `FirstWorldLoaded`, `VirtualResolution` et `IsFixedTimeStep`, plus `AssetInfos.json`, des `.world`, des `.sprite` et des `.cutscene` (modèle : `CasaEngineMonogame/Projects/SpriteCutsceneSample`).
+- **Un projet CasaEngine** est un fichier `.json`, avec `FirstWorldLoaded`, `FirstScreenName`, `UIInputMapping`, `VirtualResolution` et `IsFixedTimeStep`, plus `AssetInfos.json`, des `.world`, des `.sprite`, des `.uiscreen` et leur XAML (modèle d'écran animé : `CasaEngineMonogame/Projects/PixelUiSample`, écran `Splash`).
 - **Les sous-modules.** CasaEngine a ses propres sous-modules `MGUI` et `NvgSharp`. DBZ a déjà `custom-tools/MGUI` et `custom-tools/PsxSdkMonogame`.
 
 ## Goals / Non-Goals
@@ -41,7 +41,7 @@ Chaque décision ci-dessous est vérifiée contre la règle « moteur moderne »
 3. **Un projet console à part**, `custom-tools/DbzLegendsConverter/DbzLegendsConverter.csproj` (`net9.0-windows`), avec sa propre solution `DbzLegendsConverter.slnx`. Il référence `PsxFormats` (décision 5) et les projets runtime de CasaEngine nécessaires (au minimum `CasaEngine.csproj`).
    - *Alternative :* l'ajouter à `DbzLegendsAnalyser.slnx`.
    - *Rejetée parce que :* construire l'analyseur obligerait alors à construire CasaEngine et ses sous-modules.
-4. **Écriture des assets par le code de CasaEngine.** Les `.sprite`, `.world`, `.cutscene` et `AssetInfos.json` sont écrits par les sérialiseurs du moteur (par exemple `CutsceneAssetJsonSerializer` pour les cinématiques), jamais par du JSON écrit à la main. La première tâche vérifie, pour chaque type d'asset, qu'un chemin d'écriture existe hors de l'éditeur. S'il en manque un, la tâche passe ⚠️ et un changement CasaEngine est proposé, sans contournement.
+4. **Écriture des assets par le code de CasaEngine.** Les `.sprite`, `.world`, `.uiscreen`, le XAML et `AssetInfos.json` sont écrits par les sérialiseurs du moteur, jamais par du JSON ou du XAML écrit à la main. Le `.uiscreen` passe par `EditorAssetJsonSerializer` (`SaveUIScreenAsset`). Le XAML passe par `UIScreenXamlSerializer.Serialize(UIScreenDocument)` de `CasaEngine.EditorServices`, dont la tâche 4.3 vérifie l'usage hors de l'éditeur. La première tâche vérifie, pour chaque type d'asset, qu'un chemin d'écriture existe hors de l'éditeur. S'il en manque un, la tâche passe ⚠️ et un changement CasaEngine est proposé, sans contournement.
 5. **Une bibliothèque de formats sans MonoGame, `PsxFormats`** (décision de l'auteur du 2026-12-22, option (a) du blocage de la tâche 1.1).
    - Projet `custom-tools/DbzLegendsAnalyser/PsxFormats/PsxFormats.csproj`, `net9.0`, sans aucun paquet. L'espace de noms reste `PsxTools`, pour ne toucher aucun appelant des types déplacés.
    - Il reçoit `LzssDecompressor` et `BinaryReaderHelper`, déplacés tels quels, et `PsxImageDecoder` sans MonoGame : ses types (`PsxClut`, `PsxPixelMode`, `PsxImageLayout`, `PsxImageFormat`) et `DecodeToRgba`, qui rend des octets RGBA.
@@ -60,13 +60,15 @@ Chaque décision ci-dessous est vérifiée contre la règle « moteur moderne »
    - L'intervalle se lit dans le code (l'argument du `VSync` appelé par la boucle, adresse Ghidra), puis il est confirmé dans PCSX-Redux en comptant les frames d'une durée connue.
    - La fréquence NTSC est une constante matérielle, citée avec sa source dans la doc. Le disque est SLPS, donc japonais et NTSC.
    - Tant que la mesure n'est pas faite, la tâche de la cinématique reste ⚠️.
-8. **Traduction des animations en actions existantes, toutes en secondes :**
-   - fondu d'entrée et de sortie : `TintSprite` de chaque entité, du noir à la couleur neutre (luminosité PSX 0x80) ;
-   - glissements : `MoveSprite`, à la vitesse `pas × cadence` ;
-   - clignotement : `Repeat` (0 = sans fin), avec `ShowSprite`, `HideSprite` et `Wait` ;
-   - sortie : `ExitOnInput` sur Start, et le délai d'inactivité par `Wait`.
-   - Le design exact de la sortie sur délai, dans un `Parallel` avec le clignotement sans fin, est vérifié contre la sémantique des actions existantes (spec `cutscene-actions` de CasaEngine). Si les actions existantes ne permettent pas de l'exprimer, la tâche passe ⚠️ et un changement CasaEngine est proposé.
-9. **Les bandes soustractives.** D'après `docs/tasks/TITLE_EXE_STATUS.md:102-106`, les deux bandes échantillonnent le texel `0xFFFF` (bit de semi-transparence posé), que la tâche titre téléverse elle-même, avec `abr = 2` (soustraction) : ce sont les barres noires. Ce texel ne vient donc pas de `TITLE.B`. Le convertisseur génère cette petite image blanche et cite l'adresse du téléversement. Les bandes sont rendues par des sprites en `SpriteBlendMode.Subtractive`, le mélange soustractif standard du moteur. Le mode `Mode2` de la semi-transparence PSX de CasaEngine n'est pas utilisé : la règle « moteur moderne » interdit de recréer le fonctionnement PSX. L'écart visuel éventuel avec une capture de PCSX-Redux est noté, pas corrigé par une feature PSX.
+8. **L'écran titre est un écran d'interface animé** (décision de l'auteur du 2026-12-22, option B ; remplace la traduction en cinématiques des tâches 4.1 et 4.2). Toutes les durées sont des secondes, issues des frames du jeu divisées par la cadence mesurée (décision 7) :
+   - fondu d'entrée et de sortie : `fade_screen` du `.uiscreen`, dans `on_open_command` pour l'entrée ;
+   - glissements : propriétés `RenderTransform.Translation` des `Image`, de la position de départ à la position finale, en `n / cadence` secondes ;
+   - clignotement de PRESS START : une `Sequence` imbriquée (`Opacity` à 1, attente, `Opacity` à 0, attente). L'état 3 bascule toutes les 8 frames et passe au fondu de sortie à la frame 401 : 25 cycles, soit `repeatCount` 24 (`repeatCount` compte les tours après le premier) ;
+   - délai d'inactivité : la fin de l'animation, qui lance sa `completed_command` (le fondu de sortie) ; il n'y a pas de minuteur ;
+   - sortie sur Start : `input_commands` lie l'entrée `start` du mapping de l'interface à la même commande de sortie ;
+   - l'animation part de `on_open_command` (`play_animation`).
+   - Une `Sequence` imbriquée compte pour toute sa durée depuis la correction MGUI faite dans `add-ui-screen-animations` (tâche 6.1 de ce changement).
+9. **Les bandes soustractives.** D'après `docs/tasks/TITLE_EXE_STATUS.md:102-106`, les deux bandes échantillonnent le texel `0xFFFF` (bit de semi-transparence posé), que la tâche titre téléverse elle-même, avec `abr = 2` (soustraction) : ce sont les barres noires. Ce texel ne vient donc pas de `TITLE.B`. Le convertisseur génère cette petite image blanche et cite l'adresse du téléversement. Les bandes sont des `Image` du XAML en `BlendType="Subtractive"`, le mélange soustractif standard de MGUI dans CasaEngine (déjà utilisé par `Projects/PixelUiSample`). Le mode `Mode2` de la semi-transparence PSX de CasaEngine n'est pas utilisé : la règle « moteur moderne » interdit de recréer le fonctionnement PSX. L'écart visuel éventuel avec une capture de PCSX-Redux est noté, pas corrigé par une feature PSX.
 10. **Le dossier de sortie par défaut est `projects/DbzLegends/`** à la racine du dépôt, ignoré par une ligne de `.gitignore`.
 
 ## Risks / Trade-offs
@@ -77,6 +79,8 @@ Chaque décision ci-dessous est vérifiée contre la règle « moteur moderne »
 - [Une constante peut être écrite en deux instructions (`lui` et `ori`) ou calculée] → la table accepte un motif sur plusieurs instructions. Une valeur calculée à l'exécution ne se lit pas : elle est signalée et passe en question.
 - [L'écart entre 59.94 Hz et une cadence d'affichage différente sur PC] → aucun : CasaEngine avance par le temps, et le projet reproduit la durée et non le nombre d'images.
 - [Un chemin d'écriture d'asset peut n'exister que dans l'éditeur] → décision 4 : ⚠️ et changement CasaEngine, sans contournement.
+- [Le placement d'une `Image` MGUI ne suit pas forcément l'origine d'un `.sprite`] → la tâche 4.3 vérifie si MGUI applique l'origine du sprite. Sinon, la position XAML se calcule depuis le coin haut-gauche (`(localX − 128, localY − 128)` depuis l'origine du groupe, tâche 2.2), sans feature ajoutée au moteur.
+- [La mise à l'échelle de l'interface diffère de celle d'un monde] → la comparaison avec PCSX-Redux est refaite à la tâche 4.3.
 
 ## Migration Plan
 

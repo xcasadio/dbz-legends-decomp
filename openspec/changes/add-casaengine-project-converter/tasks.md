@@ -115,6 +115,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Éditeur : `CasaEngine.Editor --project projects/DbzLegends/DbzLegends.json --open-asset TitleScreen.world` ouvre le monde, 14 entités, aucun avertissement ni erreur dans le journal. En Play (`--remote`, `casa-editor call play.start` puis `capture.viewport`), le monde s'affiche dans sa disposition de départ.
   - Comparaison faite avec la 4.2 : l'état final de l'entrée dans le moteur (Play, capture du viewport) contre la capture PCSX-Redux de l'état 4 donne un écart absolu moyen de 11,78 / 11,51 / 8,77 (RVB), le même que la recomposition hors moteur.
   - Reste pour ✅ : la vérification visuelle de l'auteur.
+  - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : le monde à entités et les bandes en sprites sont retirés, et la recette de l'auteur porte sur 4.3. La projection mesurée ici (facteur 1/2, écart avec PCSX-Redux) sert de référence à 4.3.
 - [ ] 🧪 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
   - la cinématique passe la validation du moteur ;
   - un test vérifie qu'aucune `WaitFrames` ni `FadeScreenFrames` n'est générée ;
@@ -126,6 +127,28 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Tests `TitleScreenCutsceneWriterTests` : les deux cinématiques se rechargent et passent `Validate()` ; aucune `WaitFrames` ni `FadeScreenFrames` ; vitesse de glissement = 80 × 19,942 px/s pour le logo, le copyright et les deux bandes ; durées 16 / 4 / 8 / 25 tours / 1 / 16 frames ; `startup_cutscene_asset_id` du monde = id catalogue de l'entrée. Convertisseur : 49/49. Build : 0 avertissement, 0 erreur.
   - Éditeur (Play, `casa-editor call play.start` puis `capture.viewport`) : l'entrée se termine, PRESS START clignote (visible puis caché sur deux captures successives), et après environ 22 s le fondu de sortie sur délai donne un écran noir.
   - **Non confirmé : la sortie par Start.** Entrée envoyée à la fenêtre de l'éditeur (WScript `SendKeys`, puis `keybd_event` après `SetForegroundWindow`, touche tenue 150 ms) : les captures 0,3 s et 1,8 s après sont identiques à celle d'avant (moyenne RVB 86,4 / 73,2 / 72,2). Le contrôle à distance n'a aucune commande d'entrée (`casa-editor commands` : seulement `play.status`, `play.start`, `play.stop`). Cause non établie ; à vérifier à la main par l'auteur (Entrée ou Start de la manette en Play).
+  - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : les deux cinématiques et leur mapping sont retirés. Leur chronologie (`TitleScreenTimeline`, durées en secondes, 25 tours de clignotement) est reprise telle quelle.
+- [ ] ⚠️ 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
+  - monter le sous-module `custom-tools/CasaEngineMonogame` sur le commit qui contient `add-ui-screen-animations` archivé ;
+  - écrire `Screens/title.xaml` par `UIScreenXamlSerializer` : une `Image` par sprite (positions finales en coordonnées de l'écran 320×240), les deux bandes en `BlendType="Subtractive"`, PRESS START à `Opacity` 0 ;
+  - écrire `Screens/title.uiscreen` par `EditorAssetJsonSerializer`, avec :
+    - `ui_animations` : une `Sequence` qui suit `TitleScreenTimeline` : un `Delay` égal au fondu d'entrée, les glissements (`RenderTransform.Translation`), puis le clignotement par `Sequence` imbriquée, `repeatCount` 24 ;
+    - `completed_command` : la sortie ;
+    - `input_commands` : `start` → sortie ;
+    - `on_open_command` : fondu d'entrée (`fade_screen`) puis `play_animation` ;
+    - la commande de sortie : fondu, puis `wait_fade` ;
+  - écrire le mapping de l'interface (`UIInputMapping`, entrée `start` sur Start), un monde vide (`FirstWorldLoaded`), et `FirstScreenName` ;
+  - retirer la génération du monde à entités, des cinématiques et de `title-input.buttonsMapping` ;
+  - vérifier si MGUI applique l'origine d'un `.sprite` à une `Image` (design, risques).
+
+  Validation :
+  - un test recharge l'écran par `UIScreenAsset` et passe les contrôles de `DataDrivenScreen` ;
+  - un test vérifie les durées (frames / cadence) et le `repeatCount` ;
+  - un test vérifie qu'aucun `.cutscene` n'est écrit ;
+  - le projet se lance : entrée, clignotement, sortie par Start et par délai (vérification notée) ;
+  - une capture de l'état final de l'entrée est comparée à celle de PCSX-Redux (état 4), comme en 4.1.
+
+  ⚠️ Bloquée : le changement CasaEngine `add-ui-screen-animations` n'est pas archivé. Il est implémenté sur la branche `xcasadio/ui-screen-timeline`, non poussée ; reste la vérification manuelle de l'aperçu de l'éditeur (sa tâche 4.1).
 
 ## 5. Intégration
 
@@ -141,11 +164,12 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 - **Reproductibilité (tâche 2.2) :** `Texture`, `World`, `CutsceneAsset` et `StaticSpriteComponent` n'ont pas de constructeur qui prend leur id. Décision de l'auteur (2026-12-22) : pas de changement CasaEngine ; les ids de ces assets changent d'un lancement à l'autre, seuls les PNG et les ids des sprites sont stables. Depuis la 4.1, les entités et leurs `StaticSpriteComponent` ont aussi des ids stables (`Entity(Guid)`, et l'`id` passé à `Load`) ; restent variables les ids des textures, du monde et du composant de la caméra.
 
-- **4.2, constat (pas une question) :** la sortie sur délai s'exprime sans changement du moteur. L'état 3 bascule le clignotement toutes les 8 frames (compteur 8, 16, …, 400) et passe au fondu de sortie à la frame 401 : c'est un `Repeat` fini de 25 tours (`Wait`, `ShowSprite`, `Wait`, `HideSprite`), suivi du fondu. `ExitOnInput` sur Start, armé avant, mène à la cinématique de sortie.
+- **4.2, constat (pas une question) :** l'état 3 bascule le clignotement toutes les 8 frames (compteur 8, 16, …, 400) et passe au fondu de sortie à la frame 401, soit 25 tours. En 4.3, cela devient une `Sequence` imbriquée de `repeatCount` 24, dont la fin lance la sortie.
+- **4.3, bloquée :** attend l'archivage du changement CasaEngine `add-ui-screen-animations`.
 
 ## Workflow follow-up
 
-- Recette de l'auteur dans CasaEngine.Editor (tâches 4.1 et 4.2 en 🧪 jusque-là), sortie par Start comprise.
-- **4.2, question :** la touche Entrée du clavier comme alternative à Start dans `title-input` est un choix du convertisseur, pas une donnée du jeu. À garder, changer ou retirer ?
+- Recette de l'auteur dans CasaEngine.Editor de l'écran titre de la tâche 4.3, sortie par Start comprise.
+- **4.3, question :** faut-il une touche du clavier en plus de Start dans le mapping de l'interface ? Ce serait un choix du convertisseur, pas une donnée du jeu. L'ancien `title-input` de la 4.2 utilisait Entrée.
 - `openspec archive add-casaengine-project-converter` après la fusion.
 - Changements suivants : les écrans de SELECT.EXE, qui dépendront de `add-sprite-scale-rotation-tween` dans CasaEngineMonogame.

@@ -25,7 +25,12 @@ Le projet généré SHALL s'ouvrir dans CasaEngine.Editor et se lancer dans le j
 #### Scenario: Ouverture dans l'éditeur
 
 - **WHEN** l'auteur ouvre le projet généré dans CasaEngine.Editor
-- **THEN** le monde de l'écran titre et sa cinématique se chargent sans erreur, et la cinématique passe la validation du moteur
+- **THEN** l'écran titre (`.uiscreen` et son XAML) se charge sans erreur et passe les contrôles de chargement du moteur
+
+#### Scenario: Lancement du jeu
+
+- **WHEN** le projet généré est lancé dans le jeu CasaEngine
+- **THEN** l'écran titre s'ouvre au démarrage, au-dessus d'un monde vide
 
 ### Requirement: Images et sprites de l'écran titre
 
@@ -57,16 +62,16 @@ Toute durée ou tout pas exprimé par frame dans le jeu d'origine SHALL être co
 #### Scenario: Glissement
 
 - **WHEN** un sprite glisse de `d` unités par frame pendant `n` frames dans l'écran d'origine, à une cadence mesurée de `f` images par seconde
-- **THEN** la cinématique générée le déplace de `d × n` unités à la vitesse de `d × f` unités par seconde
+- **THEN** l'animation générée le déplace de `d × n` unités en `n / f` secondes
 
 #### Scenario: Aucune action en frames
 
-- **WHEN** on cherche `WaitFrames` ou `FadeScreenFrames` dans les cinématiques générées
-- **THEN** on n'en trouve aucune
+- **WHEN** on relit les animations et les commandes de l'écran généré
+- **THEN** toutes leurs durées sont des temps, et aucune action ne compte des frames
 
-### Requirement: Cinématique de l'écran titre
+### Requirement: Écran titre animé
 
-La cinématique générée SHALL rejouer la suite de l'écran titre d'origine : fondu d'entrée, glissements d'entrée, clignotement de PRESS START, sortie sur appui de Start ou à la fin du délai d'inactivité, fondu de sortie. Elle n'utilise que des actions existantes du moteur.
+L'écran d'interface généré SHALL rejouer la suite de l'écran titre d'origine : fondu d'entrée, glissements d'entrée, clignotement de PRESS START, sortie sur appui de Start ou à la fin du délai d'inactivité, fondu de sortie. Il SHALL n'utiliser que des features du moteur : `ui_animations`, `play_animation`, `input_commands`, `fade_screen` et `wait_fade` (changement CasaEngine `add-ui-screen-animations`). Le délai d'inactivité SHALL être la fin d'une animation, jamais un minuteur.
 
 #### Scenario: Délai d'inactivité
 

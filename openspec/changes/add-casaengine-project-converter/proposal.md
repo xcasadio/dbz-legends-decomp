@@ -10,7 +10,9 @@ Les menus de DRAGON BALL Z LEGENDS doivent être refaits dans CasaEngine.Editor.
 
 Écrire ce projet à la main recopierait des centaines de valeurs : rectangles de sprites, palettes, positions, durées, pas d'animation. Aucune de ces recopies ne serait vérifiable.
 
-Un convertisseur lit les ressources du jeu et génère ce projet. Tant qu'il n'existe pas, aucun écran ne peut être refait. L'écran titre (TITLE.EXE et `SUB/TITLE.B`) sert de pilote : il est le mieux documenté (`docs/tasks/TITLE_EXE_*.md`, `docs/TITLE_B_FILE_FORMAT_ANALYSIS.md`), et ses animations n'ont besoin d'aucune action CasaEngine nouvelle (analyse du 2026-12-22).
+Un convertisseur lit les ressources du jeu et génère ce projet. Tant qu'il n'existe pas, aucun écran ne peut être refait. L'écran titre (TITLE.EXE et `SUB/TITLE.B`) sert de pilote : il est le mieux documenté (`docs/tasks/TITLE_EXE_*.md`, `docs/TITLE_B_FILE_FORMAT_ANALYSIS.md`).
+
+Un menu est un écran d'interface, pas un monde : décision de l'auteur du 2026-12-22 (option B). L'écran titre devient donc un écran MGUI piloté par les données (`.uiscreen` et XAML), animé par les animations de MGUI. Le changement CasaEngine `add-ui-screen-animations` apporte ce qui manquait : animations déclarées dans le `.uiscreen`, commande liée à une entrée, délai par la fin d'une animation.
 
 ## What Changes
 
@@ -24,8 +26,15 @@ Un convertisseur lit les ressources du jeu et génère ce projet. Tant qu'il n'e
   - le projet et son `AssetInfos.json` ;
   - les images du fond 320×240 et de l'atlas 256×256, décodées avec leurs palettes ;
   - un `.sprite` par sprite des 5 groupes de `TITLE.B` ;
-  - un monde avec une entité par sprite ;
-  - une cinématique qui rejoue l'écran : fondu d'entrée, glissements, clignotement de PRESS START, sortie sur Start ou au bout du délai d'inactivité, fondu de sortie.
+  - un écran d'interface (`.uiscreen` et son XAML) qui rejoue l'écran titre :
+    - les sprites sont des `Image` du XAML ;
+    - les bandes noires sont des `Image` en `BlendType="Subtractive"` ;
+    - fondu d'entrée et de sortie par `fade_screen` ;
+    - glissements et clignotement de PRESS START par les `ui_animations` ;
+    - sortie sur Start par `input_commands` ;
+    - délai d'inactivité par la `completed_command` de l'animation, sans minuteur ;
+  - le projet ouvre cet écran au démarrage (`FirstScreenName`) sur un monde vide, avec le mapping d'entrées de l'interface (`UIInputMapping`).
+  - Le monde à entités et les cinématiques des tâches 4.1 et 4.2 sont retirés par la tâche 4.3.
 - **Valeurs d'animation lues dans `data/TITLE.EXE`**, jamais recopiées dans le code (décision de l'auteur du 2026-12-22). Chaque constante est lue à son adresse prouvée dans Ghidra. Le convertisseur vérifie que l'instruction attendue s'y trouve, et s'arrête sur une erreur qui nomme l'adresse sinon.
 - **Temps, pas frames** (décision de l'auteur du 2026-12-22) : les durées et les pas par frame du jeu sont convertis en secondes et en unités par seconde, avec la cadence PSX mesurée. Le projet généré n'utilise aucune action comptée en frames.
 - **Le projet généré est ignoré par git** (décision de l'auteur du 2026-12-22) : il se reconstruit à partir de `data/` avec le convertisseur.
@@ -34,7 +43,7 @@ Un convertisseur lit les ressources du jeu et génère ce projet. Tant qu'il n'e
 
 ### New Capabilities
 
-- `casaengine-project-converter` : générer, à partir des fichiers extraits du disque de DBZ Legends, un projet CasaEngine ouvrable dans l'éditeur. Pour ce changement, cela couvre l'écran titre : images, sprites, monde et cinématique, avec des valeurs d'animation lues dans l'exécutable d'origine et converties en temps.
+- `casaengine-project-converter` : générer, à partir des fichiers extraits du disque de DBZ Legends, un projet CasaEngine ouvrable dans l'éditeur. Pour ce changement, cela couvre l'écran titre : images, sprites et écran d'interface animé, avec des valeurs d'animation lues dans l'exécutable d'origine et converties en temps.
 
 ### Modified Capabilities
 
@@ -48,4 +57,4 @@ Aucune.
 - **Code existant modifié** : DbzLegendsAnalyser s'adapte à la version plus récente de MGUI si son build l'exige ; les décodeurs cités passent de `PsxTools` dans `PsxFormats`, qui reçoit aussi le lecteur de structure de `TITLE.B` ; `PsxTools` garde la création des `Texture2D` (`PsxTextureFactory`), et `DbzLegendsAnalyser/Viewers/TITLE_B_View.cs` s'en sert.
 - **`.gitignore`** : le dossier du projet généré.
 - **Documentation** : un document du convertisseur dans `docs/`.
-- **Aucune dépendance vers un changement CasaEngine en cours** : le pilote n'utilise que des actions existantes (ShowSprite, HideSprite, MoveSprite, TintSprite, FadeScreen, Wait, Repeat, Parallel, ExitOnInput).
+- **Dépend du changement CasaEngine `add-ui-screen-animations`** (dépôt CasaEngineMonogame). La tâche 4.3 reste ⚠️ tant que ce changement n'est pas archivé ; le pointeur du sous-module `custom-tools/CasaEngineMonogame` avance alors sur le commit qui le contient.
