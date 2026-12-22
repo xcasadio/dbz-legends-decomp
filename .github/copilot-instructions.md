@@ -35,6 +35,25 @@ Invoke named roles without a `model` argument: their routing lives in the agent
 definitions. Only a truly ad-hoc agent sets `model` explicitly — never let a
 fan-out inherit the main-session model.
 
+## OpenSpec
+
+Depuis le 2026-12-22, un nouveau chantier de ce dépôt (convertisseur vers un projet
+CasaEngine, menus de DBZ Legends refaits dans CasaEngine.Editor) se planifie en
+changement OpenSpec, dans `openspec/changes/<id>/` :
+- créer le changement avec le skill `openspec-propose`, l'exécuter avec `openspec-apply-change` ;
+- tous les artefacts OpenSpec sont en français ; les titres de structure et les mots-clés
+  SHALL/MUST restent en anglais, parce que la validation d'OpenSpec en dépend ;
+- le contexte, les règles par artefact et les actions de cycle de vie sont dans
+  `openspec/config.yaml` ; contrôle : `openspec validate --all` ;
+- le moteur et l'éditeur vivent dans CasaEngineMonogame, qui a son propre `openspec/`.
+  Un changement d'ici cite par identifiant le changement CasaEngine dont il dépend, et la
+  tâche concernée reste ⚠️ tant que ce changement n'est pas archivé ;
+- les plans déjà ouverts dans `docs/tasks/` y restent jusqu'à leur fin ;
+- les skills `.claude/skills/openspec*` sont des copies de `.agents/skills/` régénérées par
+  `openspec update` : ne pas les modifier à la main.
+
+The pilotfish delegation brake above still applies to OpenSpec work.
+
 # Shell tools available
 
 The repository is developed on Windows.

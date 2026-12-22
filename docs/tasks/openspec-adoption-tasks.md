@@ -150,7 +150,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   - Actions de cycle de vie : `build-and-test` (auto) ; `no-game-assets-check` (auto), qui liste les ressources du jeu commitées et les signale si aucune décision de l'auteur n'existe (O3 reste ouvert) ; `independent-review` (suggest).
   - Validation : `openspec validate --all` passe ; `openspec lifecycle actions` liste les actions ; `openspec update --dry-run --json` ne montre aucun avertissement.
 
-### ⏳ T1.3 — Mettre à jour les règles des agents
+### ✅ T1.3 — Mettre à jour les règles des agents
 
 - Objectif : que les agents de ce dépôt planifient les nouveaux chantiers en changement OpenSpec (D5).
 - Fichiers : `.github/copilot-instructions.md` (nouvelle section « OpenSpec ») ; `docs/tasks/README.md` (index créé dans le commit du plan, une phrase de renvoi vers `openspec/changes/`).
@@ -159,6 +159,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   2. Ne pas toucher au frein pilotfish ni aux règles de rôle existantes.
 - Validation : `rg -n "OpenSpec" .github/copilot-instructions.md` ; `CLAUDE.md` l'importe toujours.
 - Commit : `docs(agents): make OpenSpec changes the plan format for new work`
+- Note (2026-12-22) : section « OpenSpec » ajoutée avant « Shell tools available » dans `.github/copilot-instructions.md`. Le frein pilotfish et les rôles ne sont pas modifiés. Renvoi ajouté dans `docs/tasks/README.md`. `CLAUDE.md` importe toujours `@.github/copilot-instructions.md`.
 
 ---
 

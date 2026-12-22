@@ -2,6 +2,8 @@
 
 Plans d'agent IA, un fichier par chantier, selon le modèle [plan-template.md](../plan-template.md). Légende des statuts : ⏳ Todo · 🚧 In progress · 🧪 Needs testing · ✅ Done · ⚠️ Blocked.
 
+Depuis le 2026-12-22, les nouveaux chantiers sont planifiés en changements OpenSpec dans [`openspec/changes/`](../../openspec/changes/) (`.github/copilot-instructions.md`, section « OpenSpec ») ; ce tableau ne liste que les plans ouverts avant cette date.
+
 Les autres fichiers de ce dossier sont des notes de rétro-ingénierie et de portage, non indexées ici.
 
 | Plan | Sujet | État |
