@@ -9,6 +9,7 @@ This folder contains documentation for the DBZ Legends decompilation project.
 | [FUNCTION_EXTRACTION.md](FUNCTION_EXTRACTION.md) | How to extract assembly from PSX executables |
 | [DECOMPILATION_GUIDE.md](DECOMPILATION_GUIDE.md) | Complete decompilation workflow (compile, compare, iterate) |
 | [DECOMPILATION_NOTES.md](DECOMPILATION_NOTES.md) | Knowledge base with patterns, tips, and discoveries |
+| [decisions/](decisions/README.md) | Architecture Decision Records |
 
 ## Quick Reference
 

@@ -8,18 +8,26 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 1. Socle
 
-- [ ] ⚠️ 1.1 Ajouter le sous-module `custom-tools/CasaEngineMonogame` (URL du dépôt CasaEngineMonogame, épinglé sur un commit de `main`) et initialiser ses sous-modules en récursif. Relever les versions et les variantes de MonoGame de CasaEngine et de `PsxTools`. Validation : `git submodule status --recursive` montre les sous-modules de CasaEngine initialisés, `dotnet build` du projet `CasaEngine.csproj` du sous-module passe, et le relevé des versions MonoGame est noté sous la tâche (⚠️ en cas de conflit).
+- [x] ✅ 1.1 Ajouter le sous-module `custom-tools/CasaEngineMonogame` (URL du dépôt CasaEngineMonogame, épinglé sur un commit de `main`) et initialiser ses sous-modules en récursif. Relever les versions et les variantes de MonoGame de CasaEngine et de `PsxTools`. Validation : `git submodule status --recursive` montre les sous-modules de CasaEngine initialisés, `dotnet build` du projet `CasaEngine.csproj` du sous-module passe, et le relevé des versions MonoGame est noté sous la tâche (⚠️ en cas de conflit).
   - Fait : sous-module ajouté sur `a9ee85c17` (`main` de CasaEngine), sous-modules récursifs initialisés (`MGUI` `fc6d712`, `NvgSharp` `9c0da03`). `dotnet build custom-tools/CasaEngineMonogame/CasaEngine/CasaEngine.csproj` : 0 erreur.
   - Relevé MonoGame :
     - CasaEngine épingle `MonoGame.Framework.DesktopGL` 3.8.5.1 (`Directory.Packages.props:19`) ;
     - `PsxTools` référence `DesktopGL` 3.8.* et `WindowsDX` 3.8.*, résolus en 3.8.6.1 tous les deux ;
     - `DbzLegendsAnalyser` référence `DesktopGL` 3.8.4.1 et `WindowsDX` 3.8.* : le mélange des deux variantes existait déjà.
   - Conflit mesuré : un projet de sonde qui référence `PsxTools` et `CasaEngine.csproj` se construit, mais il résout DesktopGL et WindowsDX en 3.8.6.1. Sa sortie contient un seul `MonoGame.Framework.dll` (celui de DesktopGL 3.8.6.1, choisi par l'ordre de copie) et, à côté, les DLL SharpDX de WindowsDX. CasaEngine tourne donc sur une version (3.8.6.1) qui n'est pas celle sur laquelle il est construit (3.8.5.1), et la variante dépend de l'ordre de copie.
-  - **Question pour l'auteur (design, risque MonoGame) :** comment séparer ?
-    - (a) Sortir de `PsxTools` les décodeurs sans MonoGame : ils rendent des pixels RGBA, et seuls les viewers créent les `Texture2D`.
-    - (b) Garder `PsxTools` tel quel, mais l'aligner sur DesktopGL 3.8.5.1 seul, sans WindowsDX.
-    - (c) Accepter la résolution actuelle (3.8.6.1, DesktopGL par ordre de copie).
-- [ ] ⏳ 1.2 N'utiliser qu'un seul MGUI, celui de CasaEngine (design, décision 2) :
+  - Réponse de l'auteur (2026-12-22) : option (a), sortir les décodeurs sans MonoGame de `PsxTools` (design, décision 5). Traité par la tâche 1.2.
+- [ ] ⏳ 1.2 Créer la bibliothèque `custom-tools/DbzLegendsAnalyser/PsxFormats/` sans MonoGame (design, décision 5) :
+  - projet `net9.0` sans paquet, espace de noms `PsxTools`, ajouté à `DbzLegendsAnalyser.slnx`, et référencé par `PsxTools` ;
+  - y déplacer (`git mv`) `LzssDecompressor.cs` et `BinaryReaderHelper.cs` ;
+  - y mettre `PsxImageDecoder` sans MonoGame (ses types et `DecodeToRgba`, qui rend des octets RGBA) ;
+  - dans `PsxTools`, `PsxTextureFactory.DecodeToTexture2D`, de même signature que l'ancienne méthode, qui appelle `DecodeToRgba` ; renommer les appels des viewers.
+
+  Validation :
+  - `rg -n "Microsoft.Xna|MonoGame" custom-tools/DbzLegendsAnalyser/PsxFormats` ne trouve rien ;
+  - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe ;
+  - un test compare, pour un atlas de `TITLE.B`, les octets de `DecodeToRgba` à ceux de l'ancien décodeur (valeurs relevées avant le déplacement) ;
+  - les viewers qui décodent des images s'affichent comme avant (vérification visuelle notée, faite avec la tâche 1.3).
+- [ ] ⏳ 1.3 N'utiliser qu'un seul MGUI, celui de CasaEngine (design, décision 2) :
   - retirer le sous-module `custom-tools/MGUI` (`git submodule deinit`, `git rm`, `.gitmodules`) ;
   - repointer les 4 `ProjectReference` de `DbzLegendsAnalyser.csproj` et les 6 projets de `DbzLegendsAnalyser.slnx` vers `../CasaEngineMonogame/MGUI/...` ;
   - adapter DbzLegendsAnalyser a minima si l'API de MGUI a changé.
@@ -29,11 +37,11 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - `rg -n MGUI -g "*.csproj" -g "*.slnx" custom-tools/DbzLegendsAnalyser` ne montre plus que des chemins `../CasaEngineMonogame/MGUI/...`, et `.gitmodules` n'a plus d'entrée MGUI ;
   - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe ;
   - DbzLegendsAnalyser se lance, et l'interface MGUI de ses viewers s'affiche (vérification notée).
-- [ ] ⏳ 1.3 Créer `custom-tools/DbzLegendsConverter/` : projet console `net9.0-windows`, solution `DbzLegendsConverter.slnx`, références vers `PsxTools` et CasaEngine. Il prend en paramètres le dossier d'entrée et le dossier de sortie, et s'arrête sur un fichier d'entrée manquant. Ajouter `projects/` à `.gitignore`. Vérifier, pour `.sprite`, `.world`, `.cutscene`, `AssetInfos.json` et le fichier projet, qu'un chemin d'écriture existe dans le runtime de CasaEngine, et noter ces chemins (⚠️ s'il en manque un, design décision 4). Validation : `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` passe ; un lancement sans `SUB/TITLE.B` sort en erreur avec le nom du fichier ; `git check-ignore projects/DbzLegends/x` répond.
+- [ ] ⏳ 1.4 Créer `custom-tools/DbzLegendsConverter/` : projet console `net9.0-windows`, solution `DbzLegendsConverter.slnx`, références vers `PsxFormats` (jamais `PsxTools`) et CasaEngine. Il prend en paramètres le dossier d'entrée et le dossier de sortie, et s'arrête sur un fichier d'entrée manquant. Ajouter `projects/` à `.gitignore`. Vérifier, pour `.sprite`, `.world`, `.cutscene`, `AssetInfos.json` et le fichier projet, qu'un chemin d'écriture existe dans le runtime de CasaEngine, et noter ces chemins (⚠️ s'il en manque un, design décision 4). Validation : `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` passe ; un lancement sans `SUB/TITLE.B` sort en erreur avec le nom du fichier ; `git check-ignore projects/DbzLegends/x` répond.
 
 ## 2. Lecture des ressources de l'écran titre
 
-- [ ] ⏳ 2.1 Déplacer la lecture de la structure de `TITLE.B` du viewer `TITLE_B_View` vers `PsxTools` (`TitleBLoader`), et la faire utiliser par le viewer et par le convertisseur. Validation :
+- [ ] ⏳ 2.1 Déplacer la lecture de la structure de `TITLE.B` du viewer `TITLE_B_View` vers `PsxFormats` (`TitleBLoader`), et la faire utiliser par le viewer et par le convertisseur. Validation :
   - un test (ou une sortie console comparée) montre que le viewer et le convertisseur obtiennent les mêmes 5 groupes et les mêmes 6 entrées de chargement sur `data/SUB/TITLE.B` ;
   - l'affichage du viewer est identique avant et après (vérification visuelle notée) ;
   - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe.

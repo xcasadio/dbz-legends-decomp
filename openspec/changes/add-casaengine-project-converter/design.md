@@ -38,11 +38,19 @@ Chaque décision ci-dessous est vérifiée contre la règle « moteur moderne »
    - Ce MGUI est plus récent : son commit `fc6d712` descend de `004a7a7`, vérifié avec `git merge-base --is-ancestor`. Les six projets référencés (`MGUI.Core`, `MGUI.FontStashSharp`, `MGUI.MonoGame.Integration`, `MGUI.MonoGame.LegacyRenderer`, `MGUI.Rendering.Abstractions`, `MGUI.Shared`) y existent.
    - Si l'API a changé, DbzLegendsAnalyser est adapté a minima, sans autre refactor.
    - Conséquence : la version de MGUI de DbzLegendsAnalyser suit désormais le commit épinglé de CasaEngine.
-3. **Un projet console à part**, `custom-tools/DbzLegendsConverter/DbzLegendsConverter.csproj` (`net9.0-windows`), avec sa propre solution `DbzLegendsConverter.slnx`. Il référence `PsxTools` et les projets runtime de CasaEngine nécessaires (au minimum `CasaEngine.csproj`).
+3. **Un projet console à part**, `custom-tools/DbzLegendsConverter/DbzLegendsConverter.csproj` (`net9.0-windows`), avec sa propre solution `DbzLegendsConverter.slnx`. Il référence `PsxFormats` (décision 5) et les projets runtime de CasaEngine nécessaires (au minimum `CasaEngine.csproj`).
    - *Alternative :* l'ajouter à `DbzLegendsAnalyser.slnx`.
    - *Rejetée parce que :* construire l'analyseur obligerait alors à construire CasaEngine et ses sous-modules.
 4. **Écriture des assets par le code de CasaEngine.** Les `.sprite`, `.world`, `.cutscene` et `AssetInfos.json` sont écrits par les sérialiseurs du moteur (par exemple `CutsceneAssetJsonSerializer` pour les cinématiques), jamais par du JSON écrit à la main. La première tâche vérifie, pour chaque type d'asset, qu'un chemin d'écriture existe hors de l'éditeur. S'il en manque un, la tâche passe ⚠️ et un changement CasaEngine est proposé, sans contournement.
-5. **Lecteur de `TITLE.B` déplacé dans `PsxTools`** (`TitleBLoader`, nom proposé) : en-tête, script de chargement, groupes de sprites et palettes. `TITLE_B_View` l'appelle au lieu de son code actuel. C'est la seule modification de code existant. Elle se valide en comparant l'affichage du viewer avant et après.
+5. **Une bibliothèque de formats sans MonoGame, `PsxFormats`** (décision de l'auteur du 2026-12-22, option (a) du blocage de la tâche 1.1).
+   - Projet `custom-tools/DbzLegendsAnalyser/PsxFormats/PsxFormats.csproj`, `net9.0`, sans aucun paquet. L'espace de noms reste `PsxTools`, pour ne toucher aucun appelant des types déplacés.
+   - Il reçoit `LzssDecompressor` et `BinaryReaderHelper`, déplacés tels quels, et `PsxImageDecoder` sans MonoGame : ses types (`PsxClut`, `PsxPixelMode`, `PsxImageLayout`, `PsxImageFormat`) et `DecodeToRgba`, qui rend des octets RGBA.
+   - `PsxTools` référence `PsxFormats` et garde la création des textures : `PsxTextureFactory.DecodeToTexture2D` a la signature de l'ancien `PsxImageDecoder.DecodeToTexture2D` et appelle `DecodeToRgba`. Les appels des viewers sont renommés, sans autre changement.
+   - Il reçoit aussi le lecteur de `TITLE.B` (`TitleBLoader`, nom proposé) : en-tête, script de chargement, groupes de sprites, palettes, et le rectangle de chaque sprite dans son atlas. `TITLE_B_View` l'appelle au lieu de son code actuel.
+   - Les autres décodeurs de `PsxTools` (`TimLoader`, `StgTxDecoder`, `StgMdLoader`, `ChBinVisuals`) restent où ils sont : le convertisseur n'en a pas besoin. Les déplacer est un changement suivant.
+   - Le convertisseur référence `PsxFormats`, jamais `PsxTools`, donc un seul MonoGame, celui de CasaEngine, est chargé dans son processus.
+   - *Alternatives rejetées par l'auteur :* aligner `PsxTools` sur DesktopGL 3.8.5.1 seul, ou accepter la résolution actuelle.
+   - Le changement se valide par le build des deux solutions et par l'affichage des viewers, identique avant et après.
 6. **Constantes lues dans `TITLE.EXE`.**
    - Une table du convertisseur donne, pour chaque valeur : son nom, son adresse Ghidra, le motif attendu de l'instruction (opcode et registres masqués) et le champ immédiat à extraire.
    - L'offset dans le fichier se calcule avec l'adresse de chargement `t_addr` lue dans l'en-tête PS-X EXE, pas avec une valeur recopiée.
@@ -64,7 +72,8 @@ Chaque décision ci-dessous est vérifiée contre la règle « moteur moderne »
 ## Risks / Trade-offs
 
 - [DbzLegendsAnalyser passe à une version plus récente de MGUI et peut ne plus compiler ou s'afficher différemment] → la tâche du sous-module construit l'analyseur, le lance, et vérifie à l'écran les viewers utilisés. Une adaptation qui dépasse quelques lignes passe en ⚠️ avec la question.
-- [MonoGame en plusieurs variantes dans un même processus : `PsxTools` référence DesktopGL et WindowsDX 3.8.*, et CasaEngine a sa propre référence] → la première tâche compare les versions et les variantes. En cas de conflit, la tâche passe ⚠️ : la séparation des décodeurs sans MonoGame est une décision de l'auteur.
+- [MonoGame en plusieurs variantes dans un même processus : `PsxTools` référence DesktopGL et WindowsDX 3.8.*, et CasaEngine épingle DesktopGL 3.8.5.1] → conflit mesuré à la tâche 1.1 ; résolu par la décision 5 : le convertisseur ne référence que `PsxFormats`, sans MonoGame.
+- [Le moteur n'écrit un PNG qu'à partir d'une texture de la carte graphique (`SaveAsPng`)] → le convertisseur encode ses PNG lui-même, avec `ZLibStream` de .NET et un CRC-32 écrit à la main, sans nouvelle dépendance ni `GraphicsDevice`.
 - [Une constante peut être écrite en deux instructions (`lui` et `ori`) ou calculée] → la table accepte un motif sur plusieurs instructions. Une valeur calculée à l'exécution ne se lit pas : elle est signalée et passe en question.
 - [L'écart entre 59.94 Hz et une cadence d'affichage différente sur PC] → aucun : CasaEngine avance par le temps, et le projet reproduit la durée et non le nombre d'images.
 - [Un chemin d'écriture d'asset peut n'exister que dans l'éditeur] → décision 4 : ⚠️ et changement CasaEngine, sans contournement.

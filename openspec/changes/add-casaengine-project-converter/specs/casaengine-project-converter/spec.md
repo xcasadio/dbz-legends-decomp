@@ -89,7 +89,7 @@ Le dossier de sortie par défaut du projet généré SHALL être ignoré par git
 
 ### Requirement: Lecture des formats sans duplication
 
-Le convertisseur SHALL lire les images et la structure de `TITLE.B` avec le même code que les outils existants du dépôt (bibliothèque `PsxTools`) ; aucun second lecteur du même format ne SHALL exister.
+Le convertisseur SHALL lire les images et la structure de `TITLE.B` avec le même code que les outils existants du dépôt (bibliothèque `PsxFormats`, sans MonoGame, utilisée aussi par `PsxTools` et les viewers) ; aucun second lecteur du même format ne SHALL exister.
 
 #### Scenario: Viewer et convertisseur
 

@@ -19,7 +19,7 @@ Un convertisseur lit les ressources du jeu et génère ce projet. Tant qu'il n'e
 - **Un nouvel outil console C#** dans `custom-tools/`, le convertisseur :
   - il prend en entrée le dossier des fichiers extraits du disque (`data/`, ignoré par git) et en sortie le dossier du projet généré ;
   - plus tard, il lira directement l'ISO ; ce changement ne le fait pas.
-- **Réutilisation du code existant, sans duplication.** Les décodeurs de `custom-tools/DbzLegendsAnalyser/PsxTools` (`LzssDecompressor`, `PsxImageDecoder`, `TimLoader`) sont référencés. La lecture de la structure de `TITLE.B` (script de chargement, groupes de sprites), qui vit aujourd'hui dans le viewer `TITLE_B_View`, passe dans `PsxTools`, et le viewer l'utilise depuis là.
+- **Réutilisation du code existant, sans duplication.** Les décodeurs dont le convertisseur a besoin (`LzssDecompressor`, `BinaryReaderHelper`, le décodage des pixels de `PsxImageDecoder`) passent de `PsxTools` dans une nouvelle bibliothèque sans MonoGame, `PsxFormats`, que `PsxTools`, les viewers et le convertisseur utilisent. La lecture de la structure de `TITLE.B` (script de chargement, groupes de sprites), qui vit aujourd'hui dans le viewer `TITLE_B_View`, passe dans `PsxFormats`, et le viewer l'utilise depuis là.
 - **Projet généré pour l'écran titre** :
   - le projet et son `AssetInfos.json` ;
   - les images du fond 320×240 et de l'atlas 256×256, décodées avec leurs palettes ;
@@ -45,7 +45,7 @@ Aucune.
 - **Nouveau sous-module** `custom-tools/CasaEngineMonogame`, avec ses propres sous-modules MGUI et NvgSharp. **Sous-module retiré** : `custom-tools/MGUI`.
 - **Références modifiées** : `DbzLegendsAnalyser/DbzLegendsAnalyser.csproj` (4 `ProjectReference`) et `DbzLegendsAnalyser.slnx` (6 projets du dossier `/MGUI/`) pointent vers `custom-tools/CasaEngineMonogame/MGUI`.
 - **Nouveau projet** `custom-tools/DbzLegendsConverter/` (nom proposé), ajouté à `custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` ou à une solution à part (voir le design).
-- **Code existant modifié** : DbzLegendsAnalyser s'adapte à la version plus récente de MGUI si son build l'exige ; `PsxTools` reçoit le lecteur de structure de `TITLE.B`, et `DbzLegendsAnalyser/Viewers/TITLE_B_View.cs` s'en sert.
+- **Code existant modifié** : DbzLegendsAnalyser s'adapte à la version plus récente de MGUI si son build l'exige ; les décodeurs cités passent de `PsxTools` dans `PsxFormats`, qui reçoit aussi le lecteur de structure de `TITLE.B` ; `PsxTools` garde la création des `Texture2D` (`PsxTextureFactory`), et `DbzLegendsAnalyser/Viewers/TITLE_B_View.cs` s'en sert.
 - **`.gitignore`** : le dossier du projet généré.
 - **Documentation** : un document du convertisseur dans `docs/`.
 - **Aucune dépendance vers un changement CasaEngine en cours** : le pilote n'utilise que des actions existantes (ShowSprite, HideSprite, MoveSprite, TintSprite, FadeScreen, Wait, Repeat, Parallel, ExitOnInput).
