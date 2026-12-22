@@ -8,7 +8,17 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 1. Socle
 
-- [ ] ⏳ 1.1 Ajouter le sous-module `custom-tools/CasaEngineMonogame` (URL du dépôt CasaEngineMonogame, épinglé sur un commit de `main`) et initialiser ses sous-modules en récursif. Relever les versions et les variantes de MonoGame de CasaEngine et de `PsxTools`. Validation : `git submodule status --recursive` montre les sous-modules de CasaEngine initialisés, `dotnet build` du projet `CasaEngine.csproj` du sous-module passe, et le relevé des versions MonoGame est noté sous la tâche (⚠️ en cas de conflit).
+- [ ] ⚠️ 1.1 Ajouter le sous-module `custom-tools/CasaEngineMonogame` (URL du dépôt CasaEngineMonogame, épinglé sur un commit de `main`) et initialiser ses sous-modules en récursif. Relever les versions et les variantes de MonoGame de CasaEngine et de `PsxTools`. Validation : `git submodule status --recursive` montre les sous-modules de CasaEngine initialisés, `dotnet build` du projet `CasaEngine.csproj` du sous-module passe, et le relevé des versions MonoGame est noté sous la tâche (⚠️ en cas de conflit).
+  - Fait : sous-module ajouté sur `a9ee85c17` (`main` de CasaEngine), sous-modules récursifs initialisés (`MGUI` `fc6d712`, `NvgSharp` `9c0da03`). `dotnet build custom-tools/CasaEngineMonogame/CasaEngine/CasaEngine.csproj` : 0 erreur.
+  - Relevé MonoGame :
+    - CasaEngine épingle `MonoGame.Framework.DesktopGL` 3.8.5.1 (`Directory.Packages.props:19`) ;
+    - `PsxTools` référence `DesktopGL` 3.8.* et `WindowsDX` 3.8.*, résolus en 3.8.6.1 tous les deux ;
+    - `DbzLegendsAnalyser` référence `DesktopGL` 3.8.4.1 et `WindowsDX` 3.8.* : le mélange des deux variantes existait déjà.
+  - Conflit mesuré : un projet de sonde qui référence `PsxTools` et `CasaEngine.csproj` se construit, mais il résout DesktopGL et WindowsDX en 3.8.6.1. Sa sortie contient un seul `MonoGame.Framework.dll` (celui de DesktopGL 3.8.6.1, choisi par l'ordre de copie) et, à côté, les DLL SharpDX de WindowsDX. CasaEngine tourne donc sur une version (3.8.6.1) qui n'est pas celle sur laquelle il est construit (3.8.5.1), et la variante dépend de l'ordre de copie.
+  - **Question pour l'auteur (design, risque MonoGame) :** comment séparer ?
+    - (a) Sortir de `PsxTools` les décodeurs sans MonoGame : ils rendent des pixels RGBA, et seuls les viewers créent les `Texture2D`.
+    - (b) Garder `PsxTools` tel quel, mais l'aligner sur DesktopGL 3.8.5.1 seul, sans WindowsDX.
+    - (c) Accepter la résolution actuelle (3.8.6.1, DesktopGL par ordre de copie).
 - [ ] ⏳ 1.2 N'utiliser qu'un seul MGUI, celui de CasaEngine (design, décision 2) :
   - retirer le sous-module `custom-tools/MGUI` (`git submodule deinit`, `git rm`, `.gitmodules`) ;
   - repointer les 4 `ProjectReference` de `DbzLegendsAnalyser.csproj` et les 6 projets de `DbzLegendsAnalyser.slnx` vers `../CasaEngineMonogame/MGUI/...` ;
