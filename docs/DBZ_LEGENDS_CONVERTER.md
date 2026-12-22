@@ -18,7 +18,7 @@ For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzL
 CasaEngine.Editor opens.
 
 Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
-unexpected layout.
+unexpected layout, or title constants that do not make whole states (nothing written).
 
 ## Code
 

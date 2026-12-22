@@ -32,6 +32,8 @@ public static class Program
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
             titleConstants = TitleExeConstants.Read(inputs.TitleExePath);
+            // The timeline checks that the constants make whole states; checked here so that nothing is written on refusal.
+            TitleScreenTimeline.From(titleConstants);
         }
         catch (InvalidDataException exception)
         {
