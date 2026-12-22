@@ -28,9 +28,11 @@ public static class Program
         }
 
         TitleScreenSource titleScreen;
+        TitleExeConstants titleConstants;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
+            titleConstants = TitleExeConstants.Read(inputs.TitleExePath);
         }
         catch (InvalidDataException exception)
         {
@@ -39,6 +41,7 @@ public static class Program
         }
 
         Console.WriteLine($"{ConverterInputs.TitleB}: {titleScreen.LoadEntries.Count} load-script entries, {titleScreen.Groups.Count} sprite groups.");
+        Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
 
         // The title screen generation comes with the next tasks of the change; nothing is written until then.
         Console.Error.WriteLine($"Inputs found in '{inputs.InputDirectory}'; project generation is not implemented yet.");

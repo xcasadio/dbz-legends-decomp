@@ -27,6 +27,8 @@ implemented yet, 4 input file with an unexpected layout.
   (`EditorAssetWriterService`, `EditorAssetCatalogService`).
 - `DbzLegendsConverter/PngEncoder.cs` — RGBA to PNG with .NET's `ZLibStream`; the engine only saves PNGs from a GPU
   texture.
+- `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
+  checked instruction by instruction.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
 
 ## Title screen images and sprites
@@ -43,6 +45,23 @@ implemented yet, 4 input file with an unexpected layout.
   `(128 - localX, 128 - localY)`: `DrawSpriteGroup` @ 0x80048F88 puts the quad's top-left corner at
   `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). An
   entity placed at its group origin therefore draws the sprite where the game does.
+
+## Title screen constants
+
+`TitleExeConstants.Table` lists 24 values, each the immediate of one MIPS instruction of `TITLE.EXE` (MD5
+`a169c7a3df4288a1a03c01a6e807bd7c`). Each entry names the instruction's address as Ghidra shows it in `/TITLE.EXE`
+(checked with ReVa `read-memory` on 2026-12-22), its upper half (opcode, rs, rt) and its disassembly. The file
+offset is `0x800 + address - t_addr`, `t_addr` read from the PS-X EXE header at 0x18 (0x80020000 here).
+
+- The read refuses a file whose instruction at an address differs; the message names the constant, the address,
+  the file offset, the expected and the found bytes.
+- addiu and slti immediates are sign-extended, andi and ori zero-extended. The fade-out step is the byte add of
+  0xf8, exposed as `FadeOutStep` = -8.
+- The values are per-frame steps of `UpdateTitleScreen` @ 0x80021E28 (states: 1 fade in by 8 up to 0x80; 2 slide,
+  offset 0x280 down by 0xa0 and band x 0x140 down by 0x50; 3 PRESS START moved to 0x250 and back every 8 frames,
+  exit on Start (0x800) or after 0x191 frames; 4 fade out by 8), plus the `SetupGeometry` screen offset of `main`
+  (0xa8, 0x80) and the `VSync(3)` argument of `RunFrameLoop` @ 0x800587A8. The converter turns them into seconds
+  (design, decision 7).
 
 ## Limits
 

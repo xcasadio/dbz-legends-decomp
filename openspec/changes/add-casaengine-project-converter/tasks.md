@@ -87,10 +87,18 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 3. Constantes et cadence
 
-- [ ] ⏳ 3.1 Relever dans Ghidra (ReVa), à partir des annotations de `TitleScreenTask.cs`, l'adresse et le motif d'instruction de chaque valeur d'animation de l'écran titre : durée et pas du fondu, positions de départ et pas des glissements et leur nombre de frames, période du clignotement, délai d'inactivité. Écrire la table du convertisseur et la lecture vérifiée dans `TITLE.EXE`, avec l'offset calculé depuis `t_addr` de l'en-tête PS-X EXE. Validation :
+- [x] ✅ 3.1 Relever dans Ghidra (ReVa), à partir des annotations de `TitleScreenTask.cs`, l'adresse et le motif d'instruction de chaque valeur d'animation de l'écran titre : durée et pas du fondu, positions de départ et pas des glissements et leur nombre de frames, période du clignotement, délai d'inactivité. Écrire la table du convertisseur et la lecture vérifiée dans `TITLE.EXE`, avec l'offset calculé depuis `t_addr` de l'en-tête PS-X EXE. Validation :
   - chaque entrée de la table cite son adresse Ghidra vérifiée ;
   - un test lit toutes les constantes sur `data/TITLE.EXE` et retrouve les valeurs du port (`TitleScreenTask.cs`) ;
   - un test sur un fichier modifié à une adresse échoue avec le message attendu (constante, adresse, octets attendus et trouvés).
+  - Fait : `DbzLegendsConverter/TitleExeConstants.cs`, 24 constantes. Chaque adresse a été lue dans Ghidra (ReVa `read-memory` sur `/TITLE.EXE`, 2026-12-22) ; le mot lu est celui de `data/TITLE.EXE` à `0x800 + adresse - t_addr` (`t_addr` = 0x80020000) :
+    - fondu : 0x80022034 (bandes 0x60), 0x800220EC (cible 0x80), 0x800220F0 (+8), 0x8002227C (+0xf8, soit -8 sur l'octet) ;
+    - glissements : 0x800220B8 (départ 0x280), 0x800220C4 (bande 0x140), 0x80022114 (-0x50), 0x80022118 (-0xa0), donc 4 frames chacun ;
+    - clignotement : 0x800221CC (`andi 7`, toutes les 8 frames), 0x800221EC (caché à 0x250) ; Start : 0x80022160 (0x800) ; inactivité : 0x800221B0 (`slti 0x191`) ;
+    - biais x des groupes : 0x80022370, 0x800223A8, 0x80022460, 0x80022544 (-0x50), 0x800225A8 (0x1b0) ; bandes : 0x8002249C (0x140), 0x800224B0 (0x58), 0x800224C4 (0xf0), 0x800224DC (0xbc) ;
+    - `SetupGeometry` de `main` : 0x800582A4 (0xa8), 0x800582A8 (0x80) ; `VSync(3)` de `RunFrameLoop` : 0x800587F8, délai de `jal VSync` @ 0x800587F4 (`VSync` @ 0x80070960 dans Ghidra).
+  - Tests `TitleExeConstantsTests` : 24 valeurs égales à celles du port ; table et valeurs du port sur les mêmes noms ; désassemblage cohérent avec la valeur lue ; `slti` changé en `addiu` à 0x800221B0 refusé avec le message attendu ; fichier non PS-X EXE refusé. Convertisseur : 35/35. Contrôle négatif : `IdleLimitFrames` attendu à 0x190 fait échouer 1 test. Build de `DbzLegendsConverter.slnx` : 0 avertissement, 0 erreur.
+  - `Program` lit et vérifie les constantes ; doc `docs/DBZ_LEGENDS_CONVERTER.md`, section « Title screen constants ».
 - [ ] ⏳ 3.2 Mesurer la cadence d'images de l'écran titre (design, décision 7) : l'intervalle VSync lu dans le code à son adresse Ghidra, confirmé dans PCSX-Redux par un comptage de frames sur une durée connue. Écrire la valeur, sa preuve et la source de la fréquence NTSC dans la doc du convertisseur. Validation : la preuve (adresse et mesure) est notée sous la tâche. Sans mesure possible, ⚠️ et arrêt.
 
 ## 4. Monde et cinématique
