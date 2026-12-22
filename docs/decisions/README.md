@@ -15,3 +15,4 @@ This folder records the architecture decisions of this repository: architecture,
 | ADR | Title | Status | Date |
 |---|---|---|---|
 | ADR-0001 | Split a MonoGame-free PsxFormats library out of PsxTools | Accepted | 2026-12-22 |
+| ADR-0002 | Rebuild the menus as data-driven UI screens, not worlds with cutscenes | Accepted | 2026-12-22 |
