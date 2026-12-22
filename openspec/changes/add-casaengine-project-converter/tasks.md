@@ -99,7 +99,9 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
     - `SetupGeometry` de `main` : 0x800582A4 (0xa8), 0x800582A8 (0x80) ; `VSync(3)` de `RunFrameLoop` : 0x800587F8, délai de `jal VSync` @ 0x800587F4 (`VSync` @ 0x80070960 dans Ghidra).
   - Tests `TitleExeConstantsTests` : 24 valeurs égales à celles du port ; table et valeurs du port sur les mêmes noms ; désassemblage cohérent avec la valeur lue ; `slti` changé en `addiu` à 0x800221B0 refusé avec le message attendu ; fichier non PS-X EXE refusé. Convertisseur : 35/35. Contrôle négatif : `IdleLimitFrames` attendu à 0x190 fait échouer 1 test. Build de `DbzLegendsConverter.slnx` : 0 avertissement, 0 erreur.
   - `Program` lit et vérifie les constantes ; doc `docs/DBZ_LEGENDS_CONVERTER.md`, section « Title screen constants ».
-- [ ] ⏳ 3.2 Mesurer la cadence d'images de l'écran titre (design, décision 7) : l'intervalle VSync lu dans le code à son adresse Ghidra, confirmé dans PCSX-Redux par un comptage de frames sur une durée connue. Écrire la valeur, sa preuve et la source de la fréquence NTSC dans la doc du convertisseur. Validation : la preuve (adresse et mesure) est notée sous la tâche. Sans mesure possible, ⚠️ et arrêt.
+- [ ] ⚠️ 3.2 Mesurer la cadence d'images de l'écran titre (design, décision 7) : l'intervalle VSync lu dans le code à son adresse Ghidra, confirmé dans PCSX-Redux par un comptage de frames sur une durée connue. Écrire la valeur, sa preuve et la source de la fréquence NTSC dans la doc du convertisseur. Validation : la preuve (adresse et mesure) est notée sous la tâche. Sans mesure possible, ⚠️ et arrêt.
+  - Preuve côté code (2026-12-22) : `RunFrameLoop` @ 0x800587A8 appelle `VSync(3)` une fois par tour de boucle. L'argument est à 0x800587F8 (`ori a0,zero,0x3`, délai de `jal VSync` @ 0x800587F4 ; `VSync` @ 0x80070960, 132 octets, dans Ghidra), et il est lu et vérifié par `TitleExeConstants.FrameVSyncInterval`. Les autres appels de la boucle sont `VSync(1)`, qui ne fait que renvoyer le compteur sans attendre (branche `mode == 1` du décompilé). Valeur candidate : 1 frame toutes les 3 trames, soit 59,94 / 3 ≈ 19,98 images/s en NTSC. Cette valeur suppose qu'une frame tient dans 3 trames ; c'est la mesure qui le prouve.
+  - ⚠️ Bloqué : PCSX-Redux ne répond pas (`pcsx_get_status` : « fetch failed », serveur web attendu sur le port 8081). Sans le comptage de frames, la cadence n'est pas confirmée. Voir « Points ouverts ».
 
 ## 4. Monde et cinématique
 
@@ -115,6 +117,11 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 ## 5. Intégration
 
 - [ ] ⏳ 5.1 Lancer une conversion complète depuis le checkout principal (`D:\development\repo\dbz-legends-decomp\data`) vers `projects/DbzLegends/`. Vérifier que `git status` ne montre aucun fichier généré, faire tourner les builds des deux solutions et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : les sorties des commandes et le verdict du verifier sont notés sous la tâche.
+
+## Points ouverts
+
+- **3.2, cadence :** PCSX-Redux doit tourner avec son serveur web activé (port 8081) et le jeu chargé, avant l'écran titre ou dessus. La mesure prévue : compter les passages dans `UpdateTitleScreen` @ 0x80021E28 sur un nombre connu de trames, pendant les 0x191 frames de l'attente de l'état 3.
+- **Reproductibilité (tâche 2.2) :** `Texture`, `World`, `CutsceneAsset` et `StaticSpriteComponent` n'ont pas de constructeur qui prend leur id. Faut-il un changement CasaEngine additif ?
 
 ## Workflow follow-up
 
