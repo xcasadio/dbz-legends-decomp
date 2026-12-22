@@ -183,6 +183,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   - Constat : le pilote n'utilise que des actions CasaEngine existantes, donc aucune dépendance envers `add-sprite-scale-rotation-tween`.
   - Artefacts : `proposal.md`, `design.md` (9 décisions), `tasks.md` (9 tâches en 5 groupes) et la spec `casaengine-project-converter` (8 exigences).
   - Validation : `openspec validate add-casaengine-project-converter` passe.
+  - Révision (2026-12-22) : l'auteur décide de n'utiliser qu'un seul sous-module MGUI, celui de CasaEngine. Le changement ajoute la tâche 1.2 (retrait de `custom-tools/MGUI`, DbzLegendsAnalyser repointé vers `custom-tools/CasaEngineMonogame/MGUI`) et la décision 2 du design. Vérifié : le MGUI de CasaEngine (`fc6d712`) descend de `004a7a7`, et les six projets référencés y existent.
   - 🧪 : en attente de la revue de l'auteur.
 
 ---

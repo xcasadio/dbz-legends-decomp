@@ -4,8 +4,17 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 1. Socle
 
-- [ ] ⏳ 1.1 Ajouter le sous-module `custom-tools/CasaEngineMonogame` (URL du dépôt CasaEngineMonogame, épinglé sur un commit de `main`) et initialiser ses sous-modules en récursif. Relever les versions et les variantes de MonoGame de CasaEngine et de `PsxTools`, et vérifier que `custom-tools/MGUI` n'entre pas dans le build CasaEngine. Validation : `git submodule status --recursive` montre les trois sous-modules de CasaEngine initialisés, `dotnet build` du projet `CasaEngine.csproj` du sous-module passe, et le relevé des versions MonoGame est noté sous la tâche (⚠️ en cas de conflit).
-- [ ] ⏳ 1.2 Créer `custom-tools/DbzLegendsConverter/` : projet console `net9.0-windows`, solution `DbzLegendsConverter.slnx`, références vers `PsxTools` et CasaEngine. Il prend en paramètres le dossier d'entrée et le dossier de sortie, et s'arrête sur un fichier d'entrée manquant. Ajouter `projects/` à `.gitignore`. Vérifier, pour `.sprite`, `.world`, `.cutscene`, `AssetInfos.json` et le fichier projet, qu'un chemin d'écriture existe dans le runtime de CasaEngine, et noter ces chemins (⚠️ s'il en manque un, design décision 3). Validation : `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` passe ; un lancement sans `SUB/TITLE.B` sort en erreur avec le nom du fichier ; `git check-ignore projects/DbzLegends/x` répond.
+- [ ] ⏳ 1.1 Ajouter le sous-module `custom-tools/CasaEngineMonogame` (URL du dépôt CasaEngineMonogame, épinglé sur un commit de `main`) et initialiser ses sous-modules en récursif. Relever les versions et les variantes de MonoGame de CasaEngine et de `PsxTools`. Validation : `git submodule status --recursive` montre les sous-modules de CasaEngine initialisés, `dotnet build` du projet `CasaEngine.csproj` du sous-module passe, et le relevé des versions MonoGame est noté sous la tâche (⚠️ en cas de conflit).
+- [ ] ⏳ 1.2 N'utiliser qu'un seul MGUI, celui de CasaEngine (design, décision 2) :
+  - retirer le sous-module `custom-tools/MGUI` (`git submodule deinit`, `git rm`, `.gitmodules`) ;
+  - repointer les 4 `ProjectReference` de `DbzLegendsAnalyser.csproj` et les 6 projets de `DbzLegendsAnalyser.slnx` vers `../CasaEngineMonogame/MGUI/...` ;
+  - adapter DbzLegendsAnalyser a minima si l'API de MGUI a changé.
+
+  Validation :
+  - `rg -n MGUI -g "*.csproj" -g "*.slnx" custom-tools/DbzLegendsAnalyser` ne montre plus que des chemins `../CasaEngineMonogame/MGUI/...`, et `.gitmodules` n'a plus d'entrée MGUI ;
+  - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe ;
+  - DbzLegendsAnalyser se lance, et l'interface MGUI de ses viewers s'affiche (vérification notée).
+- [ ] ⏳ 1.3 Créer `custom-tools/DbzLegendsConverter/` : projet console `net9.0-windows`, solution `DbzLegendsConverter.slnx`, références vers `PsxTools` et CasaEngine. Il prend en paramètres le dossier d'entrée et le dossier de sortie, et s'arrête sur un fichier d'entrée manquant. Ajouter `projects/` à `.gitignore`. Vérifier, pour `.sprite`, `.world`, `.cutscene`, `AssetInfos.json` et le fichier projet, qu'un chemin d'écriture existe dans le runtime de CasaEngine, et noter ces chemins (⚠️ s'il en manque un, design décision 4). Validation : `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` passe ; un lancement sans `SUB/TITLE.B` sort en erreur avec le nom du fichier ; `git check-ignore projects/DbzLegends/x` répond.
 
 ## 2. Lecture des ressources de l'écran titre
 
@@ -21,12 +30,12 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - chaque entrée de la table cite son adresse Ghidra vérifiée ;
   - un test lit toutes les constantes sur `data/TITLE.EXE` et retrouve les valeurs du port (`TitleScreenTask.cs`) ;
   - un test sur un fichier modifié à une adresse échoue avec le message attendu (constante, adresse, octets attendus et trouvés).
-- [ ] ⏳ 3.2 Mesurer la cadence d'images de l'écran titre (design, décision 6) : l'intervalle VSync lu dans le code à son adresse Ghidra, confirmé dans PCSX-Redux par un comptage de frames sur une durée connue. Écrire la valeur, sa preuve et la source de la fréquence NTSC dans la doc du convertisseur. Validation : la preuve (adresse et mesure) est notée sous la tâche. Sans mesure possible, ⚠️ et arrêt.
+- [ ] ⏳ 3.2 Mesurer la cadence d'images de l'écran titre (design, décision 7) : l'intervalle VSync lu dans le code à son adresse Ghidra, confirmé dans PCSX-Redux par un comptage de frames sur une durée connue. Écrire la valeur, sa preuve et la source de la fréquence NTSC dans la doc du convertisseur. Validation : la preuve (adresse et mesure) est notée sous la tâche. Sans mesure possible, ⚠️ et arrêt.
 
 ## 4. Monde et cinématique
 
-- [ ] ⏳ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes avec le mode de semi-transparence choisi sur capture (design, décision 8) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
-- [ ] ⏳ 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 7) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
+- [ ] ⏳ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes avec le mode de semi-transparence choisi sur capture (design, décision 9) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+- [ ] ⏳ 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
   - la cinématique passe la validation du moteur ;
   - un test vérifie qu'aucune `WaitFrames` ni `FadeScreenFrames` n'est générée ;
   - un test vérifie qu'une vitesse de glissement vaut `pas × cadence` ;

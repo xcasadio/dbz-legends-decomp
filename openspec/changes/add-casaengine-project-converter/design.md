@@ -32,36 +32,40 @@ Voir `proposal.md` (Why) et `specs/casaengine-project-converter/spec.md` (exigen
 
 1. **Sous-module `custom-tools/CasaEngineMonogame`**, épinglé sur un commit de `main` de CasaEngine, avec ses sous-modules initialisés en récursif.
    - *Alternatives :* une référence de projet par chemin local, ou un paquet NuGet. L'auteur a choisi le sous-module : le build est reproductible sur une autre machine, et la version de CasaEngine est fixée par le commit.
-2. **Un projet console à part**, `custom-tools/DbzLegendsConverter/DbzLegendsConverter.csproj` (`net9.0-windows`), avec sa propre solution `DbzLegendsConverter.slnx`. Il référence `PsxTools` et les projets runtime de CasaEngine nécessaires (au minimum `CasaEngine.csproj`).
+2. **Un seul MGUI, celui de CasaEngine** (décision de l'auteur). Le sous-module `custom-tools/MGUI` est retiré (`git submodule deinit`, `git rm`, entrée de `.gitmodules`). `DbzLegendsAnalyser.csproj` et `DbzLegendsAnalyser.slnx` pointent vers `../CasaEngineMonogame/MGUI/...`.
+   - Ce MGUI est plus récent : son commit `fc6d712` descend de `004a7a7`, vérifié avec `git merge-base --is-ancestor`. Les six projets référencés (`MGUI.Core`, `MGUI.FontStashSharp`, `MGUI.MonoGame.Integration`, `MGUI.MonoGame.LegacyRenderer`, `MGUI.Rendering.Abstractions`, `MGUI.Shared`) y existent.
+   - Si l'API a changé, DbzLegendsAnalyser est adapté a minima, sans autre refactor.
+   - Conséquence : la version de MGUI de DbzLegendsAnalyser suit désormais le commit épinglé de CasaEngine.
+3. **Un projet console à part**, `custom-tools/DbzLegendsConverter/DbzLegendsConverter.csproj` (`net9.0-windows`), avec sa propre solution `DbzLegendsConverter.slnx`. Il référence `PsxTools` et les projets runtime de CasaEngine nécessaires (au minimum `CasaEngine.csproj`).
    - *Alternative :* l'ajouter à `DbzLegendsAnalyser.slnx`.
    - *Rejetée parce que :* construire l'analyseur obligerait alors à construire CasaEngine et ses sous-modules.
-3. **Écriture des assets par le code de CasaEngine.** Les `.sprite`, `.world`, `.cutscene` et `AssetInfos.json` sont écrits par les sérialiseurs du moteur (par exemple `CutsceneAssetJsonSerializer` pour les cinématiques), jamais par du JSON écrit à la main. La première tâche vérifie, pour chaque type d'asset, qu'un chemin d'écriture existe hors de l'éditeur. S'il en manque un, la tâche passe ⚠️ et un changement CasaEngine est proposé, sans contournement.
-4. **Lecteur de `TITLE.B` déplacé dans `PsxTools`** (`TitleBLoader`, nom proposé) : en-tête, script de chargement, groupes de sprites et palettes. `TITLE_B_View` l'appelle au lieu de son code actuel. C'est la seule modification de code existant. Elle se valide en comparant l'affichage du viewer avant et après.
-5. **Constantes lues dans `TITLE.EXE`.**
+4. **Écriture des assets par le code de CasaEngine.** Les `.sprite`, `.world`, `.cutscene` et `AssetInfos.json` sont écrits par les sérialiseurs du moteur (par exemple `CutsceneAssetJsonSerializer` pour les cinématiques), jamais par du JSON écrit à la main. La première tâche vérifie, pour chaque type d'asset, qu'un chemin d'écriture existe hors de l'éditeur. S'il en manque un, la tâche passe ⚠️ et un changement CasaEngine est proposé, sans contournement.
+5. **Lecteur de `TITLE.B` déplacé dans `PsxTools`** (`TitleBLoader`, nom proposé) : en-tête, script de chargement, groupes de sprites et palettes. `TITLE_B_View` l'appelle au lieu de son code actuel. C'est la seule modification de code existant. Elle se valide en comparant l'affichage du viewer avant et après.
+6. **Constantes lues dans `TITLE.EXE`.**
    - Une table du convertisseur donne, pour chaque valeur : son nom, son adresse Ghidra, le motif attendu de l'instruction (opcode et registres masqués) et le champ immédiat à extraire.
    - L'offset dans le fichier se calcule avec l'adresse de chargement `t_addr` lue dans l'en-tête PS-X EXE, pas avec une valeur recopiée.
    - Le relevé des adresses est fait dans la session principale, avec Ghidra, en partant des annotations `GHIDRA:` de `TitleScreenTask.cs` (UpdateTitleScreen @0x80021E28). Chaque adresse est vérifiée par ReVa avant d'entrer dans la table.
-6. **La cadence d'images de l'écran d'origine est mesurée, pas supposée.**
+7. **La cadence d'images de l'écran d'origine est mesurée, pas supposée.**
    - Elle vaut la fréquence verticale NTSC divisée par l'intervalle VSync de la boucle de l'écran titre.
    - L'intervalle se lit dans le code (l'argument du `VSync` appelé par la boucle, adresse Ghidra), puis il est confirmé dans PCSX-Redux en comptant les frames d'une durée connue.
    - La fréquence NTSC est une constante matérielle, citée avec sa source dans la doc. Le disque est SLPS, donc japonais et NTSC.
    - Tant que la mesure n'est pas faite, la tâche de la cinématique reste ⚠️.
-7. **Traduction des animations en actions existantes, toutes en secondes :**
+8. **Traduction des animations en actions existantes, toutes en secondes :**
    - fondu d'entrée et de sortie : `TintSprite` de chaque entité, du noir à la couleur neutre (luminosité PSX 0x80) ;
    - glissements : `MoveSprite`, à la vitesse `pas × cadence` ;
    - clignotement : `Repeat` (0 = sans fin), avec `ShowSprite`, `HideSprite` et `Wait` ;
    - sortie : `ExitOnInput` sur Start, et le délai d'inactivité par `Wait`.
    - Le design exact de la sortie sur délai, dans un `Parallel` avec le clignotement sans fin, est vérifié contre la sémantique des actions existantes (spec `cutscene-actions` de CasaEngine). Si les actions existantes ne permettent pas de l'exprimer, la tâche passe ⚠️ et un changement CasaEngine est proposé.
-8. **Les bandes soustractives.** D'après `docs/tasks/TITLE_EXE_STATUS.md:102-106`, les deux bandes échantillonnent le texel `0xFFFF` (bit de semi-transparence posé), que la tâche titre téléverse elle-même, avec `abr = 2` (soustraction) : ce sont les barres noires. Ce texel ne vient donc pas de `TITLE.B`. Le convertisseur génère cette petite image blanche et cite l'adresse du téléversement. Les bandes sont rendues par des sprites avec le mode PSX `Mode2` de CasaEngine (`docs/engine/sprite-psx-semi-transparency.md`), ou avec `SpriteBlendMode.Subtractive`. Le choix entre les deux se fait sur une comparaison de capture avec PCSX-Redux.
-9. **Le dossier de sortie par défaut est `projects/DbzLegends/`** à la racine du dépôt, ignoré par une ligne de `.gitignore`.
+9. **Les bandes soustractives.** D'après `docs/tasks/TITLE_EXE_STATUS.md:102-106`, les deux bandes échantillonnent le texel `0xFFFF` (bit de semi-transparence posé), que la tâche titre téléverse elle-même, avec `abr = 2` (soustraction) : ce sont les barres noires. Ce texel ne vient donc pas de `TITLE.B`. Le convertisseur génère cette petite image blanche et cite l'adresse du téléversement. Les bandes sont rendues par des sprites avec le mode PSX `Mode2` de CasaEngine (`docs/engine/sprite-psx-semi-transparency.md`), ou avec `SpriteBlendMode.Subtractive`. Le choix entre les deux se fait sur une comparaison de capture avec PCSX-Redux.
+10. **Le dossier de sortie par défaut est `projects/DbzLegends/`** à la racine du dépôt, ignoré par une ligne de `.gitignore`.
 
 ## Risks / Trade-offs
 
-- [Deux copies de MGUI (`custom-tools/MGUI` et `custom-tools/CasaEngineMonogame/MGUI`), dans deux versions possibles] → le convertisseur ne référence que celle de CasaEngine, et le build du convertisseur ne charge pas `custom-tools/MGUI`. À vérifier dans la tâche du sous-module.
+- [DbzLegendsAnalyser passe à une version plus récente de MGUI et peut ne plus compiler ou s'afficher différemment] → la tâche du sous-module construit l'analyseur, le lance, et vérifie à l'écran les viewers utilisés. Une adaptation qui dépasse quelques lignes passe en ⚠️ avec la question.
 - [MonoGame en plusieurs variantes dans un même processus : `PsxTools` référence DesktopGL et WindowsDX 3.8.*, et CasaEngine a sa propre référence] → la première tâche compare les versions et les variantes. En cas de conflit, la tâche passe ⚠️ : la séparation des décodeurs sans MonoGame est une décision de l'auteur.
 - [Une constante peut être écrite en deux instructions (`lui` et `ori`) ou calculée] → la table accepte un motif sur plusieurs instructions. Une valeur calculée à l'exécution ne se lit pas : elle est signalée et passe en question.
 - [L'écart entre 59.94 Hz et une cadence d'affichage différente sur PC] → aucun : CasaEngine avance par le temps, et le projet reproduit la durée et non le nombre d'images.
-- [Un chemin d'écriture d'asset peut n'exister que dans l'éditeur] → décision 3 : ⚠️ et changement CasaEngine, sans contournement.
+- [Un chemin d'écriture d'asset peut n'exister que dans l'éditeur] → décision 4 : ⚠️ et changement CasaEngine, sans contournement.
 
 ## Migration Plan
 

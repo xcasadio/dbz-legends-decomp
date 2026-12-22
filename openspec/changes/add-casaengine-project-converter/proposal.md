@@ -11,6 +11,7 @@ Un convertisseur lit les ressources du jeu et génère ce projet. Tant qu'il n'e
 ## What Changes
 
 - **CasaEngineMonogame devient un sous-module git** de ce dépôt (décision de l'auteur du 2026-12-22). Le convertisseur référence ses bibliothèques pour écrire les assets dans le format exact du moteur.
+- **Un seul MGUI, celui de CasaEngine** (décision de l'auteur du 2026-12-22). Le sous-module `custom-tools/MGUI` est retiré, et DbzLegendsAnalyser référence `custom-tools/CasaEngineMonogame/MGUI`. Ce MGUI (`fc6d712`) descend du commit épinglé aujourd'hui (`004a7a7`), et les six projets MGUI utilisés y existent.
 - **Un nouvel outil console C#** dans `custom-tools/`, le convertisseur :
   - il prend en entrée le dossier des fichiers extraits du disque (`data/`, ignoré par git) et en sortie le dossier du projet généré ;
   - plus tard, il lira directement l'ISO ; ce changement ne le fait pas.
@@ -37,9 +38,10 @@ Aucune.
 
 ## Impact
 
-- **Nouveau sous-module** `custom-tools/CasaEngineMonogame`, avec ses propres sous-modules MGUI et NvgSharp. Le dépôt a déjà un sous-module `custom-tools/MGUI`, ce qui fait deux copies de MGUI (voir le design).
+- **Nouveau sous-module** `custom-tools/CasaEngineMonogame`, avec ses propres sous-modules MGUI et NvgSharp. **Sous-module retiré** : `custom-tools/MGUI`.
+- **Références modifiées** : `DbzLegendsAnalyser/DbzLegendsAnalyser.csproj` (4 `ProjectReference`) et `DbzLegendsAnalyser.slnx` (6 projets du dossier `/MGUI/`) pointent vers `custom-tools/CasaEngineMonogame/MGUI`.
 - **Nouveau projet** `custom-tools/DbzLegendsConverter/` (nom proposé), ajouté à `custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` ou à une solution à part (voir le design).
-- **Code existant modifié** : `PsxTools` reçoit le lecteur de structure de `TITLE.B`, et `DbzLegendsAnalyser/Viewers/TITLE_B_View.cs` s'en sert.
+- **Code existant modifié** : DbzLegendsAnalyser s'adapte à la version plus récente de MGUI si son build l'exige ; `PsxTools` reçoit le lecteur de structure de `TITLE.B`, et `DbzLegendsAnalyser/Viewers/TITLE_B_View.cs` s'en sert.
 - **`.gitignore`** : le dossier du projet généré.
 - **Documentation** : un document du convertisseur dans `docs/`.
 - **Aucune dépendance vers un changement CasaEngine en cours** : le pilote n'utilise que des actions existantes (ShowSprite, HideSprite, MoveSprite, TintSprite, FadeScreen, Wait, Repeat, Parallel, ExitOnInput).
