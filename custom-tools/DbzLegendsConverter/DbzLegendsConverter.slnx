@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/CasaEngine/">
+    <Project Path="../CasaEngineMonogame/CasaEngine/CasaEngine.csproj" />
+    <Project Path="../CasaEngineMonogame/CasaEngine.EditorServices/CasaEngine.EditorServices.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.Core/MGUI.Core.csproj" />
+    <Project Path="../CasaEngineMonogame/MGUI/MGUI.Shared/MGUI.Shared.csproj" />
+  </Folder>
+  <Project Path="../DbzLegendsAnalyser/PsxFormats/PsxFormats.csproj" />
+  <Project Path="DbzLegendsConverter/DbzLegendsConverter.csproj" />
+</Solution>

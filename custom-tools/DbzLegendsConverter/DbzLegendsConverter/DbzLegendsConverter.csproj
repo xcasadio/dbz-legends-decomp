@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Builds a CasaEngine project from the files extracted from the DRAGON BALL Z LEGENDS disc
+       (openspec/changes/add-casaengine-project-converter). It references PsxFormats, never PsxTools,
+       so the only MonoGame in the process is CasaEngine's (ADR-0001). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DbzLegendsAnalyser\PsxFormats\PsxFormats.csproj" />
+    <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine\CasaEngine.csproj" />
+    <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine.EditorServices\CasaEngine.EditorServices.csproj" />
+  </ItemGroup>
+
+</Project>

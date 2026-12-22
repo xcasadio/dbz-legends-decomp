@@ -1,0 +1,33 @@
+namespace DbzLegendsConverter;
+
+public static class Program
+{
+    public const int ExitOk = 0;
+    public const int ExitUsage = 1;
+    public const int ExitMissingInput = 2;
+    public const int ExitNotImplemented = 3;
+
+    public static int Main(string[] args)
+    {
+        if (args.Length != 2)
+        {
+            Console.Error.WriteLine("Usage: DbzLegendsConverter <extracted disc folder> <output project folder>");
+            return ExitUsage;
+        }
+
+        ConverterInputs inputs;
+        try
+        {
+            inputs = ConverterInputs.Open(args[0]);
+        }
+        catch (FileNotFoundException exception)
+        {
+            Console.Error.WriteLine(exception.Message);
+            return ExitMissingInput;
+        }
+
+        // The title screen generation comes with the next tasks of the change; nothing is written until then.
+        Console.Error.WriteLine($"Inputs found in '{inputs.InputDirectory}'; project generation is not implemented yet.");
+        return ExitNotImplemented;
+    }
+}
