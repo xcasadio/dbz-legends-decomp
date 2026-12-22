@@ -16,38 +16,12 @@ public class PsxImageDecoderTests
     public void DecodeToRgba_matches_the_former_texture_decoder(int imageEntry, int clutEntry, int width, int height, string sha256)
     {
         byte[] file = File.ReadAllBytes(GameData.File(Path.Combine("SUB", "TITLE.B")));
-        uint[] image = ReadEntry(file, imageEntry);
-        uint[] clutWords = ReadEntry(file, clutEntry);
 
-        int colorCount = checked((int)(clutWords[4] * clutWords[5]));
-        ushort[] colors = BinaryReaderHelper.ReadUShortArrayFast(file, checked((int)clutWords[1]), colorCount);
-        var clut = new PsxImageDecoder.PsxClut(colors, colorCount >= 256 ? 256 : 16);
-        var mode = clut.ColorsPerPalette == 16 ? PsxImageDecoder.PsxPixelMode.Bpp4 : PsxImageDecoder.PsxPixelMode.Bpp8;
+        TitleBAtlas? atlas = TitleBLoader.DecodeAtlas(file, TitleBLoader.ReadLoadEntries(file), imageEntry, clutEntry);
 
-        int offset = checked((int)image[1]);
-        byte[] data = image[0] == 0
-            ? LzssDecompressor.Decompress(file[offset..])
-            : file[offset..(offset + checked((int)(image[4] * image[5] * 2)))];
-
-        PsxImageDecoder.RgbaImage rgba = PsxImageDecoder.DecodeToRgba(
-            data,
-            new PsxImageDecoder.PsxImageLayout((int)image[4], (int)image[5]),
-            new PsxImageDecoder.PsxImageFormat(mode),
-            clut);
-
-        Assert.Equal(width, rgba.Width);
-        Assert.Equal(height, rgba.Height);
-        Assert.Equal(sha256, Convert.ToHexString(SHA256.HashData(rgba.Rgba)));
-    }
-
-    // TITLE.B word 1 is the load-script offset; the script is a count then 28-byte entries
-    // of seven words (docs/TITLE_B_FILE_FORMAT_ANALYSIS.md).
-    private static uint[] ReadEntry(byte[] file, int index)
-    {
-        int script = checked((int)BitConverter.ToUInt32(file, 4));
-        var words = new uint[7];
-        for (int k = 0; k < 7; k++)
-            words[k] = BitConverter.ToUInt32(file, script + 4 + index * 28 + k * 4);
-        return words;
+        Assert.NotNull(atlas);
+        Assert.Equal(width, atlas.Image.Width);
+        Assert.Equal(height, atlas.Image.Height);
+        Assert.Equal(sha256, Convert.ToHexString(SHA256.HashData(atlas.Image.Rgba)));
     }
 }

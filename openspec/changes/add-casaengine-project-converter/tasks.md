@@ -63,10 +63,16 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 2. Lecture des ressources de l'écran titre
 
-- [ ] ⏳ 2.1 Déplacer la lecture de la structure de `TITLE.B` du viewer `TITLE_B_View` vers `PsxFormats` (`TitleBLoader`), et la faire utiliser par le viewer et par le convertisseur. Validation :
+- [x] ✅ 2.1 Déplacer la lecture de la structure de `TITLE.B` du viewer `TITLE_B_View` vers `PsxFormats` (`TitleBLoader`), et la faire utiliser par le viewer et par le convertisseur. Validation :
   - un test (ou une sortie console comparée) montre que le viewer et le convertisseur obtiennent les mêmes 5 groupes et les mêmes 6 entrées de chargement sur `data/SUB/TITLE.B` ;
   - l'affichage du viewer est identique avant et après (vérification visuelle notée) ;
   - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx` passe.
+  - Fait :
+    - `PsxFormats/TitleBLoader.cs` : `ReadLoadEntries`, `DecodeAtlas`, `ReadSpriteGroups`, `TryResolveSprite` et les paires d'atlas `(0,1)`, `(2,3)`, `(4,5)`, déplacés du viewer avec les mêmes contrôles de bornes. `TITLE_B_View` les appelle et garde la composition (positions finales, ordre de dessin, textures).
+    - Le convertisseur lit `TITLE.B` par `TitleScreenSource.Read`, qui appelle `TitleBLoader` et refuse un fichier qui n'a pas 6 entrées, 5 groupes et des sprites tous situés dans un atlas (code de sortie 4). Lancement sur `data/` : `SUB\TITLE.B: 6 load-script entries, 5 sprite groups.`
+    - Tests : `PsxFormats.Tests` 6/6 (dont 6 entrées, 5 groupes de 1, 1, 4, 4 et 1 sprites, chaque sprite résolu) ; `DbzLegendsConverter.Tests` 2/2 (mêmes entrées et mêmes groupes que le lecteur du viewer, fichier tronqué refusé avec son chemin).
+    - Affichage du viewer : un programme jetable a appelé `TITLE_B_View.Initialize` sur une vraie `GraphicsDevice`, avant et après le déplacement, et a relevé le libellé, la taille et le SHA-256 des pixels de chaque image. Les 20 images sont identiques, octet pour octet. Cette comparaison remplace la vérification visuelle.
+    - `dotnet build` des deux solutions : 0 erreur.
 - [ ] ⏳ 2.2 Générer les images (fond 320×240 et atlas 256×256, avec leurs palettes) et un `.sprite` par sprite des 5 groupes : rectangle, taille et origine lus dans `TITLE.B`. Les écrire avec le code de CasaEngine. Mettre à jour la doc du convertisseur (`docs/`). Validation : les images générées sont comparées à celles du viewer `TITLE_B_View` (vérification visuelle notée) ; les `.sprite` se chargent par le runtime de CasaEngine dans un test ou un lancement du convertisseur.
 
 ## 3. Constantes et cadence

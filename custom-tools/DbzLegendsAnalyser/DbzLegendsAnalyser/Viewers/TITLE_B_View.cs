@@ -25,62 +25,14 @@ namespace DbzLegendsAnalyser.Viewers
             "press start"
         };
 
-        private readonly record struct LoadEntry(
-            uint Kind,
-            uint DataOffset,
-            uint VramX,
-            uint VramY,
-            uint WidthWords,
-            uint Height,
-            uint IsClutFlag)
-        {
-            public bool IsCompressed => Kind == 0;
-            public bool IsClut => IsClutFlag != 0;
-            public int ByteCount => checked((int)(WidthWords * Height * 2));
-        }
-
-        private readonly record struct TitleSprite(
-            byte U,
-            byte V,
-            byte LocalX,
-            byte LocalY,
-            ushort ClutId,
-            ushort PackedTPage,
-            ushort Width,
-            ushort Height,
-            ushort RotZ,
-            ushort Aux,
-            ushort ScaleX,
-            ushort ScaleY)
-        {
-            public int TPage => PackedTPage & 0x1FF;
-            public int TPageX => TPage & 0xF;
-            public int TPageY => (TPage >> 4) & 1;
-            public int ColorMode => (TPage >> 7) & 3;
-            public int ClutVramX => (ClutId & 0x3F) * 16;
-            public int ClutVramY => (ClutId >> 6) & 0x1FF;
-        }
-
         private sealed class DecodedResource
         {
-            public string Label = string.Empty;
+            public TitleBAtlas Atlas = null!;
             public Texture2D Texture = null!;
             public Color[] Pixels = Array.Empty<Color>();
-            public PsxImageDecoder.PsxPixelMode PixelMode;
-            public int VramX16;
-            public int VramY;
-            public int ClutVramX;
-            public int ClutVramY;
-
-            public int PixelX => PixelMode switch
-            {
-                PsxImageDecoder.PsxPixelMode.Bpp4 => VramX16 * 4,
-                PsxImageDecoder.PsxPixelMode.Bpp8 => VramX16 * 2,
-                _ => VramX16
-            };
         }
 
-        private readonly record struct ResolvedSprite(TitleSprite Sprite, Color[] Pixels);
+        private readonly record struct ResolvedSprite(TitleBSprite Sprite, Color[] Pixels);
 
         private readonly record struct PlacedSprite(
             string Label,
@@ -93,35 +45,9 @@ namespace DbzLegendsAnalyser.Viewers
         protected override void LoadImages(string filePath)
         {
             byte[] file = File.ReadAllBytes(filePath);
-            if (file.Length < 8)
+            IReadOnlyList<TitleBLoadEntry> entries = TitleBLoader.ReadLoadEntries(file);
+            if (entries.Count == 0)
                 return;
-
-            int loadScriptOffset = checked((int)BitConverter.ToUInt32(file, 0x04));
-            if (loadScriptOffset < 0 || loadScriptOffset + 4 > file.Length)
-                return;
-
-            int rawEntryCount = checked((int)BitConverter.ToUInt32(file, loadScriptOffset));
-            if (rawEntryCount <= 0)
-                return;
-
-            int maxEntryCount = (file.Length - loadScriptOffset - 4) / 28;
-            int entryCount = Math.Min(rawEntryCount, maxEntryCount);
-            if (entryCount <= 0)
-                return;
-
-            var entries = new List<LoadEntry>(entryCount);
-            for (int i = 0; i < entryCount; i++)
-            {
-                int entryOffset = loadScriptOffset + 4 + i * 28;
-                entries.Add(new LoadEntry(
-                    BitConverter.ToUInt32(file, entryOffset + 0),
-                    BitConverter.ToUInt32(file, entryOffset + 4),
-                    BitConverter.ToUInt32(file, entryOffset + 8),
-                    BitConverter.ToUInt32(file, entryOffset + 12),
-                    BitConverter.ToUInt32(file, entryOffset + 16),
-                    BitConverter.ToUInt32(file, entryOffset + 20),
-                    BitConverter.ToUInt32(file, entryOffset + 24)));
-            }
 
             var resources = new List<DecodedResource>(3);
             AddIndexedImage(file, entries, 0, 1, "source background atlas 320x240 8bpp", resources);
@@ -132,35 +58,19 @@ namespace DbzLegendsAnalyser.Viewers
 
         private void AddIndexedImage(
             byte[] file,
-            List<LoadEntry> entries,
+            IReadOnlyList<TitleBLoadEntry> entries,
             int imageIndex,
             int clutIndex,
             string label,
             List<DecodedResource> resources)
         {
-            if ((uint)imageIndex >= (uint)entries.Count || (uint)clutIndex >= (uint)entries.Count)
-                return;
-
-            LoadEntry imageEntry = entries[imageIndex];
-            LoadEntry clutEntry = entries[clutIndex];
-            if (imageEntry.IsClut || !clutEntry.IsClut)
-                return;
-
             try
             {
-                PsxImageDecoder.PsxClut clut = ReadClut(file, clutEntry);
-                PsxImageDecoder.PsxPixelMode pixelMode = clut.ColorsPerPalette == 16
-                    ? PsxImageDecoder.PsxPixelMode.Bpp4
-                    : PsxImageDecoder.PsxPixelMode.Bpp8;
+                TitleBAtlas atlas = TitleBLoader.DecodeAtlas(file, entries, imageIndex, clutIndex);
+                if (atlas == null)
+                    return;
 
-                byte[] imageData = ReadImageData(file, imageEntry);
-                var texture = PsxTextureFactory.DecodeToTexture2D(
-                    GraphicsDevice,
-                    imageData,
-                    new PsxImageDecoder.PsxImageLayout((int)imageEntry.WidthWords, (int)imageEntry.Height),
-                    new PsxImageDecoder.PsxImageFormat(pixelMode),
-                    clut,
-                    0);
+                var texture = PsxTextureFactory.CreateTexture(GraphicsDevice, atlas.Image);
 
                 Images.Add((label, texture));
 
@@ -168,64 +78,26 @@ namespace DbzLegendsAnalyser.Viewers
                 texture.GetData(pixels);
                 resources.Add(new DecodedResource
                 {
-                    Label = label,
+                    Atlas = atlas,
                     Texture = texture,
-                    Pixels = pixels,
-                    PixelMode = pixelMode,
-                    VramX16 = checked((int)imageEntry.VramX),
-                    VramY = checked((int)imageEntry.VramY),
-                    ClutVramX = checked((int)clutEntry.VramX),
-                    ClutVramY = checked((int)clutEntry.VramY)
+                    Pixels = pixels
                 });
             }
             catch { }
         }
 
-        private void AddSpriteImages(byte[] file, List<LoadEntry> entries, List<DecodedResource> resources)
+        private void AddSpriteImages(byte[] file, IReadOnlyList<TitleBLoadEntry> entries, List<DecodedResource> resources)
         {
             if (resources.Count == 0 || file.Length < 8)
                 return;
 
-            int groupTableOffset = checked((int)BitConverter.ToUInt32(file, 0x00));
-            if (groupTableOffset <= 0 || groupTableOffset + 4 > file.Length)
-                return;
-
-            int minDataOffset = file.Length;
-            foreach (LoadEntry entry in entries)
-            {
-                int dataOffset = checked((int)entry.DataOffset);
-                if (dataOffset > groupTableOffset && dataOffset < minDataOffset)
-                    minDataOffset = dataOffset;
-            }
-
-            int maxGroupCount = Math.Max(0, (minDataOffset - groupTableOffset) / 4);
-            if (maxGroupCount <= 0)
-                return;
-
-            var groupOffsets = new List<int>(maxGroupCount);
-            for (int i = 0; i < maxGroupCount; i++)
-            {
-                int offset = checked((int)BitConverter.ToUInt32(file, groupTableOffset + i * 4));
-                if (offset < 0 || offset + 4 > groupTableOffset)
-                    break;
-
-                groupOffsets.Add(offset);
-            }
-
             var finalSprites = new List<PlacedSprite>();
 
-            for (int groupIndex = 0; groupIndex < groupOffsets.Count; groupIndex++)
+            foreach (TitleBSpriteGroup group in TitleBLoader.ReadSpriteGroups(file, entries))
             {
-                int groupOffset = groupOffsets[groupIndex];
-                int groupBoundary = groupIndex + 1 < groupOffsets.Count ? groupOffsets[groupIndex + 1] : groupTableOffset;
-                if (groupBoundary <= groupOffset + 4)
-                    continue;
-
-                int rawSpriteCount = checked((int)BitConverter.ToUInt32(file, groupOffset));
-                int maxSpriteCount = Math.Max(0, (groupBoundary - groupOffset - 4) / 20);
-                int spriteCount = Math.Min(rawSpriteCount, maxSpriteCount);
-                if (spriteCount <= 0)
-                    continue;
+                int groupIndex = group.Index;
+                IReadOnlyList<TitleBSprite> rawSprites = group.Sprites;
+                int spriteCount = rawSprites.Count;
 
                 string groupName = groupIndex < KnownGroupNames.Length
                     ? KnownGroupNames[groupIndex]
@@ -233,16 +105,9 @@ namespace DbzLegendsAnalyser.Viewers
 
                 var groupSprites = new List<PlacedSprite>(spriteCount);
 
-                TitleSprite[] rawSprites = new TitleSprite[spriteCount];
-                for (int spriteIndex = 0; spriteIndex < spriteCount; spriteIndex++)
-                {
-                    int spriteOffset = groupOffset + 4 + spriteIndex * 20;
-                    rawSprites[spriteIndex] = ReadSprite(file, spriteOffset);
-                }
-
                 foreach (int spriteIndex in GetSpriteDrawOrder(groupIndex, spriteCount))
                 {
-                    TitleSprite sprite = rawSprites[spriteIndex];
+                    TitleBSprite sprite = rawSprites[spriteIndex];
 
                     if (!TryResolveSprite(sprite, resources, out ResolvedSprite resolved))
                         continue;
@@ -278,61 +143,21 @@ namespace DbzLegendsAnalyser.Viewers
             }
         }
 
-        private static TitleSprite ReadSprite(byte[] file, int offset)
-        {
-            return new TitleSprite(
-                file[offset + 0],
-                file[offset + 1],
-                file[offset + 2],
-                file[offset + 3],
-                BitConverter.ToUInt16(file, offset + 4),
-                BitConverter.ToUInt16(file, offset + 6),
-                BitConverter.ToUInt16(file, offset + 8),
-                BitConverter.ToUInt16(file, offset + 10),
-                BitConverter.ToUInt16(file, offset + 12),
-                BitConverter.ToUInt16(file, offset + 14),
-                BitConverter.ToUInt16(file, offset + 16),
-                BitConverter.ToUInt16(file, offset + 18));
-        }
-
-        private static bool TryResolveSprite(TitleSprite sprite, List<DecodedResource> resources, out ResolvedSprite resolved)
+        private static bool TryResolveSprite(TitleBSprite sprite, List<DecodedResource> resources, out ResolvedSprite resolved)
         {
             resolved = default;
 
-            PsxImageDecoder.PsxPixelMode? pixelMode = sprite.ColorMode switch
-            {
-                0 => PsxImageDecoder.PsxPixelMode.Bpp4,
-                1 => PsxImageDecoder.PsxPixelMode.Bpp8,
-                _ => null
-            };
+            var atlases = new List<TitleBAtlas>(resources.Count);
+            foreach (DecodedResource resource in resources)
+                atlases.Add(resource.Atlas);
 
-            if (pixelMode is null || sprite.Width == 0 || sprite.Height == 0)
+            if (!TitleBLoader.TryResolveSprite(sprite, atlases, out TitleBSpriteSource source))
                 return false;
 
-            int pagePixelWidth = pixelMode == PsxImageDecoder.PsxPixelMode.Bpp8 ? 128 : 256;
-
-            foreach (DecodedResource resource in resources)
-            {
-                if (resource.PixelMode != pixelMode.Value)
-                    continue;
-
-                if (resource.ClutVramX != sprite.ClutVramX || resource.ClutVramY != sprite.ClutVramY)
-                    continue;
-
-                int sourceX = sprite.TPageX * pagePixelWidth + sprite.U - resource.PixelX;
-                int sourceY = sprite.TPageY * 256 + sprite.V - resource.VramY;
-                if (sourceX < 0 || sourceY < 0)
-                    continue;
-
-                if (sourceX >= resource.Texture.Width || sourceY >= resource.Texture.Height)
-                    continue;
-
-                Color[] pixels = ExtractPixels(resource, sourceX, sourceY, sprite.Width, sprite.Height);
-                resolved = new ResolvedSprite(sprite, pixels);
-                return true;
-            }
-
-            return false;
+            DecodedResource owner = resources[atlases.IndexOf(source.Atlas)];
+            Color[] pixels = ExtractPixels(owner, source.X, source.Y, sprite.Width, sprite.Height);
+            resolved = new ResolvedSprite(sprite, pixels);
+            return true;
         }
 
         private static Color[] ExtractPixels(DecodedResource resource, int sourceX, int sourceY, int width, int height)
@@ -351,7 +176,7 @@ namespace DbzLegendsAnalyser.Viewers
             return pixels;
         }
 
-        private static (int X, int Y) GetFinalScreenPosition(int groupIndex, TitleSprite sprite)
+        private static (int X, int Y) GetFinalScreenPosition(int groupIndex, TitleBSprite sprite)
         {
             return groupIndex switch
             {
@@ -471,42 +296,6 @@ namespace DbzLegendsAnalyser.Viewers
                     destination[destinationRow + targetX] = pixel;
                 }
             }
-        }
-
-        private static PsxImageDecoder.PsxClut ReadClut(byte[] file, LoadEntry entry)
-        {
-            int colorCount = checked((int)(entry.WidthWords * entry.Height));
-            int offset = checked((int)entry.DataOffset);
-            int byteCount = checked(colorCount * 2);
-
-            if (offset < 0 || byteCount < 0 || offset > file.Length - byteCount)
-                throw new InvalidDataException("TITLE.B CLUT entry is out of range.");
-
-            ushort[] colors = BinaryReaderHelper.ReadUShortArrayFast(file, offset, colorCount);
-            int colorsPerPalette = colorCount >= 256 ? 256 : 16;
-            return new PsxImageDecoder.PsxClut(colors, colorsPerPalette);
-        }
-
-        private static byte[] ReadImageData(byte[] file, LoadEntry entry)
-        {
-            int offset = checked((int)entry.DataOffset);
-            if (offset < 0 || offset >= file.Length)
-                throw new InvalidDataException("TITLE.B image entry is out of range.");
-
-            if (entry.IsCompressed)
-            {
-                byte[] compressed = new byte[file.Length - offset];
-                Array.Copy(file, offset, compressed, 0, compressed.Length);
-                return LzssDecompressor.Decompress(compressed);
-            }
-
-            int byteCount = entry.ByteCount;
-            if (byteCount < 0 || offset > file.Length - byteCount)
-                throw new InvalidDataException("TITLE.B raw image entry is out of range.");
-
-            byte[] imageData = new byte[byteCount];
-            Array.Copy(file, offset, imageData, 0, byteCount);
-            return imageData;
         }
     }
 }

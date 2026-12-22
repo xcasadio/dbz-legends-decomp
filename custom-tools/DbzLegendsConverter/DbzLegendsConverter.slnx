@@ -7,4 +7,5 @@
   </Folder>
   <Project Path="../DbzLegendsAnalyser/PsxFormats/PsxFormats.csproj" />
   <Project Path="DbzLegendsConverter/DbzLegendsConverter.csproj" />
+  <Project Path="DbzLegendsConverter.Tests/DbzLegendsConverter.Tests.csproj" />
 </Solution>

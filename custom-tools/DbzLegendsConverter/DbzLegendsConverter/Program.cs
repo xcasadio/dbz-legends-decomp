@@ -6,6 +6,7 @@ public static class Program
     public const int ExitUsage = 1;
     public const int ExitMissingInput = 2;
     public const int ExitNotImplemented = 3;
+    public const int ExitInvalidInput = 4;
 
     public static int Main(string[] args)
     {
@@ -25,6 +26,19 @@ public static class Program
             Console.Error.WriteLine(exception.Message);
             return ExitMissingInput;
         }
+
+        TitleScreenSource titleScreen;
+        try
+        {
+            titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
+        }
+        catch (InvalidDataException exception)
+        {
+            Console.Error.WriteLine(exception.Message);
+            return ExitInvalidInput;
+        }
+
+        Console.WriteLine($"{ConverterInputs.TitleB}: {titleScreen.LoadEntries.Count} load-script entries, {titleScreen.Groups.Count} sprite groups.");
 
         // The title screen generation comes with the next tasks of the change; nothing is written until then.
         Console.Error.WriteLine($"Inputs found in '{inputs.InputDirectory}'; project generation is not implemented yet.");

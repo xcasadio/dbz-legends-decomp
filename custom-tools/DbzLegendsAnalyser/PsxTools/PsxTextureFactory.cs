@@ -16,7 +16,12 @@ public static class PsxTextureFactory
         PsxImageDecoder.PsxClut? clut = null,
         int paletteIndex = 0)
     {
-        PsxImageDecoder.RgbaImage image = PsxImageDecoder.DecodeToRgba(raw, layout, fmt, clut, paletteIndex);
+        return CreateTexture(graphicsDevice, PsxImageDecoder.DecodeToRgba(raw, layout, fmt, clut, paletteIndex));
+    }
+
+    /// <summary>A Color texture holding <paramref name="image"/>'s RGBA bytes.</summary>
+    public static Texture2D CreateTexture(GraphicsDevice graphicsDevice, PsxImageDecoder.RgbaImage image)
+    {
         var texture = new Texture2D(graphicsDevice, image.Width, image.Height, false, SurfaceFormat.Color);
         texture.SetData(image.Rgba);
         return texture;
