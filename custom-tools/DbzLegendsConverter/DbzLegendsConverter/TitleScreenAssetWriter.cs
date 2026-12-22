@@ -92,10 +92,13 @@ public static class TitleScreenAssetWriter
         return new TitleScreenAssets(textureIds, sprites);
     }
 
-    private static Guid WriteTexture(TitleBAtlas atlas, string name)
+    private static Guid WriteTexture(TitleBAtlas atlas, string name) => WriteTexture(atlas.Image, name);
+
+    /// <summary>Writes the PNG, its catalog entry and its <c>.texture</c> under <see cref="ImagesDirectory"/>; returns the texture id.</summary>
+    internal static Guid WriteTexture(PsxImageDecoder.RgbaImage image, string name)
     {
         string pngRelativePath = Path.Combine(ImagesDirectory, name + ".png");
-        PngEncoder.Write(Path.Combine(EngineEnvironment.ProjectPath, pngRelativePath), atlas.Image);
+        PngEncoder.Write(Path.Combine(EngineEnvironment.ProjectPath, pngRelativePath), image);
         Guid pngId = Ids.For("png:" + pngRelativePath);
         EditorAssetCatalogService.Add(pngId, name + "-image", pngRelativePath);
 

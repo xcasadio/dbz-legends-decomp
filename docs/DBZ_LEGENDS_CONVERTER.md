@@ -1,6 +1,6 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (title screen images and sprites; world, cutscene and project file come with the next tasks of
+Status: Partial (title screen images, sprites, world and project file; the cutscene comes with the next task of
 `openspec/changes/add-casaengine-project-converter`).
 
 ## Summary
@@ -14,8 +14,11 @@ dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx
 DbzLegendsConverter <extracted disc folder> <output project folder>
 ```
 
-Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 3 generation not
-implemented yet, 4 input file with an unexpected layout.
+For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzLegends/DbzLegends.json`, which
+CasaEngine.Editor opens.
+
+Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
+unexpected layout.
 
 ## Code
 
@@ -25,6 +28,9 @@ implemented yet, 4 input file with an unexpected layout.
   every sprite inside a decoded image.
 - `DbzLegendsConverter/TitleScreenAssetWriter.cs` — writes the images and the sprites with CasaEngine's writers
   (`EditorAssetWriterService`, `EditorAssetCatalogService`).
+- `DbzLegendsConverter/TitleScreenWorldWriter.cs` — the title world, through `EditorWorldWriter.SaveWorld(world, entities)`.
+- `DbzLegendsConverter/ProjectWriter.cs` — the whole project: assets, world, `AssetInfos.json`, project file
+  (`ProjectSettingsHelper.Save`).
 - `DbzLegendsConverter/PngEncoder.cs` — RGBA to PNG with .NET's `ZLibStream`; the engine only saves PNGs from a GPU
   texture.
 - `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
@@ -45,6 +51,31 @@ implemented yet, 4 input file with an unexpected layout.
   `(128 - localX, 128 - localY)`: `DrawSpriteGroup` @ 0x80048F88 puts the quad's top-left corner at
   `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). An
   entity placed at its group origin therefore draws the sprite where the game does.
+
+## Title screen world
+
+`TitleScreen.world` holds the layout at the start of the entrance; the cutscene moves, tints, shows and hides the
+entities.
+
+- Entities: a 2D camera, then one entity per TITLE.B sprite (11) and the two bands, each with a
+  `StaticSpriteComponent` root. The project's virtual resolution is 320x240 (`IntegerFit`); the world's clear
+  colour is black.
+- Placement: a group origin is on screen at `(0xa8 + x / 2, 0x80)`, where x is the group's x from
+  `UpdateTitleScreen` (`TitleScreenWorldWriter.GroupX`), then in world units at `(screen x - 160, 120 - screen y)`
+  (camera centred on the origin, y up). The factor 1/2 (`GroupProjectionScale`) is measured, not derived from the
+  GTE registers: a composite of the final layout built from the generated files against a PCSX-Redux capture of the
+  title screen gives a mean absolute difference of 11.5 / 11.3 / 8.7 (RGB) for 1/2, against 43 to 81 for 1/4, 3/4
+  and 1.
+- Start: the logo 640 group units to the left of its final x, the copyright 640 to the right, PRESS START hidden,
+  the upper band one screen to the left and the lower one one screen to the right (`BandStartX`).
+- Bands (design, decision 9): `UpdateTitleScreen` uploads one 0xFFFF texel to VRAM (0x180, 0xfe) with
+  `LoadImageInVram` @ 0x800220A4; here a white `Images/title-band.png` (320x88) and two sprites, 320x88 at y 0 and
+  320x52 at y 0xbc. They are `SpriteBlendMode.Subtractive` with the colour 191 (0x60 / 0x80 of 255), between the
+  background (draw order 0) and the text (draw order 2) at equal z (CasaEngine ADR-0131).
+- The sprite of each entity is named through `StaticSpriteComponent.Load` with a node of `id`, `name`,
+  `local_transform` (identity), `children_component` and `spriteDataName`; the position is then set through
+  `LocalPosition`. CasaEngine has no other way to name a component's sprite outside a running game (author decision,
+  2026-12-22). The world file itself is written by the engine.
 
 ## Title screen constants
 
@@ -81,6 +112,13 @@ The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 
   not change the count of vblanks per frame.
 
 ## Limits
+
+- The console draws a sprite of width w with texture coordinates u0 to u0 + w - 1 over w pixels, so it stretches the
+  texels slightly and never shows the last column (`SpriteRenderer.cs`, inclusive-edge UV). The converter keeps the
+  record's w x h rectangle and draws it 1:1, as a modern engine does: parts of some sprites sit one pixel off the
+  capture, and the copyright sprites show their last column, a white line at x 160 that the console never displays.
+- The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
+  2026-12-22: no CasaEngine change).
 
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that
   name them change too. The PNGs are byte-identical from run to run.
