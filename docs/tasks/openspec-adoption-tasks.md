@@ -57,6 +57,9 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
 | D6 | Les artefacts OpenSpec sont écrits en français. |
 | D7 | Skills liés, pas copiés (prérequis : T0.1 du plan CasaEngine). |
 | D8 | Outils : Claude Code, Codex et GitHub Copilot. |
+| D9 | D7 est amendé : OpenSpec 2.4.2 écrit toujours des copies pour `.claude/skills/` sous Windows (`shared-skill-install.js`, condition `process.platform === 'win32'`). L'auteur accepte ces copies (2026-12-22) ; elles sont régénérées par `openspec update` et ne se modifient pas à la main. Codex et Copilot lisent `.agents/skills/` directement. |
+| D10 | Télémétrie d'OpenSpec coupée sur la machine (2026-12-22). |
+| D11 | P1 et P2 appliqués par défaut : l'auteur ne s'y est pas opposé (2026-12-22). |
 
 ## Règles d'exécution pour l'agent
 
@@ -104,7 +107,7 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
 
 ## Phase 1 — Initialisation et règles
 
-### ⏳ T1.1 — Lancer `openspec init`
+### ✅ T1.1 — Lancer `openspec init`
 
 - Objectif : créer `openspec/`, `.agents/skills/` et les liens par outil.
 - Fichiers : `openspec/` et `.agents/skills/` (créés), plus les liens par outil. La liste exacte est relevée après exécution.
@@ -114,6 +117,11 @@ Il ne livre aucun code : le convertisseur s'arrête à sa proposition.
   3. Si `init` crée un `AGENTS.md`, le relever et appliquer P1.
 - Validation : `openspec validate` passe ; les liens sont en mode `120000`.
 - Commit : `chore(openspec): initialize OpenSpec 2.4.2 for Claude Code, Codex and Copilot`
+- Note (2026-12-22) :
+  - Commande : `openspec init --tools claude,codex,github-copilot --scope project --language "French (fr-FR)" --no-copilot-cloud --no-animation .`
+  - Fichiers créés : `openspec/config.yaml`, `openspec/specs/`, `openspec/changes/archive/`, 7 skills dans `.agents/skills/`, et 7 copies dans `.claude/skills/openspec*` (D9).
+  - Aucun `AGENTS.md` n'a été créé (P1). `.claude/agents/`, `.github/` et `.codex/config.toml` ne sont pas modifiés.
+  - Validation : `openspec validate --all` ne trouve rien à valider pour l'instant. `.serena/` n'est pas indexé.
 
 ### ⏳ T1.2 — Écrire `openspec/config.yaml`
 
