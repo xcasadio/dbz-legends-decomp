@@ -107,7 +107,8 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 4. Monde et cinématique
 
-- [ ] ⏳ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes en `SpriteBlendMode.Subtractive` (design, décision 9) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+- [ ] ⚠️ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes en `SpriteBlendMode.Subtractive` (design, décision 9) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+  - ⚠️ Bloqué (2026-12-22) : le sprite d'un `StaticSpriteComponent` n'est écrit que par son nom (`spriteDataName`, `EditorEntityJsonSerializer.cs:469`). Ce nom n'a pas de setter public : il vient de `Load(JObject)` ou de `TryLoadSpriteData`, qui demande un monde lancé. `SpriteAssetId` est public, mais le sérialiseur ne l'écrit pas. Les tests de CasaEngine corrigent le JSON pour poser ce nom. Voir « Points ouverts ».
 - [ ] ⏳ 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
   - la cinématique passe la validation du moteur ;
   - un test vérifie qu'aucune `WaitFrames` ni `FadeScreenFrames` n'est générée ;
@@ -123,6 +124,12 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 ## Points ouverts
 
 - **Reproductibilité (tâche 2.2) :** `Texture`, `World`, `CutsceneAsset` et `StaticSpriteComponent` n'ont pas de constructeur qui prend leur id. Décision de l'auteur (2026-12-22) : pas de changement CasaEngine ; les ids de ces assets changent d'un lancement à l'autre, seuls les PNG et les ids des sprites sont stables.
+
+- **4.1, nom du sprite des entités :** comment le convertisseur nomme-t-il le sprite de chaque entité du monde ?
+  - (a) par `StaticSpriteComponent.Load(JObject)`, l'API publique de chargement du moteur, avec un objet qui ne porte que `spriteDataName` et `local_transform` ; le `.world` reste écrit par `EditorWorldWriter.SaveWorld(world, entities)` ;
+  - (b) par le champ `sprite` du `ShowSprite` de la cinématique, comme deux des quatre entités de `SpriteCutsceneSample` ; le monde ouvert dans l'éditeur ne montre alors aucun sprite tant que la cinématique ne tourne pas ;
+  - (c) un changement CasaEngine additif (un setter public du nom du sprite).
+- **4.2, constat (pas une question) :** la sortie sur délai s'exprime sans changement du moteur. L'état 3 bascule le clignotement toutes les 8 frames (compteur 8, 16, …, 400) et passe au fondu de sortie à la frame 401 : c'est un `Repeat` fini de 25 tours (`Wait`, `ShowSprite`, `Wait`, `HideSprite`), suivi du fondu. `ExitOnInput` sur Start, armé avant, mène à la cinématique de sortie.
 
 ## Workflow follow-up
 
