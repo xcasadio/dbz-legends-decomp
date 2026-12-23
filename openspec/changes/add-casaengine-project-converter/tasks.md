@@ -137,7 +137,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Éditeur (Play, `casa-editor call play.start` puis `capture.viewport`) : l'entrée se termine, PRESS START clignote (visible puis caché sur deux captures successives), et après environ 22 s le fondu de sortie sur délai donne un écran noir.
   - **Non confirmé : la sortie par Start.** Entrée envoyée à la fenêtre de l'éditeur (WScript `SendKeys`, puis `keybd_event` après `SetForegroundWindow`, touche tenue 150 ms) : les captures 0,3 s et 1,8 s après sont identiques à celle d'avant (moyenne RVB 86,4 / 73,2 / 72,2). Le contrôle à distance n'a aucune commande d'entrée (`casa-editor commands` : seulement `play.status`, `play.start`, `play.stop`). Cause non établie ; à vérifier à la main par l'auteur (Entrée ou Start de la manette en Play).
   - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : les deux cinématiques et leur mapping sont retirés. Leur chronologie (`TitleScreenTimeline`, durées en secondes, 25 tours de clignotement) est reprise telle quelle.
-- [ ] ⏳ 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
+- [ ] ⚠️ 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
   - monter le sous-module `custom-tools/CasaEngineMonogame` sur le commit qui contient `add-ui-screen-animations` archivé ;
   - écrire `Screens/title.xaml` par `UIScreenXamlSerializer` : une `Image` par sprite (positions finales en coordonnées de l'écran 320×240), les deux bandes en `BlendType="Subtractive"`, PRESS START à `Opacity` 0 ;
   - écrire `Screens/title.uiscreen` par `EditorAssetJsonSerializer`, avec :
@@ -157,7 +157,16 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - le projet se lance : entrée, clignotement, sortie par Start et par délai (vérification notée) ;
   - une capture de l'état final de l'entrée est comparée à celle de PCSX-Redux (état 4), comme en 4.1.
 
-  ⚠️ Bloquée : le changement CasaEngine `add-ui-screen-animations` n'est pas archivé. Il est implémenté sur la branche `xcasadio/ui-screen-timeline`, non poussée ; reste la vérification manuelle de l'aperçu de l'éditeur (sa tâche 4.1).
+  - Premier blocage levé le 2026-12-23 : `add-ui-screen-animations` est archivé (voir les points ouverts).
+  - ⚠️ Bloquée (2026-12-23), design décision 4 : le moteur n'a pas de chemin d'écriture pour le document d'animation de `ui_animations` hors d'une interface qui tourne. Constats dans le code de CasaEngine `2a872be57` :
+    - `UIAnimationSerializer.Serialize(UIAnimation, Func<MGElement, string>)` (MGUI, `UIAnimationSerializer.cs:63`) n'écrit l'`element` d'un nœud que depuis son `Owner`, un `MGElement` vivant (`UIAnimationSerializer.cs:145-155`) ; le seul moyen de le poser hors lecture est `UIAnimation.PresetOwner`, `internal` (`UIAnimation.cs:95`) ;
+    - un `MGElement` demande un `MGWindow`, donc un `MGDesktop` et un `IUIDesktopRuntime` ; le moteur n'en a aucun sans carte graphique hors des projets de test ;
+    - les DTO du document (`UIAnimationDocumentDto`, `UIAnimationNodeDto`) sont publics, mais leurs options JSON (`UIKeyFrameSerializer.JsonOptions`) sont `internal` : les sérialiser depuis le convertisseur recopierait le format, ce que la décision 4 interdit.
+  - Proposition : un changement CasaEngine qui ajoute à MGUI `UIAnimationSerializer.Serialize(UIAnimationDocumentDto)`, public, avec les options du framework. Un outil construit alors le document avec des noms d'éléments, sans interface vivante. Question à l'auteur dans les points ouverts.
+  - Relevé pour la reprise (pas de code écrit) :
+    - l'`Image` MGUI n'applique pas l'origine du `.sprite` : `CasaUIAssetProvider.TryResolveImage` ne garde que la texture et `PositionInTexture` (`CasaUIAssetProvider.cs:198-214`). La position XAML se calcule depuis le coin haut-gauche, comme le prévoit le design (risques) ;
+    - le placement absolu passe par un `Canvas` et `CanvasLeft` / `CanvasTop` (entiers ; `Projects/PixelUiSample/Screens/edges.xaml`) ; les positions de l'écran titre sont entières ;
+    - la commande de sortie doit finir par `close_screen` : sinon, après une sortie par Start, la fin de l'animation relance la sortie (la commande en attente est libre une fois le fondu fini) ; la fermeture annule l'animation.
 
 ## 5. Intégration
 
@@ -175,6 +184,9 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 - **4.2, constat (pas une question) :** l'état 3 bascule le clignotement toutes les 8 frames (compteur 8, 16, …, 400) et passe au fondu de sortie à la frame 401, soit 25 tours. En 4.3, cela devient une `Sequence` imbriquée de `repeatCount` 24, dont la fin lance la sortie.
 - **4.3, débloquée (2026-12-23) :** le changement CasaEngine `add-ui-screen-animations` est fusionné sur main et archivé (`2a872be57`, `openspec/changes/archive/2026-12-23-add-ui-screen-animations`). Son ADR est ADR-0345 ; main a aussi reçu `animate` et `wait_animations` (ADR-0334), qui bloquent les entrées pendant l'attente : l'écran titre utilise les animations nommées.
+
+- **4.3, question à l'auteur (2026-12-23) :** le moteur ne sait pas écrire le document d'animation de `ui_animations` hors d'une interface vivante (détail sous 4.3). J'ouvre dans CasaEngineMonogame un changement `add-ui-animation-document-writer` : `UIAnimationSerializer.Serialize(UIAnimationDocumentDto)` public dans MGUI, avec ses tests et la doc ? La 4.3 reste ⚠️ jusqu'à son archivage.
+- **4.3, question à l'auteur (2026-12-23) :** dans le jeu, Start ne fait sortir qu'à l'état 3, après les glissements. Avec `input_commands`, Start fait sortir dès l'ouverture de l'écran. Pour garder le comportement du jeu, il faudrait des `animate` suivis de `wait_animations` pour l'entrée (ADR-0334 de CasaEngine), ce que la spec « Écran titre animé » n'autorise pas aujourd'hui. Accepter l'écart, ou réviser la spec ?
 
 ## Workflow follow-up
 
