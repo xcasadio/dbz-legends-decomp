@@ -17,16 +17,18 @@ public static class BattleArenaWorlds
     private const int ShadeDepthDivisor = 4;
 
     /// <summary>
-    /// How fast the fog thins out above the ground, per world unit: the fog stays on the ground and only reaches the
-    /// foot of the backdrop, whose colours the game does not change.
+    /// How fast the fog thins out above the ground, per world unit: 3 units up, almost nothing is left, because
+    /// the game brightens the ground only.
     /// </summary>
-    public const float FogHeightFalloff = 0.02f;
+    public const float FogHeightFalloff = 1f;
 
     public static World Build(
         BattleArenaSource arena, VsExeConstants constants, PsxImageDecoder.RgbaImage shownGround,
         string name, string relativePath)
     {
         var world = new World { Name = name, FileName = relativePath };
+        // The default mode ignores the colour of the world and shows the one of the view.
+        world.EnvironmentSettings.BackgroundMode = EnvironmentBackgroundMode.SolidColor;
         world.EnvironmentSettings.BackgroundColor = BackgroundColor(constants.BackgroundColors[arena.Number - 1]);
         SetFog(world.EnvironmentSettings.Fog, constants, shownGround);
         return world;

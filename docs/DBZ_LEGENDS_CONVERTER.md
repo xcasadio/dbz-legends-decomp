@@ -1,7 +1,7 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen; the author's visual check is open in
-`openspec/changes/add-casaengine-project-converter`).
+Status: Partial (the animated title screen and the 8 battle arenas; the author's visual checks are open in
+`openspec/changes/add-casaengine-project-converter` and `openspec/changes/add-battle-arena-conversion`).
 
 ## Summary
 
@@ -18,11 +18,12 @@ For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzL
 CasaEngine.Editor opens.
 
 Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
-unexpected layout, or title constants that do not make whole states (nothing written).
+unexpected layout, title constants that do not make whole states, or battle sizes that cannot be used (nothing written).
 
 ## Code
 
-- `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`).
+- `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `VS.EXE`,
+  `STG/STG1TX.B` to `STG/STG8TX.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
   every sprite inside a decoded image.
@@ -38,6 +39,10 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   texture.
 - `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
   checked instruction by instruction.
+- `DbzLegendsConverter/PsxExecutable.cs` — reads values by address in a PSX executable and refuses it when an
+  instruction is not the expected one. Shared by the `*ExeConstants` classes.
+- `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera and frame rate values of `VS.EXE`.
+- `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
 
 ## Title screen images and sprites
@@ -149,10 +154,43 @@ The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 
   DISPENV to `PutDispEnv` unchanged. PCSX-Redux itself paces NTSC at 60 Hz (`psxcounters.h`, `FrameRate`), which does
   not change the count of vblanks per frame.
 
+## Battle arenas
+
+Each arena is a 3D world, `Arenas/arena-1.world` to `Arenas/arena-8.world`. The project still starts on the title screen.
+To see an arena: open the project in CasaEngine.Editor, open the world from the `Arenas` folder of the content browser,
+then press Play. The edit view opens near the origin, on the ground: move back, or use Play.
+
+- Axes and scale: one game unit is one world unit, (x, y, z) becomes (x, -y, -z)
+  ([ADR-0004](decisions/0004-one-game-unit-is-one-world-unit.md)).
+- Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The last row and column of each quad are never
+  drawn by the console and are left out: 62x62 for the ground, 254x127 for the two backdrop views side by side.
+- `ground`: a square at height 0, half side 3072, whose picture repeats every 512 units.
+- `backdrop`: a cylinder seen from the inside, with 8 pairs of views in a turn. The game's strip is 2385 units from the
+  middle for the opening camera, from y = -28 to 868, drawn over the ground. The cylinder stands on the ground instead
+  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead.
+- Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
+- Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192. A linear fog of twice the mean
+  ground colour, which stays within 3 units of the ground, replaces it.
+- Camera: 26.4 degree vertical field of view, picture shifted down by 0.4958 of its height (projection centre on line
+  239), 1568 units from a point 352 units above the middle, 22.5 degrees down. `Arenas/arena-opening-camera.cutscene`,
+  shared by the 8 worlds, turns it around in 34.2 seconds, without end.
+
+Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
+half a pixel, the backdrop is within 2 pixels in width and its foot within 3 lines at the centre of the picture.
+Halfway up, the backdrop is 3 lines lower than in the game, because the console does not correct the perspective of its
+textures. Known differences, waiting for the author's decision (task 4.2 of the change):
+
+- the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
+  pixels off in width: the game draws a flat strip that always faces the camera;
+- bright grounds are duller than in the game (43 levels of 255 at the foot of the backdrop on arena 4),
+  because a fog colour component cannot exceed 1;
+- the fog is right for the height of the opening camera only.
+
 ## Limits
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
   2026-12-22: no CasaEngine change).
 
+- The ids of the arena materials, models, worlds and cutscene also change from run to run, for the same reason.
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that
   name them change too. The PNGs are byte-identical from run to run.

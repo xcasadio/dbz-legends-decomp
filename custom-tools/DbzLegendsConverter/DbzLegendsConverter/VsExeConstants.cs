@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using PsxTools;
 
 namespace DbzLegendsConverter;
 
@@ -44,6 +45,7 @@ public sealed class VsExeConstants
         new ExeConstant(nameof(BackdropPanelCount), 0x80041CCC, 0x2AA2, "slti v0,s5,0x8"),
         new ExeConstant(nameof(BackdropTop), 0x80041BD8, 0x2406, "addiu a2,zero,-0x7c"),
         new ExeConstant(nameof(BackdropBottom), 0x80041AD0, 0x341E, "ori s8,zero,0x4"),
+        new ExeConstant(nameof(BackdropDistance), 0x80041AC8, 0x3416, "ori s6,zero,0x9d8"),
         new ExeConstant(nameof(BackdropScale), 0x80041B18, 0x3402, "ori v0,zero,0x7000"),
         new ExeConstant(nameof(BackdropLastTexel), 0x80041CB4, 0x3402, "ori v0,zero,0x7f"),
         // The strip scrolls by one unit for two angle units, and wraps after this mask.
@@ -78,6 +80,7 @@ public sealed class VsExeConstants
     public int BackdropPanelCount => Value();
     public int BackdropTop => Value();
     public int BackdropBottom => Value();
+    public int BackdropDistance => Value();
     public int BackdropScale => Value();
     public int BackdropLastTexel => Value();
     public int BackdropScrollMask => Value();
@@ -97,6 +100,7 @@ public sealed class VsExeConstants
     {
         PsxExecutable executable = PsxExecutable.Open(vsExePath);
         IReadOnlyDictionary<string, int> values = executable.ReadConstants(Table);
+        CheckSizes(vsExePath, values);
 
         uint[] words = executable.ReadWords(nameof(BackgroundColors), BackgroundColorsAddress, ArenaCount * 3);
         var colors = new ArenaColor[ArenaCount];
@@ -111,6 +115,38 @@ public sealed class VsExeConstants
             colors[i] = new ArenaColor((byte)words[i * 3], (byte)words[i * 3 + 1], (byte)words[i * 3 + 2]);
 
         return new VsExeConstants(values, colors);
+    }
+
+    /// <summary>
+    /// The instructions are checked by their upper half only: a size or a count that is not positive would fail in the
+    /// middle of the writing.
+    /// </summary>
+    private static void CheckSizes(string vsExePath, IReadOnlyDictionary<string, int> values)
+    {
+        string[] sizes =
+        [
+            nameof(ProjectionDistance), nameof(DisplayWidth), nameof(DisplayHeight), nameof(CameraDistance), nameof(CameraYawStep),
+            nameof(GroundCellSize), nameof(GroundShadeDepthBase), nameof(BackdropPanelWidth), nameof(BackdropPanelCount),
+            nameof(BackdropDistance), nameof(BackdropScale), nameof(FrameVSyncInterval),
+        ];
+        foreach (string name in sizes)
+        {
+            if (values[name] <= 0)
+                throw new InvalidDataException($"'{vsExePath}': '{name}' is {values[name]}, not a size.");
+        }
+
+        // The pictures of STGxTX.B have fixed sizes, which the last texel of each quad must match.
+        CheckValue(nameof(GroundCellLastTexel), StgTxLoader.GroundSize / 2 - 1);
+        CheckValue(nameof(BackdropLastTexel), StgTxLoader.BackdropViewSize - 1);
+        // Whole strips in half a turn: the backdrop closes without a seam.
+        if (AngleUnitsPerTurn / 2 % (values[nameof(BackdropScrollMask)] + 1) != 0 || values[nameof(BackdropPanelCount)] % 2 != 0)
+            throw new InvalidDataException($"'{vsExePath}': '{nameof(BackdropScrollMask)}' or '{nameof(BackdropPanelCount)}' does not close the backdrop.");
+
+        void CheckValue(string name, int expected)
+        {
+            if (values[name] != expected)
+                throw new InvalidDataException($"'{vsExePath}': '{name}' is {values[name]}, expected {expected} for the pictures.");
+        }
     }
 
     private int Value([CallerMemberName] string name = "") => _values[name];

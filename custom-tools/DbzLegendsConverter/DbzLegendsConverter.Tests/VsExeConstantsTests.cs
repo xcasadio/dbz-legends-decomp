@@ -30,6 +30,7 @@ public class VsExeConstantsTests
         { nameof(VsExeConstants.BackdropPanelCount), 8 },
         { nameof(VsExeConstants.BackdropTop), -124 },
         { nameof(VsExeConstants.BackdropBottom), 4 },
+        { nameof(VsExeConstants.BackdropDistance), 2520 },
         { nameof(VsExeConstants.BackdropScale), 0x7000 },
         { nameof(VsExeConstants.BackdropLastTexel), 127 },
         { nameof(VsExeConstants.BackdropScrollMask), 1023 },
@@ -85,6 +86,9 @@ public class VsExeConstantsTests
     [Theory]
     // CameraPitch @ 0x8002790C: ori (0x34) becomes addiu (0x24), same immediate.
     [InlineData(0x810F, 0x34, 0x24, "'CameraPitch' at 0x8002790C")]
+    // GroundCellLastTexel @ 0x8004165C and GroundCellSize @ 0x8004160C (high byte): same instructions, impossible values.
+    [InlineData(0x21E5C, 0x1F, 0x00, "'GroundCellLastTexel' is 0")]
+    [InlineData(0x21E0D, 0x01, 0x00, "'GroundCellSize' is 0")]
     // The green component of arena 1 @ 0x80082C34 becomes 0x1D0.
     [InlineData(0x63435, 0x00, 0x01, "'BackgroundColors' at 0x80082C34 holds 464")]
     public void A_different_executable_is_refused(int offset, byte before, byte after, string message)

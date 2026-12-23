@@ -181,12 +181,12 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
         IReadOnlyList<VertexPositionNormalTexture> vertices = mesh.GetVertices();
 
-        Assert.Equal(-28, mesh.Min.Y);
-        Assert.Equal(868, mesh.Max.Y);
+        Assert.Equal(0, mesh.Min.Y);
+        Assert.Equal(870.4f, mesh.Max.Y, 0.1f);
         Assert.All(vertices, vertex =>
         {
             var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
-            Assert.Equal(2281.7f, flat.Length(), 0.1f);
+            Assert.Equal(2275.7f, flat.Length(), 0.2f);
             Assert.Equal(-1, Vector3.Dot(vertex.Normal, Vector3.Normalize(flat)), 1e-4f);
             Assert.Equal(vertex.Position.Y > 0 ? 0 : 1, vertex.TextureCoordinate.Y);
         });
@@ -205,7 +205,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
 
-        Assert.Equal(new Vector2(0, -2281.7f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.1f));
+        Assert.Equal(new Vector2(0, -2275.7f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.2f));
         foreach (VertexPositionNormalTexture[] triangle in Triangles(mesh))
         {
             // From the centre, looking outward, the viewer's right is forward x up.
@@ -266,6 +266,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
         Assert.True(top.Count() > backdrop.Width * 9 / 10);
         // The files of arena 8 themselves differ, by one step of the 5-bit blue: 31 in the picture, 30 in the colour table.
+        Assert.Equal(EnvironmentBackgroundMode.SolidColor, LoadWorld(number).EnvironmentSettings.BackgroundMode);
         Color sky = LoadWorld(number).EnvironmentSettings.BackgroundColor;
         Assert.Equal(number == 8 ? new Color(sky.R, sky.G, (byte)255) : sky, top.Key);
     }
@@ -318,9 +319,9 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             }
         }
 
-        // The mountains, about 3700 units away: almost no fog above the first ninth of their height.
-        Assert.InRange(FogAmount(fog, 952.05f, 100, 3700), 0, 0.08f);
-        Assert.InRange(FogAmount(fog, 952.05f, 868, 3700), 0, 0.001f);
+        // The mountains, less than 4000 units away: almost no fog as soon as they leave the ground.
+        Assert.InRange(FogAmount(fog, 952.05f, 3, 4000), 0, 0.03f);
+        Assert.InRange(FogAmount(fog, 952.05f, 100, 4000), 0, 0.001f);
     }
 
     [Theory]
@@ -335,7 +336,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         // The game: x' = 160 + 512 x / z, y' = 239 + 512 y / z, with the eye 1568 behind the focus and 22.5 degrees down.
         Matrix view = Matrix.Invert(Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition));
         double pitch = Math.PI / 8, scale = 120 / Math.Tan(camera.FieldOfView / 2);
-        foreach (Vector3 point in new Vector3[] { new(0, 352, 0), new(0, 0, 0), new(300, 0, 400), new(-500, 200, -900), new(0, 868, -2281) })
+        foreach (Vector3 point in new Vector3[] { new(0, 352, 0), new(0, 0, 0), new(300, 0, 400), new(-500, 200, -900), new(0, 868, -2520) })
         {
             Vector3 seen = Vector3.Transform(point, view);
             double x = 160 + camera.PictureOffset.X * 320 + scale * seen.X / -seen.Z;
@@ -387,6 +388,41 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         JObject settings = project.Json(ProjectWriter.ProjectFileName);
         Assert.Contains($"\"{ProjectWriter.WorldRelativePath}\"", settings.ToString());
         Assert.DoesNotContain("arena", settings.ToString());
+    }
+
+    // The game's own steps, in its axes (y down, z away), for the opening camera at yaw 0.
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Straight_ahead_the_backdrop_is_on_the_screen_lines_of_the_game_strip(int number)
+    {
+        double sin = Math.Sin(Math.PI / 8), cos = Math.Cos(Math.PI / 8);
+        // The rotation of a camera that looks down: what is far goes up on the screen.
+        (double Y, double Z) Rotate(double y, double z) => (y * cos - z * sin, y * sin + z * cos);
+
+        // The view (0x800411B4): the focus is 352 up, so T = R x (0, 352, 0), pushed back by 1568.
+        (double tY, double tZ) = Rotate(352, 0);
+        tZ += 1568;
+        // The strip (0x80041F08..0x80041F78): its origin is R x (0, 0, 1568 - T.z) + T.
+        (double oY, double oZ) = Rotate(0, 1568 - tZ);
+        double StripLine(double y)
+        {
+            (double sY, double sZ) = Rotate(y * 7, 2520);
+            return 239 + 512 * (sY + oY + tY) / (sZ + oZ + tZ);
+        }
+
+        StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
+        SceneComponent camera = EntityOf(number, "camera").RootComponent;
+        Matrix view = Matrix.Invert(Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition));
+        double CasaLine(Vector3 position)
+        {
+            Vector3 seen = Vector3.Transform(position, view);
+            return 239 - 512 * seen.Y / -seen.Z;
+        }
+
+        // The first two vertices are straight ahead. The captures of PCSX-Redux show the foot on line 164 or 165.
+        Assert.Equal(165.6, StripLine(4), 0.1);
+        Assert.Equal(StripLine(-124), CasaLine(mesh.GetVertices()[0].Position), 0.05);
+        Assert.Equal(StripLine(4), CasaLine(mesh.GetVertices()[1].Position), 0.05);
     }
 
     private sealed class Near(float tolerance) : IEqualityComparer<Vector2>

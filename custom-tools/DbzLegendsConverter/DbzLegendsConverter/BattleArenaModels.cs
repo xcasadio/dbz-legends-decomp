@@ -22,16 +22,31 @@ public static class BattleArenaModels
     /// <see cref="VsExeConstants.BackdropScrollMask"/> + 1, a whole strip of 4 pairs: two strips per turn.
     /// </remarks>
     public static int BackdropPairsPerTurn(VsExeConstants constants)
-        => StripsPerTurn(constants) * constants.BackdropPanelCount / 2;
+        => VsExeConstants.AngleUnitsPerTurn / 2 / (constants.BackdropScrollMask + 1) * constants.BackdropPanelCount / 2;
 
-    /// <summary>The radius at which the pictures that pass in one turn keep the scale of the game's strip.</summary>
-    public static float BackdropRadius(VsExeConstants constants)
-        => StripsPerTurn(constants) * constants.BackdropPanelCount * constants.BackdropPanelWidth * BackdropScale(constants) / MathHelper.TwoPi;
+    /// <summary>The backdrop as it stands on the ground.</summary>
+    /// <remarks>
+    /// The game's strip has its foot below the ground and is drawn over the ground. Bringing it closer to the eye of the
+    /// opening shot, until its foot touches the ground, gives the same picture straight ahead without anything below the
+    /// ground.
+    /// </remarks>
+    public static (float Radius, float Top) BackdropPlacement(VsExeConstants constants)
+    {
+        // The game's y axis points down.
+        float scale = constants.BackdropScale / 4096f;
+        float top = -constants.BackdropTop * scale;
+        float bottom = -constants.BackdropBottom * scale;
 
-    // The game's y axis points down.
-    public static float BackdropTop(VsExeConstants constants) => -constants.BackdropTop * BackdropScale(constants);
+        // DrawStageBackdropStrip @ 0x80041D20 turns the strip toward the camera around the point (0, 0, distance - T.z)
+        // (0x80041F08..0x80041F3C), where T is the translation of the view: T.z = distance + height of the focus x sin(pitch).
+        float origin = -(float)(BattleArenaCamera.FocusHeight(constants) * Math.Sin(BattleArenaCamera.Pitch(constants)));
+        float stripDistance = origin + constants.BackdropDistance;
 
-    public static float BackdropBottom(VsExeConstants constants) => -constants.BackdropBottom * BackdropScale(constants);
+        float eyeHeight = BattleArenaCamera.EyeHeight(constants);
+        float eyeRadius = BattleArenaCamera.Radius(constants);
+        float closer = eyeHeight / (eyeHeight - bottom);
+        return ((eyeRadius + stripDistance) * closer - eyeRadius, eyeHeight - (eyeHeight - top) * closer);
+    }
 
     /// <summary>A square at height 0, centred on the arena, which repeats the picture from the origin.</summary>
     public static StaticModel Ground(VsExeConstants constants, int pictureCells, string name, Guid materialId)
@@ -54,9 +69,7 @@ public static class BattleArenaModels
     {
         int pairs = BackdropPairsPerTurn(constants);
         int segments = pairs * 2 * SegmentsPerView;
-        float radius = BackdropRadius(constants);
-        float top = BackdropTop(constants);
-        float bottom = BackdropBottom(constants);
+        (float radius, float top) = BackdropPlacement(constants);
 
         var vertices = new VertexPositionNormalTexture[(segments + 1) * 2];
         var indices = new uint[segments * 6];
@@ -67,7 +80,7 @@ public static class BattleArenaModels
             var outward = new Vector3(sin, 0, -cos);
             float u = (float)pairs * i / segments;
             vertices[i * 2] = new(outward * radius + Vector3.UnitY * top, -outward, new Vector2(u, 0));
-            vertices[i * 2 + 1] = new(outward * radius + Vector3.UnitY * bottom, -outward, new Vector2(u, 1));
+            vertices[i * 2 + 1] = new(outward * radius, -outward, new Vector2(u, 1));
         }
 
         for (uint i = 0; i < segments; i++)
@@ -79,11 +92,6 @@ public static class BattleArenaModels
 
         return Model(name, materialId, vertices, indices);
     }
-
-    private static float BackdropScale(VsExeConstants constants) => constants.BackdropScale / 4096f;
-
-    private static int StripsPerTurn(VsExeConstants constants)
-        => VsExeConstants.AngleUnitsPerTurn / 2 / (constants.BackdropScrollMask + 1);
 
     private static StaticModel Model(string name, Guid materialId, VertexPositionNormalTexture[] vertices, uint[] indices)
     {

@@ -265,11 +265,11 @@ Corrections apportées à la liste de départ :
 |---|---|---|
 | Fichiers | `STG1TX.B` à `STG8TX.B` | CERTAIN |
 | Choix | `rand() & 7` au démarrage (0x800623F4) | CERTAIN |
-| Même arène à chaque lancement | `srand` est appelé une fois (0x800621AC), sans argument fixé par `main` et sans source de hasard visible ; `rand` est ensuite appelé pour l'arène (0x800623EC) | PROBABLE |
+| Même arène à chaque lancement | `srand` est appelé une fois (0x800621AC), sans argument fixé par `main` et sans source de hasard visible ; `rand` est ensuite appelé pour l'arène (0x800623EC). Deux sauvegardes prises juste avant un combat donnent l'arène 4 (2026-12-23) | PROBABLE |
 | Numéro de cette arène | À mesurer dans l'émulateur | INCONNU |
 | Sol | 23 × 23 cases de 256 unités, qui se répètent sous la caméra. L'image de 64×64 pixels couvre 512 unités | CERTAIN |
 | Lumière du sol | Le sol **s'éclaircit** avec la distance, comme une brume : couleur × (1 + profondeur / 8192) environ, au plus × 2 (0x80041888 à 0x80041990) | CERTAIN |
-| Montagnes | 2 images de 128×128 qui alternent sur 8 panneaux, agrandies 7 fois en largeur et en hauteur, à 2520 unités. La bande défile avec l'angle de la caméra : 8 répétitions de la paire par tour. Leur teinte est neutre et ne change jamais (0x80041AFC à 0x80041CE0) | CERTAIN |
+| Montagnes | 2 images de 128×128 qui alternent sur 8 panneaux, agrandies 7 fois en largeur et en hauteur, à 2520 unités de leur propre origine, soit 2385 du centre pour la caméra d'ouverture. La bande défile avec l'angle de la caméra : 8 répétitions de la paire par tour. Leur teinte est neutre et ne change jamais (0x80041AFC à 0x80041CE0) | CERTAIN |
 | Ciel | Une couleur unie par arène (table 0x80082C30) ; les nuages lointains sont peints dans l'image des montagnes | CERTAIN |
 | Caméra d'ouverture | Vise un point à 352 unités du sol, à 1568 unités, inclinée de 22,5° ; un tour en 34,2 s (0x800278F8 à 0x80027964) | CERTAIN pour les valeurs, PROBABLE pour la durée du tour (cadence visée) |
 | Nuages | 80 images. Le test à 0x80041090 est non signé : elles sont dessinées si la hauteur de caméra vaut 1000 ou plus, **ou est négative**. Elles sont donc absentes du plan d'ouverture (hauteur 0x160) | CERTAIN |
@@ -324,7 +324,7 @@ Le convertisseur ne produit aujourd'hui que l'écran titre (`docs/DBZ_LEGENDS_CO
 | Données | Lecteur | À faire |
 |---|---|---|
 | Compression LZSS, images PSX | `PsxFormats` | Rien |
-| `STGxTX.B` | `PsxTools/StgTxDecoder.cs`, qui ne suit pas le format lu par le jeu (0x80061BD8) | Écrire un lecteur dans `PsxFormats` (ADR-0001) d'après le chargeur du jeu |
+| `STGxTX.B` | `PsxFormats/StgTxLoader.cs`, d'après le chargeur du jeu (0x80061BD8) | Rien ; fait par `add-battle-arena-conversion` |
 | `STGxMD.B` | `PsxTools/StgMdLoader.cs` | Inutile pour le mode VS |
 | `CH_BIN` | `PsxTools/ChBinLoader.cs` | Le passer dans `PsxFormats`, ajouter le décodage des commandes |
 | `FACE.B`, `OV_CHR_A.B`, `EFF_AUTO.B` | Code dans les écrans de l'analyseur | Extraire un lecteur dans `PsxFormats` |

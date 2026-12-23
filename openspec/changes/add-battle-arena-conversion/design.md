@@ -4,7 +4,7 @@
 
 Le convertisseur produit déjà l'écran titre. Il écrit ses assets avec le code de CasaEngine (`CasaEngine.EditorServices`), sans format recopié. Ce changement ajoute les 8 arènes.
 
-Les API moteur citées ont été lues dans CasaEngineMonogame à `5ad7c518a`, qui est `origin/main` au 2026-12-23. Le sous-module de ce dépôt est épinglé sur `a9ee85c17`, plus ancien : il n'a ni le brouillard ni `CameraShot`.
+Les API moteur citées ont été lues dans CasaEngineMonogame à `5ad7c518a`, qui est `origin/main` au 2026-12-23. Le sous-module de ce dépôt est sur `b903bb613` depuis la tâche 1.3 ; il contient ces API.
 
 ### Valeurs du jeu
 
@@ -85,23 +85,26 @@ Alternative écartée : une grille qui suit la caméra, comme le jeu. C'était u
 
 Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 254×127, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
 
-- **Rayon : 2281,7 unités.** Dans le jeu, un tour fait défiler 2 × 7168 = 14336 unités ; divisé par 2π, cela donne ce rayon. Les pixels gardent leur forme carrée, 7 unités de côté.
-- **Alternative : 2520 unités**, la distance du jeu. Les pixels seraient étirés de 10 % en largeur.
-- Écart accepté : vues depuis la caméra d'ouverture, les montagnes sont environ 6 % plus proches que dans le jeu (3730 unités au lieu de 3969 au centre de l'image). La comparaison de la tâche 4.2 tranche ; le rayon est une seule constante du générateur.
+- **Place, fixée le 2026-12-23 avec les captures de la tâche 4.2 : rayon 2275,7 unités, de la hauteur 0 à 870,4.**
+  - Dans le jeu, la bande est dessinée à 2520 unités (0x80041AC8) d'un point placé 134,7 unités avant le centre : (0, 0, 1568 − T.z), avec T la translation de la vue (0x80041F08 à 0x80041F3C ; 0x80077D7C ajoute cette translation). Elle est donc à 2385,3 unités du centre, de −28 à 868, et son pied est peint par-dessus le sol.
+  - Le convertisseur la rapproche de l'œil de la caméra d'ouverture de 2,9 %, jusqu'à ce que son pied touche le sol. Au centre de l'image, le pied et le haut sont sur les mêmes lignes que dans le jeu, et rien ne passe sous le sol.
+  - Les pixels gardent leur forme carrée, à 0,3 % près au rayon 2281,7 (2 × 7168 / 2π).
+- **Écarts assumés.** La console étire ses images sans correction de perspective : au milieu de la hauteur, le décor est jusqu'à 3 pixels plus haut dans le jeu. Ce défaut de la PSX n'est pas recréé. L'horizon courbé est la question 2 de la tâche 4.2.
+- **Écarté : pied à −28**, peint par-dessus le sol par la couche `Background` du moteur. Le brouillard sature sous la hauteur 0 et dessinait une ligne claire au pied des montagnes.
 
-Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-delà de 2281 unités. Un moteur moderne offre plusieurs réponses, comme un décor lointain attaché à la caméra. Ce choix appartient au morceau 3.
+Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-delà de 2275 unités. Un moteur moderne offre plusieurs réponses, comme un décor lointain attaché à la caméra. Ce choix appartient au morceau 3.
 
 ### 5. L'éclaircissement passe par le brouillard du monde
 
 Le jeu calcule `c × (1 + d / 8192)`. Le brouillard linéaire calcule `c + (F − c) × d / 8192` avec un début à 0 et une fin à 8192. Les deux sont égaux quand `F = 2c`. Le convertisseur prend donc pour `F` le double de la couleur moyenne du sol, borné à 1 par composante.
 
 - **Correction du 2026-12-23.** La première version de ce plan disait que les montagnes recevaient la lumière du sol. C'est faux : leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a exactement la couleur du ciel. Un brouillard uniforme les teinterait de 45 % vers la couleur du sol et montrerait une couture avec le ciel.
-- Le convertisseur utilise donc l'atténuation par la hauteur du brouillard (`height_falloff`, ADR-0321) : `height` 0 et `height_falloff` 0,02 par unité. Le brouillard reste au ras du sol. Il touche seulement le pied des montagnes.
-- Avec cette atténuation, le moteur multiplie la distance par sa moyenne le long du regard. Depuis la caméra d'ouverture, à 952 unités de haut, cette moyenne vaut 0,0525 pour tout point du sol. La fin du brouillard devient 8192 × 0,0525 = 430, pour garder l'éclaircissement du jeu.
+- Le convertisseur utilise donc l'atténuation par la hauteur du brouillard (`height_falloff`, ADR-0321) : `height` 0 et `height_falloff` 1 par unité. Le brouillard reste au ras du sol : 3 unités plus haut, il n'en reste presque rien.
+- Avec cette atténuation, le moteur multiplie la distance par sa moyenne le long du regard. Depuis la caméra d'ouverture, à 952 unités de haut, cette moyenne vaut 1 / 952 pour tout point du sol. La fin du brouillard devient 8192 / 952 = 8,6, pour garder l'éclaircissement du jeu.
 - Limite : ce réglage est juste à la hauteur de la caméra d'ouverture. Le morceau 3, où la caméra change de hauteur, devra le revoir.
 - Le ciel est la couleur de fond du monde, qui n'est pas un objet dessiné : il reste intact.
 - Écart accepté : les détails lointains perdent un peu de contraste.
-- **Écart mesuré le 2026-12-23.** Une couleur de brouillard ne dépasse pas 1. Une composante du sol au-dessus de 128 s'éclaircit donc moins que dans le jeu. Au pied des montagnes (3730 unités), l'écart de couleur moyenne, sur 255, est nul pour l'arène 3, de 18 au plus pour l'arène 1, de 22 pour l'arène 2, et de 36 à 38 pour les arènes 4 à 8. La tâche 4.2 et l'auteur jugent à l'écran si c'est acceptable.
+- **Écart mesuré le 2026-12-23.** Une couleur de brouillard ne dépasse pas 1. Une composante du sol au-dessus de 128 s'éclaircit donc moins que dans le jeu. Au pied des montagnes (3730 unités), l'écart de couleur moyenne, sur 255, est nul pour l'arène 3, de 18 au plus pour l'arène 1, de 22 pour l'arène 2, et de 36 à 38 pour les arènes 4 à 8. Les captures du jeu confirment cet écart : le sol de l'arène 4 est visiblement plus terne (tâche 4.2, question 1).
 - Quelques pixels de nuage touchent le haut de l'image dans les arènes 6 et 7. Dans l'arène 8, le bleu du fond (30 sur 31) diffère d'un cran de celui du haut de l'image (31). Ces deux points viennent des fichiers du jeu : ils sont gardés.
 - Le jeu utilise la profondeur, le moteur la distance réelle : l'écart est faible sous cet angle de vue.
 
@@ -114,7 +117,7 @@ Alternative écartée : un nouveau réglage du moteur qui multiplie la lumière.
 - Plan lointain au-delà de 5000, pour voir le côté opposé du décor.
 - Une cinématique de démarrage du monde (`StartupCutsceneAssetId`) contient un `CameraShot` : `focus` à la position (0, 352, 0), `eye` relatif au focus, avec une orbite de rayon 1448,6 et de hauteur 600,0. Vitesse : +10,516° par seconde.
 
-**Sens de rotation, calculé.** La vue du jeu (0x800411B4) est `RotMatrix(inclinaison, angle, 0)` (0x800780CC), puis un recul de 1568. En l'inversant, la caméra est à `1448,6 × (sin a, −cos a)` en (x, z) du jeu, soit `(sin a, cos a)` dans CasaEngine. C'est la formule de l'orbite du moteur, avec le même signe. La tâche 1.2 le confirme à l'écran.
+**Sens de rotation, calculé.** La vue du jeu (0x800411B4) est `RotMatrix(inclinaison, angle, 0)` (0x800780CC), puis un recul de 1568. En l'inversant, la caméra est à `1448,6 × (sin a, −cos a)` en (x, z) du jeu, soit `(sin a, cos a)` dans CasaEngine. C'est la formule de l'orbite du moteur, avec le même signe. La tâche 1.2 l'a confirmé à l'écran.
 
 Rayon et hauteur viennent de 1568 × cos 22,5° et 1568 × sin 22,5°. La vitesse vient de 6 / 4096 × 360 × 19,942.
 

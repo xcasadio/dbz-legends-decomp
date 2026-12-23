@@ -16,14 +16,60 @@ Commandes :
 
 ## 1. Preuves et socle
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
-- [ ] ⏳ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
+- [ ] 🧪 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
+  - Fait (2026-12-23), sans Ghidra : ReVa ne répond pas. Les instructions sont lues directement dans `VS.EXE`. Chaque
+    constante du convertisseur est à l'adresse attendue, et le programme refait ce contrôle à chaque conversion :
+
+    | Constante | Adresse | Attendu | Trouvé |
+    |---|---|---|---|
+    | ProjectionCenterX | 0x800621E8 | `ori a0,zero,0xa0` | 340400A0 |
+    | ProjectionCenterY | 0x800621EC | `ori a1,zero,0xef` | 340500EF |
+    | ProjectionDistance | 0x800621F0 | `ori a2,zero,0x200` | 34060200 |
+    | DisplayHeight | 0x8006229C | `ori s4,zero,0xf0` | 341400F0 |
+    | DisplayWidth | 0x80062488 | `ori a3,zero,0x140` | 34070140 |
+    | CameraTargetHeight | 0x800278F8 | `ori v0,zero,0x160` | 34020160 |
+    | CameraPitch | 0x8002790C | `ori v0,zero,0x100` | 34020100 |
+    | CameraDistance | 0x8002791C | `ori v0,zero,0x620` | 34020620 |
+    | CameraYawStep | 0x80027958 | `addiu v0,v0,0x6` | 24420006 |
+    | GroundCellSize | 0x8004160C | `ori s4,zero,0x100` | 34140100 |
+    | GroundCellLastTexel | 0x8004165C | `ori v0,zero,0x1f` | 3402001F |
+    | GroundEdge | 0x800417E8 | `addiu v0,v0,-0xc00` | 2442F400 |
+    | GroundShadeDepthBase | 0x80041888 | `ori v1,zero,0x800` | 34030800 |
+    | GroundShadeMax | 0x80041960 | `ori v0,zero,0xff` | 340200FF |
+    | BackdropPanelWidth | 0x80041BD4 | `addiu s4,s4,0x80` | 26940080 |
+    | BackdropPanelCount | 0x80041CCC | `slti v0,s5,0x8` | 2AA20008 |
+    | BackdropTop | 0x80041BD8 | `addiu a2,zero,-0x7c` | 2406FF84 |
+    | BackdropBottom | 0x80041AD0 | `ori s8,zero,0x4` | 341E0004 |
+    | BackdropDistance | 0x80041AC8 | `ori s6,zero,0x9d8` | 341609D8 |
+    | BackdropScale | 0x80041B18 | `ori v0,zero,0x7000` | 34027000 |
+    | BackdropLastTexel | 0x80041CB4 | `ori v0,zero,0x7f` | 3402007F |
+    | BackdropScrollMask | 0x80041E34 | `andi v1,v1,0x3ff` | 306303FF |
+    | FrameVSyncInterval | 0x80062474 | `ori a0,zero,0x3` | 34040003 |
+    | Couleurs de fond | 0x80082C30 | 8 × 3 mots | les 24 valeurs du design |
+
+  - Fonctions de bibliothèque, reconnues à leurs instructions : 0x800780CC construit une rotation à partir de trois
+    angles ; 0x80077C48 charge la rotation dans le GTE (registres 0 à 4) et 0x80077CD8 la translation (5 à 7) ;
+    0x80077D7C transforme un point et ajoute la translation (MVMVA) ; 0x80077344 projette quatre points (RTPT en tête).
+  - Choix de l'arène : `main` appelle 0x80079B4C, le `rand` du BIOS (table A0, fonction 0x2F), puis garde 3 bits
+    (`andi a0,v0,0x7` en 0x800623F8). Niveau : CERTAIN. Le tirage part d'un `srand` sans source de hasard visible
+    (étude du combat) : le jeu retombe PROBABLEMENT toujours sur la même arène.
+  - Reste : comparer ces noms à ceux de Ghidra, quand le serveur ReVa tourne.
+- [x] ✅ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
   - quatre captures à des angles connus, pour comparer le cadrage ;
   - le sens de rotation à l'écran ;
   - la durée réelle d'un tour ;
   - le numéro de l'arène choisie, sur trois lancements.
 
   Garder les captures hors de git. Validation : valeurs notées ici et sens reporté dans le design (décisions 2 et 6). Cette tâche peut se faire pendant la session prévue avant le morceau 3 ; elle ne bloque que la tâche 4.2 et le sens définitif de la tâche 3.4.
+  - Fait (2026-12-23), PCSX-Redux sans fenêtre, sur des copies des sauvegardes 2 et 6 (juste avant un combat) :
+    - caméra lue en mémoire : inclinaison 256, hauteur 352, distance 1568, comme dans le design ;
+    - l'angle avance de 6 unités toutes les 3 images de l'écran. Un tour dure 34,2 s (2046 images mesurées, à 59,826 Hz) ;
+    - captures aux angles 642, 1140, 1638 et 2142, puis à trois angles figés (642, 1638, 3000) pour écarter le retard
+      d'affichage. Elles sont hors de git ;
+    - sens de rotation : celui du design. À angle figé, le décor de CasaEngine tombe au même endroit (tâche 4.2) ;
+    - arène : les deux sauvegardes donnent l'arène 4. Cela va dans le sens de l'étude : toujours la même
+      arène. Trois lancements depuis les menus n'ont pas été faits. L'arène choisie par le joueur ou au hasard reste une
+      question ouverte, hors de ce changement.
 - [x] ✅ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit de `origin/main` qui contient les ADR-0321 et 0387 (`5ad7c518a` au moins), avec ses propres sous-modules. Vérifier d'abord si `add-casaengine-project-converter` l'a déjà fait. Validation : les deux builds et tous les tests passent ; l'écran titre généré se charge comme avant.
   - Fait (2026-12-23) :
     - le sous-module est déjà sur `b903bb613`, avancé par la branche du convertisseur ; il contient les ADR-0321 et 0387. Ses sous-modules et `PsxSdkMonogame` sont initialisés ;
@@ -66,6 +112,8 @@ Commandes :
     mondes relus : chaque modèle est résolu par le catalogue, la couleur de fond est celle du haut des montagnes, le
     brouillard suit la formule du jeu et disparaît au-dessus du pied des montagnes, le projet démarre sur l'écran titre.
     `DbzLegendsConverter.Tests` : 181 tests verts.
+  - Correction (2026-12-23, vue au premier lancement) : le mode de fond par défaut ignore la couleur du monde ; les
+    mondes demandent maintenant `SolidColor`, et un test le vérifie.
   - Constats notés dans la spec et le design : l'arène 8 a un cran de bleu d'écart entre ses propres fichiers ; les
     composantes claires du sol s'éclaircissent moins que dans le jeu (38 niveaux sur 255 au plus).
 - [x] ✅ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.
@@ -79,10 +127,61 @@ Commandes :
 
 ## 4. Vérification
 
-- [ ] ⏳ 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
-- [ ] ⏳ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
+- [ ] 🧪 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
+  - Fait par l'agent (2026-12-23) : conversion complète en 4 s ; `git status` ne montre aucun fichier généré. Sur des
+    copies temporaires du projet :
+    - lanceur : les 8 arènes s'affichent, sans erreur ni avertissement dans le journal. Pour l'arène 1, l'image à 37,2 s
+      retombe sur celle à 3,1 s, donc un tour dure bien 34,2 s ;
+    - éditeur : les 8 mondes s'ouvrent, puis Play et Stop marchent pour chacun. Le journal n'a ni erreur ni avertissement ;
+    - constat par arène : ciel sans coupure avec le haut des montagnes et aucune couture, sauf l'arène 8, où une bande de
+      ciel est très légèrement différente (un cran de bleu, dans les fichiers du jeu) ;
+    - la vue d'édition s'ouvre près de l'origine, au ras du sol : il faut reculer la caméra ou lancer Play.
+  - Après la correction du rayon (`d515675`), les 8 arènes ont été reconverties et réaffichées dans le lanceur, sans erreur
+    ni avertissement. Le passage dans l'éditeur n'a pas été refait : seules les dimensions du cylindre ont changé.
+  - Reste : l'auteur regarde les 8 arènes.
+- [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
+  - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
+
+    | Point comparé | Jeu | CasaEngine | Écart |
+    |---|---|---|---|
+    | Cadrage du sol (ligne du centre de projection) | 239 | 239 | un demi-pixel au plus |
+    | Montagnes au centre, en largeur | | | 2 pixels au plus |
+    | Montagnes au centre, à mi-hauteur | | | 3 pixels en hauteur |
+    | Pied des montagnes au centre (calcul, puis captures) | 165,6 ; 164 ou 165 | 165,6 ; 165 à 168 | 0 en calcul ; 1 à 3 selon la couleur du pied |
+    | Pied des montagnes près des bords | 163 à 165 | 172 à 174 | 8 à 10 |
+    | Montagnes près des bords, en largeur | | | 5 à 9 pixels à gauche, 2 à 4 à droite |
+    | Couleur du ciel | 202, 202, 255 (208, 206, 255 à l'angle 3000) | 200, 199, 255 | 2 ou 3 (8 à l'angle 3000) |
+    | Couleur du sol (ligne 180) | 253, 234, 142 | 221, 206, 146 | 32 |
+    | Couleur du sol au pied des montagnes (ligne 168) | 254, 239, 144 | 211, 196, 141 | 43 |
+
+  - Corrigé grâce à ces mesures et à la relecture : montagnes posées sur le sol au rayon 2275,7, calculé avec la vraie
+    place de la bande du jeu (design, décision 4), et brouillard au ras du sol. Un test refait le calcul du jeu étape par
+    étape et compare les lignes d'écran.
+  - Les 3 pixels à mi-hauteur viennent de la console, qui étire ses images sans correction de perspective : le calcul
+    donne 2,9 lignes à mi-hauteur, 0 au pied et en haut. Ce défaut n'est pas recréé.
+  - Bloqué : deux écarts dépassent la spec et demandent une décision de l'auteur.
+    - **Question 1, sol trop terne.** Le jeu éclaircit le sol jusqu'au blanc ; une couleur de brouillard CasaEngine s'arrête
+      à 1, donc les sols clairs (arènes 4 à 8 surtout) sont plus ternes. Recommandé : un petit changement OpenSpec dans
+      CasaEngine, avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1,
+      et une case « sans brouillard » par matériau. Le brouillard deviendrait simple et juste à toute hauteur de caméra.
+      Autre choix : garder le rendu actuel.
+    - **Question 2, horizon courbé.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc l'horizon
+      est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop bas près
+      des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Recommandé : l'accepter et l'écrire dans la spec, car le morceau 3 reprendra ce décor. Autre choix :
+      changer de décor dès maintenant.
 
 ## 5. Documentation et fin
 
-- [ ] ⏳ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, sorties, mondes d'arène, façon de les ouvrir), écrire la description du format `STGxTX.B` dans `docs/`, l'indexer dans `docs/README.md`, et enregistrer l'échelle du monde en ADR (skill `adr`). Validation : liens vérifiés, index à jour.
-- [ ] ⏳ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+- [x] ✅ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, sorties, mondes d'arène, façon de les ouvrir), écrire la description du format `STGxTX.B` dans `docs/`, l'indexer dans `docs/README.md`, et enregistrer l'échelle du monde en ADR (skill `adr`). Validation : liens vérifiés, index à jour.
+  - Fait (2026-12-23) : `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, code, arènes, façon de les ouvrir, écarts mesurés),
+    `docs/STG_TX_FILE_FORMAT.md` (écrit et indexé à la tâche 2.1), ADR-0004 sur l'échelle du monde. Le numéro 0003 est
+    pris par la branche `xcasadio/options-menu-saves`. Liens des cinq fichiers vérifiés par un script ciblé.
+- [x] ✅ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+  - Fait (2026-12-23), sur `d515675` : solutions `DbzLegendsConverter` et `DbzLegendsAnalyser` construites sans erreur ;
+    `DbzLegendsConverter.Tests` 210/210 ; `PsxFormats.Tests` 21/21 ; `openspec validate --all` : 3 réussis.
+  - Agent `verifier` : REFUTED au premier passage (place de la bande du jeu fausse de 134,7 unités, test qui reprenait
+    la même erreur, projet partiel si `VS.EXE` contient une mauvaise taille). Corrigé dans `d515675`. Second passage :
+    CONFIRMED. Ses remarques de rédaction sont corrigées dans le commit de cette tâche.
+  - Limites : `Tools/check-docs.sh` non lancé (trop lent ici ; liens contrôlés à la tâche 5.1) ; suite complète de
+    CasaEngine non lancée, car le moteur n'est pas modifié ; une valeur fausse mais utilisable dans `VS.EXE` n'est pas
+    détectée.

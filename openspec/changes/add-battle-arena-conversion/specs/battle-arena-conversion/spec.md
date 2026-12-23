@@ -71,9 +71,14 @@ Preuve : une case du sol va du pixel 0 au pixel 31 bord inclus (0x8004165C), une
 
 ### Requirement: Montagnes
 
-Les montagnes SHALL être un décor fixe qui entoure l'arène, visible de l'intérieur. L'image SHALL être la paire de vues, placées côte à côte et répétées 8 fois sur un tour. Le décor SHALL aller de 28 unités sous le sol à 868 unités au-dessus, sans lissage des pixels et sans image inversée.
+Les montagnes SHALL être un décor fixe qui entoure l'arène, visible de l'intérieur. L'image SHALL être la paire de vues, placées côte à côte et répétées 8 fois sur un tour. Le décor SHALL être posé sur le sol, sans lissage des pixels et sans image inversée.
 
 Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x80041D20, défilement 0x80041D80 à 0x80041E3C. Niveau : CERTAIN.
+
+#### Scenario: Place du décor
+
+- **WHEN** on regarde le centre de l'image depuis la caméra d'ouverture
+- **THEN** le pied et le haut du décor sont sur les mêmes lignes que la bande du jeu, placée à 2385 unités du centre, de 28 unités sous le sol à 868 au-dessus
 
 #### Scenario: Tour complet
 
@@ -111,7 +116,7 @@ Preuve : cible 0x800278F8, inclinaison 0x8002790C, distance 0x8002791C. Niveau :
 
 La caméra SHALL tourner autour de sa cible à vitesse constante, environ 10,5° par seconde, à la fréquence de l'écran. Le monde généré ne SHALL contenir aucune action comptée en frames.
 
-Preuve : pas de 6/4096 de tour à 0x80027958, niveau CERTAIN. La vitesse suppose la cadence visée de 19,942 pas par seconde : PROBABLE en exécution réelle.
+Preuve : pas de 6/4096 de tour à 0x80027958, niveau CERTAIN. La cadence de 19,942 pas par seconde est mesurée dans PCSX-Redux le 2026-12-23 : un pas toutes les 3 images de l'écran.
 
 #### Scenario: Un tour
 
