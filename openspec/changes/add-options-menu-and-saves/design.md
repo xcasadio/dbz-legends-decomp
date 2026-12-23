@@ -43,6 +43,14 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 
 7. **Les touches passent par la couche joueur de `add-runtime-input-rebinding` (Q4).** Un `.buttonsMapping` de jeu contient les actions et les boutons par défaut. L'écran existe en deux fichiers, `button_config_1p.uiscreen` et `button_config_2p.uiscreen`, générés par le même code : un écran en données ne reçoit pas de paramètre. L'écran échange deux affectations ; un échange ne laisse ni doublon ni action sans bouton. Droite, Gauche et Start ne sont pas proposés. Une ligne ajoutée remet les touches du joueur choisi à leurs défauts. Les touches de l'interface sont dans un autre mapping, que le joueur ne peut pas changer : il ne peut donc pas se bloquer hors du menu.
 
+   Écarts voulus avec le jeu, pris à la réalisation (5.2) pour rester sur les features normales du moteur :
+   - l'écran est modal au-dessus d'Options : les valeurs d'Options disparaissent sous un fondu du décor au lieu de glisser ;
+   - une ligne a une couleur de focus fixe : le trait de la ligne choisie reste bleu et celui de la ligne prise est jaune, là où le jeu échange les deux couleurs ;
+   - pendant un échange, les deux lignes sortent et rentrent par la gauche (le jeu envoie la seconde à droite), et le trait de la ligne prise disparaît dès le début ;
+   - la première ligne est déjà claire pendant l'entrée ;
+   - toutes les manettes de l'interface agissent sur l'écran, pas seulement celle du joueur réglé ;
+   - la ligne 初期設定 n'existe pas dans le jeu.
+
 8. **Mono (Q5).** `audio.output` pilote le réglage de mixeur de `add-audio-mono-output`, avec effet immédiat. Les volumes `7F/08` et `3F` du CD ne sont pas repris : ils règlent le mélange de la puce audio.
 
 9. **Tout est en secondes.** Entrée et sortie de l'écran : `n / cadence`, avec `n` mesuré et une cadence de 59,826 images/s (étude, §1.4). Les courbes deviennent des glissements et des échelles ; la sortie, dont les pas ne sont pas réguliers, est rendue par des images clés en temps. La répétition des directions devient un délai et un intervalle en millisecondes dans le mapping de l'interface.

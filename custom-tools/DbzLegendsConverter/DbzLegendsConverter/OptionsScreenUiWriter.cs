@@ -113,8 +113,7 @@ public static class OptionsScreenUiWriter
         var images = new UIScreenNode("OverlayPanel");
         button.AddChild(images);
         UIScreenNode dimmed = PlainImage(label);
-        int level = source.DimmedLabelLevel;
-        dimmed.SetProperty("TextureColor", $"#{level:X2}{level:X2}{level:X2}");
+        dimmed.SetProperty("TextureColor", Gray(source.DimmedLabelLevel));
         images.AddChild(dimmed);
         UIScreenNode marker = PlainImage(label);
         marker.Name = MarkerElement(name);
@@ -169,7 +168,7 @@ public static class OptionsScreenUiWriter
     private static string RiseTransform(OptionsScreenMotion motion, float offset)
         => $"Translation=\"0,{Text(offset)}\" Scale=\"{Text(motion.RiseStartScale)},1\" Origin=\"0.5,0.5\"";
 
-    private static void SetTransform(UIScreenNode node, string attributes)
+    internal static void SetTransform(UIScreenNode node, string attributes)
         => node.SetProperty("RenderTransform", $"<RenderTransform {attributes} />", "xaml");
 
     private static UIScreenAsset BuildScreen(OptionsScreenSource source, string cancelTarget)
@@ -198,6 +197,15 @@ public static class OptionsScreenUiWriter
 
         // As in the game, the buttons of the second player need the second gamepad.
         screen.Selectors[2].Options[1].RequiredGamePad = 2;
+        for (int player = 0; player < 2; player++)
+        {
+            string command = "OpenButtons" + (player + 1);
+            screen.Selectors[2].Options[player].Command = command;
+            var open = new UIScreenCommandData { Name = command };
+            open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.OpenScreen, Target = ButtonScreenUiWriter.ScreenName(player) });
+            screen.UICommands.Add(open);
+        }
+
         screen.Selectors[3].Options[0].Command = OptionsMessages.SaveCommandName;
         screen.Selectors[3].Options[1].Command = OptionsMessages.LoadCommandName;
 
@@ -300,9 +308,11 @@ public static class OptionsScreenUiWriter
         DurationSeconds = duration,
     };
 
-    private static UIScreenAnimationValue Value(float value) => new(value);
+    internal static UIScreenAnimationValue Value(float value) => new(value);
 
-    private static UIScreenAnimationValue Value(float x, float y) => new(new[] { x, y });
+    internal static UIScreenAnimationValue Value(float x, float y) => new(new[] { x, y });
+
+    internal static string Gray(int level) => $"#{level:X2}{level:X2}{level:X2}";
 
     internal static string Text(float value) => value.ToString(CultureInfo.InvariantCulture);
 }

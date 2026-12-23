@@ -64,7 +64,6 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ».
   - Fait : quatre `selectors` en boucle dans `options.uiscreen` ; `remember_state` retrouve la ligne et les choix 1P/2P et セーブ/ロード pendant la session. Convertisseur : 351/351.
   - Les tests jouent la vraie boucle d'interface du moteur, sans fenêtre (`ScreenHost`) : sa pile d'écrans, son mapping et son service de réglages.
-  - Valider sur 操作設定 ne fait rien avant 5.2.
 - [x] ✅ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris.
   - Fait : `OptionsMessages`. セーブ中 (0,5 s) et ロード中 (0,25 s) sont deux calques de l'écran Options ; les trois échecs sont des écrans modaux que seul Annuler ferme. Le fond est noirci de moitié, comme la boîte semi-transparente du jeu (`0x8002826C`). Convertisseur : 364/364.
   - Limite : le moteur donne le focus à un écran à sa troisième image. Une direction appuyée dans les deux premières images d'un message déplace encore la ligne d'Options en dessous.
@@ -76,7 +75,11 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu.
   - Fait : `GameInputWriter` écrit `game-input.buttonsMapping`, nommé par la clé `PlayerInputMapping` ; `PlayerSettingsWriter` déclare `input.player1` et `input.player2`. Le bouton de chaque action vient des masques de `SLPS_003.55` et de l'ordre des lignes de `SELECT.EXE`. Convertisseur : 366/366.
   - Aucune action n'a de touche de clavier : le jeu n'en donne pas. À décider quand un combat se jouera dans CasaEngine.
-- [ ] ⚠️ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1.
+- [x] ✅ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ».
+  - Fait : `ButtonScreenMotion` et `ButtonScreenUiWriter` écrivent `button_config_1p` et `button_config_2p`, sur les `input_binding_rows` du moteur. 24 constantes de plus lues dans `SELECT.EXE`. Convertisseur : 417/417.
+  - Les tests comparent l'entrée et la sortie, image par image, à un relevé de PCSX-Redux du 2026-12-23 ; ils jouent l'échange, l'abandon, le retour aux défauts, l'indépendance des deux joueurs et la relecture après enregistrement.
+  - Dans CasaEngine.Launcher (écran 1P, au clavier) : entrée, traits, échange et sortie. À l'arrêt, contre une capture du jeu : aucun écart sur les lignes, l'en-tête et le logo ; la manette et le bout du trait sont à moins d'un pixel (échantillonnage de l'échelle 4168/4096). L'écran 2P demande une deuxième manette : pas vu en fenêtre.
+  - Écarts voulus avec le jeu : design, décision 7.
 
 ## 6. Fin
 
@@ -87,4 +90,4 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## Points ouverts
 
 - Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Il ne reste pas de question, seulement ce changement à livrer (6.3).
-- Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. 5.1, 5.2 et 6.3 attendent la branche moteur qui réunira les touches et les manettes.
+- Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. `add-runtime-input-rebinding` et `add-ui-input-for-every-gamepad` y sont aussi depuis `814dc0800`.

@@ -278,6 +278,33 @@ public sealed class SelectExeConstants
         new ExeConstant("failed.3.u", 0x80027EAC, 0x3402, "ori v0,zero,0x58"),
         new ExeConstant("failed.3.v", 0x80027EB8, 0x3402, "ori v0,zero,0x20"),
         new ExeConstant("failed.3.width", 0x80027F00, 0x3402, "ori v0,zero,0x88"),
+        // The two colours of the lines, FUN_80030698: (dark,dark,bright) for one, (bright,bright,dark) for the other.
+        new ExeConstant("line.bright", 0x800307A8, 0x3402, "ori v0,zero,0xff"),
+        new ExeConstant("line.dark", 0x800307A4, 0x3403, "ori v1,zero,0x80"),
+        // BuildButtonConfigScreen @ 0x8002C048: a counter that goes by 2, then by 4 once the rows move.
+        new ExeConstant("buttonBuild.moveFrom", 0x8002C31C, 0x2BC2, "slti v0,fp,0x28"),
+        new ExeConstant("buttonBuild.end", 0x8002C768, 0x2BC2, "slti v0,fp,0x5b"),
+        new ExeConstant("buttonBuild.step", 0x8002C750, 0x27DE, "addiu fp,fp,0x2"),
+        new ExeConstant("buttonBuild.extraStep", 0x8002C6AC, 0x27DE, "addiu fp,fp,0x2"),
+        new ExeConstant("buttonBuild.headerStep", 0x8002C514, 0x2442, "addiu v0,v0,-0x9"),
+        new ExeConstant("buttonBuild.titleEnd.hi", 0x8002C4C4, 0x3C05, "lui a1,0x405e"),
+        new ExeConstant("buttonBuild.titlePivot.hi", 0x8002C4D8, 0x3C07, "lui a3,0x4030"),
+        new ExeConstant("buttonBuild.labelEnd.hi", 0x8002C56C, 0x3C15, "lui s5,0xc061"),
+        new ExeConstant("buttonBuild.labelPivot.hi", 0x8002C588, 0x3C13, "lui s3,0x4020"),
+        new ExeConstant("gamepad.scaleStart", 0x8002C2CC, 0x3402, "ori v0,zero,0x88"),
+        new ExeConstant("gamepad.scaleBelow", 0x8002C6C4, 0x2842, "slti v0,v0,0x1000"),
+        new ExeConstant("gamepad.scaleStep", 0x8002C6DC, 0x2442, "addiu v0,v0,0x7e"),
+        new ExeConstant("gamepad.turnStep", 0x8002C76C, 0x2508, "addiu t0,t0,0x574e"),
+        // UnwindButtonConfigScreen @ 0x8002C7BC: the counter goes down, by 4 then by 2.
+        new ExeConstant("buttonLeave.start", 0x8002C7C4, 0x3416, "ori s6,zero,0x5a"),
+        new ExeConstant("buttonLeave.moveFrom", 0x8002C824, 0x2AC2, "slti v0,s6,0x28"),
+        new ExeConstant("buttonLeave.step", 0x8002CBC4, 0x26D6, "addiu s6,s6,-0x2"),
+        new ExeConstant("buttonLeave.extraStep", 0x8002C898, 0x26D6, "addiu s6,s6,-0x2"),
+        new ExeConstant("buttonLeave.headerStep", 0x8002CA14, 0x2442, "addiu v0,v0,0x9"),
+        new ExeConstant("buttonLeave.scaleStep", 0x8002CBA4, 0x2442, "addiu v0,v0,-0x7e"),
+        // FUN_80028B38: the two rows of an exchange slide out for this many images, then back.
+        new ExeConstant("swap.step", 0x80028DE0, 0x2442, "addiu v0,v0,0x18"),
+        new ExeConstant("swap.frames", 0x80028E24, 0x2A22, "slti v0,s1,0xf"),
     };
 
     /// <summary>x, u and width of the chosen difficulty: three halfwords each, 8 bytes apart (RunOptionsScreen).</summary>
