@@ -37,7 +37,12 @@ Commandes :
     - `PsxFormats/StgTxLoader.cs` ; `PsxTools/StgTxDecoder.cs` est retiré ; format décrit dans `docs/STG_TX_FILE_FORMAT.md`, indexé ;
     - `PsxFormats.Tests` : 21 sur 21. Les 16 images sont comparées aux empreintes d'un décodeur Python écrit à part. Contrôles négatifs : fichier tronqué, données coupées, type inconnu, image absente ;
     - `dotnet build` de `DbzLegendsAnalyser.slnx` : 0 erreur.
-- [ ] ⏳ 2.2 Écrire `VsExeConstants` en partageant le contrôle d'instruction de `TitleExeConstants` (design, décision 7). Validation : tests des valeurs du design, d'une instruction modifiée et d'une couleur hors bornes ; tests de `TitleExeConstants` inchangés et verts.
+- [x] ✅ 2.2 Écrire `VsExeConstants` en partageant le contrôle d'instruction de `TitleExeConstants` (design, décision 7). Validation : tests des valeurs du design, d'une instruction modifiée et d'une couleur hors bornes ; tests de `TitleExeConstants` inchangés et verts.
+  - Fait (2026-12-23) : `VsExeConstants` lit 19 constantes et les huit couleurs de fond dans `VS.EXE`, chacune avec
+    contrôle de l'instruction ; `PsxExecutable.ReadWords` lit la table de couleurs. `VSync(3)` : instruction en
+    0x80062474 (`li a0,0x3`, délai de `jal` 0x80062470). `DbzLegendsConverter.Tests` : 78 tests verts, dont ceux de
+    `TitleExeConstants` inchangés. Contrôles négatifs : instruction modifiée et couleur hors bornes, refusées en
+    nommant la constante et l'adresse.
 - [ ] ⏳ 2.3 Ajouter `VS.EXE` et les 8 fichiers `STG/STGxTX.B` aux entrées obligatoires (`ConverterInputs`). Validation : un test par fichier manquant (code de sortie, message, aucun projet partiel).
 
 ## 3. Génération
