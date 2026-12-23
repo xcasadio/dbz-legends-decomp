@@ -266,6 +266,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
         Assert.True(top.Count() > backdrop.Width * 9 / 10);
         // The files of arena 8 themselves differ, by one step of the 5-bit blue: 31 in the picture, 30 in the colour table.
+        Assert.Equal(EnvironmentBackgroundMode.SolidColor, LoadWorld(number).EnvironmentSettings.BackgroundMode);
         Color sky = LoadWorld(number).EnvironmentSettings.BackgroundColor;
         Assert.Equal(number == 8 ? new Color(sky.R, sky.G, (byte)255) : sky, top.Key);
     }

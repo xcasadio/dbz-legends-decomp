@@ -27,6 +27,8 @@ public static class BattleArenaWorlds
         string name, string relativePath)
     {
         var world = new World { Name = name, FileName = relativePath };
+        // The default mode ignores the colour of the world and shows the one of the view.
+        world.EnvironmentSettings.BackgroundMode = EnvironmentBackgroundMode.SolidColor;
         world.EnvironmentSettings.BackgroundColor = BackgroundColor(constants.BackgroundColors[arena.Number - 1]);
         SetFog(world.EnvironmentSettings.Fog, constants, shownGround);
         return world;

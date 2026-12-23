@@ -66,6 +66,8 @@ Commandes :
     mondes relus : chaque modèle est résolu par le catalogue, la couleur de fond est celle du haut des montagnes, le
     brouillard suit la formule du jeu et disparaît au-dessus du pied des montagnes, le projet démarre sur l'écran titre.
     `DbzLegendsConverter.Tests` : 181 tests verts.
+  - Correction (2026-12-23, vue au premier lancement) : le mode de fond par défaut ignore la couleur du monde ; les
+    mondes demandent maintenant `SolidColor`, et un test le vérifie.
   - Constats notés dans la spec et le design : l'arène 8 a un cran de bleu d'écart entre ses propres fichiers ; les
     composantes claires du sol s'éclaircissent moins que dans le jeu (38 niveaux sur 255 au plus).
 - [x] ✅ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.
