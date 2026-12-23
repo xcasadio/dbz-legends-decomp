@@ -18,7 +18,9 @@ Commandes :
 ## 1. Preuves restantes
 
 - [ ] ⏳ 1.1 Mesurer dans PCSX-Redux ce qui n'est que lu : garde, contre du joueur, échappée, choc contre le bord, projection vers le bas depuis le haut. Validation : tableau « attendu, mesuré » ajouté à `docs/FIGHTER_MELEE_COMBAT.md`. Un écart passe la tâche en ⚠️.
+  - Partiel : une projection vers le bas tombe jusqu'au sol, quelle que soit la hauteur ; M9 est donc à revoir. Restent la garde, le contre, l'échappée et le choc au bord.
 - [ ] ⏳ 1.2 Trouver la banque de voix de chaque personnage dans `VS.EXE` et l'émulateur. Validation : adresses et tableau des 38 personnages dans le document de référence. Sans preuve, la voix reste INCONNUE et absente.
+  - Piste : la banque d'`ATB.B` vient de la table 0x80084BC0, lue par `SoundAtbBankLoadStep` 0x8005F068 (étude des sons). Reste à lire la table et l'identifiant utilisé.
 
 ## 2. Contrats et règles, sans affichage
 

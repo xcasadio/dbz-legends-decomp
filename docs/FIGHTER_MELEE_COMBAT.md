@@ -117,6 +117,17 @@ the test and the picture that carries the segment must both be there. Measured f
 - **A fighter that is pursued, chained or countered cannot act**, except to escape (0x8004B098).
 - **Target.** After a hit, the opponent cannot be changed for 3.01 s.
 
+### Second series of measures (in progress)
+
+Same fighters, orders forced on both sides. Only what was seen is listed; the rest of task 1.1 is still to measure.
+
+| Case | Expected | Measured |
+|---|---|---|
+| Launched down from 700 and from 200 | 280 units in 0.20 s, then a bounce | falls by 28, 56, 84, 112, 140, 168 per step **until the ground**, then bounces: 6 steps from 700, 3 from 200. The movement of 280 units is only a part of it |
+| Launched up from 500 | 640 units, neutral in the air | 640 units in 8 steps, neutral at 1140: no ceiling during a launch |
+| Launched away from X = 300 | shock against the stage at 480 | 800 units, up to 1100, no shock, then 0x1F for 10 steps. The limits of the arena in this save are not checked: not a proof |
+| Guard, counter of the player, escape | see above | not concluded: the runs were cut before the blow, or the buttons came too late |
+
 ## Combo counter and dizziness
 
 CERTAIN: 0x8004D9F4, 0x80050A14, 0x8005A600; measured.
