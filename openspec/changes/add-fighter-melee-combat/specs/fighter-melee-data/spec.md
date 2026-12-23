@@ -51,13 +51,13 @@ Preuve : séquences 8, 9, 13 et 17 à 25. Niveau : CERTAIN.
 - **WHEN** l'animation du lourd vers le haut est jouée
 - **THEN** l'événement de voix numéro 3 arrive une seule fois, 0,20 s après le début de la frappe, quelle que soit la vue
 
-### Requirement: Sons du corps à corps
+### Requirement: Voix de chaque personnage
 
-Le convertisseur SHALL écrire les bruitages et les voix du corps à corps en fichiers audio ordinaires. Un son dont l'origine n'est pas prouvée SHALL être signalé et ne SHALL pas être remplacé par un autre.
+Les données d'un personnage SHALL désigner ses voix, parmi les sons déjà convertis. Un lien qui n'est pas prouvé SHALL être signalé et ne SHALL pas être remplacé par un autre.
 
-Preuve : `SOUND/ABTL.B` et `SOUND/ATB.B`, table 0x80084C10. Niveau : CERTAIN pour les numéros, INCONNU pour le lien entre personnage et banque de voix.
+Preuve : événements de voix des flux, `SOUND/ABTL.B` et `SOUND/ATB.B`. Niveau : CERTAIN pour les numéros, INCONNU pour le lien entre personnage et banque de voix.
 
-#### Scenario: Bruitage d'impact
+#### Scenario: Banque prouvée
 
-- **WHEN** la conversion se termine
-- **THEN** les bruitages 1 à 7, 9, 13, 15, 16 et 22 existent, avec une durée non nulle
+- **WHEN** la banque de voix d'un personnage est prouvée
+- **THEN** ses voix 0, 1, 3, 4 et 5 désignent chacune un son existant, avec une durée non nulle

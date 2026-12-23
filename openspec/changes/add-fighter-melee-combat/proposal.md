@@ -1,6 +1,6 @@
 # Proposal
 
-**Statut : écrit le 2026-12-23 sous le mandat « mode VS complet » de l'auteur. À relire par le coordinateur avant tout code.**
+**Statut : approuvé le 2026-12-23 par le coordinateur, sous le mandat « mode VS complet » de l'auteur : décisions M1 à M12 et M14. M13 est retirée, parce que `add-battle-sound-conversion` a déjà converti les sons.**
 
 ## Règle moteur moderne
 
@@ -26,7 +26,7 @@ Le détail, les adresses et les niveaux de preuve sont dans `docs/FIGHTER_MELEE_
 ### Points non prouvés
 
 - Noms des boutons : PROBABLES.
-- Contenu de chaque bruitage, et lien entre un personnage et sa banque de voix : INCONNU (tâche 1.2).
+- Lien entre un personnage et sa banque de voix : INCONNU (tâche 1.2).
 - Rôle des états 0x15, 0x1B, 0x2B à 0x2D et 0x2E et suivants : INCONNU. Aucun ordre ni aucun coup lu ne les demande.
 - Contacts d'une rafale en cercle : mesurés sur 34 pas, calculés au-delà.
 
@@ -35,7 +35,7 @@ Le détail, les adresses et les niveaux de preuve sont dans `docs/FIGHTER_MELEE_
 - **Un document de référence et ses tableaux générés**, déjà écrits avec ce plan.
 - **Des données d'attaque** communes et par personnage, en secondes et en unités par seconde.
 - **Les animations** des séquences 8, 9, 13 et 17 à 25 des 36 archives, avec leurs événements de voix et de poussière.
-- **Les bruitages et les voix** du corps à corps, convertis en `.wav`.
+- **Le lien entre un personnage et sa banque de voix**, et l'usage des sons déjà convertis par `add-battle-sound-conversion`.
 - **Les règles** dans `DbzLegendsGame` : coups, touches, garde, contre, réactions, enchaînements, étourdissement, compteur, K.-O.
 - **Les contrats publics** pour B, C, D et E : ordres, état lisible, événements, santé.
 - **Un monde d'essai**, à deux joueurs ou contre un adversaire immobile.
@@ -58,7 +58,6 @@ Chaque ligne est un choix non évident. Le coordinateur peut en renverser un.
 | M10 | L'archive `BU` a la même portée dans toutes les vues. | Dans le jeu, un segment manque dans deux vues : le coup dépendrait de la caméra. |
 | M11 | Deux coups au même instant touchent tous les deux. | Dans le jeu, l'ordre des tâches choisit le gagnant. |
 | M12 | L'apport n'est pas arrondi. | Le jeu tronque à chaque contact : 78 au lieu de 79,92. |
-| M13 | Les sons du corps à corps sont lus et convertis ici. | Le partage donne à A les sons liés aux animations. B et D réutilisent le lecteur. |
 | M14 | Un ordre donné pendant une attaque n'est pas gardé, sauf pour les suites prévues. | Même choix que l'auteur pour le vol (question 10). |
 
 Aucune question ne reste ouverte pour l'auteur.
@@ -78,6 +77,7 @@ Aucun manque nouveau n'a été trouvé. Les tâches concernées restent ⚠️ t
 ### Dépendances dans ce dépôt
 
 - `add-fighter-sprite-conversion` : lecteur d'archives et planches, terminés.
+- `add-battle-sound-conversion` : lecteur VAB, bruitages `battle-cue-01` à `battle-cue-22` et 203 voix de coups, terminés.
 - `add-battle-flight` : règles du vol et du ki, terminées. Son script de combattant (5.1) et ses commandes (5.2) sont attendus par les groupes 5 et 6.
 
 ### Ce que les autres parties attendent d'ici
@@ -100,7 +100,7 @@ Aucun manque nouveau n'a été trouvé. Les tâches concernées restent ⚠️ t
 
 ### New Capabilities
 
-- `fighter-melee-data` : conversion des attaques, des animations et des sons du corps à corps.
+- `fighter-melee-data` : conversion des attaques et des animations du corps à corps, et voix de chaque personnage.
 - `fighter-melee-combat` : règles du corps à corps, des ordres jusqu'au K.-O.
 - `battle-combat-contracts` : ordres, situation et événements partagés entre les parties du combat.
 
@@ -112,4 +112,4 @@ Aucune.
 
 - **Code** : `custom-tools/DbzLegendsGame/`, `custom-tools/DbzLegendsConverter/`, `custom-tools/DbzLegendsAnalyser/PsxFormats/`, et leurs tests.
 - **Fichiers partagés avec les branches B à F** : `BattleData.cs`, `Program.cs`, `ProjectWriter.cs`, `Ids.cs`. Les valeurs vont dans des fichiers à part.
-- **Git** : aucune image, aucun son et aucun octet de flux. Les tableaux ne contiennent que des valeurs de règles.
+- **Git** : aucune image et aucun octet de flux. Les tableaux ne contiennent que des valeurs de règles.

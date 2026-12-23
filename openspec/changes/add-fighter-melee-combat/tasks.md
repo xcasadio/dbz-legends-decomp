@@ -6,7 +6,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (raison écrite sous la tâche).
 
-**Aucun code avant l'accord du coordinateur.** Les groupes 1 à 4 n'attendent ni le moteur ni une autre partie. La tâche 2.1 passe en premier : B, C, D et E l'attendent.
+**Accord du coordinateur : 2026-12-23.** Les groupes 1 à 3 n'attendent ni le moteur ni une autre partie. Les tâches 4.1 et 4.2 ont été retirées : `add-battle-sound-conversion` a déjà converti les sons.
 
 Commandes :
 
@@ -18,11 +18,12 @@ Commandes :
 ## 1. Preuves restantes
 
 - [ ] ⏳ 1.1 Mesurer dans PCSX-Redux ce qui n'est que lu : garde, contre du joueur, échappée, choc contre le bord, projection vers le bas depuis le haut. Validation : tableau « attendu, mesuré » ajouté à `docs/FIGHTER_MELEE_COMBAT.md`. Un écart passe la tâche en ⚠️.
-- [ ] ⏳ 1.2 Trouver la banque de voix de chaque personnage et le contenu des bruitages 1 à 22, dans `VS.EXE` et l'émulateur. Validation : adresses et tableau des 38 personnages dans le document de référence. Sans preuve, la voix reste INCONNUE et absente.
+- [ ] ⏳ 1.2 Trouver la banque de voix de chaque personnage dans `VS.EXE` et l'émulateur. Validation : adresses et tableau des 38 personnages dans le document de référence. Sans preuve, la voix reste INCONNUE et absente.
 
 ## 2. Contrats et règles, sans affichage
 
-- [ ] ⏳ 2.1 Écrire les contrats : ordres, situation, événements, santé, demande et résultat d'un coup, source vide (design, décisions 5 à 7). Validation : build ; tests de la santé, du K.-O. unique et de la source vide ; ADR des contrats.
+- [x] ✅ 2.1 Écrire les contrats : ordres, situation, événements, santé, demande et résultat d'un coup, source vide (design, décisions 5 à 7). Validation : build ; tests de la santé, du K.-O. unique et de la source vide ; ADR des contrats.
+  - Fait : 35 types dans `Battle/Contracts/`, ADR-0013, 89 tests réussis.
 - [ ] ⏳ 2.2 Écrire les types de données d'attaque et leurs schémas (design, décision 2). Validation : tests de lecture et d'écriture, et de refus d'une valeur invalide.
 - [ ] ⏳ 2.3 Écrire les coups légers et les trois lourds : phases, recalage, fenêtre de coup, coût (design, décisions 3 et 4). Validation : tests contre les mesures du personnage 1, à 30, 60 et 144 mises à jour par seconde.
 - [ ] ⏳ 2.4 Écrire la règle de touche et les réactions : garde, projection, décor, relevé, aura éteinte, coups simultanés (design, décision 5). Validation : un test par scénario des specs.
@@ -39,10 +40,8 @@ Commandes :
 
 ## 4. Sons
 
-- [ ] ⏳ 4.1 Lire les banques VAB et les échantillons VAG dans `PsxFormats`. Validation : tests des en-têtes et du décodage, comparés à un décodeur écrit à part.
-- [ ] ⏳ 4.2 Écrire les bruitages du corps à corps en `.wav` et en assets de son. Validation : les 12 bruitages de la spec existent, avec une durée non nulle ; écoute par l'auteur.
-- [ ] ⚠️ 4.3 Écrire les voix des 38 personnages. Validation : numéros 0, 1, 3, 4 et 5 présents pour chaque banque prouvée.
-  - Bloquée par la tâche 1.2.
+- [ ] ⚠️ 4.3 Relier chaque personnage à ses voix déjà converties. Validation : numéros 0, 1, 3, 4 et 5 présents pour chaque banque prouvée.
+  - Bloquée par la tâche 1.2 et par la réunion avec `add-battle-sound-conversion`.
 
 ## 5. Dans le monde
 
@@ -51,7 +50,7 @@ Commandes :
 - [ ] ⚠️ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
   - Bloquée par `add-battle-flight` 5.2, `add-input-sequence-recognition` et `add-runtime-input-rebinding`.
 - [ ] ⚠️ 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.
-  - Bloquée par les tâches 4.2 et 5.1.
+  - Bloquée par les tâches 4.3 et 5.1.
 
 ## 6. Essai
 

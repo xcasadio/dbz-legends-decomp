@@ -39,7 +39,7 @@ Un lecteur C# des flux, `FighterStreamReader`, rejoint `PsxFormats`. Il rend des
 | Dans le flux | Dans le projet généré |
 |---|---|
 | Image choisie, image suivante, délai | `.anim2d`, temps en secondes |
-| Voix, poussière, image rémanente | événements d'`.anim2d` : `voice`, `dust`, `afterimage` |
+| Voix, poussière, image rémanente | événements d'`.anim2d` : `Voice`, `Smoke`, `Dust`, `SpeedLines`, `AfterimageStart`, `AfterimageEnd` |
 | Vitesse, visée, recalage, test de coup, fin | données d'attaque |
 
 Le convertisseur contrôle que les 36 archives désignent les mêmes flux et que chaque flux a la forme attendue. Sinon il s'arrête, comme pour les constantes du vol.
@@ -93,7 +93,7 @@ Alternative écartée : `collision_keyframes` dans l'`.anim2d`. Le coup dépendr
 
 ### 5. Une seule règle décide de l'effet
 
-`HitResolver` reçoit une demande (attaquant, cible, sorte de coup, position) et rend un résultat : ignoré, gardé, contré ou touché, avec la réaction, l'apport et le compteur. Les projectiles de B passent par lui. Ordre des contrôles : cible qui s'échappe, à terre ou qui se relève ; contre ; garde ; effet.
+`HitResolver` reçoit une demande (`HitRequest` : attaquant, cible, attaque, position, instant) et rend un résultat (`HitResult`) : ignoré, gardé, contré ou touché, avec la réaction, l'apport et le compteur. Les projectiles de B passent par lui. Ordre des contrôles : cible qui s'échappe, à terre ou qui se relève ; contre ; garde ; effet.
 
 `FighterMelee` tient l'attaque et la réaction en cours. Il rend un mouvement `FlightMotion`, comme `FighterFlight`. Quand une attaque ou une réaction est en cours, le vol attend. `FighterCombat` réunit vol, ki, corps à corps et santé pour un combattant.
 
@@ -101,17 +101,12 @@ Règle moderne : le jeu décide, le moteur déplace.
 
 ### 6. Les ordres viennent d'une source interchangeable
 
-```csharp
-public interface IFighterOrderSource
-{
-    FighterOrders Read(in FighterView view, float seconds);
-}
-```
+`IFighterOrderSource.Read(in FighterView view, float seconds)` rend des `FighterOrders`.
 
-- `FighterOrders` contient les `FlightOrders` existants, l'attaque demandée, la garde tenue, le tir tenu, la suite demandée, le contre demandé, l'échappée et l'appel d'un coéquipier.
-- `FighterView` est en lecture seule : les deux combattants (position, état, ki, aura, réaction, compteur), les ordres permis, et l'attaque qui arrive avec le temps avant l'impact.
-- Trois sources : la manette (ici), l'IA (C), et une source vide pour un adversaire immobile. En changer pendant le combat ne change rien d'autre.
-- Les ordres portent des intentions, pas des boutons. Le tirage entre les deux coups légers est fait par les règles, avec un générateur de hasard fourni.
+- `FighterOrders` contient les `FlightOrders` existants, l'aura voulue, l'attaque demandée (suites comprises), la garde tenue, le tir tenu, le lourd à contrer, l'échappée et l'appel d'un coéquipier.
+- `FighterView` est en lecture seule : les deux combattants (`FighterSnapshot`), les actions permises, et l'attaque qui arrive avec le temps avant l'impact.
+- Trois sources : la manette (ici), l'IA (C), et `IdleOrderSource` pour un adversaire immobile. En changer pendant le combat ne change rien d'autre.
+- Les ordres portent des intentions, pas des boutons. `FighterAction` et `FighterCondition` viennent de C, complétés par l'échappée, l'appel et l'étourdissement. Le tirage entre les deux coups légers est fait par les règles, avec un générateur de hasard fourni.
 
 **Contre de l'IA.** C donne une chance de base. `CounterChance` ajoute 25, 35 ou 45 points, selon la difficulté, quand un joueur enchaîne un de ses deux derniers lourds. L'IA tire une fois, à l'arrivée de l'attaque.
 
@@ -119,34 +114,40 @@ Règle moderne : c'est la séparation « Controller » et « Pawn » d'Unreal.
 
 ### 7. Les événements passent par le bus du monde
 
-Tous sont des `IGameplayEvent`, publiés à la fin du pas, dans l'ordre où ils arrivent :
+Tous sont des `IBattleEvent`, publiés dans l'ordre où ils arrivent. Chacun porte son instant, en secondes de combat. Un combattant est désigné par sa place, 0 à 5.
 
 | Événement | Contenu | Pour |
 |---|---|---|
-| `OrderRequested` | combattant, ordre, accepté ou non | C, essais |
+| `OrderRequested` | combattant, action, accepté ou non | C, essais |
 | `AttackStarted`, `AttackEnded` | combattant, attaque, dans une chaîne ou non | B, C, E |
 | `ShotsRequested` | combattant, charge de 0 à 1, nombre de tirs | B |
-| `HitLanded` | attaquant, cible, sorte, réaction, position, compteur | B, C, E |
-| `HitGuarded`, `HitCountered` | attaquant, cible, sorte, position | B, C, E |
-| `GaugeContributed` | combattant, quantité | E |
+| `HitLanded` | attaquant, cible, attaque, réaction, position, compteur | B, C, E |
+| `HitGuarded`, `HitCountered` | attaquant, cible, attaque, position | B, C, E |
+| `GaugeContributed` | combattant, quantité, tirs compris | E |
 | `ReactionStarted`, `ReactionEnded` | combattant, réaction | B, E |
 | `ComboChanged` | combattant, compteur | E |
 | `AssistRequested` | combattant | E |
 | `FighterKnockedOut` | combattant | D, E |
 
-**Santé.** `FighterHealth` : 1600 au départ, `Drain(quantité)` appelé par D seulement, événement de K.-O. une seule fois à 0. Le HUD la lit.
+E déduit le portrait des attaques et des réactions. `KiBlastHit` est écrit par B ; `SuperAttackRequested`, `SuperAttackFinished` et `GameSession` par E.
 
-**Arrêt du combat.** E ou D met les règles en pause. Aucun temps ne passe alors dans les attaques, les réactions et le compteur.
+**Santé.** `FighterHealth` : 1600 au départ, `Drain` appelé par D seulement, un seul K.-O. à 0. Le HUD la lit.
 
-**Coéquipier.** E répond à `AssistRequested` en donnant à un coéquipier l'ordre d'assistance. Les règles savent jouer cette attaque ; E choisit qui.
+**Boules.** `IHitResolver.RespondToKiBlast` rend `Hit`, `Deflect` ou `PassThrough`. `IKiBlastVolley`, écrit par B, tient la charge et la salve pendant l'action de tir.
 
-Les types vivent dans `DbzLegendsGame/Battle/Contracts/`. La tâche 2.1 les livre en premier, pour que B, C, D et E compilent contre eux.
+**Ce que E et D demandent** : `IBattleFighters` offre la suspension, la cible, la source d'ordres, l'assistance, la remise à zéro des compteurs, le ki au maximum et le replacement. Aucun temps ne passe pour un combattant suspendu.
+
+**Coéquipier.** E répond à `AssistRequested` par `IBattleFighters.Assist`. Les règles savent jouer cette attaque ; E choisit qui.
+
+Les types vivent dans `DbzLegendsGame/Battle/Contracts/`, un fichier par type (ADR-0013).
 
 ### 8. Les sons
 
-Un lecteur VAB et VAG dans `PsxFormats` rend des échantillons ; le convertisseur écrit des `.wav` et des assets de son. Les événements `voice` portent un numéro de 0 à 5 ; un script joue la voix du personnage. Les bruitages d'impact viennent de `HitLanded`, `HitGuarded` et `HitCountered`.
+Les sons existent déjà : `add-battle-sound-conversion` écrit `battle-cue-01` à `battle-cue-22` et 203 voix de coups. Ce plan prouve seulement quel personnage utilise quelle banque, et écrit ce lien dans les données.
 
-Règle moderne : fichiers audio ordinaires, joués par `AudioService`. Le moteur ne lit aucun format de la console.
+Les événements `Voice0` à `Voice5` portent le numéro de la voix dans leur nom, parce qu'un événement du moteur n'a pas d'autre contenu ; un script joue la voix du personnage. Les bruitages d'impact viennent de `HitLanded`, `HitGuarded` et `HitCountered`.
+
+Règle moderne : fichiers audio ordinaires, joués par `AudioService`.
 
 ### 9. Choix du jeu, ou calcul de la console ?
 
