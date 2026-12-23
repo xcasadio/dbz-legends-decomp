@@ -39,7 +39,7 @@ Preuve : contrôle déjà fait par `BattleFlightConstants`. Niveau : CERTAIN.
 
 ### Requirement: Images des effets
 
-Le convertisseur SHALL écrire une planche par effet utilisé en combat, avec toutes ses images dans l'ordre du jeu, 0,0501 s par image et 1,125 unité par pixel.
+Le convertisseur SHALL écrire une planche par effet utilisé en combat, avec les images que le jeu montre, dans leur ordre, 0,0501 s par image et 1,125 unité par pixel.
 
 Preuve : `EFF_AUTO.B`, groupes 0x8007F8E8, suites 0x8007FC14, 0x8007FC5C et 0x8007FC70, délais 0x8007F89C, échelle 0x800436D0. Niveau : CERTAIN.
 
@@ -50,7 +50,7 @@ Preuve : `EFF_AUTO.B`, groupes 0x8007F8E8, suites 0x8007FC14, 0x8007FC5C et 0x80
 
 ### Requirement: Transparence des images
 
-Les couleurs marquées semi-transparentes SHALL devenir des pixels à moitié transparents pour la flamme, les éclairs et les traits de vitesse. La lueur de la main SHALL être additive. Les autres effets SHALL avoir des pixels pleins ou vides.
+Les couleurs marquées semi-transparentes SHALL devenir des pixels à moitié transparents pour la flamme. La lueur de la main SHALL être additive. Les autres effets SHALL avoir des pixels pleins ou vides ; un pixel isolé des éclairs, marqué semi-transparent dans le jeu, reste à moitié transparent.
 
 Preuve : palettes au début d'`EFF_AUTO.B`, mode de mélange de chaque morceau. Niveau : CERTAIN.
 
@@ -61,7 +61,7 @@ Preuve : palettes au début d'`EFF_AUTO.B`, mode de mélange de chaque morceau. 
 
 ### Requirement: Modèles et couleurs de l'aura
 
-Le convertisseur SHALL écrire la forme couchée et la forme debout de l'aura, sa texture et ses 10 couleurs.
+Le convertisseur SHALL écrire la forme couchée de l'aura, sa traînée, la forme debout, leur texture et ses 10 couleurs.
 
 Preuve : sommets et faces 0x80080ADC à 0x800811B4, texture 0x80081828, palettes 0x80081910. Niveau : CERTAIN.
 

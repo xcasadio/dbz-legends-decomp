@@ -34,27 +34,27 @@ Exemples, par numéro de personnage :
 
 ### Les effets dans le jeu
 
-Toutes les images viennent d'`EFF_AUTO.B` : une image de 256×256 à 0xA0, une autre à 0x355C, cinq palettes au début. Chaque image de la suite dure un pas, soit 0,05 s. L'échelle est de 1,125 unité par pixel (0x1000 + 0x200), sauf la flamme.
+Toutes les images viennent d'`EFF_AUTO.B` : une image de 256×256 à 0xA0, une autre à 0x355C, cinq palettes au début. Chaque image dure un pas, soit 0,05 s. Le jeu choisit la suite et avance d'une image dans le même pas : plusieurs effets ne montrent donc jamais la première image de leur suite (tâche 2.4). L'échelle est de 1,125 unité par pixel (0x1000 + 0x200), sauf la flamme.
 
 | Effet | Images | Usage | Mélange |
 |---|---|---|---|
 | 0 | 3 | coup simple | découpé |
 | 2 | 3 | coup gardé | découpé |
-| 3 | 5 formes | boule de ki, 16×16 | découpé |
-| 4 | 9, la dernière reste | flamme de charge, taille par personnage (0x80082ED4) | alpha 50 % |
+| 3 | de côté : 15, puis 16 et 17 en boucle ; ailleurs : 19, puis 20, 21, 22, 21 en boucle | boule de ki, 16×16, suite choisie par vue | découpé |
+| 4 | 42 à 46, puis 47, 48, 49, 49 en boucle | flamme de charge, taille par personnage (0x80082ED4) | alpha 50 % |
 | 5 | 7 | fumée des attaques 0x24 et 0x25, au sol | découpé |
 | 6 | 7 | fumée de l'état 0x19, aux pas 5, 6 et 9 | découpé |
-| 7 à 11 | 3, 2, 2, 2, 2 | éclairs de charge | alpha 50 % |
+| 7 à 11 | 55, 56, 56 ; 58 trois fois ; 60, 62, 64 deux fois | éclairs de charge | découpé, sauf un pixel isolé |
 | 12 | 5 | coup fort, tourné vers l'attaquant | découpé |
-| 14 | 4 | poussière du sol | découpé |
+| 14 | 6 : 24, 25, 26 puis 23 trois fois ; de côté 51, 52, 53 puis 50 | poussière du sol, suite choisie par vue | découpé |
 | 15 | 7 | impact d'une boule | découpé |
 | 17 | 4 | coup d'une série | découpé |
-| 18 | 1, pendant 4 pas | traits de vitesse, attaques 0x26 à 0x28 | alpha 50 % |
-| 19 | 4 | lueur de la main | additif |
+| 18 | 1, pendant 4 pas | traits de vitesse, attaques 0x26 à 0x28 | découpé |
+| 19 | 101, 102, 100 en boucle | lueur de la main | additif |
 
 Preuve : flux 0x800217F0, groupes 0x8007F8E8, suites 0x8007FC14, 0x8007FC5C et 0x8007FC70, délais 0x8007F89C. Les images ont été décodées et regardées une par une. Niveau : CERTAIN.
 
-« Découpé » : ces palettes n'ont aucune couleur marquée semi-transparente. Les palettes 3 et 4 en ont.
+« Découpé » : ces palettes n'ont aucune couleur marquée semi-transparente. Les palettes 3 et 4 en ont, mais les éclairs et les traits n'utilisent que les couleurs pleines de la palette 3.
 
 ### L'aura et la rémanence dans le jeu
 
@@ -127,7 +127,7 @@ Règle moderne : balayage continu et réserve d'objets, comme un projectile Unit
 
 ### 4. La boule est un sprite directionnel
 
-Le jeu a cinq formes : ronde, verticale, horizontale et deux diagonales, choisies selon la direction vue. Le moteur sait déjà choisir une image selon l'angle horizontal (`DirectionalAnimation2d`). La boule est donc ronde de face et de dos, et allongée de côté.
+Le jeu a deux suites d'images, choisies selon la vue : allongée de côté, ronde ailleurs. Le moteur sait déjà choisir une animation selon l'angle horizontal (`DirectionalAnimation2d`), donc la boule est un jeu de 8 directions sur 2 animations.
 
 Écart accepté : un tir très incliné montre la forme horizontale. Une image orientée selon la vitesse (« Stretched Billboard » dans Unity, « Velocity Aligned » dans Niagara) serait plus juste. Pour une image de 16 pixels, ce n'est pas demandé au moteur.
 
@@ -143,7 +143,7 @@ Le jeu a cinq formes : ronde, verticale, horizontale et deux diagonales, choisie
 
 **Lecture.** `CutsceneDirector.PlayEffect` joue un `.vfx` hors cinématique, sur le temps du monde. C'est l'usage prévu par la documentation du moteur.
 
-**Images.** Le convertisseur assemble chaque image, avec ses morceaux et sa rotation, dans une planche à cases égales. Les particules en mode `Alpha` attendent des couleurs prémultipliées : le convertisseur les écrit ainsi pour les éclairs et les traits de vitesse. Le coup fort a deux versions, gauche et droite ; le jeu choisit selon le côté de l'attaquant à l'écran.
+**Images.** Le convertisseur assemble chaque image, avec ses morceaux et sa rotation, dans une planche à cases égales. Les particules en mode `Alpha` attendent des couleurs prémultipliées : le convertisseur les écrit ainsi. La poussière vue de côté a aussi deux versions. Le coup fort a deux versions, gauche et droite ; le jeu choisit selon le côté de l'attaquant à l'écran.
 
 **Place au hasard.** Coup simple : −5 à +4 en x et z, 26 à 35 vers le haut. Éclairs : un tous les 0,10 s, −20 à +19 en x et z, 1 à 70 vers le haut, dans l'ordre 7, 8, 9, 10, 11.
 
