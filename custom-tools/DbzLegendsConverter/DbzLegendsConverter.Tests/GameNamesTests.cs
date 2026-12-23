@@ -12,7 +12,7 @@ public class GameNamesTests
     public void The_game_finds_the_world_of_every_arena()
     {
         for (int arena = 1; arena <= BattleConfiguration.ArenaCount; arena++)
-            Assert.Equal(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(arena)), GameWorlds.OfArena(arena));
+            Assert.Equal(BattleArenas.WorldPath(arena), GameWorlds.OfArena(arena));
     }
 
     [Fact]

@@ -26,7 +26,7 @@ Commandes :
   |---|---|---|
   | 0x8005CBE0 | équipes serrées ; tête n = personnage n | confirmé : la tête du personnage n est à (n − 1) × 0x1000 de `FACE.B`. Les cinq blocs d'`OV_CHR_A.B` (+0x300, +0x2300, +0x4600, +0x6400 et les palettes) ont les tailles utilisées par l'analyseur |
   | 0x800596E4 | cible = même place ; sinon premier présent (PROBABLE) | place vide : première place adverse, toujours occupée car les équipes sont serrées. **Passe à CERTAIN** |
-  | 0x80058120 | santé 20 puis 1 par pas ; ki direct ; panneaux en 8 et 4 pas | confirmé. **Deux ajouts** : une santé à 0 vide la barre aussitôt ; après une baisse, la barre attend 30 pas avant de remonter |
+  | 0x8005B1BC (et non 0x80058120, qui dessine les barres) | santé 20 puis 1 par pas ; ki direct ; panneaux en 8 et 4 pas | confirmé. **Deux ajouts** : une santé à 0 vide la barre aussitôt ; après une baisse, la barre attend 30 pas avant de remonter |
   | 0x80058338 | compteur à partir de 2, retournement en 8 pas | confirmé ; le contenu change au 4e pas |
   | 0x8005C048 | bandeau 8, 64, 8 pas ; places 0 à 6 contre l'IA | confirmé ; il sort plus tôt si une super attaque ou START arrive |
   | 0x8005C6E4 | limite des couleurs, défilement de 1 à 8 pixels, sortie de 8 pixels par pas | confirmé. **Précision** : pleine, la jauge clignote en entier, une fois par pas |
@@ -51,22 +51,33 @@ Commandes :
 
 - [x] ✅ 2.1 Écrire `FaceLoader` dans `PsxFormats` et l'utiliser dans `FACE_B_View`. Validation : tests sur un fichier fabriqué, une taille fausse et le vrai disque (38 têtes, 3 dessins) ; build de l'analyseur.
 - [x] ✅ 2.2 Écrire `BattleHudImageLoader` dans `PsxFormats` et l'utiliser dans `OV_CHR_A_View`. Validation : tests des tailles de chaque bloc et d'un fichier tronqué ; build de l'analyseur.
-- [ ] ⏳ 2.3 Écrire `BattleRulesConstants` : valeurs des règles et de l'affichage, avec le contrôle des instructions. Validation : tests des valeurs du design et d'une instruction modifiée.
-- [ ] ⏳ 2.4 Écrire les types et schémas de données (`battle-rules`, `battle-hud-settings`, `default-battle`), et les documents du convertisseur. Validation : les documents générés se relisent ; durées en secondes contrôlées.
-- [ ] ⏳ 2.5 Écrire la planche des portraits et ses 114 sprites. Validation : tests du nombre, des tailles et du lien avec le numéro du personnage ; empreintes comparées à un décodeur écrit à part.
-- [ ] ⏳ 2.6 Écrire la planche de l'affichage et ses sprites, avec leurs palettes, et les deux dégradés de la jauge. Validation : tests des découpes et des couleurs bleue et rouge ; planche regardée ; conversion complète sans fichier dans git ; `docs/DBZ_LEGENDS_CONVERTER.md` à jour.
+- [x] ✅ 2.3 Écrire `BattleRulesConstants` : valeurs des règles et de l'affichage, avec le contrôle des instructions. Validation : tests des valeurs du design et d'une instruction modifiée.
+  - Fait : 31 valeurs contrôlées instruction par instruction, multiplicateurs lus pour les deux équipes, ordre des instants du K.-O. vérifié. La santé affichée est à 0x8005B1BC ; design et spec corrigés.
+- [x] ✅ 2.4 Écrire les types et schémas de données (`battle-rules`, `battle-hud-settings`, `default-battle`), et les documents du convertisseur. Validation : les documents générés se relisent ; durées en secondes contrôlées.
+  - Fait : trois documents. Les niveaux de musique sont relatifs, car les fichiers ont déjà le volume du combat. Le combat par défaut (1, 2, 3 contre 4, 5, 6, arène 4) est un choix du projet.
+- [x] ✅ 2.5 Écrire la planche des portraits et ses 114 sprites. Validation : tests du nombre, des tailles et du lien avec le numéro du personnage ; empreintes comparées à un décodeur écrit à part.
+  - Fait : 38 têtes de 3 dessins. Planche regardée (vérifié par la session) ; empreintes égales à celles du décodeur Python écrit à part.
+- [x] ✅ 2.6 Écrire la planche de l'affichage et ses sprites, avec leurs palettes, et les deux dégradés de la jauge. Validation : tests des découpes et des couleurs bleue et rouge ; planche regardée ; conversion complète sans fichier dans git ; `docs/DBZ_LEGENDS_CONVERTER.md` à jour.
+  - Fait : découpes, palettes et dégradés testés ; planche regardée (vérifié par la session). Conversion complète du vrai disque en 59 s, hors du dépôt.
 
 ## 3. Règles sans affichage
 
 - [x] ✅ 3.1 Écrire les types du contrat commun : `BattleConfiguration`, `BattleTeam`, `BattleResult`, `GameSession`, `SuperAttackRequested` et `SuperAttackFinished`. Aligner ce plan sur le contrat. Validation : tests d'une équipe vide, d'un doublon, de l'égalité et de la configuration par défaut.
   - Fait : 89 tests de `DbzLegendsGame.Tests` passent. `dotnet test` reste bloqué au lancement de `testhost.exe` sur cette machine, dans toutes les sessions. Les tests sont donc lancés avec le lanceur officiel `xunit.runner.utility`, dans un seul processus.
-- [ ] ⏳ 3.2 Écrire `BattleRoster` : combattant actif, cibles, vaincus et remplacement. Validation : tests de chaque scénario de `battle-teams`, sauf les ordres.
-- [ ] ⏳ 3.3 Écrire `PowerBalance`. Validation : tests des scénarios de `power-balance` et des trois multiplicateurs, dans les deux sens.
-- [ ] ⏳ 3.4 Écrire `BattleFlow` : ouverture, combat, K.-O. et K.-O. simultanés. Validation : tests des durées et de deux K.-O. à 0,03 s et 0,08 s d'écart, aux trois cadences.
-- [ ] ⏳ 3.5 Ajouter à `BattleFlow` la super attaque, la victoire et le départage. Validation : tests de la jauge pleine pendant un K.-O., d'un K.-O. causé par la scène et des trois départages ; combat rejoué, identique aux trois cadences.
-- [ ] ⏳ 3.6 Écrire les modèles de vue : santé suivie, ordre des panneaux, visages, compteur, bandeau et jauge. Validation : tests des durées de `battle-hud` aux trois cadences ; aucune notification quand rien ne change.
-- [ ] ⏳ 3.7 Écrire le tirage et les niveaux de `BattleMusic`, sans la lecture. Validation : test des huit séquences et d'aucune autre, avec un hasard fixé.
-- [ ] ⏳ 3.8 Écrire l'ADR « Battle rules run in a gameplay mode and exchange events with the other systems », avec le skill `adr`. Prendre un numéro libre sur toutes les branches. Validation : index à jour, sources citées.
+- [x] ✅ 3.2 Écrire `BattleRoster` : combattant actif, cibles, vaincus et remplacement. Validation : tests de chaque scénario de `battle-teams`, sauf les ordres.
+  - Fait : les tests couvrent les scénarios de battle-teams, sauf les ordres. Contre un joueur, une IA sans adversaire en face suit le combattant actif.
+- [x] ✅ 3.3 Écrire `PowerBalance`. Validation : tests des scénarios de `power-balance` et des trois multiplicateurs, dans les deux sens.
+  - Fait : les trois multiplicateurs, dans les deux sens. Une jauge pleine ne bouge plus jusqu'à la fin de la super attaque.
+- [x] ✅ 3.4 Écrire `BattleFlow` : ouverture, combat, K.-O. et K.-O. simultanés. Validation : tests des durées et de deux K.-O. à 0,03 s et 0,08 s d'écart, aux trois cadences.
+  - Fait avec 3.5, dans la même classe. Les événements portent l'heure des combattants, qui s'arrête pendant une suspension ; BattleFlow la convertit.
+- [x] ✅ 3.5 Ajouter à `BattleFlow` la super attaque, la victoire et le départage. Validation : tests de la jauge pleine pendant un K.-O., d'un K.-O. causé par la scène et des trois départages ; combat rejoué, identique aux trois cadences.
+  - Fait : un combat daté rejoué aux trois cadences donne le même gagnant, la même suite de combattants actifs et la même jauge.
+- [x] ✅ 3.6 Écrire les modèles de vue : santé suivie, ordre des panneaux, visages, compteur, bandeau et jauge. Validation : tests des durées de `battle-hud` aux trois cadences ; aucune notification quand rien ne change.
+  - Fait : seul le défilement de la jauge notifie quand rien ne change. Les durées de déplacement, d'agrandissement et de retournement des panneaux appartiennent à l'écran (4.3).
+- [x] ✅ 3.7 Écrire le tirage et les niveaux de `BattleMusic`, sans la lecture. Validation : test des huit séquences et d'aucune autre, avec un hasard fixé.
+  - Fait. La reprise après une super attaque utilise la rampe du lancement, 0,80 s : choix du projet.
+- [x] ✅ 3.8 Écrire l'ADR « Battle rules run in a gameplay mode and exchange events with the other systems », avec le skill `adr`. Prendre un numéro libre sur toutes les branches. Validation : index à jour, sources citées.
+  - Fait : ADR-0012.
 
 ## 4. Écrans
 
