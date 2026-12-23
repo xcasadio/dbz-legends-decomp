@@ -31,5 +31,5 @@
 
 - The next battle pieces (moves, attacks, afterimages) keep this size, orientation and origin.
 - Seen from 22.5 degrees, the shadow is about 2.5 times taller on screen than in the game.
-- The depth offset is computed for the tilt of the preview camera; the battle camera must review it.
+- The depth offset is computed for the camera of each world, from the lowest angle at which it sees the ground under a fighter; a camera that moves must review it.
 - The direction depends on the position of the camera, not on its heading as in the game: the two agree at the centre of the picture.
