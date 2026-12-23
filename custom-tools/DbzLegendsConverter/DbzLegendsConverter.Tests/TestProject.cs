@@ -13,6 +13,6 @@ internal static class TestProject
         ModeSelectSource modeSelect = ModeSelectSourceTests.Read();
         return ProjectWriter.Write(output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect,
-            [], [], VsExeConstants.Read(inputs.VsExePath), new BattleFlightSource(BattleFlightConstants.Read(inputs.VsExePath), []));
+            [], [], null, VsExeConstants.Read(inputs.VsExePath), new BattleFlightSource(BattleFlightConstants.Read(inputs.VsExePath), []));
     }
 }

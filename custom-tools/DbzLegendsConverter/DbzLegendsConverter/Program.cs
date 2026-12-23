@@ -1,3 +1,5 @@
+using PsxTools;
+
 namespace DbzLegendsConverter;
 
 public static class Program
@@ -36,6 +38,7 @@ public static class Program
         BattleFlightSource flight;
         IReadOnlyList<BattleArenaSource> arenas;
         IReadOnlyList<FighterSource> fighters;
+        PsxImageDecoder.RgbaImage fighterShadow;
         BattleSoundSource sounds;
         try
         {
@@ -58,8 +61,7 @@ public static class Program
             inputs.Require(battleConstants.FighterFiles);
             arenas = BattleArenaSource.ReadAll(inputs);
             fighters = FighterSource.ReadAll(inputs, battleConstants);
-            // Written with the preview worlds (add-fighter-sprite-conversion, task 3.4); a bad file is refused already.
-            FighterSource.ReadShadow(inputs, battleConstants);
+            fighterShadow = FighterSource.ReadShadow(inputs, battleConstants);
             sounds = BattleSoundSource.Read(inputs);
         }
         catch (FileNotFoundException exception)
@@ -83,7 +85,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, battleConstants, flight, sounds);
+            arenas, fighters, fighterShadow, battleConstants, flight, sounds);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

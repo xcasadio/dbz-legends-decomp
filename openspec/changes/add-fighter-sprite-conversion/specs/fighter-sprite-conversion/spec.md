@@ -111,6 +111,22 @@ Preuve : `DrawFighterShadow` 0x80047A24, groupe 0x8007F7B8. Niveau : CERTAIN pou
 - **WHEN** le personnage est à 100 unités de haut
 - **THEN** son ombre reste au sol, à la verticale du personnage
 
+### Requirement: Duel au repos
+
+Le convertisseur SHALL écrire un monde où deux combattants différents se font face dans une arène, posés au sol et animés au repos, aux places et avec le cadrage du début d'un combat.
+
+Preuve : places 0x80083DBA et 0x80083DDE, distance et cible 0x8002897C à 0x80028A78, inclinaison 0x80027EC8 ; relevé dans l'émulateur. Niveau : CERTAIN.
+
+#### Scenario: Début du duel
+
+- **WHEN** le monde du duel commence
+- **THEN** le joueur est à gauche et regarde à droite, l'adversaire est à droite et regarde à gauche, et leur taille à l'écran est celle du jeu à un pixel près, sur 240 lignes
+
+#### Scenario: Tour de la caméra
+
+- **WHEN** la caméra fait un tour
+- **THEN** chaque combattant montre à chaque angle la même vue que dans le jeu, et ses pieds ne sont jamais coupés par le sol
+
 ### Requirement: Mondes d'aperçu
 
 Le convertisseur SHALL écrire un monde d'aperçu par fichier, avec le personnage au sol et en l'air dans l'arène 1, filmé par une caméra qui tourne à vitesse constante en degrés par seconde. Le projet SHALL continuer de démarrer sur l'écran titre.

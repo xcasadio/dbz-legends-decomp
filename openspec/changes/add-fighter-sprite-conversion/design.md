@@ -189,7 +189,7 @@ La bonne valeur dépend de la distance et de la taille de la fenêtre. Aucune va
 
 *Dans les deux cas*, le réglage est sur le sol et non sur le personnage. Il change le sol pour tous les autres objets, et il faudrait le répéter sur chaque surface. Les deux termes sont donc écartés.
 
-**Valeur écrite par ce changement.** Pour chaque fichier : hauteur sous l'origine des images converties × 1,1428 / tan(22,5°), soit 22,1 unités au plus. Limite : c'est juste pour l'inclinaison de l'aperçu. Le morceau 3 la reverra avec la caméra de combat.
+**Valeur écrite par ce changement** (corrigée le 2026-12-23, avec le moteur livré). Pour chaque combattant d'un monde : hauteur sous l'origine × 1,1428 / sin(a), plus 1 unité pour passer devant l'ombre. `a` est le plus petit angle sous lequel la caméra voit le sol sous un combattant. Ce n'est pas l'inclinaison de la caméra : le centre de la vue est tout en bas de l'image, donc le regard vers les pieds est plus rasant (8,8° au lieu de 16,9° pour le duel). La première version prenait tan(22,5°) et aurait coupé les pieds. Le calcul est dans `FighterWorldWriter.DepthOffset` ; le vol le refera pour sa caméra mobile.
 
 Alternative écartée : relever l'image. Le personnage flotterait au-dessus de son ombre et ne serait plus au cadrage du jeu.
 
@@ -200,16 +200,19 @@ Règle moderne : fonction générique et courante, sans rien de propre à DBZ Le
 - Sprite statique horizontal, dans le mode `World`, de 48 unités de côté, noir à 50 %, à la hauteur 0.
 - Le même petit décalage de profondeur évite qu'elle se mélange avec le sol. Il est de 1 unité, plus faible que celui du personnage.
 - L'image vient de `CHR_DATA/EFF_AUTO.B`, données LZSS à la position 0xA0. Elle est partagée par tous les personnages. C'est bien un disque, contrôlé par décodage.
+- Réglages : mélange `AlphaBlend`, translucide.
 - Écart accepté, question 3 : le jeu garde un aplatissement fixe à l'écran, de 7,3 unités de haut. Il correspond à un disque au sol vu à 8,8°.
 
 Règle moderne : ombre en disque au sol, solution courante pour des sprites. L'inclinaison fixe de la console n'est pas reprise.
 
-### 8. Un monde d'aperçu par fichier
+### 8. Un monde d'aperçu par fichier, et un duel
 
 - Le décor réutilise les modèles de l'arène 1, sans les copier.
 - Le personnage au sol est à x = −60. Le même, en l'air, est à x = +60 et à 100 unités de haut. Chacun a son ombre.
-- La caméra reprend le champ de l'arène et tourne à 10,516° par seconde, avec une cinématique partagée. Elle est à 585 unités, inclinée de 22,5° : un pixel de sprite y vaut un pixel d'une image de 240 lignes.
+- La caméra reprend le champ de l'arène et tourne à 10,516° par seconde, avec une cinématique partagée. Elle est à 585 unités, inclinée de 22,5° : un pixel de sprite y vaut un pixel d'une image de 240 lignes. Elle vise un point 80 unités sous le sol, parce que le centre de la vue est en bas de l'image. Elle part devant le personnage.
 - Les positions et la distance sont des choix d'aperçu, pas des valeurs du jeu.
+- **Le duel** (`Fighters/fighter-duel.world`, demandé par le coordinateur, sous le mandat de l'auteur du 2026-12-23) : `GKN` et `GHN` dans l'arène 4, celui qui a été mesuré dans l'émulateur. Les places, (160, 0, 0) et (−160, 0, 0), et le cadrage sont ceux du jeu au début d'un combat : distance 1024, inclinaison 16,9°, cible 120 unités sous le sol, joueur à gauche. Tout est lu dans `VS.EXE` par `BattleFlightConstants`. Seule la rotation continue de la caméra est un choix, pour montrer tous les angles.
+- Aucun déplacement ici : il appartient à `add-battle-flight`.
 - Le projet continue de démarrer sur l'écran titre.
 
 Règle moderne : des mondes ordinaires, sans code de jeu.
@@ -228,9 +231,8 @@ L'orientation, l'échelle et le choix « sprites directionnels et ombre au sol �
 
 ## Risks / Trade-offs
 
-- **Le changement moteur `add-sprite-depth-offset` n'existe pas encore** → les tâches 1 et 2 avancent sans lui ; les tâches 3.4 et suivantes attendent.
-- **Les deux autres changements moteur peuvent encore bouger** → la tâche 1.3 recontrôle leurs formats avant toute écriture.
-- **Le sprite passe devant un objet situé à moins de 22 unités devant lui** → sans effet dans l'aperçu ; à revoir au morceau 3.
+- **Les trois changements moteur sont livrés mais pas archivés** (`e0cd0e080`) → les tâches qui en dépendent restent 🧪.
+- **Le sprite passe devant un objet plus proche que son décalage** : dans le duel, 16 unités pour `GKN` et 46 pour `GHN` ; 45 au plus dans les aperçus → sans effet ici ; à revoir au morceau 3.
 - **Clignotement à la limite entre deux angles** → contrôle visuel sur un tour complet (tâche 4.1).
 - **Temps de chargement** → mesuré dans la tâche 4.1.
 - **Durées fondées sur la cadence visée** → une seule constante à changer après la mesure prévue avant le morceau 3.

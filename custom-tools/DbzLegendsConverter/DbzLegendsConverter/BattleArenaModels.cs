@@ -40,11 +40,12 @@ public static class BattleArenaModels
 
         // DrawStageBackdropStrip @ 0x80041D20 turns the strip toward the camera around the point (0, 0, distance - T.z)
         // (0x80041F08..0x80041F3C), where T is the translation of the view: T.z = distance + height of the focus x sin(pitch).
-        float origin = -(float)(BattleArenaCamera.FocusHeight(constants) * Math.Sin(BattleArenaCamera.Pitch(constants)));
+        BattleArenaShot opening = BattleArenaCamera.Opening(constants);
+        float origin = -(float)(opening.FocusHeight * Math.Sin(opening.Pitch));
         float stripDistance = origin + constants.BackdropDistance;
 
-        float eyeHeight = BattleArenaCamera.EyeHeight(constants);
-        float eyeRadius = BattleArenaCamera.Radius(constants);
+        float eyeHeight = opening.EyeHeight;
+        float eyeRadius = opening.Radius;
         float closer = eyeHeight / (eyeHeight - bottom);
         return ((eyeRadius + stripDistance) * closer - eyeRadius, eyeHeight - (eyeHeight - top) * closer);
     }
