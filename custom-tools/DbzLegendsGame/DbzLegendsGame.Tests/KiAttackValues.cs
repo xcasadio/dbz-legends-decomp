@@ -40,6 +40,13 @@ internal static class KiAttackValues
             UprightFadeScale = PerStep(-400, -400, One),
             UprightFadeHeightScale = PerStep(-200, -200, One),
         },
+        Effects = new BattleEffectSettings
+        {
+            UnitsPerPixel = 1.125f,
+            HitPlace = new EffectPlace(5, 25, 35),
+            ChargeSparkPlace = new EffectPlace(20, 0, 70),
+            ChargeSparkSeconds = (float)(2 * Step),
+        },
     };
 
     public static readonly FighterKiAttackStats First = Fighter(1, 20, 200, 1), Third = Fighter(3, 30, 150, 1);

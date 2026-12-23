@@ -54,8 +54,8 @@ public static class KiAttackWriter
     public static void Write(KiAttackSource source, double stepsPerSecond)
     {
         ArgumentNullException.ThrowIfNull(source);
-        KiAttackDataWriter.Write(source, stepsPerSecond);
-        BattleEffectWriter.Write(source.Effects, source.EffectPictures, source.Constants.EffectUnitsPerPixel, source.Constants.BlastLifeSteps, stepsPerSecond);
-        AuraWriter.Write(source.Aura);
+        IReadOnlyDictionary<string, Guid> effects = BattleEffectWriter.Write(
+            source.Effects, source.EffectPictures, source.Constants.EffectUnitsPerPixel, source.Constants.BlastLifeSteps, stepsPerSecond);
+        KiAttackDataWriter.Write(source, KiAttackDataWriter.Assets(effects, AuraWriter.Write(source.Aura)), stepsPerSecond);
     }
 }

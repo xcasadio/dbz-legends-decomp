@@ -11,12 +11,16 @@ public static class BattleData
     public const string FighterFlightSchema = "dbz-legends.fighter-flight";
     public const string KiAttackSettingsSchema = "dbz-legends.ki-attack-settings";
     public const string FighterKiAttackSchema = "dbz-legends.fighter-ki-attack";
+    public const string KiAttackAssetsSchema = "dbz-legends.ki-attack-assets";
     public const string StageSettingsSchema = "dbz-legends.battle-stage-settings";
     public const int Version = 1;
 
     // The names of the documents in the catalog.
     public const string FlightSettingsName = "flight-settings";
     public const string FighterFlightName = "fighter-flight";
+    public const string KiAttackSettingsName = "ki-attack-settings";
+    public const string FighterKiAttacksName = "fighter-ki-attacks";
+    public const string KiAttackAssetsName = "ki-attack-assets";
     public const string StageSettingsName = "stage-settings";
 
     private static readonly ConditionalWeakTable<TypedDataSchemaRegistry, object> Registered = new();
@@ -31,6 +35,7 @@ public static class BattleData
         schemas.Register<FighterFlightTable>(FighterFlightSchema, Version);
         schemas.Register<KiAttackSettings>(KiAttackSettingsSchema, Version);
         schemas.Register<FighterKiAttackTable>(FighterKiAttackSchema, Version);
+        schemas.Register<KiAttackAssets>(KiAttackAssetsSchema, Version);
         schemas.Register<BattleStageSettings>(StageSettingsSchema, Version);
     }
 

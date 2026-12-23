@@ -58,6 +58,12 @@ public sealed class KiAttackConstants
     public const int SmallSpreadCharge = 10, LargeSpreadCharge = 20;
     public const int SmallSpread = 10, LargeSpread = 20, LargeSpreadHeight = 10;
 
+    /// <summary>The spark of a light blow is drawn this much apart at random, along each axis.</summary>
+    public const int HitSpread = 10;
+
+    /// <summary>The sparks around a fighter that charges: at most this far along x and z, up to this height, one every two steps.</summary>
+    public const int ChargeSparkSpread = 20, ChargeSparkHeight = 70, ChargeSparkSteps = 2;
+
     public static readonly IReadOnlyList<ExeConstant> Table = new[]
     {
         // UpdateFighterState21 @ 0x8004BF50.
@@ -102,6 +108,9 @@ public sealed class KiAttackConstants
         new ExeConstant(nameof(TrailMiddleColor), 0x80034B20, 0x3416, "ori s6,zero,0x60"),
         new ExeConstant(nameof(TrailFrontEdgeColor), 0x80034B94, 0x3402, "ori v0,zero,0x40"),
         new ExeConstant(nameof(TrailMiddleEdgeColor), 0x80034B24, 0x3415, "ori s5,zero,0x20"),
+        // The spark of a light blow, 0x8004D32C: the same distance along x and z, then the height.
+        new ExeConstant(nameof(HitSpreadStart), 0x8004D3E0, 0x2462, "addiu v0,v1,-0x5"),
+        new ExeConstant(nameof(HitHeight), 0x8004D42C, 0x2483, "addiu v1,a0,-0x1e"),
     };
 
     public static readonly IReadOnlyList<ExeFormula> Formulas = new[]
@@ -125,10 +134,14 @@ public sealed class KiAttackConstants
         new ExeFormula("UprightFadeScale", 0x80033B3C, 0x00031040, 0x00431021, 0x000210C0, 0x00431021, 0x00021100),
         new ExeFormula("UprightFadeHeightScale", 0x80033BB4, 0x00051040, 0x00451021, 0x000210C0, 0x00451021),
         new ExeFormula("UprightFadeHeightScale", 0x80033BD4, 0x000210C0, 0x00621823),
+        // The remainder of a division by 10.
+        new ExeFormula(
+            "HitSpread", 0x8004D3A0, 0x3C056666, 0x34A56667, 0x00650018, 0x00002010, 0x00042883, 0x000337C3, 0x00A62023, 0x00803021,
+            0x00062880, 0x00A42821, 0x00052040, 0x00641823),
     };
 
-    /// <summary>Two blocks of the animation streams: the random part of the aim, and the end of the flight of a blast. The life
-    /// is read in the last two bytes of the second one.</summary>
+    /// <summary>Three blocks of the animation streams: the random part of the aim, the end of the flight of a blast, whose life
+    /// is read in the last two bytes, and the sparks of the charge: their place, then the steps they appear at.</summary>
     private static readonly (string Name, uint Address, string Bytes)[] Blocks =
     [
         ("Spread", 0x80104D68,
@@ -137,6 +150,10 @@ public sealed class KiAttackConstants
             "000003000300060DEC140E00010003000300060DF60A0E02010003000300060DEC140E040100030003000E050000000000000000384E1080" +
             "000003000300060DF60A0E00010003000300060DF60A0E02010003000300060DF60A0E040100"),
         (nameof(BlastLifeSteps), BlastLifeAddress - 14, "020028000600030103030400FFFF"),
+        ("ChargeSparks", 0x80102B84,
+            "01001400060DEC140D000200" + "01001400060DBA000D040200" + "01001400060DEC140D080200" + "0100140006000D0E00000001" +
+            "010001000A090000742C108001000000" + "030003000A090000802C108001000000" + "050005000A0900008C2C108001000000" +
+            "070007000A090000982C108001000000" + "090009000A090000A42C108001000000" + "0B000B000A090000742C108001000000"),
     ];
 
     private const uint BlastLifeAddress = 0x80021AC4 + sizeof(ushort);
@@ -184,6 +201,8 @@ public sealed class KiAttackConstants
     public int TrailMiddleColor => Value();
     public int TrailFrontEdgeColor => Value();
     public int TrailMiddleEdgeColor => Value();
+    public int HitSpreadStart => Value();
+    public int HitHeight => Value();
 
     /// <summary>The values of the fighters 1 to 38, by number minus one.</summary>
     public IReadOnlyList<FighterKiAttack> Fighters { get; private init; } = [];

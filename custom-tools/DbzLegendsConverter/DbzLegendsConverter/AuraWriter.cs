@@ -16,7 +16,8 @@ public static class AuraWriter
 
     public static string MaterialName(int color) => $"aura-color-{color}";
 
-    public static void Write(AuraSource source)
+    /// <returns>The ids of the materials by colour, then those of the three models.</returns>
+    public static (Guid[] Materials, Guid Motion, Guid Trail, Guid Upright) Write(AuraSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, BattleEffectWriter.Directory));
@@ -33,9 +34,14 @@ public static class AuraWriter
         }).ToArray();
 
         // The game chooses the colour of each fighter; the models show the first one.
-        foreach (StaticModel model in new[]
-                 { AuraModels.Motion(source, materials[0]), AuraModels.Trail(source, materials[0]), AuraModels.Upright(source, materials[0]) })
-            Save(model, model.Id, model.Name, ".staticModel");
+        return (materials, SaveModel(AuraModels.Motion(source, materials[0])), SaveModel(AuraModels.Trail(source, materials[0])),
+            SaveModel(AuraModels.Upright(source, materials[0])));
+    }
+
+    private static Guid SaveModel(StaticModel model)
+    {
+        Save(model, model.Id, model.Name, ".staticModel");
+        return model.Id;
     }
 
     private static void Save(object asset, Guid id, string name, string extension)

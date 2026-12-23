@@ -25,7 +25,8 @@ public static class BattleEffectWriter
     /// @ 0x800436D0, DrawSpriteGroup @ 0x80052DB4).</summary>
     public const float CameraOffset = 4;
 
-    private const string StartSuffix = "-start";
+    /// <summary>Ends the name of the animation that leads to a held effect.</summary>
+    public const string StartSuffix = "-start";
 
     // The game has 5 views from the front to the back; the side one covers an eighth of a turn on each side.
     private const int ViewAngle = 45, LeftSideAngle = 90, RightSideAngle = 270;
@@ -44,25 +45,28 @@ public static class BattleEffectWriter
 
     /// <param name="unitsPerPixel">The scale of the effects in the world.</param>
     /// <param name="blastSteps">How long a ki blast flies.</param>
-    public static void Write(IReadOnlyList<BattleEffect> effects, EffectPictures pictures, float unitsPerPixel, int blastSteps, double stepsPerSecond)
+    /// <returns>The ids of the visual effects, by name.</returns>
+    public static IReadOnlyDictionary<string, Guid> Write(IReadOnlyList<BattleEffect> effects, EffectPictures pictures, float unitsPerPixel, int blastSteps, double stepsPerSecond)
     {
         ArgumentNullException.ThrowIfNull(effects);
         System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, Directory));
+        var ids = new Dictionary<string, Guid>();
         foreach (IGrouping<string, (string Name, string Effect, bool IsMirrored)> uses in ShortEffects.GroupBy(use => use.Effect))
         {
             BattleEffect effect = effects.Single(effect => effect.Name == uses.Key);
             BattleEffectSheet sheet = BattleEffectSheet.Build(effect, pictures, effect.Definition.Pictures);
             Guid texture = TitleScreenAssetWriter.WriteTexture(sheet.Premultiplied(), effect.Name, Directory);
             foreach ((string name, _, bool isMirrored) in uses)
-                WriteShortEffect(name, sheet, texture, isMirrored, unitsPerPixel, stepsPerSecond);
+                ids.Add(name, WriteShortEffect(name, sheet, texture, isMirrored, unitsPerPixel, stepsPerSecond));
         }
 
         foreach (BattleEffect effect in effects.Where(effect => effect.Definition.Loop.Length > 0))
             WriteSprites(effect, pictures, blastSteps, stepsPerSecond);
         WriteBlastSet();
+        return ids;
     }
 
-    private static void WriteShortEffect(string name, BattleEffectSheet sheet, Guid texture, bool isMirrored, float unitsPerPixel, double stepsPerSecond)
+    private static Guid WriteShortEffect(string name, BattleEffectSheet sheet, Guid texture, bool isMirrored, float unitsPerPixel, double stepsPerSecond)
     {
         float seconds = (float)(sheet.CellCount / stepsPerSecond);
         var emitter = new ParticleEmitterDefinition
@@ -98,6 +102,7 @@ public static class BattleEffectWriter
             Elements = { new VisualEffectParticlesElement { ParticleAssetId = particles.Id } },
         };
         Save(effect, effect.Id, name, PathOf(name, ".vfx"));
+        return effect.Id;
     }
 
     /// <summary>One sprite per picture, whose origin is that of the effect. The flight of a blast is written whole; the pictures
@@ -159,7 +164,7 @@ public static class BattleEffectWriter
     private static void WriteBlastSet()
     {
         string path = PathOf(Blast, ".directionalAnim2d");
-        var set = new DirectionalAnimation2dData(Ids.For("directionalAnim2d:" + path)) { Name = Blast };
+        var set = new DirectionalAnimation2dData(BlastId) { Name = Blast };
         for (int angle = 0; angle < 360; angle += ViewAngle)
         {
             set.Directions.Add(new DirectionalAnimation2dDirection
@@ -173,7 +178,9 @@ public static class BattleEffectWriter
         Save(set, set.Id, Blast, path);
     }
 
-    private static Guid AnimationId(string name) => Ids.For("anim2d:" + PathOf(name, ".anim2d"));
+    public static Guid BlastId => Ids.For("directionalAnim2d:" + PathOf(Blast, ".directionalAnim2d"));
+
+    public static Guid AnimationId(string name) => Ids.For("anim2d:" + PathOf(name, ".anim2d"));
 
     private static void Save(object asset, Guid id, string name, string relativePath)
     {
