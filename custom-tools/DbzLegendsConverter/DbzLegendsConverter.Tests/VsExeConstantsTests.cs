@@ -15,6 +15,7 @@ public class VsExeConstantsTests
         { nameof(VsExeConstants.ProjectionCenterX), 160 },
         { nameof(VsExeConstants.ProjectionCenterY), 239 },
         { nameof(VsExeConstants.ProjectionDistance), 512 },
+        { nameof(VsExeConstants.DisplayHeight), 240 },
         { nameof(VsExeConstants.CameraTargetHeight), 352 },
         { nameof(VsExeConstants.CameraPitch), 256 },
         { nameof(VsExeConstants.CameraDistance), 1568 },
@@ -30,6 +31,7 @@ public class VsExeConstantsTests
         { nameof(VsExeConstants.BackdropBottom), 4 },
         { nameof(VsExeConstants.BackdropScale), 0x7000 },
         { nameof(VsExeConstants.BackdropLastTexel), 127 },
+        { nameof(VsExeConstants.BackdropScrollMask), 1023 },
         { nameof(VsExeConstants.FrameVSyncInterval), 3 },
     };
 

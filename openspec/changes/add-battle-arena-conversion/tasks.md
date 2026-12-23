@@ -50,7 +50,12 @@ Commandes :
 
 ## 3. Génération
 
-- [ ] ⏳ 3.1 Écrire pour chaque arène l'image du sol, l'image des montagnes en 254×127, leurs `.texture` et leurs matériaux `PointWrap`. Validation : tests des pixels relus, des dimensions et du matériau rechargé par le moteur.
+- [x] ✅ 3.1 Écrire pour chaque arène l'image du sol, l'image des montagnes en 254×127, leurs `.texture` et leurs matériaux `PointWrap`. Validation : tests des pixels relus, des dimensions et du matériau rechargé par le moteur.
+  - Fait (2026-12-23) : `BattleArenaImages` et `BattleArenaWriter` écrivent 16 images, 16 `.texture` et 16 `.material`
+    (`unlit-texture`, `PointWrap`), les matériaux sous `Arenas/`. Les tests relisent chaque pixel : seules les lignes et
+    colonnes 31 et 63 manquent au sol, les deux vues sont côte à côte, aucun pixel n'est transparent, et chaque matériau
+    rechargé par le moteur désigne sa propre image. `VsExeConstants` lit deux valeurs de plus : hauteur d'image (240,
+    0x8006229C) et masque de défilement des montagnes (0x3FF, 0x80041E34). `DbzLegendsConverter.Tests` : 130 tests verts.
 - [ ] ⏳ 3.2 Générer les `.staticModel` du sol et du cylindre (design, décisions 3 et 4). Validation : tests des dimensions, de la répétition des images, du sens des faces (dessus du sol, intérieur du cylindre) et de l'absence d'image inversée ; relecture par le chargeur du moteur.
 - [ ] ⏳ 3.3 Générer les 8 mondes avec le sol, les montagnes, la couleur de fond et le brouillard (design, décision 5). Validation : tests des mondes relus (références d'assets résolues, couleur, valeurs du brouillard) ; le projet démarre toujours sur l'écran titre.
 - [ ] ⏳ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.

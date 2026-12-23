@@ -16,7 +16,7 @@ public sealed class VsExeConstants
     // InitBattleStageAssets @ 0x800414EC reads three words (R, G, B) per arena at 0x800415CC.
     private const uint BackgroundColorsAddress = 0x80082C30;
 
-    // main @ 0x80062134, RunBattleCameraTask @ 0x80027670, InitBattleStageAssets @ 0x800414EC,
+    // main @ 0x80062134 (display height: the height of the draw environments), RunBattleCameraTask @ 0x80027670, InitBattleStageAssets @ 0x800414EC,
     // DrawStageGroundGrid @ 0x80041724, InitializeStageBackdropStrip @ 0x80041AA8, DrawStageBackdropStrip @ 0x80041D20.
     public static readonly IReadOnlyList<ExeConstant> Table = new[]
     {
@@ -24,6 +24,7 @@ public sealed class VsExeConstants
         new ExeConstant(nameof(ProjectionCenterX), 0x800621E8, 0x3404, "ori a0,zero,0xa0"),
         new ExeConstant(nameof(ProjectionCenterY), 0x800621EC, 0x3405, "ori a1,zero,0xef"),
         new ExeConstant(nameof(ProjectionDistance), 0x800621F0, 0x3406, "ori a2,zero,0x200"),
+        new ExeConstant(nameof(DisplayHeight), 0x8006229C, 0x3414, "ori s4,zero,0xf0"),
         // The opening shot.
         new ExeConstant(nameof(CameraTargetHeight), 0x800278F8, 0x3402, "ori v0,zero,0x160"),
         new ExeConstant(nameof(CameraPitch), 0x8002790C, 0x3402, "ori v0,zero,0x100"),
@@ -43,6 +44,8 @@ public sealed class VsExeConstants
         new ExeConstant(nameof(BackdropBottom), 0x80041AD0, 0x341E, "ori s8,zero,0x4"),
         new ExeConstant(nameof(BackdropScale), 0x80041B18, 0x3402, "ori v0,zero,0x7000"),
         new ExeConstant(nameof(BackdropLastTexel), 0x80041CB4, 0x3402, "ori v0,zero,0x7f"),
+        // The strip scrolls by one unit for two angle units, and wraps after this mask.
+        new ExeConstant(nameof(BackdropScrollMask), 0x80041E34, 0x3063, "andi v1,v1,0x3ff"),
         // The main loop: VSync(3), the delay slot of jal VSync @ 0x80062470.
         new ExeConstant(nameof(FrameVSyncInterval), 0x80062474, 0x3404, "ori a0,zero,0x3"),
     };
@@ -58,6 +61,7 @@ public sealed class VsExeConstants
     public int ProjectionCenterX => Value();
     public int ProjectionCenterY => Value();
     public int ProjectionDistance => Value();
+    public int DisplayHeight => Value();
     public int CameraTargetHeight => Value();
     public int CameraPitch => Value();
     public int CameraDistance => Value();
@@ -73,6 +77,7 @@ public sealed class VsExeConstants
     public int BackdropBottom => Value();
     public int BackdropScale => Value();
     public int BackdropLastTexel => Value();
+    public int BackdropScrollMask => Value();
     public int FrameVSyncInterval => Value();
 
     /// <summary>The background colour of each arena, by arena number minus one, as stored: 8 bits per component.</summary>
