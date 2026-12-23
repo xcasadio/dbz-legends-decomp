@@ -80,7 +80,7 @@ L'écran d'interface généré SHALL rejouer la suite de l'écran titre d'origin
 
 #### Scenario: Appui sur Start
 
-- **WHEN** le joueur appuie sur Start pendant le clignotement
+- **WHEN** le joueur appuie sur Start de la manette, ou sur Entrée au clavier, pendant le clignotement
 - **THEN** le fondu de sortie commence
 
 ### Requirement: Projet généré hors de git

@@ -137,7 +137,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
     - `input_commands` : `start` → sortie ;
     - `on_open_command` : fondu d'entrée (`fade_screen`) puis `play_animation` ;
     - la commande de sortie : fondu, puis `wait_fade` ;
-  - écrire le mapping de l'interface (`UIInputMapping`, entrée `start` sur Start), un monde vide (`FirstWorldLoaded`), et `FirstScreenName` ;
+  - écrire le mapping de l'interface (`UIInputMapping`, entrée `start` sur Start et sur la touche Entrée du clavier, décision de l'auteur du 2026-12-23), un monde vide (`FirstWorldLoaded`), et `FirstScreenName` ;
   - retirer la génération du monde à entités, des cinématiques et de `title-input.buttonsMapping` ;
   - vérifier si MGUI applique l'origine d'un `.sprite` à une `Image` (design, risques).
 
@@ -170,6 +170,6 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 ## Workflow follow-up
 
 - Recette de l'auteur dans CasaEngine.Editor de l'écran titre de la tâche 4.3, sortie par Start comprise.
-- **4.3, question :** faut-il une touche du clavier en plus de Start dans le mapping de l'interface ? Ce serait un choix du convertisseur, pas une donnée du jeu. L'ancien `title-input` de la 4.2 utilisait Entrée.
+- **4.3, réponse de l'auteur (2026-12-23) :** oui, l'entrée `start` du mapping de l'interface est aussi liée à la touche Entrée du clavier. C'est un choix du convertisseur, pas une donnée du jeu.
 - `openspec archive add-casaengine-project-converter` après la fusion.
 - Changements suivants : les écrans de SELECT.EXE, qui dépendront de `add-sprite-scale-rotation-tween` dans CasaEngineMonogame.
