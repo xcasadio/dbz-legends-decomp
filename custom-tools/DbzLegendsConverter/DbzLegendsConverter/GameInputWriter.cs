@@ -1,18 +1,20 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Input;
 using CasaEngine.Framework.Input;
+using DbzLegendsGame.Menus;
 using Microsoft.Xna.Framework.Input;
 
 namespace DbzLegendsConverter;
 
 /// <summary>
 /// Writes the actions of a fight and the gamepad buttons they start on (<c>.buttonsMapping</c>). The engine gives each player
-/// a copy, on the gamepad of that player, and the button screen changes the copy. The menus have a mapping of their own.
+/// a copy, on the gamepad of that player, and the button screen changes the copy. The menus have a mapping of their own, except
+/// the choice of the teams, where each player has a cursor (<see cref="MenuActions"/>).
 /// </summary>
 /// <remarks>
 /// The game keeps 14 masks a player: the place is the button, the mask is the action (<see cref="BootExeConstants.ButtonMasks"/>).
 /// At boot each place holds the mask of its own button. ButtonConfigScreen lets the player exchange 11 of them; Left, Right
-/// and Start stay. The game has no keyboard, so no action has a key.
+/// and Start stay. The game has no keyboard, so no action of a fight has a key.
 /// </remarks>
 public static class GameInputWriter
 {
@@ -73,7 +75,9 @@ public static class GameInputWriter
         return rows;
     }
 
-    public static void Write(SelectExeConstants screen, BootExeConstants defaults)
+    /// <param name="submit">The button that confirms in the menus.</param>
+    /// <param name="cancel">The button that goes back in the menus.</param>
+    public static void Write(SelectExeConstants screen, BootExeConstants defaults, Buttons submit, Buttons cancel)
     {
         var mapping = new ButtonsMapping { Name = AssetName };
         foreach ((Buttons button, string action) in ReadRows(screen, defaults))
@@ -82,15 +86,37 @@ public static class GameInputWriter
         foreach ((string action, int mask) in FixedActions)
             mapping.Buttons.Add(Entry(action, PadButtons[mask]));
 
+        foreach ((string action, KeyButton input) in MenuEntries(submit, cancel))
+            mapping.Buttons.Add(Entry(action, input));
+
         EditorAssetWriterService.SaveAsset(RelativePath, mapping);
         EditorAssetCatalogService.Add(mapping.Id, AssetName, RelativePath);
     }
 
-    private static InputMapping Entry(string action, Buttons button) => new()
+    // The keys are those of the other menus (ui-input).
+    private static (string Action, KeyButton Input)[] MenuEntries(Buttons submit, Buttons cancel) =>
+    [
+        (MenuActions.Left, new KeyButton(Buttons.DPadLeft)),
+        (MenuActions.Right, new KeyButton(Buttons.DPadRight)),
+        (MenuActions.Up, new KeyButton(Buttons.DPadUp)),
+        (MenuActions.Down, new KeyButton(Buttons.DPadDown)),
+        (MenuActions.Confirm, new KeyButton(submit)),
+        (MenuActions.Cancel, new KeyButton(cancel)),
+        (MenuActions.KeyLeft, new KeyButton(Keys.Left)),
+        (MenuActions.KeyRight, new KeyButton(Keys.Right)),
+        (MenuActions.KeyUp, new KeyButton(Keys.Up)),
+        (MenuActions.KeyDown, new KeyButton(Keys.Down)),
+        (MenuActions.KeyConfirm, new KeyButton(Keys.Enter)),
+        (MenuActions.KeyCancel, new KeyButton(Keys.Escape)),
+    ];
+
+    private static InputMapping Entry(string action, Buttons button) => Entry(action, new KeyButton(button));
+
+    private static InputMapping Entry(string action, KeyButton input) => new()
     {
         Name = action,
         ButtonBehavior = ButtonBehaviors.DigitalInput,
-        KeyButton = new KeyButton(button),
+        KeyButton = input,
         AlternativeKeyButton = new KeyButton(),
     };
 }

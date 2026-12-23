@@ -38,7 +38,7 @@ Les branches des menus et du combat sont réunies depuis le 2026-12-23 : 2.4 et 
 
 ## 4. Écrans
 
-- [ ] ⚠️ 4.1 Ajouter à `game-input` les actions de menu par joueur et celles du clavier. Validation : contrôles ; test « une touche n'agit que pour un joueur ». À faire avec 4.3, son seul utilisateur.
+- [x] ✅ 4.1 Ajouter à `game-input` les actions de menu par joueur et celles du clavier. Validation : contrôles ; test « une touche n'agit que pour un joueur ». À faire avec 4.3, son seul utilisateur. **Fait le 2026-12-24** : trois actions par joueur, `MenuActions` et `MenuInput`. Vérifié par la session : test « une touche n'agit que pour un joueur ».
 - [ ] ⚠️ 4.2 Générer `vs_mode_select` (bande `menu-band` et logo `menu-logo` compris) et sa classe, et y relier VSバトル. Validation : contrôles et contrôles du jeu ; scénarios de `vs-mode-select` ; durée aux trois cadences. Dépend de 2.2 et 3.4. **Bloquée** par `add-ui-screen-class` et `add-ui-screen-open-parameters`.
 - [ ] ⚠️ 4.3 Générer `vs_team_select` (bande et logo compris) et sa classe, sans le départ. Validation : contrôles et contrôles du jeu ; scénarios joués avec deux manettes simulées. Dépend de 2.5, 3.2, 4.1 et 4.2.
 - [ ] ⚠️ 4.4 Ajouter le départ : バトルスタート, boules, extinction de la musique, une seule demande de monde. Validation : contrôles et contrôles du jeu ; durée aux trois cadences. Dépend de 4.3.
