@@ -277,13 +277,7 @@ public sealed class BattleFlightConstants
     }
 
     private static short[] ReadShorts(PsxExecutable executable, string name, uint address, int count)
-    {
-        ReadOnlySpan<byte> bytes = executable.ReadBytes(name, address, count * sizeof(short));
-        var values = new short[count];
-        for (int i = 0; i < count; i++)
-            values[i] = BinaryPrimitives.ReadInt16LittleEndian(bytes[(i * sizeof(short))..]);
-        return values;
-    }
+        => executable.File.ReadInt16s(address, count, name);
 
     /// <summary>The instructions are checked by their upper half only: an impossible value would fail in the game.</summary>
     private static void CheckValues(string vsExePath, IReadOnlyDictionary<string, int> values)

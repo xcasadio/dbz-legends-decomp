@@ -4,21 +4,34 @@ namespace DbzLegendsConverter;
 public sealed class ConverterInputs
 {
     public const string TitleExe = "TITLE.EXE";
+    public const string SelectExe = "SELECT.EXE";
+    public const string BootExe = "SLPS_003.55";
     public static readonly string TitleB = Path.Combine("SUB", "TITLE.B");
+    public static readonly string UsagiB = Path.Combine("SUB", "USAGI.B");
 
     public const string VsExe = "VS.EXE";
 
     /// <summary>The picture that holds the shadow of the fighters.</summary>
     public static readonly string EffectPicture = Path.Combine("CHR_DATA", "EFF_AUTO.B");
 
-    private static readonly string[] RequiredFiles =
+    /// <summary>Every file with a fixed name. The music of the menus and the fighter archives are found from others.</summary>
+    public static readonly IReadOnlyList<string> RequiredFiles =
     [
-        TitleExe, TitleB, VsExe, EffectPicture, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
+        TitleExe, TitleB, SelectExe, BootExe, UsagiB, VsExe, EffectPicture,
+        .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
+        .. BattleSoundSource.RequiredFiles,
     ];
 
-    private ConverterInputs(string inputDirectory)
+    /// <summary>The folder of the audio tracks extracted from the disc.</summary>
+    public const string TracksDirectory = "tracks";
+
+    /// <summary>The end of the name of track 3 of the disc: the file without a number is track 2.</summary>
+    public const string MenuMusicSuffix = " (1).wav";
+
+    private ConverterInputs(string inputDirectory, string menuMusicPath)
     {
         InputDirectory = inputDirectory;
+        MenuMusicPath = menuMusicPath;
     }
 
     public string InputDirectory { get; }
@@ -34,14 +47,21 @@ public sealed class ConverterInputs
     /// <summary>The images of arena <paramref name="number"/> (1 to 8), relative to the input folder.</summary>
     public static string ArenaTextures(int number) => Path.Combine("STG", $"STG{number}TX.B");
 
+    public string SelectExePath => Path.Combine(InputDirectory, SelectExe);
+
+    public string BootExePath => Path.Combine(InputDirectory, BootExe);
+
+    public string UsagiBPath => Path.Combine(InputDirectory, UsagiB);
+
+    public string MenuMusicPath { get; }
+
     /// <summary>Checks that every required file exists before anything is written.</summary>
     /// <exception cref="FileNotFoundException">A required file is missing; the message names it.</exception>
     public static ConverterInputs Open(string inputDirectory)
     {
         string fullDirectory = Path.GetFullPath(inputDirectory);
-        var inputs = new ConverterInputs(fullDirectory);
-        inputs.Require(RequiredFiles);
-        return inputs;
+        Require(fullDirectory, RequiredFiles);
+        return new ConverterInputs(fullDirectory, FindMenuMusic(fullDirectory));
     }
 
     /// <summary>Checks that files named by another input exist: the fighter archives, named in VS.EXE.</summary>
@@ -49,11 +69,30 @@ public sealed class ConverterInputs
     public void Require(IEnumerable<string> relativePaths)
     {
         ArgumentNullException.ThrowIfNull(relativePaths);
+        Require(InputDirectory, relativePaths);
+    }
+
+    private static void Require(string directory, IEnumerable<string> relativePaths)
+    {
         foreach (string relativePath in relativePaths)
         {
-            string path = Path.Combine(InputDirectory, relativePath);
+            string path = Path.Combine(directory, relativePath);
             if (!File.Exists(path))
-                throw new FileNotFoundException($"Missing input file '{relativePath}' in '{InputDirectory}'.", path);
+                throw new FileNotFoundException($"Missing input file '{relativePath}' in '{directory}'.", path);
         }
+    }
+
+    /// <summary>The track the menus play. Its name starts with the title of the disc, so it is found by its end.</summary>
+    /// <exception cref="FileNotFoundException">There is not exactly one such file.</exception>
+    public static string FindMenuMusic(string inputDirectory)
+    {
+        string directory = Path.Combine(inputDirectory, TracksDirectory);
+        string[] files = Directory.Exists(directory)
+            ? Directory.GetFiles(directory).Where(file => file.EndsWith(MenuMusicSuffix, StringComparison.OrdinalIgnoreCase)).ToArray()
+            : Array.Empty<string>();
+        if (files.Length != 1)
+            throw new FileNotFoundException($"Expected one input file '*{MenuMusicSuffix}' in '{directory}', found {files.Length}.");
+
+        return files[0];
     }
 }

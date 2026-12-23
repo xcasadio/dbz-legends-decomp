@@ -1,18 +1,18 @@
 namespace DbzLegendsConverter;
 
-/// <summary>The frame counts of the title screen states, from the constants of TITLE.EXE, and their duration in seconds.</summary>
+/// <summary>
+/// The frame counts of the title screen states, from the constants of TITLE.EXE, and their duration in seconds. The states
+/// follow each other with no wait: the frame UpdateTitleScreen @ 0x80021E28 spends on its initialisation, and the one between
+/// the last blink and the fade out, only come from the order its code runs in (author decision of 2026-12-23).
+/// </summary>
 public sealed record TitleScreenTimeline(
     double FramesPerSecond,
     int FadeInFrames,
     int SlideFrames,
     int BlinkPeriodFrames,
     int BlinkCycles,
-    int IdleTailFrames,
     int FadeOutFrames)
 {
-    /// <summary>UpdateTitleScreen state 0 initialises the task and moves to state 1: one update, drawn at fade level 0.</summary>
-    public const int InitialisationFrames = 1;
-
     public float Seconds(int frames) => (float)(frames / FramesPerSecond);
 
     /// <exception cref="InvalidDataException">A step does not divide its distance, so the state would not end on its target.</exception>
@@ -27,15 +27,10 @@ public sealed record TitleScreenTimeline(
         int fadeOut = ExactFrames(constants.FadeInTarget, -constants.FadeOutStep, "fade out");
 
         // State 3 counts frames from 1 and toggles PRESS START when the count is a multiple of the period, while the count is
-        // below the idle limit; the frame that reaches the limit moves to state 4.
+        // below the idle limit; the frame that reaches the limit, one after the last toggle, moves to state 4.
         int period = constants.BlinkPeriodFrames;
-        int lastCountBelowLimit = constants.IdleLimitFrames - 1;
-        int toggles = lastCountBelowLimit / period;
-        if (toggles % 2 != 0)
-            throw new InvalidDataException($"PRESS START toggles {toggles} times before the idle limit; an odd count ends it visible.");
-
-        int tail = constants.IdleLimitFrames - toggles * period;
-        return new TitleScreenTimeline(constants.FramesPerSecond, fadeIn, slide, period, toggles / 2, tail, fadeOut);
+        int cycles = ExactFrames(constants.IdleLimitFrames - 1, 2 * period, "blink");
+        return new TitleScreenTimeline(constants.FramesPerSecond, fadeIn, slide, period, cycles, fadeOut);
     }
 
     private static int ExactFrames(int distance, int step, string what)

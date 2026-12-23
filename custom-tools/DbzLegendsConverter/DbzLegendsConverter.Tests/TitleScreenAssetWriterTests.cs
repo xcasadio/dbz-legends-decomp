@@ -45,9 +45,62 @@ public sealed class TitleScreenAssetWriterTests : IDisposable
 
             Assert.Equal(sprite.Id, loaded.Id);
             Assert.True(TitleBLoader.TryResolveSprite(sprite.Record, source.Atlases, out TitleBSpriteSource origin));
-            Assert.Equal(new Microsoft.Xna.Framework.Rectangle(origin.X, origin.Y, sprite.Record.Width - 1, sprite.Record.Height - 1), loaded.PositionInTexture);
+            Assert.Equal((origin.X, origin.Y), (loaded.PositionInTexture.X, loaded.PositionInTexture.Y));
             Assert.Equal(new Microsoft.Xna.Framework.Point(128 - sprite.Record.LocalX, 128 - sprite.Record.LocalY), loaded.Origin);
             Assert.Contains(loaded.SpriteSheetAssetId, assets.TextureIdsByAtlas.Values);
+        }
+    }
+
+    // Looked at one by one in the images (design of add-casaengine-project-converter, decision 11).
+    [Theory]
+    [InlineData("title-background-left-0", 256, 240, 256, 240)]
+    [InlineData("title-background-right-0", 64, 240, 64, 240)] // The record has 65 columns, the image ends before the last one.
+    [InlineData("title-logo-0", 160, 80, 160, 80)]
+    [InlineData("title-logo-1", 160, 8, 160, 8)]
+    [InlineData("title-logo-2", 160, 8, 160, 8)]
+    [InlineData("title-logo-3", 160, 80, 160, 80)]
+    [InlineData("title-copyright-0", 160, 40, 161, 40)] // The white line.
+    [InlineData("title-copyright-1", 160, 8, 161, 8)] // The white line.
+    [InlineData("title-copyright-2", 160, 8, 160, 8)]
+    [InlineData("title-copyright-3", 160, 40, 160, 40)]
+    [InlineData("title-press-start-0", 160, 16, 160, 16)]
+    public void A_sprite_is_whole_but_for_a_stray_line(string name, int width, int height, int screenWidth, int screenHeight)
+    {
+        (_, TitleScreenAssets assets) = WriteInto(_output);
+        TitleSpriteAsset sprite = assets.Sprites.Single(candidate => candidate.Name == name);
+        var loaded = new SpriteData();
+        loaded.Load(JObject.Parse(File.ReadAllText(Path.Combine(_output, sprite.RelativePath))));
+
+        Assert.Equal((width, height), (loaded.PositionInTexture.Width, loaded.PositionInTexture.Height));
+        Assert.Equal((screenWidth, screenHeight), (sprite.Size.X, sprite.Size.Y));
+    }
+
+    [Theory]
+    [InlineData("white", 3)] // Opaque and of one colour: a stray line.
+    [InlineData("transparent", 4)]
+    [InlineData("half", 4)] // One colour, but not from end to end: the edge of a drawing.
+    [InlineData("two colours", 4)]
+    public void Only_an_opaque_line_of_one_colour_is_a_stray_line(string line, int expected)
+    {
+        // 4 x 4 texels, each of its own colour, then the last column, and the same turned for the last row.
+        foreach (bool isRow in new[] { false, true })
+        {
+            byte[] rgba = Enumerable.Range(0, 16).SelectMany(i => new[] { (byte)i, (byte)0, (byte)0, (byte)255 }).ToArray();
+            for (int i = 0; i < 4; i++)
+            {
+                byte[] texel = line switch
+                {
+                    "transparent" => new byte[4],
+                    "half" when i < 2 => new byte[4],
+                    "two colours" when i < 2 => new byte[] { 9, 9, 9, 255 },
+                    _ => new byte[] { 255, 255, 255, 255 },
+                };
+                texel.CopyTo(rgba, (isRow ? 12 + i : i * 4 + 3) * 4);
+            }
+
+            Microsoft.Xna.Framework.Rectangle sprite = TitleScreenAssetWriter.WithoutStrayLines(
+                new PsxImageDecoder.RgbaImage(4, 4, rgba), new Microsoft.Xna.Framework.Rectangle(0, 0, 4, 4));
+            Assert.Equal(isRow ? (4, expected) : (expected, 4), (sprite.Width, sprite.Height));
         }
     }
 
