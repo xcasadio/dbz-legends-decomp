@@ -17,7 +17,9 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 2. Images et constantes
 
-- [ ] ⏳ 2.1 Déplacer la lecture de `USAGI.B` de `USAGI_B_View` vers `PsxFormats` (`UsagiBLoader`), avec sa table lue dans `SELECT.EXE` ; le viewer l'utilise. Validation : `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx`, tests de `PsxFormats.Tests`, images du viewer identiques à l'octet avant et après.
+- [x] ✅ 2.1 Déplacer la lecture de `USAGI.B` de `USAGI_B_View` vers `PsxFormats` (`UsagiBLoader`), avec sa table lue dans `SELECT.EXE` ; le viewer l'utilise. Validation : `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx`, tests de `PsxFormats.Tests`, images du viewer identiques à l'octet avant et après.
+  - Fait : `UsagiBLoader`, `UsagiBImages` et `PsxExeFile` (lecture d'un exécutable par adresse) dans `PsxFormats`. Le viewer trouve `SELECT.EXE` à la racine du disque, au-dessus de `SUB`. Les 25 images et leurs libellés sont identiques avant et après (SHA-256 des pixels). La table lue vaut celle que le viewer portait à la main.
+  - Changement voulu : un `USAGI.B` abîmé ou un `SELECT.EXE` absent donne une erreur, au lieu d'images manquantes sans message.
 - [ ] ⏳ 2.2 Lire dans `SELECT.EXE` et `SLPS_003.55` les positions, tailles, tables et défauts, avec contrôle d'instruction. Validation : contrôles ; un test par constante, et un test avec un octet modifié.
 - [ ] ⏳ 2.3 Générer le fond, les libellés, les valeurs, les 11 actions, l'image de la manette et les messages. Validation : contrôles ; vérification visuelle notée contre le viewer.
 

@@ -64,7 +64,7 @@ L'entrée de l'écran des touches ne dure pas 46 images, comme une première lec
 - Fond : deux morceaux de `USAGI.B` (pages `0x10` et `0x12`, palette `(0,0x1F0)`), posés à x −160 et +96 depuis le centre, y −120. Lignes et valeurs : page `0x0B`. `BuildOptionsScreen @ 0x8002B2DC`, `S/SELECT_EXE/OptionsScreen.cs:87-470`. **CERTAIN**.
 - Entrée : pendant 11 images, le titre et les quatre libellés montent du bas en s'élargissant de 0,9 à 1 ; pendant les 21 suivantes, les valeurs glissent de la gauche de 8 pixels par image, sur 168 pixels. Sortie en 32 images, avec d'autres courbes (`UnwindOptionsScreen @ 0x8002BCBC`). **CERTAIN**.
 - Positions finales depuis le centre (160,120) : titre y −88 ; libellés x −88, y −48, −16, 16, 48 ; valeurs y −56, −24, 8, 40. Surbrillance de la difficulté : x −40, 28, 93, largeur 64, 56, 56 (octets `0x80055A50`, `0x80055A60`). **CERTAIN**.
-- `USAGI.B` est décrit par une table de 19 entrées, `0x8004F380`, dont 18 sont chargées (`LoadUSAGI_B @ 0x80030908`). Le lecteur existe dans `USAGI_B_View.cs` ; il n'est pas encore dans `PsxFormats`.
+- `USAGI.B` est décrit par une table de 19 entrées, `0x8004F380`, dont 18 sont chargées (`LoadUSAGI_B @ 0x80030908`). Lecteur : `UsagiBLoader`, dans `PsxFormats`, partagé par le viewer et le convertisseur.
 
 ### 1.6 Sons
 
