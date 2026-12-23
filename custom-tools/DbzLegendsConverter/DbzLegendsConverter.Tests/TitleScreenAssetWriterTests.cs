@@ -29,7 +29,7 @@ public sealed class TitleScreenAssetWriterTests : IDisposable
         EngineEnvironment.ProjectPath = directory;
         EditorAssetCatalogService.Clear();
         TitleScreenSource source = TitleScreenSource.Read(GameData.File(ConverterInputs.TitleB));
-        return (source, TitleScreenAssetWriter.Write(source));
+        return (source, TitleScreenAssetWriter.Write(source, TitleExeConstants.Read(GameData.File(ConverterInputs.TitleExe))));
     }
 
     [Fact]

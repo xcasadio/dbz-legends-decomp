@@ -21,7 +21,6 @@ public class TitleExeConstantsTests
         { nameof(TitleExeConstants.StartButtonMask), 0x800 },     // & 0x800
         { nameof(TitleExeConstants.IdleLimitFrames), 0x191 },     // < 0x191
         { nameof(TitleExeConstants.BlinkPeriodMask), 7 },         // (uVar11 & 7) == 0
-        { nameof(TitleExeConstants.BlinkHiddenOffset), 0x250 },   // p_02.r0 = 0x50; p_02.g0 = 2
         { nameof(TitleExeConstants.FadeOutStepByte), 0xf8 },      // p_02.u2 + 0xf8
         { nameof(TitleExeConstants.PressStartXBias), -0x50 },     // uVar1 - 0x50
         { nameof(TitleExeConstants.LogoXBias), -0x50 },           // -0x50 - uVar2
@@ -32,9 +31,12 @@ public class TitleExeConstantsTests
         { nameof(TitleExeConstants.LowerBandTop), 0xbc },         // p_00.y0 = 0xbc
         { nameof(TitleExeConstants.BackgroundLeftX), -0x50 },     // (short)0xffffffb0
         { nameof(TitleExeConstants.BackgroundRightX), 0x1b0 },    // 0x1b0
+        { nameof(TitleExeConstants.LocalOriginOffset), 0xff80 },  // SpriteRenderer.cs: ReadU8(param_1 + 2) + 0xff80
         { nameof(TitleExeConstants.ScreenOffsetX), 0xa8 },        // SetupGeometry(0xa8, ...
         { nameof(TitleExeConstants.ScreenOffsetY), 0x80 },        // SetupGeometry(0xa8, 0x80, ...
         { nameof(TitleExeConstants.FrameVSyncInterval), 3 },      // VSync(3)
+        { nameof(TitleExeConstants.DisplayWidth), 0x140 },        // SetDefDispEnv(..., 0x140, 0xf0)
+        { nameof(TitleExeConstants.DisplayHeight), 0xf0 },        // SetDefDispEnv(..., 0x140, 0xf0)
     };
 
     [Theory]
@@ -77,6 +79,7 @@ public class TitleExeConstantsTests
 
         Assert.Equal(-8, constants.FadeOutStep);
         Assert.Equal(8, constants.BlinkPeriodFrames);
+        Assert.Equal(128, constants.LocalOriginBias);
     }
 
     // 59.826 Hz / VSync(3): the title screen runs at about 19.94 frames per second.

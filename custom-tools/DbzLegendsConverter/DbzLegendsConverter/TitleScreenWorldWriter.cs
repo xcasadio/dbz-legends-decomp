@@ -46,10 +46,6 @@ public static class TitleScreenWorldWriter
     public const string WorldName = "TitleScreen";
     public const string WorldRelativePath = WorldName + ".world";
 
-    /// <summary>The PSX display, 320x240 (RunFrameLoop: SetDefDispEnv(..., 0x140, 0xf0)).</summary>
-    public const int ScreenWidth = 320;
-    public const int ScreenHeight = 240;
-
     /// <summary>
     /// Screen pixels per unit of a sprite group's x, from the GTE projection of DrawSpriteGroup @ 0x80048F88. Measured
     /// against a PCSX-Redux capture of the title screen (tasks.md 4.1), not derived from the GTE registers.
@@ -85,8 +81,8 @@ public static class TitleScreenWorldWriter
                 sprite.Name,
                 sprite.Name,
                 role,
-                ToWorld(GroupOriginOnScreen(startGroupX, constants)),
-                ToWorld(GroupOriginOnScreen(finalGroupX, constants)),
+                ToWorld(GroupOriginOnScreen(startGroupX, constants), constants),
+                ToWorld(GroupOriginOnScreen(finalGroupX, constants), constants),
                 StartsVisible: role != TitleEntityRole.PressStart,
                 role == TitleEntityRole.Background ? BackgroundDrawOrder : ForegroundDrawOrder,
                 SpriteBlendMode.Opaque,
@@ -150,8 +146,10 @@ public static class TitleScreenWorldWriter
     public static Vector2 GroupOriginOnScreen(int groupX, TitleExeConstants constants)
         => new(constants.ScreenOffsetX + groupX * GroupProjectionScale, constants.ScreenOffsetY);
 
-    /// <summary>PSX screen pixels (origin top-left, y down) to world units (camera centred on the origin, y up).</summary>
-    public static Vector2 ToWorld(Vector2 screen) => new(screen.X - ScreenWidth / 2f, ScreenHeight / 2f - screen.Y);
+    /// <summary>PSX screen pixels (origin top-left, y down) to world units (camera centred on the origin, y up), on the
+    /// display of <see cref="TitleExeConstants.DisplayWidth"/> by <see cref="TitleExeConstants.DisplayHeight"/>.</summary>
+    public static Vector2 ToWorld(Vector2 screen, TitleExeConstants constants)
+        => new(screen.X - constants.DisplayWidth / 2f, constants.DisplayHeight / 2f - screen.Y);
 
     /// <summary>
     /// The band tint: the POLY_FT4 colour 0x60 (0x80022034) on the PSX scale where 0x80 is the texel unchanged, so the
@@ -180,9 +178,10 @@ public static class TitleScreenWorldWriter
         // The bands are screen-space quads: x0 = -x for the upper band and x0 = x for the lower one, x going from
         // BandStartX to 0 (UpdateTitleScreen states 0 and 2).
         yield return (upper,
-            ToWorld(new Vector2(-constants.BandStartX, 0)), ToWorld(Vector2.Zero));
+            ToWorld(new Vector2(-constants.BandStartX, 0), constants), ToWorld(Vector2.Zero, constants));
         yield return (lower,
-            ToWorld(new Vector2(constants.BandStartX, constants.LowerBandTop)), ToWorld(new Vector2(0, constants.LowerBandTop)));
+            ToWorld(new Vector2(constants.BandStartX, constants.LowerBandTop), constants),
+            ToWorld(new Vector2(0, constants.LowerBandTop), constants));
     }
 
     private static string WriteBandSprite(string name, Guid textureId, int width, int height)

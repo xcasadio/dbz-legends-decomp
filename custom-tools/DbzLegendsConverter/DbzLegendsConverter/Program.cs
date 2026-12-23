@@ -32,8 +32,10 @@ public static class Program
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
             titleConstants = TitleExeConstants.Read(inputs.TitleExePath);
-            // The timeline checks that the constants make whole states; checked here so that nothing is written on refusal.
+            // The timeline checks that the constants make whole states, and the Start bit that the exit is on Start;
+            // checked here so that nothing is written on refusal.
             TitleScreenTimeline.From(titleConstants);
+            TitleScreenCutsceneWriter.StartButton(titleConstants);
         }
         catch (InvalidDataException exception)
         {

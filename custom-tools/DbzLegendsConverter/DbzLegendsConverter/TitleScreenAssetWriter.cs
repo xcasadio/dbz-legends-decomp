@@ -32,11 +32,6 @@ public static class TitleScreenAssetWriter
     public const string ImagesDirectory = "Images";
     public const string SpritesDirectory = "Sprites";
 
-    // DrawSpriteGroup @ 0x80048F88 biases a record's local X and Y by -128 (`ori t0,zero,0xff80` at 0x80049160,
-    // DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs): the quad's top-left corner sits at (localX - 128,
-    // localY - 128) from the group origin, in texels.
-    public const int LocalOriginBias = 128;
-
     // File names of the atlases, by index in TitleBLoader.AtlasEntryPairs.
     private static readonly string[] AtlasNames = { "title-background", "title-logo-ui", "title-memcard-messages" };
 
@@ -44,9 +39,10 @@ public static class TitleScreenAssetWriter
     // (DbzLegendsRemaster/TITLE_EXE/TitleScreenTask.cs) and the names of the TITLE.B viewer.
     private static readonly string[] GroupNames = { "background-left", "background-right", "logo", "copyright", "press-start" };
 
-    public static TitleScreenAssets Write(TitleScreenSource source)
+    public static TitleScreenAssets Write(TitleScreenSource source, TitleExeConstants constants)
     {
         ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(constants);
 
         var spriteSources = new List<(TitleBSpriteGroup Group, int SpriteIndex, TitleBSpriteSource Source)>();
         var usedAtlases = new SortedSet<int>();
@@ -81,7 +77,9 @@ public static class TitleScreenAssetWriter
                 Name = name,
                 SpriteSheetAssetId = textureIds[IndexOf(source.Atlases, spriteSource.Atlas)],
                 PositionInTexture = new Rectangle(spriteSource.X, spriteSource.Y, record.Width, record.Height),
-                Origin = new Point(LocalOriginBias - record.LocalX, LocalOriginBias - record.LocalY),
+                // The quad's top-left corner sits at (localX - bias, localY - bias) from the group origin
+                // (TitleExeConstants.LocalOriginBias, read from DrawSpriteGroup).
+                Origin = new Point(constants.LocalOriginBias - record.LocalX, constants.LocalOriginBias - record.LocalY),
             };
 
             EditorAssetWriterService.SaveAsset(relativePath, spriteData);

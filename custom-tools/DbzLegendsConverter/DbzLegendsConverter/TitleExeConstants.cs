@@ -35,7 +35,8 @@ public sealed record TitleExeConstant(string Name, uint Address, ushort Instruct
 /// </summary>
 public sealed class TitleExeConstants
 {
-    // UpdateTitleScreen @ 0x80021E28, main @ 0x800581DC (SetupGeometry call), RunFrameLoop @ 0x800587A8.
+    // UpdateTitleScreen @ 0x80021E28, DrawSpriteGroup @ 0x80048F88, main @ 0x800581DC (SetupGeometry call),
+    // RunFrameLoop @ 0x800587A8.
     public static readonly IReadOnlyList<TitleExeConstant> Table = new[]
     {
         // State 0, initialisation.
@@ -52,7 +53,6 @@ public sealed class TitleExeConstants
         new TitleExeConstant(nameof(StartButtonMask), 0x80022160, 0x3042, "andi v0,v0,0x800"),
         new TitleExeConstant(nameof(IdleLimitFrames), 0x800221B0, 0x2842, "slti v0,v0,0x191"),
         new TitleExeConstant(nameof(BlinkPeriodMask), 0x800221CC, 0x3062, "andi v0,v1,0x7"),
-        new TitleExeConstant(nameof(BlinkHiddenOffset), 0x800221EC, 0x3402, "ori v0,zero,0x250"),
         // State 4, fade out: the byte add of 0xf8 is a step of -8.
         new TitleExeConstant(nameof(FadeOutStepByte), 0x8002227C, 0x2442, "addiu v0,v0,0xf8"),
         // Drawing: the group x biases and the band geometry.
@@ -65,11 +65,17 @@ public sealed class TitleExeConstants
         new TitleExeConstant(nameof(LowerBandTop), 0x800224DC, 0x3404, "ori a0,zero,0xbc"),
         new TitleExeConstant(nameof(BackgroundLeftX), 0x80022544, 0x2405, "addiu a1,zero,-0x50"),
         new TitleExeConstant(nameof(BackgroundRightX), 0x800225A8, 0x3405, "ori a1,zero,0x1b0"),
+        // DrawSpriteGroup @ 0x80048F88: a record's local x and y plus 0xff80, truncated to 16 bits, i.e. minus 128.
+        new TitleExeConstant(nameof(LocalOriginOffset), 0x80049160, 0x3408, "ori t0,zero,0xff80"),
         // main: SetupGeometry(0xa8, 0x80, ...), the screen offset of the GTE projection.
         new TitleExeConstant(nameof(ScreenOffsetX), 0x800582A4, 0x3404, "ori a0,zero,0xa8"),
         new TitleExeConstant(nameof(ScreenOffsetY), 0x800582A8, 0x3405, "ori a1,zero,0x80"),
         // RunFrameLoop: VSync(3), the delay slot of jal VSync @ 0x800587F4.
         new TitleExeConstant(nameof(FrameVSyncInterval), 0x800587F8, 0x3404, "ori a0,zero,0x3"),
+        // RunFrameLoop: SetDefDispEnv(..., 0x140, 0xf0) @ 0x80058858; the height is s4, set at the loop's start and
+        // stored as the fifth argument in the call's delay slot.
+        new TitleExeConstant(nameof(DisplayWidth), 0x80058854, 0x3407, "ori a3,zero,0x140"),
+        new TitleExeConstant(nameof(DisplayHeight), 0x800587D8, 0x3414, "ori s4,zero,0xf0"),
     };
 
     private const int HeaderSize = 0x800;
@@ -92,7 +98,6 @@ public sealed class TitleExeConstants
     public int StartButtonMask => _values[nameof(StartButtonMask)];
     public int IdleLimitFrames => _values[nameof(IdleLimitFrames)];
     public int BlinkPeriodMask => _values[nameof(BlinkPeriodMask)];
-    public int BlinkHiddenOffset => _values[nameof(BlinkHiddenOffset)];
     public int FadeOutStepByte => _values[nameof(FadeOutStepByte)];
     public int PressStartXBias => _values[nameof(PressStartXBias)];
     public int LogoXBias => _values[nameof(LogoXBias)];
@@ -103,9 +108,18 @@ public sealed class TitleExeConstants
     public int LowerBandTop => _values[nameof(LowerBandTop)];
     public int BackgroundLeftX => _values[nameof(BackgroundLeftX)];
     public int BackgroundRightX => _values[nameof(BackgroundRightX)];
+    public int LocalOriginOffset => _values[nameof(LocalOriginOffset)];
     public int ScreenOffsetX => _values[nameof(ScreenOffsetX)];
     public int ScreenOffsetY => _values[nameof(ScreenOffsetY)];
     public int FrameVSyncInterval => _values[nameof(FrameVSyncInterval)];
+    public int DisplayWidth => _values[nameof(DisplayWidth)];
+    public int DisplayHeight => _values[nameof(DisplayHeight)];
+
+    /// <summary>
+    /// What DrawSpriteGroup takes off a record's local x and y: it adds <see cref="LocalOriginOffset"/> and keeps 16 bits,
+    /// so the quad's top-left corner sits at (localX - bias, localY - bias) from the group origin, in texels.
+    /// </summary>
+    public int LocalOriginBias => 0x10000 - LocalOriginOffset;
 
     /// <summary>The fade-out step as the signed change of the 8-bit fade level.</summary>
     public int FadeOutStep => (sbyte)(byte)FadeOutStepByte;

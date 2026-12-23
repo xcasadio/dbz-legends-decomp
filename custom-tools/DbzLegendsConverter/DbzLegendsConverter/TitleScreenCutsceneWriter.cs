@@ -33,7 +33,7 @@ public static class TitleScreenCutsceneWriter
         ArgumentNullException.ThrowIfNull(constants);
 
         Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, CutscenesDirectory));
-        string inputMappingPath = WriteInputMapping();
+        string inputMappingPath = WriteInputMapping(constants);
         TitleScreenTimeline timeline = TitleScreenTimeline.From(constants);
 
         CutsceneAsset exit = BuildExit(layout, timeline);
@@ -147,11 +147,28 @@ public static class TitleScreenCutsceneWriter
         return relativePath;
     }
 
+    /// <summary>The Start bit of the PSX pad word (docs/tasks/SDK_PAD_INPUT.md, pad mask table: 0x0800 is Start).</summary>
+    public const int PadStartBit = 0x800;
+
     /// <summary>
-    /// The Start button of the pad (UpdateTitleScreen tests 0x800 of the newly pressed buttons, 0x80022160), with Enter as
-    /// the keyboard alternative.
+    /// The gamepad button that leaves the title screen: the bit UpdateTitleScreen tests in the newly pressed buttons
+    /// (<see cref="TitleExeConstants.StartButtonMask"/>, 0x80022160) must be the pad's Start bit.
     /// </summary>
-    private static string WriteInputMapping()
+    /// <exception cref="InvalidDataException">The executable tests another bit.</exception>
+    public static Buttons StartButton(TitleExeConstants constants)
+    {
+        ArgumentNullException.ThrowIfNull(constants);
+        if (constants.StartButtonMask != PadStartBit)
+            throw new InvalidDataException(
+                $"The title screen leaves on pad bit 0x{constants.StartButtonMask:X}, not on Start (0x{PadStartBit:X}); the converter maps only Start.");
+
+        return Buttons.Start;
+    }
+
+    /// <summary>
+    /// The Start button of the pad (<see cref="StartButton"/>), with Enter as the keyboard alternative.
+    /// </summary>
+    private static string WriteInputMapping(TitleExeConstants constants)
     {
         var mapping = new ButtonsMapping { Name = InputMappingName };
         mapping.Buttons.Add(new InputMapping
@@ -159,7 +176,7 @@ public static class TitleScreenCutsceneWriter
             Name = StartInputName,
             GamePadNumber = PlayerIndex.One,
             ButtonBehavior = ButtonBehaviors.DigitalInput,
-            KeyButton = new KeyButton(Buttons.Start),
+            KeyButton = new KeyButton(StartButton(constants)),
             AlternativeKeyButton = new KeyButton(Keys.Enter),
         });
 

@@ -21,7 +21,7 @@ public static class ProjectWriter
         EditorAssetCatalogService.Clear();
         try
         {
-            TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen);
+            TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
             IReadOnlyList<TitleWorldEntity> layout = TitleScreenWorldWriter.WriteBandAssetsAndLayout(assets, constants);
             TitleScreenCutscenes cutscenes = TitleScreenCutsceneWriter.Write(layout, constants);
             TitleScreenWorld world = TitleScreenWorldWriter.Write(layout, cutscenes.EntranceId);
@@ -39,12 +39,12 @@ public static class ProjectWriter
                 // The PSX display of the title screen, scaled by whole factors to the window.
                 VirtualResolution = new VirtualResolutionSettings
                 {
-                    Width = TitleScreenWorldWriter.ScreenWidth,
-                    Height = TitleScreenWorldWriter.ScreenHeight,
+                    Width = constants.DisplayWidth,
+                    Height = constants.DisplayHeight,
                     Mode = VirtualResolutionMode.IntegerFit,
                 },
-                DebugWidth = TitleScreenWorldWriter.ScreenWidth * 3,
-                DebugHeight = TitleScreenWorldWriter.ScreenHeight * 3,
+                DebugWidth = constants.DisplayWidth * 3,
+                DebugHeight = constants.DisplayHeight * 3,
             });
 
             return projectFile;

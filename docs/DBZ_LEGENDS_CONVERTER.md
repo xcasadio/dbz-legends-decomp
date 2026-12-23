@@ -51,7 +51,8 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 - Sprites: one `Sprites/title-<group>-<n>.sprite` per TITLE.B record (11). The rectangle is the record's UV
   resolved in its atlas, the size is the record's width and height, and the origin is
   `(128 - localX, 128 - localY)`: `DrawSpriteGroup` @ 0x80048F88 puts the quad's top-left corner at
-  `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). An
+  `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). The 128
+  is read from `TITLE.EXE` (`LocalOriginBias`, see "Title screen constants"). An
   entity placed at its group origin therefore draws the sprite where the game does.
 
 ## Title screen world
@@ -81,9 +82,9 @@ entities.
 
 ## Title screen constants
 
-`TitleExeConstants.Table` lists 24 values, each the immediate of one MIPS instruction of `TITLE.EXE` (MD5
+`TitleExeConstants.Table` lists 26 values, each the immediate of one MIPS instruction of `TITLE.EXE` (MD5
 `a169c7a3df4288a1a03c01a6e807bd7c`). Each entry names the instruction's address as Ghidra shows it in `/TITLE.EXE`
-(checked with ReVa `read-memory` on 2026-12-22), its upper half (opcode, rs, rt) and its disassembly. The file
+(checked with ReVa `read-memory` on 2026-12-22, and on 2026-12-23 for the three last entries below), its upper half (opcode, rs, rt) and its disassembly. The file
 offset is `0x800 + address - t_addr`, `t_addr` read from the PS-X EXE header at 0x18 (0x80020000 here).
 
 - The read refuses a file whose instruction at an address differs; the message names the constant, the address,
@@ -91,10 +92,21 @@ offset is `0x800 + address - t_addr`, `t_addr` read from the PS-X EXE header at 
 - addiu and slti immediates are sign-extended, andi and ori zero-extended. The fade-out step is the byte add of
   0xf8, exposed as `FadeOutStep` = -8.
 - The values are per-frame steps of `UpdateTitleScreen` @ 0x80021E28 (states: 1 fade in by 8 up to 0x80; 2 slide,
-  offset 0x280 down by 0xa0 and band x 0x140 down by 0x50; 3 PRESS START moved to 0x250 and back every 8 frames,
-  exit on Start (0x800) or after 0x191 frames; 4 fade out by 8), plus the `SetupGeometry` screen offset of `main`
+  offset 0x280 down by 0xa0 and band x 0x140 down by 0x50; 3 PRESS START shown and hidden every 8 frames, exit on
+  Start (0x800) or after 0x191 frames; 4 fade out by 8), plus the `SetupGeometry` screen offset of `main`
   (0xa8, 0x80) and the `VSync(3)` argument of `RunFrameLoop` @ 0x800587A8. The converter turns them into seconds
   (design, decision 7).
+- Three entries give what was a constant of the converter's code (verifier remarks P4 of task 5.1, decided on
+  2026-12-23):
+  - `LocalOriginOffset`, `ori t0,zero,0xff80` @ 0x80049160 in `DrawSpriteGroup`: the record's local x and y plus
+    0xff80, kept on 16 bits, so `LocalOriginBias` = 0x10000 - 0xff80 = 128;
+  - `DisplayWidth`, `ori a3,zero,0x140` @ 0x80058854, and `DisplayHeight`, `ori s4,zero,0xf0` @ 0x800587D8: the
+    width and height `RunFrameLoop` passes to `SetDefDispEnv` @ 0x80058858 (the height through `s4`, stored as the
+    fifth argument in the call's delay slot). They give the project's virtual resolution and the world layout.
+- `StartButtonMask` must be the pad's Start bit, 0x800 (`docs/tasks/SDK_PAD_INPUT.md`, pad mask table): the
+  converter maps that bit to the gamepad's Start and refuses another one (exit code 4, nothing written).
+- The PSX hides PRESS START by moving its quad to 0x250 (0x800221EC). The converter hides it the engine's way, so
+  that value is not read.
 
 ## Title screen cutscenes
 
