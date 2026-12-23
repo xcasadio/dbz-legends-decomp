@@ -41,8 +41,13 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
   | 0x80036A64 | santé nulle : envoyé en (−26383, 0, −26383), animation 0x22 ; autres : animation 0 | identique |
   | 0x80036800 | l'exécution des lots lit la table des commandes 0x800822F4 | `addiu 0x22F4` |
   | 0x800822F4 | 51 adresses, de 0x00 à 0x32 ; ensuite, plus de code | identique ; 00, 04 et 24 ont la même adresse, 0x80037374 |
-- [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock`, sans point de sauvegarde : cadence et durée de `CH_01`, puis caméra et combattants à chaque pas pour `CH_01`, `CH_03`, `CH_07` et `CH_32_2` ; décor visible ; effet du champ +0x162. Validation : résumé noté ici, relevés et captures hors de Git.
+- [ ] 🧪 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock`, sans point de sauvegarde : cadence et durée de `CH_01`, puis caméra et combattants à chaque pas pour `CH_01`, `CH_03`, `CH_07` et `CH_32_2` ; décor visible ; effet du champ +0x162. Validation : résumé noté ici, relevés et captures hors de Git.
+  - Relevé fait le 2026-12-23, dépouillement à faire. Huit scènes ont été jouées jusqu'à la fin à un contre un : `CH_01`, `CH_03`, `CH_06`, `CH_07`, `CH_16`, `CH_23`, `CH_25`, `CH_32_2`. Chaque pas contient l'état de la scène (0x801F2000, 0x8C48 octets), la caméra et les combattants.
+  - `CH_01` : 276 pas en 827 images à 60 par seconde, soit 3 images par pas (19,94 pas par seconde). `CH_03` : 465 pas en 1394 images.
+  - `CH_03` a été relevée avec l'archive du personnage 1 comme attaquant ; les six scènes suivantes, avec celle de leur personnage.
+  - Fichiers hors de Git : `%TEMP%/vs-super-study/emu/out/`, lus par `%TEMP%/vs-super-study/rd.py`.
 - [ ] ⏳ 1.3 Passer `ChBinLoader` dans `PsxFormats`, sans limite de lecture, et ajouter `SceneCommandReader`. Validation : builds de l'analyseur et du convertisseur ; tests : 50 scènes lues, comptes égaux à ceux du décodeur Python ; `CH_BIN_View` montre les mêmes maillages.
+  - Commencé, non terminé : `ChBinLoader` est dans `PsxFormats`, `SceneCommandReader` et ses tests sont écrits. Le lancement des tests ne finit pas et testhost monte à 2,6 Go : cause à trouver avant tout. La solution de l'analyseur ne se construit pas dans ce worktree, faute des sous-modules `CasaEngineMonogame` et `PsxSdkMonogame`.
 
 ## 2. Évaluation des scènes
 
