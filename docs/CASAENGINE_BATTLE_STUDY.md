@@ -163,15 +163,19 @@ Corrections apportées à la liste de départ :
 | Rond | 0x13 ou 0x14, tirés au hasard | Coup, à nommer |
 | Croix maintenue | 0x17 | Garde (PROBABLE) |
 | Carré | 0x21 | Attaque chargée ou tir (à nommer) |
-| Haut deux fois, bas deux fois | 0x26, 0x27 | Attaques avancées |
-| Vers l'adversaire puis à l'opposé | 0x28 | Attaque avancée |
-| Vers l'adversaire deux fois, tour horaire, tour antihoraire | 0x25, 0x23, 0x24 | Suites possibles pendant un enchaînement |
+| Haut puis Rond, bas puis Rond, 2 pas d'écart au plus | 0x26, 0x27 | Attaques avancées |
+| À l'opposé de l'adversaire, puis vers lui 3 pas au plus après, puis Rond 3 pas au plus après | 0x28 | Attaque avancée |
+| Vers l'adversaire deux fois puis Rond, tour horaire, tour antihoraire | 0x25, 0x23, 0x24 | Suites possibles pendant un enchaînement |
 | L1 et L2 | – | Change de combattant actif |
 | R1 et R2 | – | Change de cible |
 
 - Le lien entre bits et ordres est CERTAIN.
 - Le nom des boutons est PROBABLE. Il suit la disposition standard de la manette PSX, que START (0x800) confirme. Les commentaires de [B] parlent de « boutons de face » pour les bits 0x1000 à 0x8000 : dans cette disposition, ce sont les directions.
 - Le joueur peut changer ses boutons : les tables sont à 0x801FF020 et 0x801FF03C.
+- Corrigé le 2026-12-23, après relecture des fonctions dans Ghidra. L'historique range le pas courant en premier.
+  - 0x26 et 0x27 ne sont pas des doubles appuis : Rond au pas courant (0x20), et haut (0x1000) ou bas (0x4000) dans les 3 derniers pas, pas courant compris (0x80047FB8, 0x8004808C). CERTAIN pour les bits.
+  - 0x28 (0x80047E18) finit par la direction que 0x25 (0x80048160) demande deux fois, et commence par l'opposée. CERTAIN pour l'ordre.
+  - Le sens « vers l'adversaire » reste PROBABLE. Il dépend du bit 0x40000000 de l'état du combattant, dont le sens n'est pas établi.
 - Le coût en ki de chaque attaque est dans la table 0x80083968, 40 lignes de 12 octets (CERTAIN).
 
 **CasaEngine.** Les actions passent par `.buttonsMapping` et `PlayerInput`. **Manque 3** : `InputMapping` ne connaît que l'état courant et le précédent ([M] `Input/InputMapping.cs:12-13`). Je n'ai trouvé aucune reconnaissance de double appui, de suite ou de rotation.
@@ -434,8 +438,8 @@ Rien n'a été modifié dans Ghidra.
 | 0x80055C6C | `SelectFighterSpriteView` | Choisit les tables d'images et de séquences de l'angle de vue |
 | 0x8005CBE0 | `LoadBattleRosterAndPortraits` | Lit les six numéros et charge les portraits |
 | 0x80061BD8 | `LoadImageRecordTable` | Charge les images listées par un fichier STG |
-| 0x80047FB8 | `MatchUpTwice` | Le bit 0x1000 est la direction haut (PROBABLE) |
-| 0x8004808C | `MatchDownTwice` | Le bit 0x4000 est la direction bas (PROBABLE) |
+| 0x80047FB8 | `MatchUpThenCircle` | Le bit 0x1000 est la direction haut, le bit 0x20 est Rond (PROBABLE) |
+| 0x8004808C | `MatchDownThenCircle` | Le bit 0x4000 est la direction bas, le bit 0x20 est Rond (PROBABLE) |
 
 Entrées 0 à 4 d'une archive AT : `viewImageTable[5]`. Entrées 7 à 11 : `viewSequenceTable[5]`. Entrée 15 : `palette`.
 
