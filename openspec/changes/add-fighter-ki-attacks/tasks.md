@@ -67,6 +67,11 @@ Commandes :
 ## 2. Conversion
 
 - [ ] ⏳ 2.1 Lire et contrôler les valeurs du tir et de l'aura dans `KiAttackConstants.cs`, sur le modèle de `BattleFlightConstants.cs`. Validation : tests des personnages 1, 3, 21 et 34 du design, et d'une instruction modifiée.
+  - Repères lus dans `VS.EXE`, prêts pour `KiAttackConstants.cs` (aucun code écrit) :
+    - Tir : 0x8004BFAC (limite 0x29), 0x8004BFBC (charge 0x28), 0x8004C058 (minimum 1), 0x8004A3A0 (colonne 1 du ki), 0x8004E12C (colonne 1 de la puissance), 0x8004343C (vitesse 0x20), 0x800434E8 (échelle ajoutée 0x200), 0x80042B14 (déviation −0x600, reste par 0xC00 à 0x80042B18). Durée de vie : fin du flux 3, 0x80021AC4 (40).
+    - Dispersion : bloc 0x80104D68 à 0x80104E37 ; seuils à 0x80104D72 et 0x80104D86.
+    - Main : place du premier morceau des séquences 10 (à plat), 11 (vers le bas, visée de 0x100 à 0x800) et 12 (vers le haut, de 0x800 à 0xE00), plus les paires 0, 2 et 1 de 0x80082C8A. Vérifié : (30, 45) pour le personnage 1 et (21, 30) pour le 4, comme en 1.2.
+    - Aura : 0x80034588 (rotation −0xA0), 0x800346B4 (traînée +0x1F4), 0x800342B8 et 0x80034360 (traînée 200 au départ), 0x800342B0 (3 pas), 0x800343F0 (10 pas), 0x80032C30 (échelle 0x11F4), 0x80032C40 (1000), 0x80032C4C (600), 0x80033380 (−300), 0x800341DC et 0x80034214 (700), 0x8003424C (300), hasard modulo 600. Disparition : 400 par pas en plus (couchée), 400 et 200 en moins (debout), couleur −0x10 depuis 0x80.
 - [ ] ⏳ 2.2 Ajouter `KiAttackSettings` et `FighterKiAttackTable` à la DLL du jeu, les enregistrer dans `BattleData` et les écrire en `.typeddata`. Validation : test d'écriture puis de relecture pour les 38 numéros.
 - [ ] ⏳ 2.3 Étendre `EffectPictureLoader` à la seconde image et aux cinq palettes d'`EFF_AUTO.B`. Validation : tests avec des données fabriquées, et l'image de l'ombre inchangée.
 - [ ] ⏳ 2.4 Lire les suites, les groupes et les délais des effets dans `VS.EXE`, et assembler une planche par effet. Validation : tests du nombre d'images, des tailles, des morceaux assemblés et de la transparence ; planches comparées à l'œil aux images du jeu.
