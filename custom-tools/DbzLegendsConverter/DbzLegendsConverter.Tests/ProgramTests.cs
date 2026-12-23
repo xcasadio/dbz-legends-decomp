@@ -18,8 +18,7 @@ public class ProgramTests : IDisposable
     public void A_fade_step_that_does_not_divide_its_distance_is_refused_before_anything_is_written()
     {
         string input = Path.Combine(_root, "data");
-        Directory.CreateDirectory(Path.Combine(input, "SUB"));
-        File.Copy(GameData.File(ConverterInputs.TitleB), Path.Combine(input, ConverterInputs.TitleB));
+        CopyInputs(input);
 
         // FadeInStep is the immediate of `addiu v0,v0,0x8` at 0x800220F0, file offset 0x800 + 0x20F0. The instruction
         // check still passes; 128 / 7 is not whole, so the timeline refuses it.
@@ -39,8 +38,7 @@ public class ProgramTests : IDisposable
     public void An_exit_on_another_pad_bit_than_Start_is_refused_before_anything_is_written()
     {
         string input = Path.Combine(_root, "data");
-        Directory.CreateDirectory(Path.Combine(input, "SUB"));
-        File.Copy(GameData.File(ConverterInputs.TitleB), Path.Combine(input, ConverterInputs.TitleB));
+        CopyInputs(input);
 
         // StartButtonMask is the immediate of `andi v0,v0,0x800` at 0x80022160, file offset 0x800 + 0x2160: its high
         // byte 0x08 becomes 0x04, the bit 0x400. The instruction check still passes; the Start check refuses it.
@@ -54,5 +52,27 @@ public class ProgramTests : IDisposable
 
         Assert.Equal(Program.ExitInvalidInput, exitCode);
         Assert.False(Directory.Exists(output));
+    }
+
+    [Theory]
+    [InlineData("SUB/USAGI.B")]
+    [InlineData("SELECT.EXE")]
+    [InlineData("SLPS_003.55")]
+    public void A_missing_input_is_refused_before_anything_is_written(string relativePath)
+    {
+        string input = Path.Combine(_root, "data");
+        CopyInputs(input);
+        File.Delete(Path.Combine(input, relativePath));
+
+        string output = Path.Combine(_root, "project");
+        Assert.Equal(Program.ExitMissingInput, Program.Main(new[] { input, output }));
+        Assert.False(Directory.Exists(output));
+    }
+
+    private static void CopyInputs(string input)
+    {
+        Directory.CreateDirectory(Path.Combine(input, "SUB"));
+        foreach (string file in ConverterInputs.RequiredFiles)
+            File.Copy(GameData.File(file), Path.Combine(input, file));
     }
 }

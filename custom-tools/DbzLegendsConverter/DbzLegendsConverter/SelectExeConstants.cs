@@ -14,6 +14,9 @@ public sealed class SelectExeConstants
 {
     public static readonly IReadOnlyList<ExeConstant> Table = new[]
     {
+        // FUN_80030698: GsInitGraph(0x140, 0xf0, ...). GsInit3D then puts the origin at the centre.
+        new ExeConstant("display.width", 0x800306B0, 0x3404, "ori a0,zero,0x140"),
+        new ExeConstant("display.height", 0x800306B4, 0x3405, "ori a1,zero,0xf0"),
         // BuildOptionsScreen @ 0x8002B2DC: the background, two halves of one 8-bit image.
         new ExeConstant("background.leftTPage", 0x8002B384, 0x3403, "ori v1,zero,0x10"),
         new ExeConstant("background.rightTPage", 0x8002B3AC, 0x3402, "ori v0,zero,0x12"),

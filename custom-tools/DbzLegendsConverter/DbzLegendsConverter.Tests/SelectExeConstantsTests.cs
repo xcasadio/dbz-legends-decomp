@@ -13,6 +13,8 @@ public class SelectExeConstantsTests
     // written there in full, with their two words.
     public static TheoryData<string, int> PortValues => new()
     {
+        { "display.width", 0x140 },
+        { "display.height", 0xf0 },
         { "background.leftTPage", 0x10 },
         { "background.rightTPage", 0x12 },
         { "background.leftX", -0xa0 },

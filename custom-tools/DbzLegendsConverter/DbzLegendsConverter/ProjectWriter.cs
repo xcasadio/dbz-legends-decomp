@@ -17,7 +17,7 @@ public static class ProjectWriter
     public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
-    public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants)
+    public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants, OptionsScreenSource options)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -29,6 +29,7 @@ public static class ProjectWriter
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants);
+            OptionsAssetWriter.Write(options);
             WriteEmptyWorld();
             EditorAssetCatalogService.Save();
 

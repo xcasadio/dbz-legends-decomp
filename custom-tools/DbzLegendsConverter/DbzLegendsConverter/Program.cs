@@ -28,6 +28,7 @@ public static class Program
 
         TitleScreenSource titleScreen;
         TitleExeConstants titleConstants;
+        OptionsScreenSource options;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -36,6 +37,10 @@ public static class Program
             // checked here so that nothing is written on refusal.
             TitleScreenTimeline.From(titleConstants);
             TitleScreenUiWriter.StartButton(titleConstants);
+
+            // The default options are not written yet, only checked: they wait for the engine's user settings.
+            BootExeConstants.Read(inputs.BootExePath);
+            options = OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath));
         }
         catch (InvalidDataException exception)
         {
@@ -46,7 +51,11 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.TitleB}: {titleScreen.LoadEntries.Count} load-script entries, {titleScreen.Groups.Count} sprite groups.");
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants);
+        Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
+        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count} constants checked.");
+        Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
+
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

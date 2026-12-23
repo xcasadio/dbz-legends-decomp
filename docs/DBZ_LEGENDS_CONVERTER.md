@@ -1,6 +1,6 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen; the author's visual check is open in
+Status: Partial (the animated title screen, and the images of the options screens; the author's visual check is open in
 `openspec/changes/add-casaengine-project-converter`).
 
 ## Summary
@@ -22,7 +22,8 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 
 ## Code
 
-- `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`).
+- `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
+  `SUB/USAGI.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
   every sprite inside a decoded image.
@@ -38,6 +39,10 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   texture.
 - `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
   checked instruction by instruction.
+- `DbzLegendsConverter/SelectExeConstants.cs`, `BootExeConstants.cs` — the options menu's places, sizes and tables, and
+  the default options, with the same instruction check (`ExeConstant.cs`).
+- `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
+  screens.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
 
 ## Title screen images and sprites
@@ -56,6 +61,18 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). The 128
   is read from `TITLE.EXE` (`LocalOriginBias`, see "Title screen constants"). An
   MGUI `Image` does not apply this origin: `TitleScreenLayout` computes the top-left corner instead.
+
+## Options images and sprites
+
+- Images, decoded from `SUB/USAGI.B` by the shared `UsagiBLoader`: `options-background-sheet` (320x240), `options-sheet`
+  (256x256), `options-messages` (256x128) and `options-gamepad` (128x80).
+- Sprites (48): the background, the title, the labels (`options-label-*`), the values (`options-value-*`), the values
+  once chosen (`options-choice-*`), the button screen (`buttons-*`, `button-action-*`) and the messages (`message-*`).
+  `OptionsSprite.Position` is the place of each one on the 320x240 screen once the entrance is over.
+- A sprite here is its whole width by height: `GsSortSprite` draws a sprite without scale or rotation texel for texel.
+  Only `buttons-gamepad`, which the game leaves scaled (4168/4096), has one texel less each way.
+- An image never has the name of a sprite: a UI screen names its images by their catalog name.
+- No screen uses these sprites yet (`openspec/changes/add-options-menu-and-saves`, section 3).
 
 ## Title screen layout
 
