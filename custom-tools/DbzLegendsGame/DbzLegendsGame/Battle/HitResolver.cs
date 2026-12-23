@@ -27,6 +27,16 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
             return new HitResult(HitOutcome.Ignored);
         }
 
+        if (FighterCombat.CanCounter(target, state, attacker, hit.Attack) && target.AskedToCounter(hit.Attack))
+        {
+            battle.Publish(new HitCountered(hit.Time, hit.Attacker, hit.Target, hit.Attack, hit.Position));
+            attacker.BecomeFree();
+            attacker.Motion = FlightMotion.Stop;
+            target.StartAttack(Answer(target, hit.Attack), BlowState.Start.Counter);
+            target.Motion = FlightMotion.Stop;
+            return new HitResult(HitOutcome.Countered);
+        }
+
         // Any blast can be guarded, but only the blows of the opponent the fighter faces, and never those of a rush.
         if (state is GuardState guard && (isBlast || (target.Target == hit.Attacker && !IsRush(hit.Attack))))
         {
@@ -61,11 +71,20 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
         => (reaction.Condition == FighterCondition.HitByRush && IsRush(hit.Attack))
            || hit.IsChained;
 
+    private static FighterAction Answer(FighterCombat fighter, FighterAction attack)
+    {
+        if (attack != FighterAction.LaunchForward)
+            return FighterAction.LaunchForward;
+        return fighter.Body.IsOnGround ? FighterAction.LaunchUp : FighterAction.LaunchDown;
+    }
+
     private float Contribution(FighterCombat attacker, in HitRequest hit)
     {
         if (hit.Attack == FighterAction.Shoot)
             return hit.Power * battle.Settings.ShotGauge;
         bool hasAura = attacker.Flight.Energy.HasAura;
+        if (StateOf(attacker) is BlowState { IsCounter: true })
+            return hasAura ? attacker.Stats.AuraCounterGauge : attacker.Stats.CounterGauge;
         float gauge = (hasAura ? attacker.Stats.AuraGauge : attacker.Stats.Gauge).Of(hit.Attack);
         return IsRush(hit.Attack) ? gauge / battle.Settings.Rush.Blows : gauge;
     }

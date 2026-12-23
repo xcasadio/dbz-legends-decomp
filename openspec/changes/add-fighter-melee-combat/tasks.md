@@ -36,7 +36,8 @@ Commandes :
   - Fait : trois rafales et échappée ; 189 tests réussis, vérifié par la session.
 - [x] ✅ 2.6 Écrire la poursuite, les chaînes, le compteur et l'étourdissement. Validation : tests de la chaîne mesurée, du plafond de 99 et de la remise à zéro.
   - Fait : poursuite, chaînes, compteur et étourdissement ; 203 tests réussis, vérifié par la session.
-- [ ] ⏳ 2.7 Écrire le contre. Validation : tests des trois ripostes et de la fenêtre de 0,25 s. La chance de l'IA et son bonus sont dans `add-fighter-ai`.
+- [x] ✅ 2.7 Écrire le contre. Validation : tests des trois ripostes et de la fenêtre de 0,25 s. La chance de l'IA et son bonus sont dans `add-fighter-ai`.
+  - Fait : trois ripostes ; 221 tests réussis, vérifié par la session.
 - [ ] ⏳ 2.8 Réunir vol, ki, corps à corps et santé dans un combattant, avec la suspension et l'attaque d'assistance. Validation : un combat scripté donne la même liste d'événements aux trois cadences ; les tests du vol passent toujours.
 
 ## 3. Conversion des attaques
