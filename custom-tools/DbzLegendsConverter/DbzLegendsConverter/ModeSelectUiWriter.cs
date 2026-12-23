@@ -68,8 +68,6 @@ public static class ModeSelectUiWriter
 
     public static string PanelCopyElement(int copy) => $"panelCopy{copy}";
 
-    public static string FlashLevelElement(int level) => $"flash{level}";
-
     /// <param name="optionsTarget">The screen the row of the options opens.</param>
     public static void Write(ModeSelectSource source, string optionsTarget)
     {
@@ -145,14 +143,8 @@ public static class ModeSelectUiWriter
         panel.AddChild(logoCopies);
 
         var flash = new UIScreenNode("OverlayPanel") { Name = FlashElement };
-        for (int level = 0; level < source.FlashLevels.Count; level++)
-        {
-            var light = new UIScreenNode("OverlayPanel") { Name = FlashLevelElement(level) };
-            light.SetProperty("Background", Grey(source.FlashLevels[level]));
-            flash.AddChild(Hidden(light));
-        }
-
-        panel.AddChild(flash);
+        flash.SetProperty("Background", "White");
+        panel.AddChild(Hidden(flash));
     }
 
     private static UIScreenNode Balls(ModeSelectSource source)
@@ -377,11 +369,11 @@ public static class ModeSelectUiWriter
         for (int copy = 1; copy <= motion.LogoCopyCount; copy++)
             AddLogo(LogoCopyElement(copy), copy);
 
-        for (int level = 0; level < source.FlashLevels.Count; level++)
-            Show(FlashLevelElement(level), motion.FlashStart + level * ModeSelectMotion.FlashLevelFrames);
-
-        foreach (string layer in new[] { WallsElement, CopiesElement, LogoCopiesElement, FlashElement })
-            Show(layer, motion.EntranceFrames, isVisible: false);
+        // The white hides the change to the menu at rest, then uncovers it.
+        foreach (string layer in new[] { WallsElement, CopiesElement, LogoCopiesElement })
+            Show(layer, motion.FlashStart, isVisible: false);
+        open.Actions.Add(OptionsScreenUiWriter.Animate(FlashElement, UIBuiltInAnimationTargets.Paths.Opacity, new UIScreenAnimationValue(1f),
+            new UIScreenAnimationValue(0f), OptionsScreenMotion.Seconds(motion.FlashStart), OptionsScreenMotion.Seconds(motion.EntranceFrames - motion.FlashStart)));
         foreach (string row in ModeSelectSource.Rows)
             Show(LightElement(row), motion.EntranceFrames);
 
@@ -409,7 +401,7 @@ public static class ModeSelectUiWriter
 
         void AddCut(string element, string property, Vector2 from, Vector2 to, int start, int frames)
         {
-            int shown = Math.Min(frames, motion.EntranceFrames - start);
+            int shown = Math.Min(frames, motion.FlashStart - start);
             open.Actions.Add(Animate(element, property, from, Vector2.Lerp(from, to, shown / (float)frames), start, shown));
         }
     }

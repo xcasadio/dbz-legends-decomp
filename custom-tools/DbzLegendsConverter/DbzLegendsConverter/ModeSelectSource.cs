@@ -77,9 +77,6 @@ public sealed class ModeSelectSource
     /// <summary>The colour level, out of 255, of the empty plates.</summary>
     public int PlateLevel => Level("plate.level");
 
-    /// <summary>The levels of grey of the flash, out of 255, one after the other.</summary>
-    public IReadOnlyList<int> FlashLevels => Enumerable.Range(0, ModeSelectMotion.FlashLevelCount).Select(i => Level($"flash.level{i}")).ToArray();
-
     /// <summary>A sprite of the menu, or one it shares with the options screen.</summary>
     public OptionsSprite Sprite(string name) => _sprites.SingleOrDefault(sprite => sprite.Name == name) ?? Options.Sprite(name);
 

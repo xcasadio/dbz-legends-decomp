@@ -117,7 +117,8 @@ has its XAML. The options screen goes back to the second one.
   around. Zキャンペーン and VSバトル have no command yet (author decision of 2026-12-23), and Cancel does nothing.
 - The entrance lasts 108 game images, 1.805 s, and holds the input until its end. The game moves by groups of four images,
   one long step and three short ones; here each move is even between its first and its last image, at most 9 pixels away
-  from the game. The bands slide with the animation `Walls`. The flash is four plain layers over the screen.
+  from the game. The bands slide with the animation `Walls`. The flash is a white layer that fades out evenly in
+  the last 8 game images (0.134 s), where the game has four steps of light; the bands and the copies go when it comes.
 - The entrance starts after a fade from black of one game image (`fade_screen`, `wait_fade`). On the first frame of a new
   world the UI animations take all the time since the game started (CasaEngine ADR-0082), so an entrance that ran on that
   frame would end at once. Screen fades do not have this limit.

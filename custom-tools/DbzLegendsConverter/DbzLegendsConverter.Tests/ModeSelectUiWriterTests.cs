@@ -20,6 +20,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
 {
     private const double GameFrame = 1 / TitleExeConstants.NtscNonInterlacedRefreshHz;
     private const int EntranceFrames = 108;
+    private const int FlashStart = 100;
 
     private readonly string _output = Path.Combine(Path.GetTempPath(), $"dbz-mode-ui-{Guid.NewGuid():N}");
     private readonly string _previousProjectPath = EngineEnvironment.ProjectPath;
@@ -136,8 +137,8 @@ public sealed class ModeSelectUiWriterTests : IDisposable
             bool isWall = image < 31;
             Assert.Equal(isWall, IsShown(ModeSelectUiWriter.WallDownElement));
             Assert.Equal(isWall, IsShown(ModeSelectUiWriter.WallUpElement));
-            Assert.Equal(!isWall, IsShown(ModeSelectUiWriter.WallLeftElement));
-            Assert.Equal(!isWall, IsShown(ModeSelectUiWriter.WallRightElement));
+            Assert.Equal(!isWall && image < FlashStart, IsShown(ModeSelectUiWriter.WallLeftElement));
+            Assert.Equal(!isWall && image < FlashStart, IsShown(ModeSelectUiWriter.WallRightElement));
             Assert.Equal(!isWall, IsShown(ModeSelectUiWriter.BandElement));
             if (isWall)
             {
@@ -212,8 +213,8 @@ public sealed class ModeSelectUiWriterTests : IDisposable
             for (int copy = 0; copy <= 10; copy++)
             {
                 string name = copy == 0 ? ModeSelectUiWriter.LogoElement : ModeSelectUiWriter.LogoCopyElement(copy);
-                Assert.Equal(image >= Math.Max(73, 72 + copy), IsShown(name));
-                if (image - copy >= 72 && game.TryGetValue(image - copy, out (int X, int Scale) expected))
+                Assert.Equal(image >= Math.Max(73, 72 + copy) && (copy == 0 || image < FlashStart), IsShown(name));
+                if ((copy == 0 || image < FlashStart) && image - copy >= 72 && game.TryGetValue(image - copy, out (int X, int Scale) expected))
                 {
                     Assert.Equal(expected.X, 159 + Offset(name).X, 8.0);
                     Assert.Equal(Offset(name).X, Offset(name).Y);
@@ -228,32 +229,48 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     }
 
     [Fact]
-    public void The_copies_and_the_flash_come_on_their_image_and_go_with_the_entrance()
+    public void The_copies_come_on_their_image_and_go_under_the_flash()
     {
         var first = new Dictionary<string, int>
         {
             [ModeSelectUiWriter.TitleCopyElement(0)] = 68, [ModeSelectUiWriter.TitleCopyElement(2)] = 60,
             [ModeSelectUiWriter.PlateElement(0, 0)] = 68, [ModeSelectUiWriter.PlateElement(2, 1)] = 60, [ModeSelectUiWriter.PlateElement(1, 2)] = 52,
             [ModeSelectUiWriter.PanelCopyElement(0)] = 60, [ModeSelectUiWriter.PanelCopyElement(2)] = 52,
-            [ModeSelectUiWriter.FlashLevelElement(0)] = 100, [ModeSelectUiWriter.FlashLevelElement(1)] = 102,
-            [ModeSelectUiWriter.FlashLevelElement(2)] = 104, [ModeSelectUiWriter.FlashLevelElement(3)] = 106,
         };
         for (int image = 1; image <= EntranceFrames; image++)
         {
             At(image);
-            Assert.All(first, copy => Assert.Equal(image >= copy.Value && image < EntranceFrames, IsShown(copy.Key)));
+            Assert.All(first, copy => Assert.Equal(image >= copy.Value && image < FlashStart, IsShown(copy.Key)));
         }
 
         Assert.False(IsShown(ModeSelectUiWriter.WallsElement));
     }
 
     [Fact]
-    public void Each_level_of_the_flash_covers_the_screen()
+    public void The_flash_is_a_white_that_fades_out_evenly_over_the_menu_at_rest()
     {
-        Step(GameFrame);
-        for (int level = 0; level < 4; level++)
-            Assert.Equal(new Rectangle(0, 0, 320, 240), Element(ModeSelectUiWriter.FlashLevelElement(level)).LayoutBounds);
+        At(FlashStart - 1);
+        MGElement flash = Element(ModeSelectUiWriter.FlashElement);
+        Assert.Equal(0, flash.Opacity);
+        Assert.Equal(new Rectangle(0, 0, 320, 240), flash.LayoutBounds);
+        Assert.Matches("<OverlayPanel (?=[^>]*Name=\"flash\")(?=[^>]*Background=\"White\")", Xaml());
+
+        // The game: 4/4, 3/4, 2/4, 1/4, two images each. Between two of its steps too, the light goes down.
+        float last = 1.01f;
+        for (double image = FlashStart; image < EntranceFrames; image += 0.25)
+        {
+            At(image);
+            Assert.Equal((EntranceFrames - image) / 8, flash.Opacity, 0.001);
+            Assert.True(flash.Opacity < last);
+            last = flash.Opacity;
+            Assert.Equal((Vector2.Zero, Vector2.One), (Offset(ModeSelectUiWriter.LogoElement), Element(ModeSelectUiWriter.LogoElement).RenderTransform.Scale));
+        }
+
+        FinishEntrance();
+        Assert.Equal(0, flash.Opacity);
     }
+
+    private string Xaml() => File.ReadAllText(Path.Combine(_output, Path.ChangeExtension(ModeSelectUiWriter.ScreenRelativePath, ".xaml")));
 
     [Theory]
     [InlineData(30)]

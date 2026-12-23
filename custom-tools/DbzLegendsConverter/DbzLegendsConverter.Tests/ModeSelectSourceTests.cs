@@ -147,7 +147,6 @@ public sealed class ModeSelectSourceTests : IDisposable
         Assert.Equal((-200, 10), (motion.LogoDistance, motion.LogoCopyCount));
         Assert.Equal(0x4000 / (float)0xFEE, motion.LogoStartScale);
         Assert.Equal((100, 108), (motion.FlashStart, motion.EntranceFrames));
-        Assert.Equal(new[] { 255, 191, 128, 64 }, _source.FlashLevels);
         Assert.Equal((32, 32), (motion.LeaveFrames, motion.ReturnFrames));
         Assert.Equal((-128, -256, 128), (motion.TitleLeaveDistance, motion.RowLeaveDistance, motion.PanelLeaveDistance));
     }

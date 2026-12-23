@@ -59,6 +59,7 @@ public class ProgramTests : IDisposable
     [Theory]
     [InlineData("orbit.startRadius", 0x10, "on the screen when it starts again")]
     [InlineData("wall.downStep", 0, "whole number of steps")]
+    [InlineData("flash.level2", 0x50, "even steps")]
     [InlineData("panel.tpage", 0x0F, "not in the image of the band")]
     [InlineData("plate.firstY", 0, "not on row 1")]
     public void A_value_the_mode_menu_cannot_use_is_refused_before_anything_is_written(string name, int value, string message)

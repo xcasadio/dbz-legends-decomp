@@ -14,9 +14,9 @@ public sealed class ModeSelectMotion
 {
     /// <summary>The images of a step group, and of the slide of the bands by one band.</summary>
     public const int GroupFrames = 4;
-    public const int FlashLevelCount = 4;
-    /// <summary>The game draws each level of the flash on its two frame buffers.</summary>
-    public const int FlashLevelFrames = 2;
+
+    // The game draws each level of the flash on its two frame buffers.
+    private const int FlashLevelFrames = 2;
 
     /// <exception cref="InvalidDataException">The constants do not make a motion the converter can write; the message says why.</exception>
     public ModeSelectMotion(ModeSelectConstants menu, SelectExeConstants options)
@@ -41,7 +41,7 @@ public sealed class ModeSelectMotion
         PlayGroups(menu, options);
 
         FlashStart = LogoEnd + 1;
-        EntranceFrames = FlashStart + FlashLevelCount * FlashLevelFrames;
+        EntranceFrames = FlashStart + FlashFrames(menu);
         WallSlides = (LogoEnd - MoveStart) / GroupFrames;
 
         // The menu makes way while the options screen comes, then comes back while it goes, one step an image.
@@ -103,6 +103,7 @@ public sealed class ModeSelectMotion
     /// <summary>The copies that follow the logo: copy n is n images late, and the later one is drawn over the others.</summary>
     public int LogoCopyCount { get; private set; }
 
+    /// <summary>The image that turns white, over the menu at rest; the white fades out until the end of the entrance.</summary>
     public int FlashStart { get; }
 
     /// <summary>The images of the whole entrance; the menu takes the input after them.</summary>
@@ -119,6 +120,20 @@ public sealed class ModeSelectMotion
 
     /// <summary>How far the panel and its portrait go to the right, from their place.</summary>
     public int PanelLeaveDistance { get; }
+
+    // The game shows the white image at 4/4, 3/4, 2/4 and 1/4 of its light, then takes it away: a fade in four steps. Here it is
+    // even, from the full white to nothing, in the same time (author decision of 2026-12-23).
+    private static int FlashFrames(ModeSelectConstants menu)
+    {
+        int[] levels = Enumerable.Range(0, 4).Select(i => menu.Get($"flash.level{i}")).ToArray();
+        for (int i = 0; i < levels.Length; i++)
+        {
+            if (levels[i] * levels.Length != menu.Get("row.selected") * (levels.Length - i))
+                throw new InvalidDataException("SELECT.EXE: the flash of the mode menu does not fade out by even steps.");
+        }
+
+        return levels.Length * FlashLevelFrames;
+    }
 
     private void PlayGroups(ModeSelectConstants menu, SelectExeConstants options)
     {
