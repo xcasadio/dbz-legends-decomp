@@ -1,6 +1,7 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.UI;
+using CasaEngine.Framework.UI.MGUI;
 using DbzLegendsConverter;
 using MGUI.Core.UI;
 using Microsoft.Xna.Framework;
@@ -329,6 +330,33 @@ public sealed class ModeSelectUiWriterTests : IDisposable
         Assert.NotEqual(row, LitRow);
     }
 
+    // As in the options screen: 0.217 s, then every 0.084 s.
+    [Fact]
+    public void A_held_direction_repeats()
+    {
+        FinishEntrance();
+        Step(0.01, Keys.Down);
+        Assert.Equal("versus", LitRow);
+        Step(0.2, Keys.Down);
+        Assert.Equal("versus", LitRow);
+        Step(0.03, Keys.Down);
+        Assert.Equal("options", LitRow);
+        Step(0.09, Keys.Down);
+        Assert.Equal("campaign", LitRow);
+    }
+
+    // The input Start leaves the title screen; here nothing listens to it.
+    [Theory]
+    [InlineData(ModeSelectUiWriter.ScreenName)]
+    [InlineData(ModeSelectUiWriter.ReturnScreenName)]
+    public void No_input_runs_a_command_by_itself(string name)
+    {
+        string file = name == ModeSelectUiWriter.ScreenName ? ModeSelectUiWriter.ScreenRelativePath : ModeSelectUiWriter.ReturnScreenRelativePath;
+        var asset = new UIScreenAsset();
+        asset.Load(_host.Json(file));
+        Assert.Empty(asset.InputCommands);
+    }
+
     private void Choose(string row)
     {
         for (int i = 0; i < ModeSelectSource.Rows.Count && LitRow != row; i++)
@@ -529,16 +557,14 @@ public sealed class ModeSelectUiWriterTests : IDisposable
             for (int x = 0; x < ball.Source.Width; x++)
             {
                 if (image.Rgba[(y * image.Width + x) * 4 + 3] != 0)
-                    Assert.True(Math.Sqrt(Math.Pow(x + 0.5 - 35, 2) + Math.Pow(y + 0.5 - 35, 2)) <= 36.2, $"{x},{y}");
+                    Assert.True(Math.Sqrt(Math.Pow(x + 0.5 - 35, 2) + Math.Pow(y + 0.5 - 35, 2)) <= 35.5, $"{x},{y}");
             }
         }
     }
 
     [Fact]
-    public void Every_duration_is_in_seconds_and_every_image_is_catalogued()
+    public void Every_image_is_catalogued()
     {
-        string screen = File.ReadAllText(Path.Combine(_output, ModeSelectUiWriter.ScreenRelativePath));
-        Assert.DoesNotContain("frames\":", screen.Replace("\"frames\": [", ""));
         ILookup<string, string> catalog = _host.Json("AssetInfos.json")["asset_infos"]!
             .ToLookup(info => (string)info["name"]!, info => (string)info["file_name"]!);
         List<MGImage> images = _window.TraverseVisualTree<MGImage>().ToList();

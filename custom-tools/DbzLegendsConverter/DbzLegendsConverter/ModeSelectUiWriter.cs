@@ -158,7 +158,7 @@ public static class ModeSelectUiWriter
     private static UIScreenNode Balls(ModeSelectSource source)
     {
         UIScreenNode balls = TitleScreenUiWriter.Canvas(BallsElement);
-        var orbit = new ModeSelectOrbit(source.Constants, source.Options.ScreenSize);
+        ModeSelectOrbit orbit = source.Orbit;
         OptionsSprite image = source.Sprite("mode-ball");
 
         // The game draws the first ball over the others, and the stars over their ball.
@@ -471,7 +471,7 @@ public static class ModeSelectUiWriter
 
     private static JObject BuildBalls(ModeSelectSource source)
     {
-        var orbit = new ModeSelectOrbit(source.Constants, source.Options.ScreenSize);
+        ModeSelectOrbit orbit = source.Orbit;
         var elements = new Dictionary<UIAnimation, string>();
         var balls = new UIStoryboard { RepeatForever = true };
         for (int ball = 0; ball < source.Constants.BallCount; ball++)

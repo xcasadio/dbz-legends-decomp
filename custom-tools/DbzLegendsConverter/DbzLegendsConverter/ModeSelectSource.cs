@@ -30,7 +30,9 @@ public sealed class ModeSelectSource
         Options = options;
         _center = new Point(options.ScreenSize.X / 2, options.ScreenSize.Y / 2);
         Motion = new ModeSelectMotion(constants, options.Constants);
+        Orbit = new ModeSelectOrbit(constants, options.ScreenSize);
         CheckInput(options.Constants);
+        CheckPlaces(options.Constants);
         CheckFlash(images);
 
         // Title, rows and empty plate: one 4-bit page.
@@ -61,6 +63,9 @@ public sealed class ModeSelectSource
     public ModeSelectConstants Constants => _constants;
 
     public ModeSelectMotion Motion { get; }
+
+    /// <summary>The path of the balls.</summary>
+    public ModeSelectOrbit Orbit { get; }
 
     public IReadOnlyList<OptionsImage> Images => _images;
 
@@ -129,6 +134,20 @@ public sealed class ModeSelectSource
         {
             if (Get(name) != options.Get(name))
                 throw new InvalidDataException($"SELECT.EXE: '{name}' is not the same in the mode menu and in the options screen.");
+        }
+    }
+
+    // The panel is cut from the image of the band and the logo, and the plates are drawn on the rows.
+    private void CheckPlaces(SelectExeConstants options)
+    {
+        if (Get("panel.tpage") != options.Get("menu.tpage") || Get("panel.clutX") != options.Get("menu.clutX") || Get("panel.clutY") != options.Get("menu.clutY"))
+            throw new InvalidDataException("SELECT.EXE: the panel of the mode menu is not in the image of the band.");
+
+        // The first plates the game places are those of a row it never shows.
+        for (int row = 0; row < Rows.Count; row++)
+        {
+            if (Get($"row{row}.y") != Get("plate.firstY") + (row + 1 << Get("plate.shiftY")))
+                throw new InvalidDataException($"SELECT.EXE: the empty plates of the mode menu are not on row {row + 1}.");
         }
     }
 

@@ -18,9 +18,6 @@ public sealed class ModeSelectMotion
     /// <summary>The game draws each level of the flash on its two frame buffers.</summary>
     public const int FlashLevelFrames = 2;
 
-    // "sll v0,v1,4; subu v0,v0,v1; sll v0,v0,2" and "sll a0,a0,5" @ 0x8002EE60: the plates are 60 pixels from one another, the rows 32.
-    private const int PlateSpacing = 60;
-
     /// <exception cref="InvalidDataException">The constants do not make a motion the converter can write; the message says why.</exception>
     public ModeSelectMotion(ModeSelectConstants menu, SelectExeConstants options)
     {
@@ -28,14 +25,16 @@ public sealed class ModeSelectMotion
         ArgumentNullException.ThrowIfNull(options);
 
         int fall = menu.Get("wall.y") - menu.Get("wall.aboveY");
-        WallFrames = fall / menu.Get("wall.downStep");
+        int fallStep = menu.Get("wall.downStep");
         WallDistance = fall;
         BandSpacing = menu.Get("wall.spacing");
         int slide = (GroupFrames - 1) * menu.Get("wall.leftStep") + menu.Get("wall.leftLastStep");
-        if (fall != menu.Get("wall.belowY") - menu.Get("wall.y") || fall % menu.Get("wall.downStep") != 0
-            || menu.Get("wall.upStep") != -menu.Get("wall.downStep") || slide != BandSpacing
+        if (fallStep <= 0 || fall <= 0 || fall % fallStep != 0 || fall != menu.Get("wall.belowY") - menu.Get("wall.y")
+            || menu.Get("wall.upStep") != -fallStep || slide != BandSpacing
             || (GroupFrames - 1) * menu.Get("wall.rightStep") + menu.Get("wall.rightLastStep") != -BandSpacing)
             throw new InvalidDataException("SELECT.EXE: the bands of the mode menu do not move by a whole number of steps.");
+
+        WallFrames = fall / fallStep;
 
         // One image with the bands at their places, one with the band that stays and its neighbours, then the groups.
         MoveStart = WallFrames + 1;
@@ -130,9 +129,10 @@ public sealed class ModeSelectMotion
         int logoEnd = options.Get("logo.endX");
         int scale = menu.Get("logo.startScale");
 
+        int plateSpacing = ((1 << menu.Get("plate.shiftX")) - 1) << menu.Get("plate.shiftX2");
         var titleCopies = Enumerable.Range(0, 3).Select(i => (X: menu.Get($"titleCopy.{i}x"), Frame: 0)).ToArray();
         var plates = Enumerable.Range(0, menu.Get("plate.last") + 1)
-            .Select(i => (X: menu.Get("plate.baseX") - PlateSpacing * (menu.Get("plate.last") - i), Frame: 0)).ToArray();
+            .Select(i => (X: menu.Get("plate.baseX") - plateSpacing * (menu.Get("plate.last") - i), Frame: 0)).ToArray();
         var panelCopies = Enumerable.Range(0, 3).Select(i => (Y: menu.Get($"panelCopy.{i}y"), Frame: 0)).ToArray();
 
         int frame = MoveStart;

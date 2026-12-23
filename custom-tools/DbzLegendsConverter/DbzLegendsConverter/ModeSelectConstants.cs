@@ -58,6 +58,10 @@ public sealed class ModeSelectConstants
         new ExeConstant("plate.height", 0x8002EE10, 0x3402, "ori v0,zero,0x18"),
         new ExeConstant("plate.level", 0x8002EDDC, 0x3406, "ori a2,zero,0x40"),
         new ExeConstant("plate.last", 0x8002EDD8, 0x3408, "ori t0,zero,0x2"),
+        // The plates are ((n << 4) - n) << 2 pixels apart, the rows n << 5.
+        new ExeConstant("plate.shiftX", 0x8002EE60, 0x0002, "sll v1,v0,0x4"),
+        new ExeConstant("plate.shiftX2", 0x8002EE68, 0x0003, "sll v1,v1,0x2"),
+        new ExeConstant("plate.shiftY", 0x8002EE74, 0x0004, "sll a0,a0,0x5"),
         new ExeConstant("plate.baseX", 0x8002EE6C, 0x3402, "ori v0,zero,0x10"),
         new ExeConstant("plate.firstY", 0x8002EE78, 0x2484, "addiu a0,a0,-0x50"),
         // The title, and the three copies it leaves behind.

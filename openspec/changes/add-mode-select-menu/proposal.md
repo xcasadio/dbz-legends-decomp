@@ -62,5 +62,5 @@ Aucune. `casaengine-project-converter` et `options-menu` ne sont pas encore arch
 - **Convertisseur** : `custom-tools/DbzLegendsConverter` et ses tests, `docs/DBZ_LEGENDS_CONVERTER.md`. Aucune nouvelle entrée : `SELECT.EXE`, `SUB/USAGI.B` et la piste sont déjà lus.
 - **Ressources** : rien de `data/` n'est commité ; le projet généré reste ignoré par git.
 - **Dépendances dans ce dépôt** : tâche 4.3 de `add-casaengine-project-converter` (titre) et tâches 3.1 et 3.2 de `add-options-menu-and-saves` (Options, musique). Leur code est dans la branche ; il manque la recette de l'auteur pour 4.3 et 3.2.
-- **Dépendance CasaEngine** : aucune pour réaliser ce changement. La manette 2 viendra de `add-ui-input-for-every-gamepad`, par la tâche 6.3 de `add-options-menu-and-saves`.
+- **Dépendance CasaEngine** : la correction de la première image d'interface d'un nouveau monde (tâche 4.3), trouvée pendant l'intégration. La manette 2 viendra de `add-ui-input-for-every-gamepad`, par la tâche 6.3 de `add-options-menu-and-saves`.
 - **Conflit possible** : `add-battle-arena-conversion` modifie aussi `ProjectWriter.cs`. Le second des deux à fusionner devra reprendre ce fichier.

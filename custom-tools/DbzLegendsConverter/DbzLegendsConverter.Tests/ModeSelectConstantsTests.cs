@@ -48,6 +48,9 @@ public sealed class ModeSelectConstantsTests : IDisposable
         { "plate.height", 0x18 },
         { "plate.level", 0x40 },
         { "plate.last", 0x2 },
+        { "plate.shiftX", 4 },
+        { "plate.shiftX2", 2 },
+        { "plate.shiftY", 5 },
         { "plate.baseX", 0x10 },
         { "plate.firstY", -0x50 },
         { "title.startX", -0x150 },
@@ -243,6 +246,18 @@ public sealed class ModeSelectConstantsTests : IDisposable
                 () => PsxExecutable.FromBytes(file, "SELECT.EXE").ReadConstants(new[] { constant }));
             Assert.Contains($"'{constant.Name}' at 0x{constant.Address:X8}", exception.Message);
         }
+    }
+
+    // The upper half of a shift does not tell it from another instruction on the same registers.
+    [Fact]
+    public void Another_instruction_than_a_shift_is_refused()
+    {
+        ExeConstant shift = ModeSelectConstants.Table.Single(constant => constant.Name == "plate.shiftX");
+        byte[] file = File.ReadAllBytes(GameData.File("SELECT.EXE"));
+        file[(int)(shift.Address - 0x80020000) + 0x800] ^= 0x02; // srl
+
+        Assert.Contains("plate.shiftX", Assert.Throws<InvalidDataException>(
+            () => PsxExecutable.FromBytes(file, "SELECT.EXE").ReadConstants(new[] { shift })).Message);
     }
 
     [Fact]

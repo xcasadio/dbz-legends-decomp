@@ -4,7 +4,7 @@
 
 - Le menu d'origine est une suite de boucles bloquantes qui déplacent des sprites. Constats, preuves et niveaux : [`docs/MODE_SELECT_STUDY.md`](../../../docs/MODE_SELECT_STUDY.md) (« l'étude » ci-dessous).
 - ADR-0002 : les menus sont des écrans d'interface pilotés par les données. Le projet généré n'a pas de DLL de jeu.
-- Le projet a un seul monde, `TitleScreen.world`, vide et noir. Titre et Options s'y ouvrent l'un après l'autre.
+- Avant ce changement, le projet a un seul monde, `TitleScreen.world`, vide et noir. Titre et Options s'y ouvrent l'un après l'autre.
 - Dans un écran en données, il y a une seule commande d'ouverture et une seule ligne choisie au départ, et aucune condition.
 
 ## Goals / Non-Goals
@@ -12,7 +12,7 @@
 **Goals:**
 - Un menu fidèle aux images, positions et mouvements du jeu.
 - Le titre, le menu et Options reliés comme dans le jeu, avec la musique.
-- Aucune valeur du jeu recopiée à la main.
+- Aucune valeur du jeu recopiée à la main. Le groupe de quatre images et les deux images par niveau de l'éclair n'ont pas d'instruction à lire : le code du jeu écrit chaque image l'une après l'autre.
 
 **Non-Goals:**
 - Recréer les boucles, l'absence d'effacement de l'écran ou les temps de chargement du disque.

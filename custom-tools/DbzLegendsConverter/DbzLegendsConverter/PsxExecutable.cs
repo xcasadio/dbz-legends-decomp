@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// One value read from the immediate field of one MIPS instruction of an executable of the disc.
+/// One value read from the immediate field, or the shift, of one MIPS instruction of an executable of the disc.
 /// </summary>
 /// <param name="Name">The converter's name for the value.</param>
 /// <param name="Address">The instruction's address, as Ghidra shows it.</param>
@@ -11,6 +11,9 @@ namespace DbzLegendsConverter;
 /// <param name="Disassembly">The instruction as disassembled, for the error message and the doc.</param>
 public sealed record ExeConstant(string Name, uint Address, ushort Instruction, string Disassembly)
 {
+    /// <summary>sll has its shift in the lower half, between rd and a function code of 0.</summary>
+    public bool IsShift => Instruction >> 10 == 0;
+
     /// <summary>addiu, slti and sltiu sign-extend their immediate; andi and ori zero-extend it, and lui takes it as it is.</summary>
     public bool IsSigned
     {
@@ -72,14 +75,17 @@ public sealed class PsxExecutable
         {
             int offset = FileOffset(constant.Name, constant.Address, sizeof(uint));
             uint word = BinaryPrimitives.ReadUInt32LittleEndian(_file.AsSpan(offset));
-            if ((word >> 16) != constant.Instruction)
+            if ((word >> 16) != constant.Instruction || constant.IsShift && (word & 0x3F) != 0)
                 throw new InvalidDataException(
                     $"'{_path}': constant '{constant.Name}' at 0x{constant.Address:X8} (file offset 0x{offset:X}): " +
                     $"expected '{constant.Disassembly}', bytes ?? ?? {constant.Instruction & 0xFF:X2} {constant.Instruction >> 8:X2}, " +
                     $"found bytes {Convert.ToHexString(_file, offset, 4).Insert(6, " ").Insert(4, " ").Insert(2, " ")}.");
 
             ushort immediate = (ushort)word;
-            values.Add(constant.Name, constant.IsSigned ? (short)immediate : immediate);
+            if (constant.IsShift)
+                values.Add(constant.Name, immediate >> 6 & 0x1F);
+            else
+                values.Add(constant.Name, constant.IsSigned ? (short)immediate : immediate);
         }
 
         return values;

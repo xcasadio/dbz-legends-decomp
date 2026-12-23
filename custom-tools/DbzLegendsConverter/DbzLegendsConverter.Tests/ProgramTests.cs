@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using DbzLegendsConverter;
 using PsxFormats.Tests;
 using Xunit;
@@ -51,6 +52,38 @@ public class ProgramTests : IDisposable
         int exitCode = Program.Main(new[] { input, output });
 
         Assert.Equal(Program.ExitInvalidInput, exitCode);
+        Assert.False(Directory.Exists(output));
+    }
+
+    // The upper half of the instruction does not change, so only the use of the value can refuse it.
+    [Theory]
+    [InlineData("orbit.startRadius", 0x10, "on the screen when it starts again")]
+    [InlineData("wall.downStep", 0, "whole number of steps")]
+    [InlineData("panel.tpage", 0x0F, "not in the image of the band")]
+    [InlineData("plate.firstY", 0, "not on row 1")]
+    public void A_value_the_mode_menu_cannot_use_is_refused_before_anything_is_written(string name, int value, string message)
+    {
+        string input = Path.Combine(_root, "data");
+        CopyInputs(input);
+        ExeConstant constant = ModeSelectConstants.Table.Single(candidate => candidate.Name == name);
+        byte[] exe = File.ReadAllBytes(GameData.File(ConverterInputs.SelectExe));
+        BinaryPrimitives.WriteUInt16LittleEndian(exe.AsSpan((int)(constant.Address - 0x80020000) + 0x800), (ushort)value);
+        File.WriteAllBytes(Path.Combine(input, ConverterInputs.SelectExe), exe);
+
+        string output = Path.Combine(_root, "project");
+        TextWriter console = Console.Error;
+        using var error = new StringWriter();
+        Console.SetError(error);
+        try
+        {
+            Assert.Equal(Program.ExitInvalidInput, Program.Main(new[] { input, output }));
+        }
+        finally
+        {
+            Console.SetError(console);
+        }
+
+        Assert.Contains(message, error.ToString());
         Assert.False(Directory.Exists(output));
     }
 

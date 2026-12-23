@@ -9,9 +9,9 @@
 
 ## Reprise
 
-- **Fait** : étude du menu ; mesures dans l'émulateur (§8) ; inventaire des écrans suivants ; plan rédigé.
+- **Fait** : étude du menu ; mesures dans l'émulateur (§8) ; inventaire des écrans suivants ; menu généré et approuvé par l'auteur.
 - **En cours** : rien.
-- **Prochaine étape** : réponses de l'auteur aux questions du plan.
+- **Prochaine étape** : tâche 4.3 de `openspec/changes/add-mode-select-menu`, qui attend une correction de CasaEngine.
 
 ## 1. Ordre des écrans
 
@@ -107,7 +107,7 @@ Toutes viennent de `SUB/USAGI.B`, déjà lu par `UsagiBLoader`. Les positions on
 
 ### 4.4 Logo et bande dans Options
 
-`BuildOptionsScreen` ne réinitialise que les sprites 1 à `0x13`. Le logo (sprite 0) garde donc sa place, et la bande est copiée du sprite `0x28` au sprite `0x3B`, puis remise à la sortie (`S/SELECT_EXE/SELECT_EXE_exe.cs:565-600`). Une capture d'Options au repos les montre, le logo en bas à droite et la bande à x 40, derrière les lignes. **CERTAIN**. L'écran Options généré ne les a pas.
+`BuildOptionsScreen` ne réinitialise que les sprites 1 à `0x13`. Le logo (sprite 0) garde donc sa place, et la bande est copiée du sprite `0x28` au sprite `0x3B`, puis remise à la sortie (`S/SELECT_EXE/SELECT_EXE_exe.cs:565-600`). Une capture d'Options au repos les montre, le logo en bas à droite et la bande à x 40, derrière les lignes. **CERTAIN**. L'écran Options généré les affiche aussi (`add-options-menu-and-saves`).
 
 ## 5. Musique
 
@@ -129,7 +129,7 @@ Les listes partagent `RunListSelect @ 0x80033D34` : Rond valide, Croix revient a
 
 ## 7. Ce que CasaEngine offre
 
-Tout ce que demande le menu existe déjà. **Aucun changement du moteur n'est nécessaire.**
+Tout ce que demande le menu existe déjà. Aucune feature n'est à ajouter au moteur. Un défaut y est à corriger : la première image d'interface d'un nouveau monde reçoit tout le temps écoulé depuis le lancement (tâche 4.3 du changement).
 
 | Besoin | Feature existante | État |
 |---|---|---|
