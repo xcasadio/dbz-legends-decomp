@@ -16,6 +16,8 @@ internal sealed class FighterCombat
 
     // What asked for the last movement: only this one can say that it was blocked.
     private CombatState? _mover;
+    private bool _isGuardHeld;
+    private float _targetLockLeft;
 
     public FighterCombat(BattleFighters battle, int seat, FighterSetup setup)
     {
@@ -68,6 +70,7 @@ internal sealed class FighterCombat
         Seat = Seat,
         Position = Body.Position,
         Status = new FighterStatus(State.Action, State.Condition, _changes, IsChained),
+        Reaction = State.Reaction,
         Ki = Ki,
         HasAura = Flight.Energy.HasAura,
         Health = Health.Current,
@@ -87,20 +90,43 @@ internal sealed class FighterCombat
         Self = Seen,
         Opponent = Opponent.Seen,
         Allowed = State.Allowed(this),
+        Incoming = Incoming(),
     };
+
+    private IncomingAttack? Incoming()
+    {
+        IncomingAttack? next = null;
+        foreach (FighterCombat other in _battle.All)
+        {
+            if (other.Target != Seat || other == this || other.State is not BlowState blow || blow.SecondsBeforeHit is not { } seconds)
+                continue;
+            if (next is null || seconds < next.Value.SecondsBeforeHit)
+                next = new IncomingAttack(other.Seat, blow.Action, seconds, CanCounter: false);
+        }
+
+        return next;
+    }
 
     public void Order(in FighterOrders orders)
     {
         State.Order(this, orders);
+        // A held order is announced once.
+        _isGuardHeld = orders.Guard;
     }
 
     public void Update(float seconds)
     {
+        FightTime(seconds);
         // The flight counts its ki itself.
         bool isFlying = State is FreeState;
         _states.Update(seconds);
         if (!isFlying)
             Flight.Energy.Update(seconds, isCharging: false, isActing: true);
+    }
+
+    private void FightTime(float seconds)
+    {
+        _targetLockLeft -= seconds;
     }
 
     /// <summary>Starts what is asked for, if it is allowed now.</summary>
@@ -121,6 +147,12 @@ internal sealed class FighterCombat
         if (orders.Attack is { } attack && Accepts(allowed, attack))
         {
             StartAttack(attack, BlowState.Start.Free);
+            return true;
+        }
+
+        if (orders.Guard && Accepts(allowed, FighterAction.Guard, isNew: !_isGuardHeld) && State is not GuardState)
+        {
+            Start(new GuardState());
             return true;
         }
 
@@ -192,4 +224,40 @@ internal sealed class FighterCombat
     /// <summary>A blow of the fighter touches its opponent.</summary>
     public void Hit(FighterAction attack, Vector3 position)
         => _battle.AddBlow(State, new HitRequest(Seat, Target, attack, position, Time, IsChained));
+
+    /// <summary>Another fighter in the way stops an attack: the fighter staggers.</summary>
+    public bool IsStoppedBySomething(Vector3 step)
+    {
+        if (Space.FighterInWay(Seat, Target, step) is null)
+            return false;
+        Stagger(FighterCondition.HitByStrike, Vector3.Zero, 0);
+        return true;
+    }
+
+    /// <summary>The fighter is thrown on another one: both stagger.</summary>
+    public void RunInto(int other, Vector3 step) => _battle.AddCrash(Seat, other, step);
+
+    public void Stagger(FighterCondition condition, Vector3 push, float pushSeconds) => React(new StaggerState(condition, push, pushSeconds));
+
+    public void React(ReactionState reaction)
+    {
+        Motion = FlightMotion.Stop;
+        Start(reaction);
+    }
+
+    /// <summary>The blow of an opponent landed: the fighter keeps facing it for a while.</summary>
+    public void LockTarget() => _targetLockLeft = Settings.TargetLockSeconds;
+
+    /// <summary>The fighter stays dizzy, gets up, or is free at once in the air.</summary>
+    public void EndReaction(bool canBeDizzy)
+    {
+        if (State is LaunchedState && Body.IsOnGround)
+        {
+            React(new RecoveringState(FighterReaction.GettingUp, Settings.Reactions.GetUpSeconds));
+        }
+        else
+        {
+            BecomeFree();
+        }
+    }
 }

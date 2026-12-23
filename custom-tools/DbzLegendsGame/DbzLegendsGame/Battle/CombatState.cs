@@ -14,6 +14,7 @@ internal abstract class CombatState : IState<FighterCombat>
 
     public abstract FighterAction Action { get; }
     public virtual FighterCondition Condition => FighterCondition.Able;
+    public virtual FighterReaction Reaction => FighterReaction.None;
 
     /// <summary>It follows an attack that hit.</summary>
     public virtual bool IsChained => false;

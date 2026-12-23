@@ -23,6 +23,7 @@ public sealed class MeleeBlowsTests
         HitLanded hit = Assert.Single(arena.Of<HitLanded>());
         Assert.Equal((Player, Rival, FighterAction.Strike), (hit.Attacker, hit.Target, hit.Attack));
         Assert.Equal(16000 - 1200, arena[Player].Ki);
+        Assert.Equal(666, Assert.Single(arena.Of<GaugeContributed>()).Amount);
         // One more update sees that the attack is over.
         Assert.InRange(length, 0.75f, 0.76f + 2f / rate);
     }

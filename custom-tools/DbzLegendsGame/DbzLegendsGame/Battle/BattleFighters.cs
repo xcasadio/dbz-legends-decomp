@@ -13,6 +13,7 @@ public sealed class BattleFighters
     private readonly SortedList<int, FighterCombat> _fighters = [];
     private readonly GameplayEventBus _events;
     private readonly List<(CombatState State, HitRequest Hit)> _blows = [];
+    private readonly List<(int Fighter, int Other, Vector3 Step)> _crashes = [];
 
     public BattleFighters(BattleFlightSettings flight, BattleMeleeSettings melee, IBattleSpace space, GameplayEventBus events)
     {
@@ -24,9 +25,13 @@ public sealed class BattleFighters
         Settings = melee;
         Space = space;
         _events = events;
+        Hits = new HitResolver(this);
     }
 
     public float Time { get; private set; }
+
+    /// <summary>The rules of the blows, for the ki blasts.</summary>
+    public IHitResolver Hits { get; }
 
     internal BattleFlightSettings FlightSettings { get; }
     internal BattleMeleeSettings Settings { get; }
@@ -80,18 +85,32 @@ public sealed class BattleFighters
 
     internal void AddBlow(CombatState state, in HitRequest hit) => _blows.Add((state, hit));
 
+    internal void AddCrash(int fighter, int other, Vector3 step) => _crashes.Add((fighter, other, step));
+
     private void ApplyBlows()
     {
         foreach (FighterCombat fighter in All)
             fighter.StateBeforeBlows = fighter.State;
+        foreach ((int fighter, int other, Vector3 step) in _crashes)
+            Crash(Fighter(fighter), Fighter(other), step);
+        _crashes.Clear();
         foreach ((CombatState state, HitRequest hit) in _blows)
         {
-            Publish(new HitLanded(Time, hit.Attacker, hit.Target, hit.Attack, FighterReaction.None, hit.Position, 0));
-            state.Touch(hasLanded: true);
+            HitOutcome outcome = Hits.Resolve(hit with { Time = Time }).Outcome;
+            if (outcome != HitOutcome.Ignored)
+                state.Touch(hasLanded: outcome == HitOutcome.Landed);
         }
 
         _blows.Clear();
         foreach (FighterCombat fighter in All)
             fighter.StateBeforeBlows = null;
+    }
+
+    private void Crash(FighterCombat fighter, FighterCombat other, Vector3 step)
+    {
+        Vector3 push = Vector3.Normalize(step) * Settings.Reactions.StaggerPushSpeed;
+        fighter.Stagger(FighterCondition.HitByStrike, Vector3.Zero, 0);
+        if (other.State is not (KnockedOutState or ReactionState { IsProtected: true }))
+            other.Stagger(FighterCondition.HitByStrike, push, Settings.Reactions.StaggerPushSeconds);
     }
 }

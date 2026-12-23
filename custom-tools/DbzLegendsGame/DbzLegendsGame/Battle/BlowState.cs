@@ -105,6 +105,8 @@ internal sealed class BlowState : CombatState
             return;
         }
 
+        if (fighter.IsStoppedBySomething(step))
+            return;
         fighter.MoveBy(step, seconds);
         if (isLast && (distance <= fighter.Settings.CatchDistance || _start != Start.Free))
             _isJoining = true;

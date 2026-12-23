@@ -29,6 +29,7 @@ internal sealed class FreeState : CombatState
         [
             FighterAction.Stay, FighterAction.Forward, FighterAction.Back, FighterAction.Charge, FighterAction.Dash,
             FighterAction.Strike, FighterAction.LaunchUp, FighterAction.LaunchDown, FighterAction.LaunchForward,
+            FighterAction.Guard,
         ];
         return FighterActionSet.Of(all);
     }
