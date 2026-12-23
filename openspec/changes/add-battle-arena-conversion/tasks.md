@@ -16,14 +16,58 @@ Commandes :
 
 ## 1. Preuves et socle
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
-- [ ] ⏳ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
+- [ ] 🧪 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
+  - Fait (2026-12-23), sans Ghidra : ReVa ne répond pas. Les instructions sont lues directement dans `VS.EXE`. Chaque
+    constante du convertisseur est à l'adresse attendue, et le programme refait ce contrôle à chaque conversion :
+
+    | Constante | Adresse | Attendu | Trouvé |
+    |---|---|---|---|
+    | ProjectionCenterX | 0x800621E8 | `ori a0,zero,0xa0` | 340400A0 |
+    | ProjectionCenterY | 0x800621EC | `ori a1,zero,0xef` | 340500EF |
+    | ProjectionDistance | 0x800621F0 | `ori a2,zero,0x200` | 34060200 |
+    | DisplayHeight | 0x8006229C | `ori s4,zero,0xf0` | 341400F0 |
+    | DisplayWidth | 0x80062488 | `ori a3,zero,0x140` | 34070140 |
+    | CameraTargetHeight | 0x800278F8 | `ori v0,zero,0x160` | 34020160 |
+    | CameraPitch | 0x8002790C | `ori v0,zero,0x100` | 34020100 |
+    | CameraDistance | 0x8002791C | `ori v0,zero,0x620` | 34020620 |
+    | CameraYawStep | 0x80027958 | `addiu v0,v0,0x6` | 24420006 |
+    | GroundCellSize | 0x8004160C | `ori s4,zero,0x100` | 34140100 |
+    | GroundCellLastTexel | 0x8004165C | `ori v0,zero,0x1f` | 3402001F |
+    | GroundEdge | 0x800417E8 | `addiu v0,v0,-0xc00` | 2442F400 |
+    | GroundShadeDepthBase | 0x80041888 | `ori v1,zero,0x800` | 34030800 |
+    | GroundShadeMax | 0x80041960 | `ori v0,zero,0xff` | 340200FF |
+    | BackdropPanelWidth | 0x80041BD4 | `addiu s4,s4,0x80` | 26940080 |
+    | BackdropPanelCount | 0x80041CCC | `slti v0,s5,0x8` | 2AA20008 |
+    | BackdropTop | 0x80041BD8 | `addiu a2,zero,-0x7c` | 2406FF84 |
+    | BackdropBottom | 0x80041AD0 | `ori s8,zero,0x4` | 341E0004 |
+    | BackdropDistance | 0x80041AC8 | `ori s6,zero,0x9d8` | 341609D8 |
+    | BackdropScale | 0x80041B18 | `ori v0,zero,0x7000` | 34027000 |
+    | BackdropLastTexel | 0x80041CB4 | `ori v0,zero,0x7f` | 3402007F |
+    | BackdropScrollMask | 0x80041E34 | `andi v1,v1,0x3ff` | 306303FF |
+    | FrameVSyncInterval | 0x80062474 | `ori a0,zero,0x3` | 34040003 |
+    | Couleurs de fond | 0x80082C30 | 8 × 3 mots | les 24 valeurs du design |
+
+  - Fonctions de bibliothèque, reconnues à leurs instructions : 0x800780CC construit une rotation à partir de trois
+    angles ; 0x80077C48 charge la rotation dans le GTE (registres 0 à 4) et 0x80077CD8 la translation (5 à 7) ;
+    0x80077D7C transforme un point (MVMVA) ; 0x80077344 projette quatre points (RTPT en tête).
+  - L'arène est tirée au hasard : `main` appelle 0x80079B4C, le `rand` du BIOS (table A0, fonction 0x2F), puis garde
+    3 bits (`andi a0,v0,0x7` en 0x800623F8). Niveau : CERTAIN pour le tirage parmi 8.
+  - Reste : comparer ces noms à ceux de Ghidra, quand le serveur ReVa tourne.
+- [x] ✅ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
   - quatre captures à des angles connus, pour comparer le cadrage ;
   - le sens de rotation à l'écran ;
   - la durée réelle d'un tour ;
   - le numéro de l'arène choisie, sur trois lancements.
 
   Garder les captures hors de git. Validation : valeurs notées ici et sens reporté dans le design (décisions 2 et 6). Cette tâche peut se faire pendant la session prévue avant le morceau 3 ; elle ne bloque que la tâche 4.2 et le sens définitif de la tâche 3.4.
+  - Fait (2026-12-23), PCSX-Redux sans fenêtre, sur des copies des sauvegardes 2 et 6 (juste avant un combat) :
+    - caméra lue en mémoire : inclinaison 256, hauteur 352, distance 1568, comme dans le design ;
+    - l'angle avance de 6 unités toutes les 3 images de l'écran. Un tour dure 34,2 s (2046 images mesurées, à 59,826 Hz) ;
+    - captures aux angles 642, 1140, 1638 et 2142, puis à trois angles figés (642, 1638, 3000) pour écarter le retard
+      d'affichage. Elles sont hors de git ;
+    - sens de rotation : celui du design. À angle figé, le décor de CasaEngine tombe au même endroit (tâche 4.2) ;
+    - arène : les deux sauvegardes donnent l'arène 4. Trois lancements depuis les menus n'ont pas été faits : le code
+      montre un tirage au hasard (tâche 1.1), ce qui répond à la question.
 - [x] ✅ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit de `origin/main` qui contient les ADR-0321 et 0387 (`5ad7c518a` au moins), avec ses propres sous-modules. Vérifier d'abord si `add-casaengine-project-converter` l'a déjà fait. Validation : les deux builds et tous les tests passent ; l'écran titre généré se charge comme avant.
   - Fait (2026-12-23) :
     - le sous-module est déjà sur `b903bb613`, avancé par la branche du convertisseur ; il contient les ADR-0321 et 0387. Ses sous-modules et `PsxSdkMonogame` sont initialisés ;
