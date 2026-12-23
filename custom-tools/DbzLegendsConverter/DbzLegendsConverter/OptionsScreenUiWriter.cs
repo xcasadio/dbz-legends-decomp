@@ -73,6 +73,8 @@ public static class OptionsScreenUiWriter
         background.Name = BackgroundElement;
         background.SetProperty("Opacity", "0");
         back.AddChild(background);
+        // The band and the logo belong to the mode menu below: they neither come nor go with this screen.
+        back.AddChild(Image(source.Sprite("menu-band")));
         panel.AddChild(back);
 
         UIScreenNode values = TitleScreenUiWriter.Canvas(ValuesElement);
@@ -92,6 +94,8 @@ public static class OptionsScreenUiWriter
         title.Name = TitleElement;
         SetTransform(title, RiseTransform(motion, motion.RiseStart[0]));
         front.AddChild(title);
+
+        front.AddChild(Image(source.Sprite("menu-logo")));
 
         foreach (UIScreenNode layer in OptionsMessages.BuildBusyLayers(source))
             panel.AddChild(layer);

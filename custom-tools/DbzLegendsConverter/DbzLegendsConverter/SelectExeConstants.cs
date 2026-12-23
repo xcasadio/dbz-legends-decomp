@@ -17,6 +17,26 @@ public sealed class SelectExeConstants
         // FUN_80030698: GsInitGraph(0x140, 0xf0, ...). GsInit3D then puts the origin at the centre.
         new ExeConstant("display.width", 0x800306B0, 0x3404, "ori a0,zero,0x140"),
         new ExeConstant("display.height", 0x800306B4, 0x3405, "ori a1,zero,0xf0"),
+        // BuildModeMenuScreen @ 0x8002EA8C: the vertical band and the logo of the mode menu, which stay in the options screen.
+        // The two are on one 8-bit page. The band is sprite 0x3C, copied to 0x28; the logo is sprite 10, copied to 0.
+        new ExeConstant("menu.tpage", 0x8002EB38, 0x3409, "ori t1,zero,0xe"),
+        new ExeConstant("menu.height", 0x8002EB7C, 0x3402, "ori v0,zero,0xf0"),
+        new ExeConstant("menu.clutX", 0x8002EBB8, 0x3402, "ori v0,zero,0x100"),
+        new ExeConstant("menu.clutY", 0x8002EBCC, 0x3402, "ori v0,zero,0x1f0"),
+        new ExeConstant("menu.attributeHigh", 0x8002EBE0, 0x3C02, "lui v0,0x100"),
+        new ExeConstant("band.u", 0x8002EB44, 0x3406, "ori a2,zero,0x9"),
+        new ExeConstant("band.width", 0x8002EB48, 0x3405, "ori a1,zero,0x3b"),
+        new ExeConstant("band.x", 0x8002EC94, 0x2403, "addiu v1,zero,-0x78"),
+        // The logo moves by the same steps in x and in y until x reaches its end.
+        new ExeConstant("logo.startX", 0x8002F3FC, 0x2402, "addiu v0,zero,-0x29"),
+        new ExeConstant("logo.startY", 0x8002F408, 0x2402, "addiu v0,zero,-0x59"),
+        new ExeConstant("logo.u", 0x8002F414, 0x3402, "ori v0,zero,0x48"),
+        new ExeConstant("logo.v", 0x8002F420, 0x3402, "ori v0,zero,0x7"),
+        new ExeConstant("logo.width", 0x8002F42C, 0x3402, "ori v0,zero,0xa0"),
+        new ExeConstant("logo.height", 0x8002F438, 0x3402, "ori v0,zero,0x28"),
+        new ExeConstant("logo.pivotX", 0x8002F45C, 0x3402, "ori v0,zero,0x9f"),
+        new ExeConstant("logo.pivotY", 0x8002F468, 0x3402, "ori v0,zero,0x27"),
+        new ExeConstant("logo.endX", 0x8002F7C8, 0x2842, "slti v0,v0,0x9f"),
         // BuildOptionsScreen @ 0x8002B2DC: the background, two halves of one 8-bit image.
         new ExeConstant("background.leftTPage", 0x8002B384, 0x3403, "ori v1,zero,0x10"),
         new ExeConstant("background.rightTPage", 0x8002B3AC, 0x3402, "ori v0,zero,0x12"),

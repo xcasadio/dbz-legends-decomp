@@ -9,12 +9,29 @@ namespace DbzLegendsConverter.Tests;
 public class SelectExeConstantsTests
 {
     // The values of the C# port, DbzLegendsRemaster/SELECT_EXE: OptionsScreen.cs, SELECT_EXE_exe.cs (RunOptionsScreen),
-    // ButtonConfigScreen.cs, MemoryCard.cs (ShowCardMessage) and OverlayExit.cs (PadMaskToButtonIndex). The doubles are
+    // MenuIntro.cs, ButtonConfigScreen.cs, MemoryCard.cs (ShowCardMessage) and OverlayExit.cs (PadMaskToButtonIndex). The doubles are
     // written there in full, with their two words.
     public static TheoryData<string, int> PortValues => new()
     {
         { "display.width", 0x140 },
         { "display.height", 0xf0 },
+        { "menu.tpage", 0xe },
+        { "menu.height", 0xf0 },
+        { "menu.clutX", 0x100 },
+        { "menu.clutY", 0x1f0 },
+        { "menu.attributeHigh", 0x100 },
+        { "band.u", 0x9 },
+        { "band.width", 0x3b },
+        { "band.x", -0x78 },
+        { "logo.startX", -0x29 },
+        { "logo.startY", -0x59 },
+        { "logo.u", 0x48 },
+        { "logo.v", 0x7 },
+        { "logo.width", 0xa0 },
+        { "logo.height", 0x28 },
+        { "logo.pivotX", 0x9f },
+        { "logo.pivotY", 0x27 },
+        { "logo.endX", 0x9f },
         { "background.leftTPage", 0x10 },
         { "background.rightTPage", 0x12 },
         { "background.leftX", -0xa0 },

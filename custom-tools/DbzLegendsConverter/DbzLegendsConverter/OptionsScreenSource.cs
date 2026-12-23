@@ -19,11 +19,13 @@ public sealed record OptionsSprite(string Name, string ImageName, Rectangle Sour
 /// <remarks>
 /// GsSortSprite draws a sprite with no scale and no rotation texel for texel, so a rectangle here is the whole
 /// width x height of the game. It is not the rule of the title screen, whose sprites are always quads.
-/// The gamepad is the exception: the game leaves it scaled, so it is a quad with one texel less each way.
+/// The gamepad and the logo are the exceptions: the game leaves them scaled, so each is a quad with one texel less each way.
 /// </remarks>
 public sealed class OptionsScreenSource
 {
     public const string BackgroundImage = "options-background-sheet";
+    /// <summary>The page of the band and the logo of the mode menu.</summary>
+    public const string MenuImage = "menu-sheet";
     public const string SheetImage = "options-sheet";
     public const string MessagesImage = "options-messages";
     public const string GamepadImage = "options-gamepad";
@@ -67,6 +69,9 @@ public sealed class OptionsScreenSource
         Images = new[]
         {
             new OptionsImage(BackgroundImage, DecodeBackground(images, ScreenSize)),
+            new OptionsImage(MenuImage, images.DecodeSprite(
+                Format(PixelMode("menu.attributeHigh")), constants.Get("menu.tpage"), 0, 0, PageSize, constants.Get("menu.height"),
+                constants.Get("menu.clutX"), constants.Get("menu.clutY"))),
             new OptionsImage(SheetImage, sheet),
             new OptionsImage(MessagesImage, images.DecodeSprite(
                 Format(PsxImageDecoder.PsxPixelMode.Bpp4), constants.Get("message.tpage"), 0, constants.Get("message.vOffset"),
@@ -80,6 +85,7 @@ public sealed class OptionsScreenSource
         };
 
         _sprites.Add(new OptionsSprite("options-background", BackgroundImage, new Rectangle(Point.Zero, ScreenSize), Point.Zero));
+        AddModeMenu();
         AddTitleAndLabels();
         AddValueBoxes();
         AddChosenValues();
@@ -138,6 +144,18 @@ public sealed class OptionsScreenSource
         }
 
         return new PsxImageDecoder.RgbaImage(screenSize.X, screenSize.Y, rgba);
+    }
+
+    // BuildOptionsScreen clears the sprites 1 to 0x13 only, and moves the band to sprite 0x3B: the logo and the band of the
+    // mode menu stay where they are.
+    private void AddModeMenu()
+    {
+        _sprites.Add(new OptionsSprite("menu-band", MenuImage,
+            new Rectangle(Get("band.u"), 0, Get("band.width"), Get("menu.height")), OnScreen(Get("band.x"), -Get("menu.height") / 2)));
+        int logoY = Get("logo.startY") + Get("logo.endX") - Get("logo.startX");
+        _sprites.Add(new OptionsSprite("menu-logo", MenuImage,
+            new Rectangle(Get("logo.u"), Get("logo.v"), Get("logo.width") - 1, Get("logo.height") - 1),
+            OnScreen(Get("logo.endX") - Get("logo.pivotX"), logoY - Get("logo.pivotY"))));
     }
 
     private void AddTitleAndLabels()

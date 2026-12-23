@@ -46,6 +46,10 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [ ] 🧪 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
   - Fait : `Audio/menu-music.wav`, copie exacte de la piste, et `Audio/menu-music.sound` (streamé, en boucle depuis le début, bus `Music`). La piste devient une entrée obligatoire ; aucune ou plusieurs pistes `(1).wav`, ou un autre format, sont refusés avant toute écriture. Convertisseur : 295/295.
   - Reste : l'écoute par l'auteur, du début et du passage de boucle, dans l'aperçu de CasaEngine.Editor. Aucun écran ne joue ce son : il ira dans le menu de choix du mode (Q13).
+- [x] ✅ 3.3 Garder le logo et la bande verticale du menu de mode dans Options (décision de l'auteur, Q6 de `add-mode-select-menu`). Validation : contrôles ; comparaison à une capture du jeu.
+  - Fait : image `menu-sheet` (page `0x0E` entière, utile aussi au menu de mode), sprites `menu-band` et `menu-logo`. Places et tailles lues dans `BuildModeMenuScreen @ 0x8002EA8C`. Convertisseur : 385/385.
+  - Capture d'Options au repos faite dans PCSX-Redux le 2026-12-23 : aucun pixel d'écart sur le logo et sur les parties visibles de la bande, à un niveau de couleur près sur 32.
+  - Comme dans le jeu, les deux ne bougent pas pendant l'entrée et la sortie. Tant que le titre ouvre Options directement (Q9), elles apparaissent donc d'un coup sur le noir ; le menu de mode les aura déjà à l'écran.
 
 ## 4. Réglages et sauvegarde
 

@@ -40,6 +40,8 @@ public sealed class OptionsAssetWriterTests : IDisposable
     [InlineData("options-choice-player2", 32, 240, 32, 16, 188, 128)]
     [InlineData("buttons-header", 112, 128, 80, 16, 32, 16)]
     [InlineData("buttons-defaults", 0, 0, 80, 16, 32, 223)]
+    [InlineData("menu-band", 9, 0, 59, 240, 40, 0)]
+    [InlineData("menu-logo", 72, 7, 159, 39, 160, 192)]
     [InlineData("buttons-gamepad", 0, 0, 127, 79, 176, 104)]
     [InlineData("button-action-change-view", 0, 192, 112, 16, 32, 36)]
     [InlineData("message-cancel", 88, 32, 136, 16, 96, 140)]
@@ -71,9 +73,9 @@ public sealed class OptionsAssetWriterTests : IDisposable
         // A screen names its images by their catalog name, so no image shares the name of a sprite.
         Assert.Empty(_source.Images.Select(image => image.Name).Intersect(_source.Sprites.Select(sprite => sprite.Name)));
 
-        // Background, title, 4 labels, 9 values, 9 chosen values, header, 2 players, 11 actions, defaults, gamepad, 9 message parts.
-        Assert.Equal(49, _source.Sprites.Count);
-        Assert.Equal(49, _source.Sprites.Select(sprite => sprite.Name).Distinct().Count());
+        // Background, band, logo, title, 4 labels, 9 values, 9 chosen values, header, 2 players, 11 actions, defaults, gamepad, 9 message parts.
+        Assert.Equal(51, _source.Sprites.Count);
+        Assert.Equal(51, _source.Sprites.Select(sprite => sprite.Name).Distinct().Count());
         foreach (OptionsSprite sprite in _source.Sprites)
         {
             var loaded = new SpriteData();
