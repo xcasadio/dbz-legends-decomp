@@ -49,8 +49,8 @@ Commandes :
 
 ## 2. Lecteurs et données
 
-- [ ] ⏳ 2.1 Écrire `FaceLoader` dans `PsxFormats` et l'utiliser dans `FACE_B_View`. Validation : tests sur un fichier fabriqué, une taille fausse et le vrai disque (38 têtes, 3 dessins) ; build de l'analyseur.
-- [ ] ⏳ 2.2 Écrire `BattleHudImageLoader` dans `PsxFormats` et l'utiliser dans `OV_CHR_A_View`. Validation : tests des tailles de chaque bloc et d'un fichier tronqué ; build de l'analyseur.
+- [x] ✅ 2.1 Écrire `FaceLoader` dans `PsxFormats` et l'utiliser dans `FACE_B_View`. Validation : tests sur un fichier fabriqué, une taille fausse et le vrai disque (38 têtes, 3 dessins) ; build de l'analyseur.
+- [x] ✅ 2.2 Écrire `BattleHudImageLoader` dans `PsxFormats` et l'utiliser dans `OV_CHR_A_View`. Validation : tests des tailles de chaque bloc et d'un fichier tronqué ; build de l'analyseur.
 - [ ] ⏳ 2.3 Écrire `BattleRulesConstants` : valeurs des règles et de l'affichage, avec le contrôle des instructions. Validation : tests des valeurs du design et d'une instruction modifiée.
 - [ ] ⏳ 2.4 Écrire les types et schémas de données (`battle-rules`, `battle-hud-settings`, `default-battle`), et les documents du convertisseur. Validation : les documents générés se relisent ; durées en secondes contrôlées.
 - [ ] ⏳ 2.5 Écrire la planche des portraits et ses 114 sprites. Validation : tests du nombre, des tailles et du lien avec le numéro du personnage ; empreintes comparées à un décodeur écrit à part.
