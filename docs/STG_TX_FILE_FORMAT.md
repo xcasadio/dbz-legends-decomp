@@ -27,7 +27,8 @@ The data of the first record starts right after the table.
 | Backdrop CLUT | (0, 484) | 256 words | 256 colours |
 
 The console never draws the last row and column of a ground cell (texels 31 and 63) nor of a backdrop view (texel 127):
-the texture coordinates stop on them (0x8004165C, 0x80041CB4).
+the texture coordinates stop on them (0x8004165C, 0x80041CB4). They still belong to the drawing, and the converter keeps
+them.
 
 ## Unknown
 

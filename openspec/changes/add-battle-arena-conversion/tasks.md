@@ -16,8 +16,8 @@ Commandes :
 
 ## 1. Preuves et socle
 
-- [ ] 🧪 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
-  - Fait (2026-12-23), sans Ghidra : ReVa ne répond pas. Les instructions sont lues directement dans `VS.EXE`. Chaque
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
+  - Fait (2026-12-23). Les instructions ont d'abord été lues directement dans `VS.EXE`, puis relues dans Ghidra. Chaque
     constante du convertisseur est à l'adresse attendue, et le programme refait ce contrôle à chaque conversion :
 
     | Constante | Adresse | Attendu | Trouvé |
@@ -53,7 +53,27 @@ Commandes :
   - Choix de l'arène : `main` appelle 0x80079B4C, le `rand` du BIOS (table A0, fonction 0x2F), puis garde 3 bits
     (`andi a0,v0,0x7` en 0x800623F8). Niveau : CERTAIN. Le tirage part d'un `srand` sans source de hasard visible
     (étude du combat) : le jeu retombe PROBABLEMENT toujours sur la même arène.
-  - Reste : comparer ces noms à ceux de Ghidra, quand le serveur ReVa tourne.
+  - Relu dans Ghidra le 2026-12-23, en lecture seule, par le serveur ReVa (`/VS.EXE`). Les 23 mots d'instruction et les 24
+    valeurs de couleur ci-dessus y sont identiques : 0 écart. Fonctions :
+
+    | Adresse | Attendu | Trouvé dans Ghidra |
+    |---|---|---|
+    | 0x80062134 | `main` : `SetupGeometry(160, 239, 512, …)`, `rand() & 7`, attente de 3 vblanks | `main` : `SetupGeometry(0xa0, 0xef, 0x200, …)`, `InitBattleStageAssets(rand() & 7)`, `VSync(3)` |
+    | 0x800414EC | `InitBattleStageAssets` : fichier et couleur de fond de l'arène, grille de 23 × 23 cases de 256 | même nom ; `VariantBackgroundColorTable`, deux boucles jusqu'à 0x17, pas de 0x100, texels 0 à 0x1F |
+    | 0x80041724 | `DrawStageGroundGrid` : départ à −0xC00, teinte selon la profondeur | même nom ; −0xC00, `0xff − (d >> 4)`, au plus 0xFF |
+    | 0x80041AA8 | `InitializeStageBackdropStrip` : 8 panneaux de 0x80, de −0x7C à 4, z = 0x9D8, échelle 7, 7, 1 | même nom ; mêmes valeurs, texel 0x7F |
+    | 0x80041D20 | `DrawStageBackdropStrip` : défilement modulo 0x400, bande placée par la vue | même nom ; `& 0x3ff`, puis `RotTrans` de (−T.x, 0, distance − T.z) |
+    | 0x80027670 | `RunBattleCameraTask` : inclinaison 0x100, lacet + 6, hauteur 0x160, distance 0x620 | même nom ; mêmes valeurs, dans la même branche |
+    | 0x800411B4 | calcul de la vue de l'image | sans nom (`FUN_800411b4`) ; rotation, translation du pivot, distance ajoutée en z |
+    | 0x80061BD8 | chargeur de `STGxTX.B` : bloc 0 en LZSS, bloc 1 brut | sans nom (`FUN_80061bd8`) ; type 0 `DecompressLZSS`, type 1 `LoadImage` direct, 7 mots par bloc |
+    | 0x800780CC | rotation à partir de trois angles | `RotMatrix` |
+    | 0x80077D7C | transforme un point et ajoute la translation | `RotTrans` |
+    | 0x80077C48 | charge la rotation dans le GTE | `SetRotMatrix` |
+    | 0x80077CD8 | charge la translation dans le GTE | `SetTransMatrix` |
+    | 0x80077344 | projette quatre points | `RotAverage4` |
+    | 0x80079B4C | `rand` du BIOS | `rand` |
+
+  - Aucun écart. Rien n'a été renommé ni modifié dans Ghidra : les deux fonctions sans nom y restent sans nom.
 - [x] ✅ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
   - quatre captures à des angles connus, pour comparer le cadrage ;
   - le sens de rotation à l'écran ;
@@ -127,7 +147,7 @@ Commandes :
 
 ## 4. Vérification
 
-- [ ] 🧪 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
+- [x] ✅ 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
   - Fait par l'agent (2026-12-23) : conversion complète en 4 s ; `git status` ne montre aucun fichier généré. Sur des
     copies temporaires du projet :
     - lanceur : les 8 arènes s'affichent, sans erreur ni avertissement dans le journal. Pour l'arène 1, l'image à 37,2 s
@@ -138,7 +158,10 @@ Commandes :
     - la vue d'édition s'ouvre près de l'origine, au ras du sol : il faut reculer la caméra ou lancer Play.
   - Après la correction du rayon (`d515675`), les 8 arènes ont été reconverties et réaffichées dans le lanceur, sans erreur
     ni avertissement. Le passage dans l'éditeur n'a pas été refait : seules les dimensions du cylindre ont changé.
-  - Reste : l'auteur regarde les 8 arènes.
+  - Réponse de l'auteur (2026-12-23), après avoir ouvert l'arène 4 dans l'éditeur, Play compris : « brouillard OK ». La
+    phrase proposée couvrait l'éditeur, la démo Fog et les arènes.
+  - Accord de l'auteur (2026-12-23) : « arènes OK ». Il valide les 8 arènes : l'arène 4 vue dans l'éditeur, les 8 vues sur
+    l'image `final-8-arenas.png` (captures du lanceur, hors dépôt).
 - [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
   - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
 
@@ -159,16 +182,43 @@ Commandes :
     étape et compare les lignes d'écran.
   - Les 3 pixels à mi-hauteur viennent de la console, qui étire ses images sans correction de perspective : le calcul
     donne 2,9 lignes à mi-hauteur, 0 au pied et en haut. Ce défaut n'est pas recréé.
-  - Bloqué : deux écarts dépassent la spec et demandent une décision de l'auteur.
+  - Les deux écarts trouvés :
     - **Question 1, sol trop terne.** Le jeu éclaircit le sol jusqu'au blanc ; une couleur de brouillard CasaEngine s'arrête
       à 1, donc les sols clairs (arènes 4 à 8 surtout) sont plus ternes. Recommandé : un petit changement OpenSpec dans
       CasaEngine, avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1,
       et une case « sans brouillard » par matériau. Le brouillard deviendrait simple et juste à toute hauteur de caméra.
       Autre choix : garder le rendu actuel.
-    - **Question 2, horizon courbé.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc l'horizon
-      est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop bas près
-      des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Recommandé : l'accepter et l'écrire dans la spec, car le morceau 3 reprendra ce décor. Autre choix :
-      changer de décor dès maintenant.
+      Réponse de l'auteur (2026-12-23) : « OK testes le rendu si c'est une feature moderne ». C'en est une : Godot a
+      `Environment.fog_light_energy` et `BaseMaterial3D.disable_fog`. Le plan est le changement CasaEngine
+      `add-fog-color-intensity` ; un prototype jetable a mesuré le rendu.
+      Mesuré avec le prototype (arènes 1, 4 et 8) : l'écart de couleur moyenne du sol va de 7 à 36 niveaux avant, et de
+      5 à 7 après, avec une intensité de 8 et une fin de 57344. Le motif du sol reste moins contrasté que dans le jeu.
+      Détail : design du changement CasaEngine, « Essai de rendu » (commit `41ff74cfa`, branche locale).
+      **Fait (2026-12-23)**, après la réponse de l'auteur « OK brouillard ». Le sous-module avance sur la branche locale
+      `xcasadio/fog-color-intensity` (à remplacer par le commit de `main` après la fusion). Les 8 arènes utilisent
+      `color_intensity` 8 et des montagnes en `disable_fog` (design, décision 5). Mesuré avec le vrai code, moyenne de
+      trois angles, écart au jeu de la composante la plus éloignée, sur 255 :
+
+      | Sol | Arène 1 | Arène 4 | Arène 8 |
+      |---|---|---|---|
+      | Lignes 170 à 173, pied des montagnes | 13 → 6 | 32 → 5 | 31 → 6 |
+      | Lignes 178 à 182 | 11 → 6 | 32 → 6 | 29 → 6 |
+      | Lignes 200 à 203 | 7 → 7 | 32 → 6 | 25 → 7 |
+      | Lignes 228 à 235, premier plan | 7 → 6 | 36 → 5 | 21 → 5 |
+
+      Captures des 8 arènes regardées, avant et après. Dans les arènes 2, 3, 5, 6 et 7, comparées pixel par pixel, le
+      décor et le ciel n'ont pas changé. `DbzLegendsConverter.Tests` : 230 sur 230.
+      Rendu accepté par l'auteur le 2026-12-23 : « brouillard OK » (contexte à la tâche 4.1).
+      **Travail fait** : `8a74bd2` (réglages des arènes), `0092e28` (test de la part de sol cachée) et `c23c0fb`
+      (sous-module). La tâche n'attend plus que l'archivage du changement CasaEngine `add-fog-color-intensity`, puis
+      l'avancée du sous-module sur le commit de `main` qui le contient.
+    - **Question ouverte, contraste du sol.** Même sans brouillard, le motif du sol est moins contrasté que dans le jeu
+      (12,5 contre 17,2 dans l'arène 1). Non étudié, sur demande de l'auteur.
+    - **Question 2, horizon courbé : répondue.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc
+      l'horizon est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop
+      bas près des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Réponse de l'auteur (2026-12-23) :
+      « ok pour l'instant on verra plus tard ». L'écart est écrit dans la spec comme limite provisoire, à revoir avec la
+      caméra de combat (morceau 3).
 
 ## 5. Documentation et fin
 
@@ -185,3 +235,23 @@ Commandes :
   - Limites : `Tools/check-docs.sh` non lancé (trop lent ici ; liens contrôlés à la tâche 5.1) ; suite complète de
     CasaEngine non lancée, car le moteur n'est pas modifié ; une valeur fausse mais utilisable dans `VS.EXE` n'est pas
     détectée.
+
+## 6. Demandes de l'auteur du 2026-12-23
+
+- [x] ✅ 6.1 Afficher les mondes de combat dans toute la fenêtre, à sa vraie résolution (design, décision 6). Validation : tests de la déclaration et de la couverture en 4:3 et 16:9 ; captures regardées.
+  - Fait (2026-12-23) :
+    - captures du launcher, arène 1 : en 960×720, image identique au pixel près à celle d'avant ; en 1280×720, le
+      centre de 960 pixels est identique à l'image 4:3, et le décor va jusqu'aux deux bords, sans bande noire.
+      L'arène 4 est aussi regardée en 1600×900. L'écran titre garde ses bandes en 1280×720 ;
+    - accord de l'auteur (2026-12-23) sur l'affichage dans toute la fenêtre : « brouillard OK » (contexte à la tâche 4.1) ;
+    - tests : déclaration des 8 mondes, écran titre sans déclaration, et sol, décor puis ciel sur toute la largeur en
+      4:3, 16:9 et 21:9 ;
+    - limite : l'horizon courbé se voit plus en 16:9 (18 lignes au bord au lieu de 10, sur 240). Proposition, avec la
+      caméra de combat (morceau 3) : un décor lointain attaché à la caméra.
+- [x] ✅ 6.2 Garder les images entières du sol et des montagnes (design, décisions 3 et 4). Validation : preuve par famille dans le design ; tests des pixels, des raccords, de l'échelle et du point de départ ; captures avant et après regardées.
+  - Fait (2026-12-23) :
+    - 16 images regardées et mesurées : toutes gardent leurs dernières lignes et colonnes, aucun défaut trouvé ;
+    - `DbzLegendsConverter.Tests` : 222 sur 222 ;
+    - captures du launcher en 1280×720, arènes 1, 2, 3 et 8, avant et après : même cadrage, raccords du sol et des deux
+      vues sans coupure visible ;
+    - ces points remplacent ceux des tâches 2 à 4 qui parlaient d'images de 62×62 et de 254×127.
