@@ -58,7 +58,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
   - Fait : solution du convertisseur, `CasaEngine.Launcher` et `CasaEngine.Tests` compilés sans erreur. Convertisseur : 344/344. Dans le Launcher, le titre ouvre Options, et l'écran à l'arrêt est identique au pixel près à celui d'avant.
   - `89079c703` d'abord, puis `814dc0800`, qui le contient : le démarrage des réglages prend un paramètre de plus, et seul `ScreenHost` (tests) a dû suivre. Convertisseur : 365/365.
   - Puis `061506512`, quatre corrections de relecture sans changement d'API ni de format : les trois projets compilent, convertisseur 417/417.
-  - Reste : les tests de CasaEngine, par groupes, en fin de lot.
+  - La suite de CasaEngine n'a **pas** été lancée sur ce commit. Décision du coordinateur, 2026-12-23 : la branche passera sur le moteur commun (`D:/development/repo/ce-union`), dont la suite complète couvrira ce code. La tâche reste 🧪 jusque-là.
 - [x] ✅ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`.
   - Fait : `PlayerSettingsWriter` écrit `player-settings.userSettings` (`audio.output`, `game.difficulty`), nommé par la clé `UserSettings` du projet. Convertisseur : 348/348.
   - Les touches des joueurs (`input.player1`, `input.player2`) y sont depuis 5.1.
@@ -86,7 +86,9 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 - [x] ✅ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code.
   - Fait. Parcours complet dans CasaEngine.Launcher, au clavier : changer 音楽 et 難易度, échanger deux touches, セーブ, relancer, retrouver les valeurs, 初期設定.
-- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : attend l'auteur.
+- [x] ✅ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Accord de l'auteur le 2026-12-23** : « options OK », après l'essai de la version `e0b26ef`.
+  - La phrase à laquelle l'auteur répondait couvrait les réglages, l'échange des touches, la sauvegarde puis la relance, la deuxième manette si l'auteur en a une, et trois écarts avec le jeu : le fondu des valeurs, les traits bleu et jaune, les lignes échangées qui glissent à gauche.
+  - L'auteur n'a pas dit si la deuxième manette avait été essayée. L'écoute de la musique du menu (3.2) n'est pas couverte.
 - [x] ✅ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite.
   - Fait : `UIGamePads` vaut `[1, 2]` dans le fichier de projet. Convertisseur : 417/417. L'effet avec deux vraies manettes reste à voir par l'auteur (6.2).
 - [x] ✅ 6.4 Corrections demandées par l'auteur (« OK audit », 2026-12-23) : manette à l'échelle 1, retards d'ordre d'exécution retirés, images entières. Validation : contrôles ; captures avant et après.
