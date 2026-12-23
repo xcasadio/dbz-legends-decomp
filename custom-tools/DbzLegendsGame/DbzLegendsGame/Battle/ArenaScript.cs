@@ -79,6 +79,10 @@ public class ArenaScript : GameplayProxy
 
     public override void OnBeginPlay(World world)
     {
+        ArgumentNullException.ThrowIfNull(world);
+        // The engine draws the collision volumes unless the game says no.
+        if (world.Game.PhysicsDebugViewRendererComponent is { } volumes)
+            volumes.DisplayPhysics = false;
     }
 
     public override void OnEndPlay(World world)

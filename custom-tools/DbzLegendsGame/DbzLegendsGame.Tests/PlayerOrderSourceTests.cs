@@ -43,6 +43,19 @@ public sealed class PlayerOrderSourceTests
         Assert.Equal(FighterOrders.None, Step());
     }
 
+    [Theory]
+    [InlineData("dash-up", DashSide.Up)]
+    [InlineData("dash-back", DashSide.Back)]
+    [InlineData("dash-left", DashSide.Left)]
+    [InlineData("dash-right", DashSide.Right)]
+    public void Two_quick_presses_give_one_dash_to_the_next_step_only(string sequence, DashSide side)
+    {
+        Frame(sequence);
+        Frame();
+        Assert.Equal(new FlightOrders { Dash = side }, Step().Flight);
+        Assert.Equal(FighterOrders.None, Step());
+    }
+
     [Fact]
     public void Only_one_step_of_a_frame_gets_a_press()
     {

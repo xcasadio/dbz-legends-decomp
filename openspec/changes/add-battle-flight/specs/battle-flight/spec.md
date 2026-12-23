@@ -181,15 +181,10 @@ En combat, la caméra SHALL cadrer les deux combattants selon leur taille à l'�
 
 Preuve : angle, inclinaison et maximum lus dans `RunBattleCameraTask` 0x80027670, et mesurés. Niveau : CERTAIN. Le cadrage à l'écran est un écart voulu par l'auteur (2026-12-23).
 
-#### Scenario: Combattants visibles
+#### Scenario: Combattants visibles et entiers
 
 - **WHEN** les combattants vont n'importe où dans l'arène
-- **THEN** leurs pieds et un point à 100 unités au-dessus restent dans l'image, en 4:3 et en 16:9
-
-#### Scenario: Distances du réglage
-
-- **WHEN** les combattants sont immobiles, écartés en largeur, à (H, V) = (100, 0), (400, 0), (800, 0), (100, 300) et (400, 768), en 4:3
-- **THEN** la distance vaut 738, 1138, 1946, 2128 et 3840, à 1 % près
+- **THEN** la plus grande image d'un combattant tient en entier dans le cadre pour chacun des deux, en 4:3 et en 16:9
 
 #### Scenario: Décor autour des combattants
 
@@ -220,13 +215,13 @@ Preuve : `RunBattleCameraTask` 0x80027670, 80 pas au moins (0x8002796C). Niveau 
 
 ### Requirement: Monde d'essai du vol
 
-Le convertisseur SHALL écrire un monde où le joueur dirige un combattant face à un adversaire immobile, placés en (160, 0, 0) et (−160, 0, 0) dans les axes du jeu. Le projet SHALL continuer de démarrer sur l'écran titre.
+Le convertisseur SHALL écrire un monde où le joueur dirige un combattant face à un adversaire immobile, placés en (160, 0, 0) et (−160, 0, 0) dans les axes du jeu, et un second où l'adversaire est à 400 unités de haut. Chacun SHALL avoir son fichier de lancement. Le projet SHALL continuer de démarrer sur l'écran titre.
 
 Preuve : positions, `InitSlotRecords` 0x800594B4 et 0x80083DBA. Niveau : CERTAIN.
 
 #### Scenario: Ouvrir le monde
 
-- **WHEN** l'auteur ouvre ce monde dans l'éditeur, puis Play
+- **WHEN** l'auteur ouvre `fighter-flight.json` ou `fighter-flight-air.json`
 - **THEN** il voit le plan d'ouverture, appuie sur START et peut voler, esquiver et charger
 
 ### Requirement: Aucune ressource du jeu dans git

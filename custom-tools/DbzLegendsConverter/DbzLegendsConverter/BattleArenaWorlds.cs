@@ -1,7 +1,9 @@
 using CasaEngine.Framework.Rendering.Environment;
+using CasaEngine.Framework.Rendering.Models;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
+using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -31,15 +33,25 @@ public static class BattleArenaWorlds
         // The default mode ignores the colour of the world and shows the one of the view.
         world.EnvironmentSettings.BackgroundMode = EnvironmentBackgroundMode.SolidColor;
         world.EnvironmentSettings.BackgroundColor = BackgroundColor(constants.BackgroundColors[arena.Number - 1]);
+        // It keeps the backdrop behind what the camera looks at.
+        world.GameplayProxyClassName = typeof(ArenaScript).FullName;
+        // The rules of a battle run at this step, so that a fight is the same at every frame rate.
+        world.CharacterMotionFixedTimeStep = 1f / 60;
         SetFog(world.EnvironmentSettings.Fog, constants, arena.Ground);
         return world;
     }
 
-    public static Entity ModelEntity(string worldName, string name, Guid modelId)
+    /// <param name="priority">The higher one is drawn over the other.</param>
+    public static Entity ModelEntity(string worldName, string name, Guid modelId, int priority, Vector3 place)
         => new(Ids.For($"entity:{worldName}:{name}"))
         {
             Name = name,
-            RootComponent = new StaticModelComponent { Name = name, StaticModelAssetId = modelId },
+            RootComponent = new StaticModelComponent
+            {
+                Name = name, StaticModelAssetId = modelId, LocalPosition = place,
+                // The game draws the scenery first: the ground never hides the feet of a fighter.
+                RenderLayer = MeshRenderLayer.Background, BackgroundPriority = priority,
+            },
         };
 
     /// <summary>The colour as the console shows it: 5 bits per component, widened like the texels of the pictures.</summary>

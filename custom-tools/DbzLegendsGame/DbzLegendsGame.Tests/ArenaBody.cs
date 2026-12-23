@@ -9,11 +9,12 @@ namespace DbzLegendsGame.Tests;
 /// </summary>
 internal sealed class ArenaBody(Vector3 position, bool hasLimits = true) : IFighterBody
 {
-    private static readonly Vector3 Minimum = new(-480, 0, -480), Maximum = new(480, 768, 480);
+    public static readonly Vector3 Minimum = new(-480, 0, -480), Maximum = new(480, 768, 480);
 
     private Vector3 _velocity;
 
-    public Vector3 Position { get; private set; } = position;
+    /// <summary>Set by what moves the fighter besides its own movement, which goes on.</summary>
+    public Vector3 Position { get; set; } = position;
     public bool IsBlocked { get; private set; }
     public bool IsOnGround => Position.Y <= Minimum.Y;
 

@@ -49,13 +49,20 @@ public sealed class GameInputWriterTests : IDisposable
     public void Each_action_is_on_the_button_the_game_gives_it()
     {
         GameInputWriter.Write(SelectExeConstants.Read(GameData.File(ConverterInputs.SelectExe)),
-            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)));
+            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), 0.2f);
         var mapping = new ButtonsMapping();
         mapping.Load(JObject.Parse(File.ReadAllText(Path.Combine(_output, GameInputWriter.RelativePath))));
 
         Assert.Equal(
             GameRows.Concat(new[] { (Buttons.DPadRight, "right"), (Buttons.DPadLeft, "left"), (Buttons.Start, "start") }),
             mapping.Buttons.Select(entry => (entry.KeyButton.GamePadButton, entry.Name)));
-        Assert.All(mapping.Buttons, entry => Assert.Equal(InputDevices.NoDevice, entry.AlternativeKeyButton.InputDevice));
+        // Each action also has a key of its own.
+        Assert.All(mapping.Buttons, entry => Assert.Equal(InputDevices.Keyboard, entry.AlternativeKeyButton.InputDevice));
+        Assert.Equal(mapping.Buttons.Count, mapping.Buttons.Select(entry => entry.AlternativeKeyButton.Key).Distinct().Count());
+
+        Assert.Equal(
+            [("dash-up", "chase"), ("dash-back", "distance"), ("dash-left", "left"), ("dash-right", "right")],
+            mapping.Sequences.Select(sequence => (sequence.Name, Assert.Single(sequence.Steps).Action)));
+        Assert.All(mapping.Sequences, sequence => Assert.Equal(InputSequenceStep.Repeat(sequence.Steps[0].Action, 2, 0.2f), sequence.Steps[0]));
     }
 }

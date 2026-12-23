@@ -1,6 +1,9 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Assets.Sprites;
+using CasaEngine.Framework.Rendering.Depth;
+using CasaEngine.Framework.Scene.Entities;
+using CasaEngine.Framework.Scene.Entities.Components;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -34,6 +37,24 @@ public static class BattleArenaCloudWriter
     public static string Name(int arena) => $"arena-{arena}-cloud";
 
     public static string SpritePath(int arena) => Path.Combine(BattleArenaWriter.Directory, Name(arena) + ".sprite");
+
+    /// <summary>The clouds of an arena, at the places of the game, always visible (design of add-battle-flight, decision 10).</summary>
+    public static IEnumerable<Entity> BuildEntities(string worldName, int arena, BattleFlightConstants flight)
+    {
+        ArgumentNullException.ThrowIfNull(flight);
+        return flight.Clouds.Select((place, i) =>
+        {
+            string name = $"cloud-{i + 1}";
+            StaticSpriteComponent sprite = FighterWorldWriter.Sprite(worldName, name, Name(arena));
+            // The axes of the game: y down, z away.
+            sprite.LocalPosition = new Vector3(place.X, -place.Y, -place.Z);
+            sprite.LocalScale = new Vector3(flight.CloudUnitsPerPixel, flight.CloudUnitsPerPixel, 1);
+            sprite.OrientationMode = SpriteOrientationMode.FaceCamera;
+            sprite.BlendMode = SpriteBlendMode.Additive;
+            sprite.Translucent = true;
+            return new Entity(Ids.For($"entity:{worldName}:{name}")) { Name = name, RootComponent = sprite };
+        });
+    }
 
     public static void Write(IReadOnlyList<BattleArenaCloud> clouds)
     {
