@@ -23,7 +23,8 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 
 ## 2. Décisions
 
-- [ ] ⏳ 2.1 Écrire les choix en fonctions pures : distance, ki bas, garde, aura, continuer, suite, esquive, contre (design, décisions 1, 5, 8 et 11). Validation : tests statistiques de niveau 1 (design, décision 12) pour les six variantes et le profil d'alerte.
+- [x] ✅ 2.1 Écrire les choix en fonctions pures : distance, ki bas, garde, aura, continuer, suite, esquive, contre (design, décisions 1, 5, 8 et 11). Validation : tests statistiques de niveau 1 (design, décision 12) pour les six variantes et le profil d'alerte.
+  - Fait : `FighterAiRules.cs`. L'algorithme du jeu est réécrit dans les tests (`OriginalFighterAi.cs`) et lit les octets de `VS.EXE` : 40 000 tirages de chaque côté, pour les six variantes et le profil d'alerte. Écart au plus : quatre écarts types plus un point.
 - [ ] ⏳ 2.2 Écrire `FighterAi` : états, minuteries et intervalle de réflexion (design, décisions 1 et 4). Validation : tests de niveau 2 à 30, 60 et 144 images par seconde ; même graine, mêmes décisions.
 - [ ] ⏳ 2.3 Ajouter la mémoire, l'alerte et le bonus contre les habitudes d'un joueur (design, décision 7). Validation : tests des trois répétitions, des durées et chances par difficulté, et de l'arrêt du compte à rebours.
 - [ ] ⏳ 2.4 Écrire `FighterAiTargeting` : cible de départ, cible vaincue, riposte de 3 s (spec, « Choix de la cible »). Validation : tests avec des équipes de 1 à 3 combattants.
