@@ -11,9 +11,16 @@ public sealed class ConverterInputs
 
     public static readonly IReadOnlyList<string> RequiredFiles = new[] { TitleExe, TitleB, SelectExe, BootExe, UsagiB };
 
-    private ConverterInputs(string inputDirectory)
+    /// <summary>The folder of the audio tracks extracted from the disc.</summary>
+    public const string TracksDirectory = "tracks";
+
+    /// <summary>The end of the name of track 3 of the disc: the file without a number is track 2.</summary>
+    public const string MenuMusicSuffix = " (1).wav";
+
+    private ConverterInputs(string inputDirectory, string menuMusicPath)
     {
         InputDirectory = inputDirectory;
+        MenuMusicPath = menuMusicPath;
     }
 
     public string InputDirectory { get; }
@@ -28,6 +35,8 @@ public sealed class ConverterInputs
 
     public string UsagiBPath => Path.Combine(InputDirectory, UsagiB);
 
+    public string MenuMusicPath { get; }
+
     /// <summary>Checks that every required file exists before anything is written.</summary>
     /// <exception cref="FileNotFoundException">A required file is missing; the message names it.</exception>
     public static ConverterInputs Open(string inputDirectory)
@@ -40,6 +49,20 @@ public sealed class ConverterInputs
                 throw new FileNotFoundException($"Missing input file '{relativePath}' in '{fullDirectory}'.", path);
         }
 
-        return new ConverterInputs(fullDirectory);
+        return new ConverterInputs(fullDirectory, FindMenuMusic(fullDirectory));
+    }
+
+    /// <summary>The track the menus play. Its name starts with the title of the disc, so it is found by its end.</summary>
+    /// <exception cref="FileNotFoundException">There is not exactly one such file.</exception>
+    public static string FindMenuMusic(string inputDirectory)
+    {
+        string directory = Path.Combine(inputDirectory, TracksDirectory);
+        string[] files = Directory.Exists(directory)
+            ? Directory.GetFiles(directory).Where(file => file.EndsWith(MenuMusicSuffix, StringComparison.OrdinalIgnoreCase)).ToArray()
+            : Array.Empty<string>();
+        if (files.Length != 1)
+            throw new FileNotFoundException($"Expected one input file '*{MenuMusicSuffix}' in '{directory}', found {files.Length}.");
+
+        return files[0];
     }
 }

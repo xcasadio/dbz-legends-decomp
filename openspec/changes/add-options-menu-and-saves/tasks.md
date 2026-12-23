@@ -33,7 +33,9 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## 3. Écran Options
 
 - [ ] ⚠️ 3.1 Générer `options.uiscreen` : quatre lignes, navigation en boucle, entrée et sortie animées, entrée provisoire depuis le titre. Validation : contrôles ; l'écran se charge avec le code du moteur ; durée égale à 30 et 60 images/s. **Bloquée** : tâche 4.3 de `add-casaengine-project-converter` (écran titre animé, faite par la session principale).
-- [ ] ⏳ 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
+- [ ] 🧪 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
+  - Fait : `Audio/menu-music.wav`, copie exacte de la piste, et `Audio/menu-music.sound` (streamé, en boucle depuis le début, bus `Music`). La piste devient une entrée obligatoire ; aucune ou plusieurs pistes `(1).wav`, ou un autre format, sont refusés avant toute écriture. Convertisseur : 295/295.
+  - Reste : l'écoute par l'auteur, du début et du passage de boucle, dans l'aperçu de CasaEngine.Editor. Aucun écran ne joue encore ce son.
 
 ## 4. Réglages et sauvegarde
 

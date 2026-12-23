@@ -1,6 +1,6 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, and the images of the options screens; the author's visual check is open in
+Status: Partial (the animated title screen, and the images and the music of the options screens; the author's visual check is open in
 `openspec/changes/add-casaengine-project-converter`).
 
 ## Summary
@@ -23,7 +23,7 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 ## Code
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
-  `SUB/USAGI.B`).
+  `SUB/USAGI.B`, and the one file of `tracks/` that ends with ` (1).wav`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
   every sprite inside a decoded image.
@@ -43,6 +43,7 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   the default options, with the same instruction check (`ExeConstant.cs`).
 - `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
   screens.
+- `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
 
 ## Title screen images and sprites
@@ -73,6 +74,12 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   Only `buttons-gamepad`, which the game leaves scaled (4168/4096), has one texel less each way.
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
 - No screen uses these sprites yet (`openspec/changes/add-options-menu-and-saves`, section 3).
+
+## Menu music
+
+`Audio/menu-music.wav` is an unchanged copy of track 3 of the disc (`docs/OPTIONS_AND_SAVE_STUDY.md`, 1.6), and
+`Audio/menu-music.sound` streams it in a loop, from its start, on the `Music` bus. A file that is not 44.1 kHz, 16 bit,
+stereo is refused (exit code 4). Nothing plays it yet.
 
 ## Title screen layout
 
@@ -172,4 +179,4 @@ The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 
   2026-12-22: no CasaEngine change).
 
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that
-  name them change too. The PNGs are byte-identical from run to run.
+  name them change too. `SoundAsset` has the same limit. The PNGs are byte-identical from run to run.

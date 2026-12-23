@@ -69,10 +69,26 @@ public class ProgramTests : IDisposable
         Assert.False(Directory.Exists(output));
     }
 
+    [Fact]
+    public void A_missing_music_track_is_refused_before_anything_is_written()
+    {
+        string input = Path.Combine(_root, "data");
+        CopyInputs(input);
+        File.Delete(ConverterInputs.FindMenuMusic(input));
+
+        string output = Path.Combine(_root, "project");
+        Assert.Equal(Program.ExitMissingInput, Program.Main(new[] { input, output }));
+        Assert.False(Directory.Exists(output));
+    }
+
     private static void CopyInputs(string input)
     {
         Directory.CreateDirectory(Path.Combine(input, "SUB"));
         foreach (string file in ConverterInputs.RequiredFiles)
             File.Copy(GameData.File(file), Path.Combine(input, file));
+
+        string music = ConverterInputs.FindMenuMusic(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
+        Directory.CreateDirectory(Path.Combine(input, ConverterInputs.TracksDirectory));
+        File.Copy(music, Path.Combine(input, ConverterInputs.TracksDirectory, Path.GetFileName(music)));
     }
 }

@@ -29,6 +29,7 @@ public static class Program
         TitleScreenSource titleScreen;
         TitleExeConstants titleConstants;
         OptionsScreenSource options;
+        MenuMusicSource menuMusic;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -41,6 +42,7 @@ public static class Program
             // The default options are not written yet, only checked: they wait for the engine's user settings.
             BootExeConstants.Read(inputs.BootExePath);
             options = OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath));
+            menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
         }
         catch (InvalidDataException exception)
         {
@@ -55,7 +57,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count} constants checked.");
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options);
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, menuMusic);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }
