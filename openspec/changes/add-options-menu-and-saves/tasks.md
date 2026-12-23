@@ -84,7 +84,8 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 6. Fin
 
-- [ ] ⚠️ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code. **Bloquée** : sections 3 à 5.
+- [x] ✅ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code.
+  - Fait. Parcours complet dans CasaEngine.Launcher, au clavier : changer 音楽 et 難易度, échanger deux touches, セーブ, relancer, retrouver les valeurs, 初期設定.
 - [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : attend l'auteur.
 - [x] ✅ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite.
   - Fait : `UIGamePads` vaut `[1, 2]` dans le fichier de projet. Convertisseur : 417/417. L'effet avec deux vraies manettes reste à voir par l'auteur (6.2).

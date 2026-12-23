@@ -1,8 +1,8 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, the options screen without its settings, the images of
-the button screen and the menu music; the author's visual check is open in
-`openspec/changes/add-casaengine-project-converter`).
+Status: Partial (the animated title screen, the options screen, the two button screens, the settings of the player and the
+menu music; the author's checks are open in `openspec/changes/add-casaengine-project-converter` and
+`openspec/changes/add-options-menu-and-saves`).
 
 ## Summary
 
@@ -47,7 +47,12 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 - `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
   Yuji Boku drawn over a label of the game. The license of the font is written to `Licenses/` of the project.
 - `DbzLegendsConverter/PlayerSettingsWriter.cs` — the settings of the player (`player-settings.userSettings`): the audio
-  output and the difficulty, with the defaults of `SLPS_003.55`.
+  output, the difficulty and the buttons of both players, with the defaults of `SLPS_003.55`.
+- `DbzLegendsConverter/GameInputWriter.cs` — the actions of the fight and their default buttons
+  (`game-input.buttonsMapping`).
+- `DbzLegendsConverter/OptionsMessages.cs` — the messages of the save and of the load.
+- `DbzLegendsConverter/ButtonScreenMotion.cs`, `ButtonScreenUiWriter.cs` — how the button screen comes and goes, and the
+  two button screens.
 - `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
@@ -83,7 +88,6 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   Only `buttons-gamepad` and `menu-logo`, which the game leaves scaled (4168/4096 and 4078/4096), have one texel less
   each way.
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
-- The button screen is not used yet (`openspec/changes/add-options-menu-and-saves`, section 5).
 
 ## Options screen
 
@@ -97,7 +101,8 @@ limit, and Cancel goes back to the title: a temporary link, held by one `open_sc
 - Every value has a box (`stereoValue`) and a text for when it is chosen (`stereoChoice`). One `selectors` entry
   a row shows the text of the chosen value; left and right change it, in a loop.
 - 音楽 and 難易度 change the settings of the player (below) at once. 1P/2P and セーブ/ロード are states of the screen, kept
-  until the game closes; 2P needs a second gamepad. Confirming 操作設定 does nothing yet.
+  until the game closes; 2P needs a second gamepad. Confirming 操作設定 opens the button
+  screen of the player.
 - `Open` and `Leave` are `animate` actions, one game image a vertical blank (59.826 Hz), 32 images each. A test compares
   every image with the positions of the game.
 - The last two labels jump to the top of the screen when they leave, and hardly move: the executable has the steps 1.44 and
@@ -106,10 +111,28 @@ limit, and Cancel goes back to the title: a temporary link, held by one `open_sc
 - `ui-input.buttonsMapping`: Circle confirms (`B` of a gamepad), Cross cancels (`A`), and a held direction repeats after 13
   images, then every 5 (217 ms and 84 ms).
 
+## Button screens
+
+`Screens/button_config_1p` and `button_config_2p` (`.uiscreen` and `.xaml`), one a player because a screen takes no
+parameter. Both are written by the same code and open over the options.
+
+- 11 rows, one a button, are the `input_binding_rows` of the engine on the setting `input.player1` or `input.player2`.
+  Confirming a row takes it, confirming another exchanges their actions, and Cancel releases a taken row. A change counts at
+  once; only セーブ writes it.
+- The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
+- Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
+  own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
+  none.
+- The entrance (34 images) and the exit (33) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
+  @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
+- What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
+  focused row stays blue and that of the taken row is yellow, the reverse of the game; both rows of an exchange slide to
+  the left; every UI gamepad acts, not only that of the player.
+
 ## Player settings and messages
 
-`player-settings.userSettings` declares `audio.output` (`stereo`, `mono`) and `game.difficulty` (`normal`, `super`,
-`potara`), with the defaults `SLPS_003.55` writes at boot. The engine reads the file of the player when the game starts,
+`player-settings.userSettings` declares `audio.output` (`stereo`, `mono`), `game.difficulty` (`normal`, `super`,
+`potara`), `input.player1` and `input.player2` (the 11 actions of the button screens), with the defaults `SLPS_003.55` writes at boot. The engine reads the file of the player when the game starts,
 `%LOCALAPPDATA%/<ProjectName>/UserSettings/settings.json`; a missing or damaged one leaves the defaults.
 `audio.output` drives the output of the engine (`engine_target`): `mono` sends the same mix to both channels.
 
@@ -120,6 +143,8 @@ limit, and Cancel goes back to the title: a temporary link, held by one `open_sc
 - Behind a message the screen is darkened by half, the rate of the semi-transparent box of the game (0x8002826C).
 - The engine gives a screen its focus on its third frame: a direction pressed in the first two frames of a message still
   moves the row below it.
+
+Gamepads one and two both drive the menus (`UIGamePads` of the project file).
 
 ## Menu music
 
@@ -220,6 +245,10 @@ The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 
   not change the count of vblanks per frame.
 
 ## Limits
+
+- Nothing uses the difficulty or the buttons of the players yet: there is no fight in the CasaEngine project.
+- The CasaEngine submodule points to a commit that is not pushed (`xcasadio/input-rebinding`), so a new clone cannot build
+  the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
   2026-12-22: no CasaEngine change).
