@@ -45,7 +45,7 @@ Commandes :
   | Cible d'une super attaque | jauge mise à 30000, cible de la place 0 mise à 7, place d'en face = 6 | la place 7 perd 500 de santé, la place 6 rien. **La cible est celle du combattant actif** : CERTAIN |
   | Rampe de volume | volume lu à chaque pas | elle avance d'un cran par pas : 82 → 15 en 33 pas au départ d'une super attaque. **Après le dernier K.-O., 82 → 0 en 16 pas** |
   | Affichage pendant une super attaque | capture au pas 25 | panneaux et jauge sont tous sortis de l'écran |
-- [ ] ⏳ 1.3 Corriger `docs/CASAENGINE_BATTLE_STUDY.md` : durée du K.-O., équipe aidée par le multiplicateur, boutons du joueur 2. Validation : relecture ; chaque correction cite son adresse.
+- [x] ✅ 1.3 Corriger `docs/CASAENGINE_BATTLE_STUDY.md` : durée du K.-O., équipe aidée par le multiplicateur, boutons du joueur 2. Validation : relecture ; chaque correction cite son adresse. Fait : trois lignes corrigées, adresses 0x8005A7D8, 0x80055FE4 et 0x80057064.
 
 ## 2. Lecteurs et données
 
