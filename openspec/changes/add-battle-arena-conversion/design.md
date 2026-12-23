@@ -125,6 +125,8 @@ L'orbite demande une durée (`seconds`). Elle vaut un nombre entier de tours, 10
 
 Alternative écartée : `OrbitCameraComponent`. Il ne tourne pas seul ; il faudrait du code de jeu pour le faire avancer.
 
+**Toute la fenêtre (demande de l'auteur, 2026-12-23).** Chaque monde d'arène déclare `"virtual_resolution": { "mode": "Window" }` (`World.UsesWindowResolution`, ADR-0087 et ADR-0300 du moteur). Il n'hérite donc plus du 320×240 en facteur entier du projet, que les menus gardent. La caméra a un champ vertical : la hauteur de l'image ne change pas, et une fenêtre plus large montre plus de décor. Le décor fait le tour complet, donc il couvre toute largeur. En contrepartie, l'horizon courbé (décision 4) se voit plus : au bord, le pied du décor descend de 10 lignes en 4:3 et de 18 lignes en 16:9 (calcul, en lignes de 240).
+
 ### 7. Constantes contrôlées
 
 `VsExeConstants` reprend le modèle de `TitleExeConstants` : nom, adresse, moitié haute de l'instruction, texte désassemblé. La partie commune aux deux tables est partagée, pas copiée. La table des couleurs est lue comme des données ; chaque composante doit tenir entre 0 et 255.

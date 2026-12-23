@@ -27,6 +27,8 @@ public static class BattleArenaWorlds
         string name, string relativePath)
     {
         var world = new World { Name = name, FileName = relativePath };
+        // The project keeps the 320x240 display of the menus; a battle uses the whole window at its real size.
+        world.UsesWindowResolution = true;
         // The default mode ignores the colour of the world and shows the one of the view.
         world.EnvironmentSettings.BackgroundMode = EnvironmentBackgroundMode.SolidColor;
         world.EnvironmentSettings.BackgroundColor = BackgroundColor(constants.BackgroundColors[arena.Number - 1]);

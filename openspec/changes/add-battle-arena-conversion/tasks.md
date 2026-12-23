@@ -213,3 +213,15 @@ Commandes :
   - Limites : `Tools/check-docs.sh` non lancé (trop lent ici ; liens contrôlés à la tâche 5.1) ; suite complète de
     CasaEngine non lancée, car le moteur n'est pas modifié ; une valeur fausse mais utilisable dans `VS.EXE` n'est pas
     détectée.
+
+## 6. Demandes de l'auteur du 2026-12-23
+
+- [x] ✅ 6.1 Afficher les mondes de combat dans toute la fenêtre, à sa vraie résolution (design, décision 6). Validation : tests de la déclaration et de la couverture en 4:3 et 16:9 ; captures regardées.
+  - Fait (2026-12-23) :
+    - captures du launcher, arène 1 : en 960×720, image identique au pixel près à celle d'avant ; en 1280×720, le
+      centre de 960 pixels est identique à l'image 4:3, et le décor va jusqu'aux deux bords, sans bande noire.
+      L'arène 4 est aussi regardée en 1600×900. L'écran titre garde ses bandes en 1280×720 ;
+    - tests : déclaration des 8 mondes, écran titre sans déclaration, et sol, décor puis ciel sur toute la largeur en
+      4:3, 16:9 et 21:9 ;
+    - limite : l'horizon courbé se voit plus en 16:9 (18 lignes au bord au lieu de 10, sur 240). Proposition, avec la
+      caméra de combat (morceau 3) : un décor lointain attaché à la caméra.

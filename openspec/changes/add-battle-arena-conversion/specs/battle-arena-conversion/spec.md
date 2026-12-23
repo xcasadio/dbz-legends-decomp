@@ -118,6 +118,27 @@ Preuve : cible 0x800278F8, inclinaison 0x8002790C, distance 0x8002791C. Niveau :
 - **WHEN** on compare une image du monde généré à une capture du plan d'ouverture du jeu, au même angle
 - **THEN** au centre de l'image, l'horizon, le bas des montagnes et l'échelle du sol sont à la même place, à 3 pixels près dans une image de 320×240
 
+### Requirement: Affichage dans toute la fenêtre
+
+Les mondes de combat SHALL utiliser toute la fenêtre, à sa vraie résolution, au lieu de l'affichage 320×240 du projet. Le champ vertical SHALL rester celui du jeu pour toute forme de fenêtre. Une fenêtre plus large SHALL montrer plus de décor sur les côtés, et le sol et le décor SHALL couvrir toute sa largeur. Les menus SHALL garder l'affichage du projet.
+
+Preuve : demande de l'auteur du 2026-12-23. Ce n'est pas un comportement du jeu d'origine.
+
+#### Scenario: Fenêtre 4:3
+
+- **WHEN** un monde d'arène est affiché dans une fenêtre 4:3
+- **THEN** l'image a le cadrage du jeu et remplit la fenêtre
+
+#### Scenario: Fenêtre 16:9
+
+- **WHEN** un monde d'arène est affiché dans une fenêtre 16:9 de même hauteur
+- **THEN** le centre de l'image est identique à l'image 4:3, et le sol, le décor et le ciel vont jusqu'aux deux bords, sans bande noire
+
+#### Scenario: Écran titre
+
+- **WHEN** l'écran titre est affiché dans une fenêtre 16:9
+- **THEN** il garde son image de 320×240, agrandie par un facteur entier, avec des bandes noires
+
 ### Requirement: Rotation de la caméra en temps
 
 La caméra SHALL tourner autour de sa cible à vitesse constante, environ 10,5° par seconde, à la fréquence de l'écran. Le monde généré ne SHALL contenir aucune action comptée en frames.

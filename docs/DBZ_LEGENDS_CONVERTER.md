@@ -171,6 +171,9 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
 - Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192. A linear fog of twice the mean
   ground colour, which stays within 3 units of the ground, replaces it.
+- Window: each arena world declares `"virtual_resolution": { "mode": "Window" }`, so it uses the whole window at its real
+  size. The vertical field of view keeps the framing of the game and a wider window shows more of the backdrop. The menus
+  keep the 320x240 display of the project.
 - Camera: 26.4 degree vertical field of view, picture shifted down by 0.4958 of its height (projection centre on line
   239), 1568 units from a point 352 units above the middle, 22.5 degrees down. `Arenas/arena-opening-camera.cutscene`,
   shared by the 8 worlds, turns it around in 34.2 seconds, without end.
@@ -181,7 +184,7 @@ Halfway up, the backdrop is 3 lines lower than in the game, because the console 
 textures. Known differences:
 
 - the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
-  pixels off in width: the game draws a flat strip that always faces the camera. This is accepted for now and will be
+  pixels off in width (18 lines lower at the sides of a 16:9 window): the game draws a flat strip that always faces the camera. This is accepted for now and will be
   reviewed with the battle camera;
 - bright grounds are duller than in the game (43 levels of 255 at the foot of the backdrop on arena 4),
   because a fog colour component cannot exceed 1. A CasaEngine change is being studied (task 4.2);

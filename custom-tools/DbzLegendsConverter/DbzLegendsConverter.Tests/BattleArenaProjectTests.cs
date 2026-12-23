@@ -390,6 +390,58 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         Assert.DoesNotContain("arena", settings.ToString());
     }
 
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Each_arena_uses_the_whole_window_and_the_menus_keep_the_project_display(int number)
+    {
+        JToken declared = project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(number)))["virtual_resolution"]!;
+        Assert.Equal("""{"mode":"Window"}""", declared.ToString(Newtonsoft.Json.Formatting.None));
+        Assert.True(LoadWorld(number).UsesWindowResolution);
+
+        Assert.Null(project.Json(ProjectWriter.WorldRelativePath)["virtual_resolution"]);
+        JToken display = project.Json(ProjectWriter.ProjectFileName)["VirtualResolution"]!;
+        Assert.Equal((320, 240, "IntegerFit"), ((int)display["Width"]!, (int)display["Height"]!, (string)display["Mode"]!));
+    }
+
+    // The camera has a vertical field of view: the height of the picture never changes, a wider window adds the sides.
+    [Theory]
+    [InlineData(960, 720)]
+    [InlineData(1280, 720)]
+    [InlineData(2560, 1080)]
+    public void The_backdrop_and_the_ground_cover_the_width_of_the_window(int width, int height)
+    {
+        var camera = (PerspectiveCameraComponent)EntityOf(1, "camera").RootComponent;
+        double tangent = Math.Tan(camera.FieldOfView / 2), aspect = (double)width / height;
+        Matrix pose = Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition);
+        float radius = Mesh(BattleArenaWriter.BackdropName(1)).GetVertices()[0].Position.Length();
+        float top = Mesh(BattleArenaWriter.BackdropName(1)).Max.Y, edge = Mesh(BattleArenaWriter.GroundName(1)).Max.X;
+        radius = MathF.Sqrt(radius * radius - top * top);
+
+        foreach (double x in new[] { -1.0, -0.5, 0, 0.5, 1 })
+        {
+            // From the bottom of the window to its top, the ray meets the ground, then the backdrop, then the sky above it.
+            var seen = Enumerable.Range(0, 101).Select(i =>
+            {
+                double y = -1 + i / 50.0 + 2 * camera.PictureOffset.Y;
+                Vector3 ray = Vector3.TransformNormal(new Vector3((float)(x * tangent * aspect), (float)(y * tangent), -1), pose);
+                Vector3 eye = camera.LocalPosition;
+                float a = ray.X * ray.X + ray.Z * ray.Z, b = eye.X * ray.X + eye.Z * ray.Z, c = eye.X * eye.X + eye.Z * eye.Z - radius * radius;
+                float wall = (-b + MathF.Sqrt(b * b - a * c)) / a;
+                float altitude = eye.Y + ray.Y * wall;
+                if (altitude > top)
+                    return 2;
+                if (altitude >= 0)
+                    return 1;
+                Vector3 ground = eye + ray * (-eye.Y / ray.Y);
+                Assert.InRange(MathF.Max(MathF.Abs(ground.X), MathF.Abs(ground.Z)), 0, edge);
+                Assert.InRange(wall * ray.Length(), 0, camera.FarPlane);
+                return 0;
+            }).ToArray();
+            Assert.Equal(seen.Order(), seen);
+            Assert.Equal([0, 1, 2], seen.Distinct());
+        }
+    }
+
     // The game's own steps, in its axes (y down, z away), for the opening camera at yaw 0.
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
