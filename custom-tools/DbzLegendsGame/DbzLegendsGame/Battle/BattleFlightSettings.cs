@@ -16,10 +16,10 @@ public sealed record BattleFlightSettings
     public required float DashSeconds { get; init; }
 
     /// <summary>
-    /// A side dash goes across the direction of the opponent, seen from the place the fighter had this long ago. It gives the
-    /// curve of the game, which aims from the place of its previous step.
+    /// A side dash turns around the opponent and goes away from it: this is the angle between its direction and the circle
+    /// around the opponent. At 0 the distance stays the same.
     /// </summary>
-    public required float DashAimDelaySeconds { get; init; }
+    public required float SideDashDegrees { get; init; }
 
     /// <summary>The slope of a dash away from the opponent, above the horizon.</summary>
     public required float BackDashDegrees { get; init; }

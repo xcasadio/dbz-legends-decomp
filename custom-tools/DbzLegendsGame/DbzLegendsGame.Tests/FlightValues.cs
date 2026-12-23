@@ -4,7 +4,9 @@ namespace DbzLegendsGame.Tests;
 
 /// <summary>
 /// The values of the game per step, as measured in the emulator on 2026-12-23 (openspec/changes/add-battle-flight,
-/// design.md), given here per second. The converter tests check that VS.EXE gives the same.
+/// design.md), given here per second. Two values are not measured: the angle of
+/// the side dash is ours, and the exhaustion has the 60 steps written in the game, not the 61 its counter takes. The converter
+/// tests check that VS.EXE gives the same.
 /// </summary>
 internal static class FlightValues
 {
@@ -20,13 +22,13 @@ internal static class FlightValues
         ApproachDistance = 25,
         DashSpeed = (float)(50 / Step),
         DashSeconds = (float)(15 * Step),
-        DashAimDelaySeconds = (float)(1.5 * Step),
+        SideDashDegrees = 20,
         BackDashDegrees = 45,
         StartKi = 16000,
         MaximumKi = 16000,
         ChargeKiPerSecond = (float)(300 / Step),
         ExhaustionKi = 400,
-        ExhaustionSeconds = (float)(61 * Step),
+        ExhaustionSeconds = (float)(60 * Step),
         RecoveredKi = 400,
     };
 

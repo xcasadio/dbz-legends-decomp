@@ -16,7 +16,7 @@ public enum FlightState
 
 /// <summary>
 /// The rules of the flight of one fighter: it turns orders into a state and into a wanted movement. It moves nothing itself.
-/// Call it at a fixed rate: a side dash turns at each update.
+/// The length of the updates only rounds the moments when a state changes.
 /// </summary>
 public sealed class FighterFlight
 {
@@ -26,7 +26,6 @@ public sealed class FighterFlight
     private readonly BattleFlightSettings _settings;
     private readonly FighterFlightStats _stats;
     private readonly FiniteStateMachine<FighterFlight> _states;
-    private readonly PositionHistory _history;
     private readonly StateBase[] _all;
     private readonly Dash _dash = new();
 
@@ -49,7 +48,6 @@ public sealed class FighterFlight
         _stats = stats;
         Facing = direction;
         Energy = new FighterEnergy(settings, stats);
-        _history = new PositionHistory(settings.DashAimDelaySeconds);
         // In the order of FlightState.
         _all = [new Standing(FlightState.Idle), new Forward(), new Back(), _dash, new Standing(FlightState.Charge), new Standing(FlightState.Exhausted)];
         _states = new FiniteStateMachine<FighterFlight>(this) { CurrentState = _all[(int)FlightState.Idle] };
@@ -74,7 +72,6 @@ public sealed class FighterFlight
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
         _situation = situation;
-        _history.Add(situation.Position);
         if (TryHorizontal(situation.OpponentPosition - situation.Position, out Vector3 facing))
             Facing = facing;
 
@@ -88,7 +85,6 @@ public sealed class FighterFlight
 
         _states.Update(seconds);
         Energy.Update(seconds, isCharging: State == FlightState.Charge);
-        _history.Advance(seconds);
         return Motion;
     }
 
@@ -213,23 +209,33 @@ public sealed class FighterFlight
 
         public override void Update(FighterFlight fighter, float seconds)
         {
-            if (fighter._dashSide is DashSide.Left or DashSide.Right)
-                _direction = Sideways(fighter, seconds);
-
             // The last update only has the end of the dash.
-            float part = Math.Min(_secondsLeft / seconds, 1);
-            fighter.Motion = new FlightMotion(_direction, fighter._settings.DashSpeed * part, null);
+            float length = fighter._settings.DashSpeed * Math.Min(_secondsLeft, seconds);
+            Vector3 way = fighter._dashSide is DashSide.Left or DashSide.Right ? WayAround(fighter, length) : _direction * length;
+            float distance = way.Length();
+            fighter.Motion = new FlightMotion(way / distance, distance / seconds, null);
             _secondsLeft -= seconds;
         }
 
-        private static Vector3 Sideways(FighterFlight fighter, float seconds)
+        /// <summary>
+        /// The straight way to the place the fighter reaches after <paramref name="length"/> on its curve. The place is
+        /// exact, so the length of the updates does not change the curve.
+        /// </summary>
+        private static Vector3 WayAround(FighterFlight fighter, float length)
         {
-            // The delay counts from the middle of the update, whose length then does not change the curve.
-            Vector3 seenFrom = fighter._history.At(fighter._settings.DashAimDelaySeconds - seconds / 2);
-            if (!TryHorizontal(fighter._situation.OpponentPosition - seenFrom, out Vector3 aim))
-                aim = fighter.Facing;
-            Vector3 right = Vector3.Cross(aim, Vector3.Up);
-            return fighter._dashSide == DashSide.Right ? right : -right;
+            Vector3 right = Vector3.Cross(fighter.Facing, Vector3.Up);
+            Vector3 side = fighter._dashSide == DashSide.Right ? right : -right;
+            Vector3 fromOpponent = fighter._situation.Position - fighter._situation.OpponentPosition;
+            float distance = new Vector2(fromOpponent.X, fromOpponent.Z).Length();
+            // Just above or below the opponent, there is nothing to turn around yet.
+            if (distance <= Tolerance)
+                return side * length;
+
+            // A constant angle with the circle is a logarithmic spiral.
+            (float sine, float cosine) = MathF.SinCos(MathHelper.ToRadians(fighter._settings.SideDashDegrees));
+            float newDistance = distance + length * sine;
+            float turn = sine == 0 ? length / distance : cosine / sine * MathF.Log(newDistance / distance);
+            return fighter.Facing * (distance - newDistance * MathF.Cos(turn)) + side * (newDistance * MathF.Sin(turn));
         }
     }
 }

@@ -35,7 +35,7 @@ public class BattleFlightConstantsTests
     public void The_ki_and_the_dash_are_those_of_the_design()
     {
         Assert.Equal((300, 16000), (Constants.KiChargeStep, Constants.KiMaximum));
-        Assert.Equal((400, 61, 400), (Constants.ExhaustionThreshold, Constants.ExhaustionSteps, Constants.ExhaustionEndKi));
+        Assert.Equal((400, 60, 400), (Constants.ExhaustionThreshold, Constants.ExhaustionSteps, Constants.ExhaustionEndKi));
         Assert.Equal((50, 15), (Constants.DashSpeed, Constants.DashSteps));
         Assert.Equal((-1024, -1536, -1024), (Constants.DashUpAngle, Constants.DashDownAngle, Constants.DashLeftAngle));
         Assert.Equal((4, 5), (Constants.DoubleTapSteps, Constants.DoubleTapBufferSteps));

@@ -4,7 +4,10 @@ using Xunit;
 
 namespace DbzLegendsGame.Tests;
 
-/// <summary>The trajectories measured in the emulator on 2026-12-23 (openspec/changes/add-battle-flight, design.md).</summary>
+/// <summary>
+/// The trajectories measured in the emulator on 2026-12-23 (openspec/changes/add-battle-flight, design.md), except the side
+/// dash, which has its own rule.
+/// </summary>
 public sealed class FighterFlightTests
 {
     private static readonly FlightOrders Nothing = default;
@@ -205,55 +208,52 @@ public sealed class FighterFlightTests
         Assert.Equal(768, body.Position.Y);
     }
 
-    // Distances of the rule of the game; the one of 120 was measured: 347.
+    // Our rule, not the one of the game, whose curve comes from the length of its steps (326, 346, 516 and 864). The gain
+    // is 750 x sin(20 degrees). It is exact: half a unit is only for the rounding of the numbers.
     [Theory]
-    [InlineData(50, 326)]
-    [InlineData(120, 347)]
-    [InlineData(400, 516)]
-    [InlineData(800, 864)]
-    public void A_dash_to_the_side_goes_away_from_the_opponent(int start, int end)
+    [InlineData(50, 306.5)]
+    [InlineData(120, 376.5)]
+    [InlineData(400, 656.5)]
+    [InlineData(800, 1056.5)]
+    public void A_dash_to_the_side_goes_away_from_the_opponent(int start, double end)
     {
+        var places = new List<Vector3>();
         foreach (int rate in FlightValues.Rates)
         {
             var body = new FlyingBody(rate, new Vector3(-start / 2f, 300, 0), new Vector3(start / 2f, 300, 0), aura: true, hasLimits: false);
 
             body.RunState(DashTo(DashSide.Right));
 
-            Assert.InRange(body.OpponentDistance, end * 0.99, end * 1.01);
-            Assert.Equal(300, body.Position.Y);
+            Assert.Equal(end, body.OpponentDistance, 0.5);
+            Assert.Equal(300, body.Position.Y, 0.01f);
+            places.Add(body.Position);
         }
+
+        Assert.All(places, place => Near(places[0], place, 0.5f));
     }
 
-    // The place after each of the 15 steps, x and z. The game moves by 50 units per step: the curve stays within half of it.
-    private static readonly (int X, int Z)[] MeasuredDashToTheRight =
-    [
-        (-60, 50), (-60, 100), (-41, 147), (-10, 186), (31, 215), (77, 233), (126, 240), (175, 237),
-        (223, 224), (267, 203), (307, 174), (342, 139), (370, 99), (392, 55), (407, 8),
-    ];
+    // Like the measured dash, which ended at 178 degrees.
+    [Fact]
+    public void From_120_units_a_dash_to_the_side_ends_behind_the_opponent()
+    {
+        var body = new FlyingBody(60, new Vector3(-60, 300, 0), new Vector3(60, 300, 0), aura: true, hasLimits: false);
+
+        body.RunState(DashTo(DashSide.Right));
+
+        Near(new Vector3(60 + 376.5f, 300, 0), body.Position, 5);
+    }
 
     [Theory]
-    [MemberData(nameof(Rates))]
-    public void A_dash_to_the_right_follows_the_measured_curve(int rate)
+    [InlineData(0)]
+    [InlineData(1)]
+    public void A_dash_to_the_side_starts_close_to_the_opponent_too(int x)
     {
-        var body = new FlyingBody(rate, new Vector3(-60, 300, 0), new Vector3(60, 300, 0), aura: true, hasLimits: false);
-        var places = new List<(double Time, Vector3 Position)> { (0, body.Position) };
-        for (int i = 0; i <= rate; i++)
-        {
-            body.Update(i == 0 ? DashTo(DashSide.Right) : Nothing);
-            places.Add((body.Time, body.Position));
-        }
+        var body = new FlyingBody(60, new Vector3(-x, 300, 0), Vector3.Zero, aura: true, hasLimits: false);
 
-        for (int step = 1; step <= MeasuredDashToTheRight.Length; step++)
-        {
-            double time = step * FlightValues.Step;
-            int next = places.FindIndex(place => place.Time >= time);
-            (double before, Vector3 from) = places[next - 1];
-            Vector3 place = Vector3.Lerp(from, places[next].Position, (float)((time - before) / (places[next].Time - before)));
-            (int x, int z) = MeasuredDashToTheRight[step - 1];
-            Near(new Vector3(x, 300, z), place, 25);
-        }
+        body.RunState(DashTo(DashSide.Left));
 
-        Assert.InRange(body.OpponentDistance, 347 * 0.99, 347 * 1.01);
+        Assert.InRange(new Vector2(body.Position.X, body.Position.Z).Length(), 256, 270);
+        Assert.Equal(300, body.Position.Y, 0.01f);
     }
 
     // With y up and x to the right of the picture, the viewer is on the side of the positive z.
@@ -269,7 +269,8 @@ public sealed class FighterFlightTests
         body.Update(DashTo(side));
 
         Assert.Equal(expectedZ, Math.Sign(body.Position.Z));
-        Assert.Equal(x, body.Position.X, 1.0f);
+        // Away from the opponent at once, but mostly to the side.
+        Assert.InRange(Math.Abs(body.Position.X), 60, 60 + Math.Abs(body.Position.Z) / 2);
     }
 
     [Theory]
@@ -388,7 +389,7 @@ public sealed class FighterFlightTests
 
     [Theory]
     [MemberData(nameof(Rates))]
-    public void An_exhausted_fighter_ignores_the_orders_for_3_06_seconds(int rate)
+    public void An_exhausted_fighter_ignores_the_orders_for_3_seconds(int rate)
     {
         var body = new FlyingBody(rate, new Vector3(-400, 0, 0), new Vector3(400, 0, 0), aura: true);
         body.Flight.Energy.SetKi(420);
@@ -397,7 +398,7 @@ public sealed class FighterFlightTests
         Vector3 stopped = body.Position;
 
         FlightOrders everything = PressPower with { Forward = true, ForwardPressed = true, Dash = DashSide.Up };
-        body.Hold(everything, 3);
+        body.Hold(everything, 2.95);
         Assert.Equal((FlightState.Exhausted, stopped, false), (body.Flight.State, body.Position, body.Flight.Energy.HasAura));
 
         body.Hold(Forward, 0.06 + 2.0 / rate);

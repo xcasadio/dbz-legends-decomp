@@ -38,6 +38,32 @@ Le même jour, l'auteur a précisé les questions 2 et 3 dans les plans du moteu
    - A (recommandée) : un monde « essai de vol », dans l'arène 4, avec `GKN` (Goku) contre `GHN` immobile. C'est le duel mesuré dans l'émulateur. On change de personnage en changeant une valeur dans l'éditeur.
    - B : un monde par personnage, soit 36.
 
+### Questions ajoutées le 2026-12-23
+
+L'auteur a refusé de reprendre les effets du calcul par pas de la console (« OK moderne »). Ces points restent à trancher ; le plan garde la valeur actuelle en attendant.
+
+8. **Durée d'accélération.** Le jeu monte par quarts en 4 pas. Les 0,23 s actuels ajoutent un demi-pas pour copier sa distance.
+   - A (recommandée) : 0,20 s, soit les 4 pas écrits.
+   - B : garder 0,23 s.
+9. **Souplesse de la caméra de combat.** La cible rattrape la moitié de son retard en 0,05 s : c'est « la moitié à chaque pas ». L'idée est un choix, la durée vient du pas.
+   - A (recommandée) : garder 0,05 s au départ, et régler à l'œil à la tâche 5.3.
+   - B : fixer une autre durée maintenant.
+10. **Tolérance de 0,25 s sur les doubles appuis.** Le jeu relit ses 5 derniers pas. Rien n'est encore codé.
+    - A (recommandée) : ne pas la reprendre. Le double appui part dès qu'il est reconnu.
+    - B : garder un double appui en mémoire 0,15 s, pour l'enchaîner après une esquive. C'est courant dans les jeux d'action.
+11. **Visibilité des nuages.** Tu as choisi la règle du jeu avec un fondu (question 6). Mais elle teste la hauteur de la cible de l'ancienne caméra, qu'il faut recalculer avec une formule sans sens visible.
+    - A (recommandée) : nuages toujours visibles, donc aussi pendant l'ouverture.
+    - B : garder la règle recalculée.
+12. **Passage après START.** Il reste en douceur. Mais le plan reprend les quatre vitesses du jeu, une par réglage de caméra.
+    - A (recommandée) : un seul mouvement adouci de 4 s, du plan d'ouverture au cadrage de combat.
+    - B : garder les quatre vitesses.
+13. **Images perdues par le lecteur d'animation.** En vol à forte pente, le jeu saute la première image de la séquence 2. Le recul a deux rythmes, au sol et en l'air, parce qu'il garde celui de l'attente.
+    - A (recommandée) : un seul rythme de recul, et la séquence 2 avec sa première image si elle est belle. À juger à l'œil.
+    - B : garder ce que le jeu montre.
+14. **Séquence 15.** Le vol ne la montre jamais. Elle est convertie, sans usage.
+    - A (recommandée) : ne plus la convertir tant que son rôle est inconnu.
+    - B : la garder.
+
 ## Why
 
 C'est le troisième morceau du combat (`docs/CASAENGINE_BATTLE_STUDY.md`, §7). À la fin, l'auteur vole dans une arène face à un adversaire immobile, esquive et charge son ki, avec la caméra de combat du jeu.
@@ -52,7 +78,7 @@ Lus dans `VS.EXE`, puis relevés pas par pas dans PCSX-Redux le 2026-12-23 : per
 - **Esquive** : 997 unités par seconde pendant 0,752 s. Elle demande l'aura.
 - **Aura** : vitesse × 1,5, contre du ki.
 - **Charge du ki** : 5983 par seconde, réserve de 16000.
-- **Épuisement** : 3,06 s sans pouvoir agir.
+- **Épuisement** : 3,01 s sans pouvoir agir.
 - **Limites** : ±480 en X et Z, de 0 à 768 en hauteur.
 - **Caméra** : angle fixe, inclinaison 16,875°, distance de 544 à 3840 selon l'écart entre les combattants.
 - **Nuages** : 80 images fixes dans le monde.

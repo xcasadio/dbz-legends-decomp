@@ -90,10 +90,16 @@ Commandes :
 - [x] ✅ 3.3 Écrire les états et la direction voulue : avancer, reculer, esquiver (design, décisions 3 et 4). Validation : tests contre les trajectoires mesurées du design, à 30, 60 et 144 images par seconde.
   - Fait : `FighterFlight` reçoit les ordres et les positions, et rend une direction, une vitesse et une accélération (`FlightMotion`). Elle ne connaît pas le contrôleur. Elle utilise `FiniteStateMachine` du moteur. 75 tests réussis, à 30, 60 et 144 mises à jour par seconde.
   - Les tests déplacent le combattant avec un corps d'essai, qui suit la règle d'accélération écrite dans `add-character-flying-movement`. Le vrai contrôleur sera testé à la tâche 5.1.
-  - Esquive à droite, comparée au relevé pas par pas : même distance finale à 1 % près, et toute la courbe à moins de 25 unités, soit un demi-pas du jeu. L'arrivée est environ 3° plus loin autour de l'adversaire.
+  - *Remplacé par la tâche 3.4.* Esquive à droite, comparée au relevé pas par pas : même distance finale à 1 % près, et toute la courbe à moins de 25 unités, soit un demi-pas du jeu. L'arrivée est environ 3° plus loin autour de l'adversaire.
   - Avancer vise un point à 25 unités devant l'adversaire, à sa hauteur : c'est ce que donne l'arrêt mesuré en (280, 0, 283).
-  - Un recul arrêté par une limite ne reprend qu'après un nouvel appui sur Bas. Choix à confirmer par l'auteur à l'essai.
+  - Un recul arrêté par une limite ne reprend qu'après un nouvel appui sur Bas. Confirmé par l'auteur le 2026-12-23.
   - Une esquive lancée pendant la charge allume l'aura, comme dans `DecodeCommandFlagsClear`.
+
+- [x] ✅ 3.4 Retirer les effets du calcul par pas de la console (décision de l'auteur du 2026-12-23, « OK moderne » ; design, décisions 3 et 12). Validation : tests des distances de l'esquive de côté, identiques à 30, 60 et 144 mises à jour par seconde ; builds et tests.
+  - Fait : plus d'historique des positions ni de retard de visée. L'esquive de côté suit un angle de 20° vers l'extérieur : 307, 377, 657 et 1057 unités pour des départs à 50, 120, 400 et 800.
+  - Tolérances : les tests de l'esquive de côté ne comparent plus au relevé du jeu, dont la règle est différente. Ils exigent 0,5 unité, parce que la courbe est calculée exactement.
+  - Épuisement : 60 pas au lieu de 61.
+  - Les autres cas sont listés dans le design (décision 12) et posés à l'auteur (questions 8 à 14). Avant leur réponse, ne pas commencer les tâches 4.3, 5.2 et 5.3.
 
 ## 4. Décor de combat
 

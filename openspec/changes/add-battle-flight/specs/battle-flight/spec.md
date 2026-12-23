@@ -42,7 +42,7 @@ Preuve : `DecodeCommandFlagsClear` 0x80049A24, flux 0x80102100, attente 0x801020
 
 ### Requirement: Reculer
 
-Tant que Bas est maintenu, le combattant SHALL s'éloigner de son adversaire à l'horizontale, sans changer de hauteur et en lui faisant face. Il SHALL s'arrêter à la limite de l'arène.
+Tant que Bas est maintenu, le combattant SHALL s'éloigner de son adversaire à l'horizontale, sans changer de hauteur et en lui faisant face. Il SHALL s'arrêter à la limite de l'arène. Arrêté par elle, il ne SHALL reculer de nouveau qu'après un nouvel appui.
 
 Preuve : flux 0x801024E4 ; mesuré. Niveau : CERTAIN.
 
@@ -50,6 +50,11 @@ Preuve : flux 0x801024E4 ; mesuré. Niveau : CERTAIN.
 
 - **WHEN** le combattant recule depuis 300 unités de haut, face à un adversaire au sol
 - **THEN** il reste à 300 unités de haut
+
+#### Scenario: Bas gardé contre une limite
+
+- **WHEN** une limite arrête le recul et que Bas reste maintenu
+- **THEN** le combattant attend, et ne recule qu'après avoir relâché puis pressé Bas
 
 ### Requirement: Accélération et vitesse maximale
 
@@ -75,9 +80,9 @@ Preuve : `MatchRepeatedFaceButton` 0x80048C20, `EnterFighterState1C` 0x8004AA9C,
 
 ### Requirement: Direction de l'esquive
 
-Droite et Gauche SHALL partir de côté, Haut à la verticale, Bas en arrière et vers le haut, à 45°. De côté, la direction SHALL suivre l'adversaire avec un léger retard, qui redonne la trajectoire du jeu à toute fréquence d'écran.
+Droite et Gauche SHALL partir de côté, Haut à la verticale, Bas en arrière et vers le haut, à 45°. De côté, le combattant SHALL tourner autour de l'adversaire en s'en éloignant, avec un angle constant de 20° vers l'extérieur. La trajectoire SHALL être la même à toute fréquence d'écran.
 
-Preuve : `UpdateFighterState1C` 0x8004AD80 ; mesuré, le jeu utilise la position du pas précédent. Niveau : CERTAIN. Le retard, 75 millisecondes comptées au milieu du pas de calcul, est l'équivalent calculé.
+Preuve : `UpdateFighterState1C` 0x8004AD80 ; mesuré. Niveau : CERTAIN pour les quatre directions. L'angle de 20° est un choix : la courbe du jeu vient de son calcul par pas, que l'auteur a refusé le 2026-12-23.
 
 #### Scenario: Esquive verticale
 
@@ -87,7 +92,7 @@ Preuve : `UpdateFighterState1C` 0x8004AD80 ; mesuré, le jeu utilise la position
 #### Scenario: Esquive de côté, de près
 
 - **WHEN** le combattant est à 120 unités d'un adversaire immobile et esquive à droite au centre de l'arène
-- **THEN** il finit à 347 unités de lui, à 5 % près
+- **THEN** il finit derrière lui, à 377 unités, à 1 % près, à 30, 60 et 144 images par seconde
 
 #### Scenario: Esquive basse
 
@@ -118,14 +123,14 @@ Preuve : `DecodeCommandFlagsClear` 0x80049A24, `DriveFighterAura` 0x8004FD24, `S
 
 ### Requirement: Épuisement
 
-Quand le ki passe sous 400 hors d'une attaque, l'aura SHALL s'éteindre et le combattant SHALL rester 3,06 secondes sans pouvoir agir. Son ki SHALL alors valoir 400.
+Quand le ki passe sous 400 hors d'une attaque, l'aura SHALL s'éteindre et le combattant SHALL rester 3,01 secondes sans pouvoir agir. Son ki SHALL alors valoir 400.
 
-Preuve : 0x8004CD84, état 0x20, flux 0x80103EA8 ; mesuré : 61 pas. Niveau : CERTAIN.
+Preuve : 0x8004CD84, état 0x20, flux 0x80103EA8 ; 60 pas écrits à 0x8004B12C. Niveau : CERTAIN. Le jeu en prend 61, à cause de son compteur : non repris.
 
 #### Scenario: Ki vidé par l'aura
 
 - **WHEN** l'aura fait passer le ki sous 400
-- **THEN** les commandes n'ont plus d'effet pendant 3,06 secondes, puis le ki vaut 400 et le combattant répond
+- **THEN** les commandes n'ont plus d'effet pendant 3,01 secondes, puis le ki vaut 400 et le combattant répond
 
 ### Requirement: Limites de l'arène
 
@@ -196,7 +201,7 @@ Preuve : 0x80028DD8, la moitié de l'écart à chaque pas ; mesuré. Niveau : CE
 
 Après START, la caméra SHALL passer du plan d'ouverture au cadrage de combat sans saut d'image, en 4,0 secondes au moins. Les commandes de vol SHALL être sans effet jusque-là.
 
-Preuve : `RunBattleCameraTask` 0x80027670, 80 pas au moins (0x8002796C). Niveau : CERTAIN. Mesuré : le jeu coupe au cadrage de combat ; le passage sans saut est un écart voulu.
+Preuve : `RunBattleCameraTask` 0x80027670, 80 pas au moins (0x8002796C). Niveau : CERTAIN. Mesuré : le jeu coupe au cadrage de combat ; le passage sans saut est un écart voulu par l'auteur (2026-12-23).
 
 #### Scenario: START pendant l'ouverture
 

@@ -87,7 +87,7 @@ public sealed class FighterEnergyTests
 
     [Theory]
     [MemberData(nameof(Rates))]
-    public void Without_ki_the_aura_goes_out_and_the_fighter_is_stuck_for_3_06_seconds(int rate)
+    public void Without_ki_the_aura_goes_out_and_the_fighter_is_stuck_for_3_seconds(int rate)
     {
         FighterEnergy energy = Energy(700, aura: true);
 
@@ -100,7 +100,7 @@ public sealed class FighterEnergyTests
 
         // The orders to charge have no effect either.
         double stuck = Until(energy, rate, charging: true, () => !energy.IsExhausted);
-        Assert.InRange(burning + stuck, 300 / 837.6 + 3.06 - 0.01, 300 / 837.6 + 3.06 + 1.0 / rate);
+        Assert.InRange(burning + stuck, 300 / 837.6 + 3.01 - 0.01, 300 / 837.6 + 3.01 + 1.0 / rate);
         Assert.Equal(400, energy.Ki);
 
         energy.Update(1f / rate, isCharging: true);

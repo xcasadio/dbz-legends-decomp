@@ -47,12 +47,12 @@ public sealed class BattleFlightProjectTests(ConvertedProject project) : IClassF
         Assert.Equal(25f, settings.ApproachDistance);
         Assert.Equal(997.1, settings.DashSpeed, 1);
         Assert.Equal(0.752, settings.DashSeconds, 3);
-        Assert.Equal(0.075, settings.DashAimDelaySeconds, 3);
+        Assert.Equal(20f, settings.SideDashDegrees);
         Assert.Equal(45f, settings.BackDashDegrees);
         Assert.Equal((16000f, 16000f), (settings.StartKi, settings.MaximumKi));
         Assert.Equal(5982.6, settings.ChargeKiPerSecond, 1);
         Assert.Equal((400f, 400f), (settings.ExhaustionKi, settings.RecoveredKi));
-        Assert.Equal(3.059, settings.ExhaustionSeconds, 3);
+        Assert.Equal(3.009, settings.ExhaustionSeconds, 3);
     }
 
     // The editor's way: a copy of the assembly in a context that can be unloaded.

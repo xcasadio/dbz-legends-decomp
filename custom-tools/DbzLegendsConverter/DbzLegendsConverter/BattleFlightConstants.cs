@@ -57,9 +57,10 @@ public sealed class BattleFlightConstants
         // AddFighterKiCharge @ 0x8004A518.
         new ExeConstant(nameof(KiChargeStep), 0x8004A598, 0x2464, "addiu a0,v1,0x12c"),
         new ExeConstant(nameof(KiMaximum), 0x8004A61C, 0x3402, "ori v0,zero,0x3e80"),
-        // DispatchFighterNeutralCommand @ 0x8004B0A4: under this ki, a counter; the state ends when it goes under zero.
+        // DispatchFighterNeutralCommand @ 0x8004B0A4: under this ki, a counter of steps. The state ends when it goes
+        // under zero, one step late: this is the way it counts, not a value to keep.
         new ExeConstant(nameof(ExhaustionThreshold), 0x8004B0F0, 0x2843, "slti v1,v0,0x190"),
-        new ExeConstant(nameof(ExhaustionCounter), 0x8004B12C, 0x3403, "ori v1,zero,0x3c"),
+        new ExeConstant(nameof(ExhaustionSteps), 0x8004B12C, 0x3403, "ori v1,zero,0x3c"),
         new ExeConstant(nameof(ExhaustionEndKi), 0x8004CE80, 0x3402, "ori v0,zero,0x190"),
         // EnterFighterState1C @ 0x8004AA9C and UpdateFighterState1C @ 0x8004AD80.
         new ExeConstant(nameof(DashSteps), 0x8004ACE0, 0x3403, "ori v1,zero,0xf"),
@@ -142,7 +143,7 @@ public sealed class BattleFlightConstants
     public int KiChargeStep => Value();
     public int KiMaximum => Value();
     public int ExhaustionThreshold => Value();
-    public int ExhaustionCounter => Value();
+    public int ExhaustionSteps => Value();
     public int ExhaustionEndKi => Value();
     public int DashSteps => Value();
     public int DashSpeed => Value();
@@ -205,9 +206,6 @@ public sealed class BattleFlightConstants
 
     /// <summary>The steps between two taps of a double tap, at most.</summary>
     public int DoubleTapSteps => DoubleTapGapLimit - 1;
-
-    /// <summary>The steps without control: the counter ends under zero.</summary>
-    public int ExhaustionSteps => ExhaustionCounter + 1;
 
     /// <summary>The yaw the camera turns to after START: the middle of the accepted range.</summary>
     public int CombatYaw => -IntroYawEndOffset + (IntroYawEndLimit - 1) / 2;

@@ -8,7 +8,7 @@ Les API du moteur ont été lues dans `D:/development/repo/ce-directional` (`855
 
 ### Mesures du 2026-12-23
 
-PCSX-Redux, sauvegarde en plein combat, mode forcé à 0, limites de l'arène normale, adversaire immobile. Un relevé par pas de jeu. Hauteurs positives vers le haut. Ces trajectoires servent de référence aux tests.
+PCSX-Redux, sauvegarde en plein combat, mode forcé à 0, limites de l'arène normale, adversaire immobile. Un relevé par pas de jeu. Hauteurs positives vers le haut. Ces trajectoires servent de référence aux tests, sauf l'esquive de côté, qui a sa propre règle (décision 3).
 
 | Cas | Départ, adversaire | Relevé |
 |---|---|---|
@@ -59,9 +59,11 @@ Un document pour les 38 numéros de personnage et un pour les réglages communs 
 | Coût de l'aura | colonne 8 × 100 / 28 | × 19,942, par seconde |
 | Esquive | 50, 15 pas | 997,1 par seconde, 0,752 s |
 | Charge | 300 | 5983 par seconde |
-| Épuisement | 61 pas, seuil 400 | 3,06 s, 400 |
+| Épuisement | 60 pas, seuil 400 | 3,01 s, 400 |
 
 **Pourquoi 0,23 s.** Le jeu parcourt 1 + 1 + 2 + 3 + 4 quarts en 5 pas, soit 2,25 pas de retard sur la vitesse maximale. Une accélération constante de 4,5 pas, soit 0,23 s, donne la même distance.
+
+**Épuisement.** Le jeu écrit 60 pas. Il en mesure 61, parce que son compteur doit descendre sous zéro. Ce pas de plus n'est pas repris.
 
 Écart accepté : le jeu fait partir le recul 2 pas (0,10 s) après l'appui. Ce retard vient de sa lecture des commandes. Il n'est pas repris.
 
@@ -78,22 +80,26 @@ Ce que le jeu en fait :
 - **Avancer et reculer** : intention de vol, vitesse du personnage, 0,23 s d'accélération.
 - **Esquives haute et basse** : `RequestDash(Vector3)`. Leur direction ne change pas.
 - **Esquive de côté** : une courbe, donc pas une esquive du moteur (choix de l'auteur, option B). Pendant 0,752 s, le jeu monte la vitesse maximale à 997,1 et l'accélération, et tourne l'intention à chaque pas.
-- **Pas fixe** : `CharacterMotionSystem.FixedTimeStep` à 1/60 s, ordres donnés dans `BeforeStep`, affichage interpolé. Sans lui, la courbe dépendrait de la fréquence de l'écran.
+- **Pas fixe** : `CharacterMotionSystem.FixedTimeStep` à 1/60 s, ordres donnés dans `BeforeStep`, affichage interpolé. C'est la pratique courante pour un déplacement avec collisions. La courbe de l'esquive n'en dépend pas.
 
 Le jeu garde les règles : où aller, à quelle vitesse, quand s'arrêter. Avancer vise un point à 25 unités de l'adversaire.
 
-**Esquive de côté.** Le jeu calcule la direction avec la position du pas précédent. En mouvement continu, sans retard, le combattant tournerait en cercle et resterait à la même distance. Une simulation montre qu'un retard de 1,5 pas (75 ms) sur la direction redonne la trajectoire du jeu :
+**Esquive de côté.** Le combattant tourne autour de l'adversaire et s'en éloigne : sa direction fait un angle constant de 20° avec le cercle centré sur l'adversaire (`SideDashDegrees`). À 0°, il garderait sa distance ; plus l'angle est grand, plus il s'éloigne. L'esquive gagne toujours 750 × sin 20° = 257 unités.
 
-| Distance de départ | Fin, règle du jeu | Fin, retard de 75 ms | Fin, sans retard |
+| Distance de départ | Fin, dans le jeu | Fin, avec 20° | Tour autour de l'adversaire |
 |---|---|---|---|
-| 50 | 326 | 326 | 55 |
-| 120 | 346 (mesuré : 347) | 346 | 122 |
-| 400 | 516 | 516 | 400 |
-| 800 | 864 | 864 | 800 |
+| 50 | 326 | 307 | 285° |
+| 120 | 346 (mesuré : 347) | 377 | 180° |
+| 400 | 516 | 657 | 77° |
+| 800 | 864 | 1057 | 43° |
 
-Les distances de 400 et 800 supposent une arène sans limite.
+Les distances de 400 et 800 supposent une arène sans limite. **20° est un choix**, réglable dans les données : de près, l'esquive reste proche de celle du jeu, et depuis 120 unités elle finit derrière l'adversaire, comme lui. Avec 15°, les fins seraient 244, 314, 594 et 994.
 
-**Retard recalé pour le pas fixe.** Une direction donnée au début d'un pas sert pendant tout le pas, ce qui ajoute un demi-pas de retard : 360 au lieu de 347, à 1/60 s. Le jeu vise donc l'adversaire depuis la place occupée 75 ms avant le **milieu** du pas, soit exactement 4 pas de 1/60 s avant son début. Calculé : 325, 345, 516 et 864 pour les quatre distances, et les mêmes valeurs à 1/30 et 1/144 s.
+Le code calcule le point exact de la courbe à la fin de chaque pas. Le résultat ne dépend donc pas de la cadence.
+
+*Écarté, par décision de l'auteur du 2026-12-23 (« OK moderne »)* : viser l'adversaire avec 75 ms de retard. Cela redonnait les distances du jeu, mais ce retard vient du calcul par pas de la console, pas d'un choix de conception.
+
+**Recul.** Un recul arrêté par une limite ne reprend qu'après un nouvel appui (confirmé par l'auteur le 2026-12-23).
 
 Règle moderne : le moteur déplace, le jeu décide. Aucun contournement dans la DLL.
 
@@ -144,6 +150,8 @@ Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, 
 Le sol et le panneau couvrent toujours l'image.
 
 **Passage au combat.** Après START, le jeu fait par seconde : hauteur −179 jusqu'à −192, inclinaison −1,75° jusqu'à 18,28°, distance −80, angle +56,1° jusqu'à 180°. Le plan reprend ces vitesses, puis laisse la caméra de groupe finir en douceur. Le jeu attend au moins 4,01 s, puis passe d'un coup au cadrage de combat (mesuré).
+
+Décision de l'auteur du 2026-12-23 : le passage reste en douceur jusqu'au bout. La coupe nette du jeu n'est pas reprise.
 
 Le reste du déroulement (manches, victoire) appartient au morceau 6.
 
@@ -207,6 +215,33 @@ Règle moderne : de simples images du monde. Seule la règle de visibilité vien
 - Séquences 2, 3, 4, 5, 6, 14, 15 et 16 des 36 archives, avec le lecteur et l'écriture de `add-fighter-sprite-conversion`. Les noms d'assets disent leur rôle, prouvé, sauf la 15 : le vol ne la montre jamais (mesuré), elle garde son numéro.
 - L'aura multiplie la couleur du sprite par 2 (`SetFighterTint` 0x80047740 : 0xFF au lieu de 0x80), avec `ColorScale` ou son équivalent sur le sprite animé. La tâche 1.3 le vérifie.
 - L'ombre est une entité à part, à la hauteur 0, que le script du combattant déplace.
+
+### 12. Choix du jeu, ou calcul de la console ?
+
+Relecture du 2026-12-23, demandée par l'auteur : chaque valeur vient-elle d'un choix de jeu, ou de la façon dont la PSX calculait ?
+
+**Choix du jeu, gardés**
+
+| Valeur ou comportement | Pourquoi |
+|---|---|
+| Vitesses par personnage, aura × 1,5, coûts, charge, seuil de 400 | réglages écrits dans des tables ou des constantes |
+| Arrêt immédiat, arrêt à 25 unités devant l'adversaire et à sa hauteur | règles de déplacement explicites |
+| Esquive : 0,752 s, 997 par seconde, 45° pour Bas, côtés en profondeur | constantes et angles explicites |
+| Esquive avec l'aura seulement, une à la fois ; aura allumée par une esquive pendant la charge | conditions explicites |
+| Limites de l'arène, positions de départ, places des nuages | données |
+| Deux appuis en 0,20 s | délai court habituel ; le jeu compte 4 pas |
+| Couleur × 2 avec l'aura, éclaircissement du sol au loin | choix d'image ; la façon de faire est celle du moteur |
+| Dernière image de nuage qui gagne à une même place | concerne la lecture de `STG6TX.B` : elle désigne l'image que le jeu montre. Rien n'en reste dans le projet généré |
+
+**Calcul de la console, retirés**
+
+| Comportement | À la place |
+|---|---|
+| Esquive de côté visée depuis la position du pas précédent | angle de 20° (décision 3) |
+| 61e pas de l'épuisement | 60 pas, soit 3,01 s |
+| Déjà écartés : départ du recul 2 pas après l'appui, pas refusé en entier aux limites, esquive basse figée en l'air, ki qui descend sous 400 avant d'y remonter, coupe de caméra | mouvement et durées continus |
+
+**À trancher par l'auteur** : questions 8 à 14 de `proposal.md`.
 
 ## Risks / Trade-offs
 

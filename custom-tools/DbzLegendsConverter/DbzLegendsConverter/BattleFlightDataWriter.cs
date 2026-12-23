@@ -20,9 +20,9 @@ public static class BattleFlightDataWriter
     // maximum. A constant acceleration has the same delay when it lasts twice as long.
     private const double AccelerationSteps = 4.5;
 
-    // The game aims a side dash from the place of the previous step. Counted from the middle of each step of a continuous
-    // movement, this delay gives the same curve (design, decision 3).
-    private const double DashAimDelaySteps = 1.5;
+    // A design value, not one of the game: its curve comes from the length of its steps. With 20 degrees a dash gains 257
+    // units; from 120 units it goes half around the opponent, as in the game (design, decision 3).
+    private const float SideDashDegrees = 20;
 
     private const double AngleUnitsPerDegree = 4096.0 / 360;
 
@@ -36,7 +36,7 @@ public static class BattleFlightDataWriter
             ApproachDistance = constants.ApproachDistance,
             DashSpeed = (float)(constants.DashSpeed * stepsPerSecond),
             DashSeconds = (float)(constants.DashSteps / stepsPerSecond),
-            DashAimDelaySeconds = (float)(DashAimDelaySteps / stepsPerSecond),
+            SideDashDegrees = SideDashDegrees,
             // The game turns up from the opponent, over the vertical: the rest of the half turn is the slope.
             BackDashDegrees = (float)(180 + constants.DashDownAngle / AngleUnitsPerDegree),
             StartKi = constants.StartKi,
