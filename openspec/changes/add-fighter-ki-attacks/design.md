@@ -100,7 +100,7 @@ Règle moderne : données séparées du code, comme un `ScriptableObject` ou une
 
 La cadence est gardée parce qu'elle fixe la durée et la force d'une salve. Ce n'est pas un délai caché.
 
-Le dernier point, la salve sans ki, est un choix : le comportement du jeu est INCONNU. La tâche 1.2 le mesure. Si le jeu coupe la salve, la donnée et le test changent, pas la structure.
+Le dernier point, la salve sans ki, est mesuré dans le jeu (tâche 1.2). Un coup reçu pendant la charge ou la salve l'annule : les boules déjà parties continuent.
 
 Règle moderne : accumulateur de temps, solution courante pour une arme automatique.
 

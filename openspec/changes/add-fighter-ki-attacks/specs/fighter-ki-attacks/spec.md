@@ -46,7 +46,7 @@ Preuve : une boule par pas, 0x8004BF50. Niveau : CERTAIN.
 
 Chaque boule SHALL coûter le ki du personnage au moment où elle part. Le ki MUST NOT passer sous zéro, et une salve commencée SHALL aller au bout.
 
-Preuve : `SpendFighterKi` 0x8004A108, table 0x80083968, colonne 1 × 100 / 8. Niveau : CERTAIN pour le coût, INCONNU pour la fin sans ki, qui est un choix.
+Preuve : `SpendFighterKi` 0x8004A108, table 0x80083968, colonne 1 × 100 / 8. Fin sans ki : mesurée (tâche 1.2). Niveau : CERTAIN.
 
 #### Scenario: Salve complète
 

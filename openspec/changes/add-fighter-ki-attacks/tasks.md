@@ -44,7 +44,25 @@ Commandes :
   - **Effet 14, la poussière** : né toutes les 2 images de l'animation d'un déplacement (états 0x02 à 0x11) si l'état d'avant était déjà un déplacement (0x02 à 0x09, octet +0x16B), si la direction est à 45° au plus de l'horizontale, et si le combattant est au sol (y = 0). État 0x2A : pas 1 et 2, au sol. État 0x17 (au sol après une chute) : pas 2 et 3.
   - **Santé** : `VS.EXE` écrit la santé (contexte + 0x15B2) à 7 endroits : départ à 1600 (0x80059650), limites 1600 et 0 (0x8005A64C, 0x8005A660), KO (0x8005A7C4), fin d'une scène (0x80036BB4, 0x80036BF4, 0x80036C28, table 0x80082264). Aucun coup et aucune boule. Mesure sur 40 s : 71 ajouts à la jauge, dont 8 boules, et 1600 de santé pour les deux combattants à chaque image.
   - Conséquence de l'écart : la spec de l'aura est précisée (apparition de chaque forme, traînée). Rien d'autre ne change.
-- [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : une salve complète, une salve sans assez de ki, une boule déviée. Validation : place de la boule, ki et nombre de boules à chaque pas, notés ici ; captures hors de git.
+- [x] ✅ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : une salve complète, une salve sans assez de ki, une boule déviée. Validation : place de la boule, ki et nombre de boules à chaque pas, notés ici ; captures hors de git.
+  - Personnage 1 en (982, 0, 0), qui vise le personnage 4 en (482, 0, 0). Carré tenu 45 pas. Valeurs lues dans la mémoire une fois par pas.
+
+  | Pas après le relâchement | Ki, salve complète | Ki, départ à 1000 | Boules parties | Première boule |
+  |---|---|---|---|---|
+  | 1 | 15800 | 800 | 1 | (952, −45, 0) |
+  | 2 | 15600 | 600 | 2 | (920, −45, −1) |
+  | 5 | 15000 | 0 | 5 | (824, −45, −4) |
+  | 10 | 14000 | 0 | 10 | (664, −45, −9) |
+  | 20 | 12000 | 0 | 20 | (344, −45, −19) |
+  | 22 | 11600 | 0 | 20 | (280, −45, −21) |
+
+  - **Salve complète** : la charge s'arrête à 40, puis 20 boules, une par pas, à 200 de ki. Le jeu paie encore 2 pas sans boule : défaut non repris (décision 10).
+  - **Sans assez de ki** : la salve va au bout, le ki s'arrête à 0. Ensuite, l'état d'épuisement 0x20 commence. C'est le choix du plan : il est confirmé.
+  - **Vol** : 32 unités par pas, tout droit. La boule est vue 39 pas et a disparu au 40e.
+  - **Départ** : 30 unités devant le personnage 1 et 45 au-dessus du sol ; 21 et 30 pour le personnage 4.
+  - **Boule déviée** (aura allumée) : au contact, à x = 472, la boule 1 repart avec les deux angles changés : (473, −73, −32), (474, −101, −49), (475, −129, −66). Même vitesse, même durée de vie, et la jauge ne bouge pas.
+  - **Coup pendant la charge** : un tireur touché quitte l'état de tir. La salve est perdue, aucune boule ne part.
+  - **Jauge** : 132 par boule qui touche, santé inchangée à 1600.
 
 ## 2. Conversion
 
