@@ -24,7 +24,11 @@ Commandes :
   - le numéro de l'arène choisie, sur trois lancements.
 
   Garder les captures hors de git. Validation : valeurs notées ici et sens reporté dans le design (décisions 2 et 6). Cette tâche peut se faire pendant la session prévue avant le morceau 3 ; elle ne bloque que la tâche 4.2 et le sens définitif de la tâche 3.4.
-- [ ] ⏳ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit de `origin/main` qui contient les ADR-0321 et 0387 (`5ad7c518a` au moins), avec ses propres sous-modules. Vérifier d'abord si `add-casaengine-project-converter` l'a déjà fait. Validation : les deux builds et tous les tests passent ; l'écran titre généré se charge comme avant.
+- [x] ✅ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit de `origin/main` qui contient les ADR-0321 et 0387 (`5ad7c518a` au moins), avec ses propres sous-modules. Vérifier d'abord si `add-casaengine-project-converter` l'a déjà fait. Validation : les deux builds et tous les tests passent ; l'écran titre généré se charge comme avant.
+  - Fait (2026-12-23) :
+    - le sous-module est déjà sur `b903bb613`, avancé par la branche du convertisseur ; il contient les ADR-0321 et 0387. Ses sous-modules et `PsxSdkMonogame` sont initialisés ;
+    - les deux builds passent sans erreur. Celui de `DbzLegendsAnalyser.slnx` demande `data/` : une jonction locale vers le checkout principal, ignorée par git ;
+    - `DbzLegendsConverter.Tests` : 54 sur 54, dont le chargement de l'écran titre ; `PsxFormats.Tests` : 6 sur 6.
 
 ## 2. Lecture du disque
 
