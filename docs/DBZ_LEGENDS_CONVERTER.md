@@ -73,13 +73,15 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 
 ## Options images and sprites
 
-- Images, decoded from `SUB/USAGI.B` by the shared `UsagiBLoader`: `options-background-sheet` (320x240), `options-sheet`
+- Images, decoded from `SUB/USAGI.B` by the shared `UsagiBLoader`: `options-background-sheet` (320x240), `menu-sheet`
+  (256x240, the page of the mode menu), `options-sheet`
   (256x256), `options-messages` (256x128) and `options-gamepad` (128x80).
-- Sprites (49): the background, the title, the labels (`options-label-*`), the values (`options-value-*`), the values
+- Sprites (51): the background, the band and the logo of the mode menu (`menu-band`, `menu-logo`), the title, the labels (`options-label-*`), the values (`options-value-*`), the values
   once chosen (`options-choice-*`), the button screen (`buttons-*`, `button-action-*`) and the messages (`message-*`).
   `OptionsSprite.Position` is the place of each one on the 320x240 screen once the entrance is over.
 - A sprite here is its whole width by height: `GsSortSprite` draws a sprite without scale or rotation texel for texel.
-  Only `buttons-gamepad`, which the game leaves scaled (4168/4096), has one texel less each way.
+  Only `buttons-gamepad` and `menu-logo`, which the game leaves scaled (4168/4096 and 4078/4096), have one texel less
+  each way.
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
 - The button screen is not used yet (`openspec/changes/add-options-menu-and-saves`, section 5).
 
@@ -88,6 +90,8 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 `Screens/options.uiscreen` with `Screens/options.xaml`. The exit of the title screen opens it, on Start or at the idle
 limit, and Cancel goes back to the title: a temporary link, held by one `open_screen` action on each side.
 
+- The band and the logo of the mode menu stay in place during the entrance and the exit: BuildOptionsScreen @ 0x8002B2DC
+  leaves them alone.
 - The four rows are `Button`s that show only images: the label dimmed to half, and the same label at its normal colour as
   the `focus_markers` marker. Up and down move in a loop.
 - Every value has a box (`stereoValue`) and a text for when it is chosen (`stereoChoice`). One `selectors` entry

@@ -255,9 +255,16 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
             Assert.All(Element(FrontElements[row]).TraverseVisualTree<MGImage>(), image => Assert.Equal(place, image.LayoutBounds));
         }
 
+        // Read in the emulator with the options screen at rest: band at (-120,-120), logo with its pivot (159,39) at (159,111).
+        Assert.Equal(new Rectangle(40, 0, 59, 240), Placed("menu-band"));
+        Assert.Equal(new Rectangle(160, 192, 159, 39), Placed("menu-logo"));
+
         foreach ((string value, int x) in FinalX)
             Assert.Equal(160 + x, Element(value).LayoutBounds.X);
     }
+
+    private Rectangle Placed(string sprite)
+        => Assert.Single(_window.TraverseVisualTree<MGImage>(), image => image.SourceName == sprite).LayoutBounds;
 
     // The values whose text is shown, one a row.
     private string[] Chosen => OptionsScreenUiWriter.Rows.SelectMany(row => row.Values)
@@ -337,8 +344,8 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
             .ToLookup(info => (string)info["name"]!, info => (string)info["file_name"]!);
         List<MGImage> images = _window.TraverseVisualTree<MGImage>().ToList();
 
-        // The background, the title, two images a label, a box and a text a value, and the two messages.
-        Assert.Equal(2 + 4 * 2 + 9 * 2 + 2, images.Count);
+        // The background, the band, the logo, the title, two images a label, a box and a text a value, and the two messages.
+        Assert.Equal(4 + 4 * 2 + 9 * 2 + 2, images.Count);
         Assert.All(images, image => Assert.EndsWith(".sprite", Assert.Single(catalog[image.SourceName])));
     }
 
