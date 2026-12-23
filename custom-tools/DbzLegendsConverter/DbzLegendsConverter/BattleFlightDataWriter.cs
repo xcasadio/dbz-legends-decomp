@@ -61,16 +61,17 @@ public static class BattleFlightDataWriter
 
     public static void Write(BattleFlightConstants constants, double stepsPerSecond)
     {
+        Save(SettingsPath, BattleData.FlightSettingsSchema, Settings(constants, stepsPerSecond), stepsPerSecond);
+        Save(FightersPath, BattleData.FighterFlightSchema, Fighters(constants, stepsPerSecond), stepsPerSecond);
+    }
+
+    /// <param name="source">Where the values come from; VS.EXE when it is not given.</param>
+    internal static void Save<T>(string path, string schema, T data, double stepsPerSecond, string source = ConverterInputs.VsExe) where T : class
+    {
         System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, Directory));
         var schemas = new TypedDataSchemaRegistry();
         BattleData.Register(schemas);
-        Save(schemas, SettingsPath, BattleData.FlightSettingsSchema, Settings(constants, stepsPerSecond), stepsPerSecond);
-        Save(schemas, FightersPath, BattleData.FighterFlightSchema, Fighters(constants, stepsPerSecond), stepsPerSecond);
-    }
-
-    private static void Save<T>(TypedDataSchemaRegistry schemas, string path, string schema, T data, double stepsPerSecond) where T : class
-    {
-        var provenance = new JObject { ["source"] = ConverterInputs.VsExe, ["steps_per_second"] = stepsPerSecond };
+        var provenance = new JObject { ["source"] = source, ["steps_per_second"] = stepsPerSecond };
         TypedDataAsset asset = TypedDataAssetSerializer.Create(schemas, Ids.For("data:" + path), schema, BattleData.Version, data, provenance);
         EditorAssetWriterService.SaveAsset(path, asset);
         EditorAssetCatalogService.Add(asset.Id, Path.GetFileNameWithoutExtension(path), path);
