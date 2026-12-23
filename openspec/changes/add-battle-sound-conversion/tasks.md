@@ -1,0 +1,65 @@
+# Tasks
+
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
+Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. Message en anglais, `type(area): summary`. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt). Branche : `xcasadio/battle-sound-plan`.
+
+**Plan en attente de l'approbation de l'auteur.** Aucun code avant sa réponse aux trois questions de la proposition.
+
+Commandes :
+
+- `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx`
+- `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx`
+- `dotnet test` sur `DbzLegendsConverter.Tests` et `PsxFormats.Tests`
+
+Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fabriquées, et ceux qui lisent le disque sont ignorés quand `data/` manque.
+
+## 1. Preuves et socle
+
+- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les trois instructions encore à situer (hauteur des répliques, volume des bruitages, volume de musique), et l'effet des contrôles 98/99 de valeurs 15 et 16.
+  - Validation : le tableau du design est complet, et chaque valeur a une seule adresse. Commit : `docs(openspec): …`.
+- [ ] ⏳ 1.2 Ajouter les valeurs du son à `VsExeConstants`, avec le contrôle des instructions.
+  - Validation : build du convertisseur ; `DbzLegendsConverter.Tests` avec le vrai `VS.EXE` et avec une instruction modifiée. Commit : `feat(converter): …`.
+
+## 2. Lecteurs dans PsxFormats
+
+- [ ] ⏳ 2.1 `VabLoader` : en-tête, programmes, tons, tailles, positions des échantillons.
+  - Validation : build de l'analyseur ; `PsxFormats.Tests` sur une banque fabriquée, une banque tronquée, puis les nombres de banques et de tons des cinq fichiers du disque. Commit : `feat(psxformats): …`.
+- [ ] ⏳ 2.2 `AdpcmDecoder` : décodage, fin et début de boucle.
+  - Validation : build ; `PsxFormats.Tests` sur les cinq filtres, une boucle, une fin anticipée ; sur le disque, moins de 10 points saturés dans `ABTL.B`, `ATB.B` et `CHSE.B`. Commit : `feat(psxformats): …`.
+- [ ] ⏳ 2.3 `SeqLoader` : événements, tempo, points de boucle.
+  - Validation : build ; `PsxFormats.Tests` sur une séquence fabriquée et sur les 19 du disque, comparées aux durées et aux débuts de boucle de l'étude. Commit : `feat(psxformats): …`.
+
+## 3. Bruitages et voix
+
+- [ ] ⏳ 3.1 Calculer la fréquence, appliquer l'enveloppe, placer la boucle, doubler les fréquences sous 8000 Hz.
+  - Validation : build ; tests sur la fréquence de sons connus (11025 Hz pour le premier ton d'`ATB.B`, 11671 Hz pour le quatrième), le bruitage 11 qui s'éteint, et une boucle avec attaque. Commit : `feat(converter): …`.
+- [ ] ⏳ 3.2 Écrire les `.wav` et les `.sound` d'`ABTL.B`, `ATB.B` et `CHSE.B`, avec le partage des fichiers identiques. Rendre ces fichiers obligatoires dans `ConverterInputs`.
+  - Validation : build ; tests : 506 assets, 351 fichiers, volumes et bus attendus, relecture par le moteur ; message clair si un fichier manque. Commit : `feat(converter): …`.
+- [ ] ⏳ 3.3 Écrire les 1643 répliques de `CR.B`, dont les 7 plus longues.
+  - Validation : build ; tests sur le nombre, la fréquence et les répliques 1161, 1279 et 1642. Commit : `feat(converter): …`.
+
+## 4. Musique
+
+- [ ] ⏳ 4.1 Écrire le séquenceur et le rendu hors temps réel avec `PsxSpu`.
+  - Validation : build ; tests sur une séquence et une banque fabriquées : hauteur, durée, position, boucle, absence de saturation. Commit : `feat(converter): …`.
+- [ ] ⏳ 4.2 Rendre les 19 séquences et écrire leurs assets en flux, avec leur début de boucle.
+  - Validation : build ; tests : 19 assets, durées de l'étude à 1 % près, niveau continu au raccord de la boucle, deux conversions identiques. Commit : `feat(converter): …`.
+- [ ] ⏳ 4.3 Comparer à l'émulateur, quand il est libre : durée d'une boucle de la séquence 8, et capture de quelques secondes de musique et de bruitages. Aucune capture dans Git.
+  - Validation : écart de durée et de volume noté sous cette tâche ; au-delà de 1 % de durée, ⚠️ et question à l'auteur. Commit : `docs(openspec): …`.
+
+## 5. Documentation
+
+- [ ] ⏳ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : entrées, dossiers, noms, écoute dans l'éditeur, limite des boucles.
+  - Validation : relecture ; chaque chemin cité existe dans un projet généré. Commit : `docs(converter): …`.
+- [ ] ⏳ 5.2 Écrire l'ADR « Battle music is rendered to audio files at conversion time », avec le skill `adr` et le prochain numéro libre sur toutes les branches.
+  - Validation : ADR indexé dans `docs/decisions/README.md`. Commit : `docs(decisions): …`.
+
+## 6. Contrôles finaux
+
+- [ ] ⏳ 6.1 Convertir le vrai disque dans un dossier ignoré, ouvrir le projet dans l'éditeur, et relever la taille totale et le temps d'ouverture. Vérifier que le projet démarre toujours sur l'écran titre.
+  - Validation : builds, tests, `openspec validate --all` ; aucun fichier de jeu dans `git status`. Commit : `docs(openspec): …`.
+- [ ] ⏳ 6.2 Écoute par l'auteur dans l'éditeur : bruitages 1, 11 et 18, deux voix de coups, un son de super attaque en boucle, les répliques 0 et 1161, les musiques 2, 8 et 16.
+  - Validation : accord de l'auteur ; 🧪 jusque-là. Les boucles de bruitages qui repartent du début sont attendues tant que la question 1 n'est pas réglée dans le moteur. Commit : `docs(openspec): …`.
