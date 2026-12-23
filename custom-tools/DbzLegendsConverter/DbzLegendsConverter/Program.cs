@@ -31,6 +31,7 @@ public static class Program
         BootExeConstants defaults;
         OptionsScreenSource options;
         MenuMusicSource menuMusic;
+        MenuMusicSource resultMusic;
         ModeSelectSource modeSelect;
         VsSelectSource vsSelect;
         VsExeConstants battleConstants;
@@ -52,6 +53,7 @@ public static class Program
             // Checked here too: both executables together give the rows of the button screens.
             GameInputWriter.ReadRows(options.Constants, defaults);
             menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
+            resultMusic = MenuMusicSource.Read(inputs.ResultMusicPath);
             modeSelect = ModeSelectSource.Read(inputs.UsagiBPath, options, ModeSelectConstants.Read(inputs.SelectExePath));
             vsSelect = VsSelectSource.Read(inputs.UsagiBPath, options, VsSelectConstants.Read(inputs.SelectExePath));
 
@@ -86,7 +88,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, battleConstants, flight, sounds, vsSelect);
+            arenas, fighters, battleConstants, flight, sounds, vsSelect, resultMusic);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

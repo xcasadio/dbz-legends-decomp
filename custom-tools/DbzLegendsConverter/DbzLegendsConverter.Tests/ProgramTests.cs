@@ -92,16 +92,18 @@ public class ProgramTests : IDisposable
     public void A_missing_menu_file_is_named_and_nothing_is_written(string missing)
         => A_missing_arena_file_is_named_and_nothing_is_written(missing);
 
-    [Fact]
-    public void A_missing_music_track_is_named_and_nothing_is_written()
+    [Theory]
+    [InlineData(ConverterInputs.MenuMusicSuffix)]
+    [InlineData(ConverterInputs.ResultMusicSuffix)]
+    public void A_missing_music_track_is_named_and_nothing_is_written(string suffix)
     {
         string input = CopyInputs();
-        File.Delete(ConverterInputs.FindMenuMusic(input));
+        File.Delete(ConverterInputs.FindTrack(input, suffix));
 
         (int exitCode, string error, string output) = Convert(input);
 
         Assert.Equal(Program.ExitMissingInput, exitCode);
-        Assert.Contains(ConverterInputs.MenuMusicSuffix, error);
+        Assert.Contains(suffix, error);
         Assert.False(Directory.Exists(output));
     }
 
@@ -254,9 +256,10 @@ public class ProgramTests : IDisposable
         }
 
         // Only the header of the music is read: a tenth of a second of silence is enough.
-        string music = Path.Combine(input, ConverterInputs.TracksDirectory, "disc" + ConverterInputs.MenuMusicSuffix);
-        Directory.CreateDirectory(Path.GetDirectoryName(music)!);
-        WavFile.Write(music, new short[8820], channelCount: 2, sampleRate: 44100);
+        string tracks = Path.Combine(input, ConverterInputs.TracksDirectory);
+        Directory.CreateDirectory(tracks);
+        foreach (string suffix in new[] { ConverterInputs.MenuMusicSuffix, ConverterInputs.ResultMusicSuffix })
+            WavFile.Write(Path.Combine(tracks, "disc" + suffix), new short[8820], channelCount: 2, sampleRate: 44100);
 
         return input;
     }

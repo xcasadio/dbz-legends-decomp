@@ -19,10 +19,12 @@ public static class ProjectWriter
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
     /// <param name="vsSelect">The images of the VS menus; null leaves them out.</param>
+    /// <param name="resultMusic">The music of the result screen; null leaves it out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
-        BattleFlightSource flight, BattleSoundSource? sounds = null, VsSelectSource? vsSelect = null)
+        BattleFlightSource flight, BattleSoundSource? sounds = null, VsSelectSource? vsSelect = null,
+        MenuMusicSource? resultMusic = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -41,6 +43,8 @@ public static class ProjectWriter
             OptionsMessages.WriteScreens(options);
             ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
             MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, MenuMusicWriter.Write(menuMusic));
+            if (resultMusic != null)
+                MenuMusicWriter.WriteResult(resultMusic);
             ButtonScreenUiWriter.Write(options, defaults);
             GameInputWriter.Write(options.Constants, defaults);
             PlayerSettingsWriter.Write(defaults);

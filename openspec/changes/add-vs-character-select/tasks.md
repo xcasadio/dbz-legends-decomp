@@ -25,7 +25,7 @@ Les branches des menus et du combat sont réunies depuis le 2026-12-23 : 2.4 et 
 
 - [x] ✅ 2.1 Lire dans `SELECT.EXE` les tables et les positions des deux écrans (`VsSelectConstants`). Validation : contrôles ; un test par constante, et un test avec un octet modifié. **Fait le 2026-12-23** : `VsSelectConstants`, 115 tests.
 - [x] ✅ 2.2 Générer les images et sprites du choix du mode et des équipes : titre, lignes, fond, panneaux, plaques, croix, 設定終了, バトルスタート et 35 portraits. Validation : contrôles ; écrans recomposés à 320×240 et regardés ; texels comparés au fichier. Dépend de 2.1. **Fait le 2026-12-23** : 6 images, 47 sprites. Trois écrans recomposés avec les fichiers générés et comparés à des captures du jeu : sur 68 300 pixels, aucun n'est à plus de 2 niveaux sur 31 (coin du logo exclu). Portrait 37 : 14 texels du menton diffèrent de `FACE.B` sur le disque même.
-- [ ] ⏳ 2.3 Convertir la piste 5, en généralisant la recherche de la musique du menu. Validation : contrôles ; test du fichier absent et du fichier en double.
+- [x] ✅ 2.3 Convertir la piste 5, en généralisant la recherche de la musique du menu. Validation : contrôles ; test du fichier absent et du fichier en double. **Fait le 2026-12-23** : `Audio/result-music`, jouée une fois.
 - [ ] ⏳ 2.4 Lire `VSEXT.B` dans `PsxFormats` et générer les images du résultat. Validation : contrôles ; test d'un fichier tronqué ; « 1P », « 2P », « COM » et « WIN » regardés.
 - [ ] ⚠️ 2.5 Générer `fighter-roster.typeddata` et la configuration par défaut. Validation : contrôles ; 38 numéros, 35 sélectionnables, ordre comparé à la table. Dépend de 2.2. **Bloquée** par `add-plugin-data-schema-registration`.
 
@@ -66,5 +66,4 @@ Aucune question en attente. Réponses du coordinateur, 2026-12-23 :
 
 Le PC a été redémarré pendant 1.2, 2.1 et 2.2. Reste à faire :
 
-- **2.3, pas commencée.**
 - **Tests** : `testhost.exe` se figeait au lancement sur cette machine. Contournement : lancer `dotnet vstest` sur une copie de la sortie sans `testhost.exe`.

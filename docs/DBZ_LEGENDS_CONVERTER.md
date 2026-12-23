@@ -28,7 +28,7 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 ## Code
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
-  `SUB/USAGI.B`, the one file of `tracks/` that ends with ` (1).wav`, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
+  `SUB/USAGI.B`, the files of `tracks/` that end with ` (1).wav` and ` (3).wav`, one each, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
   `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
   `CR.B` and `BGM.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
@@ -72,7 +72,7 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
-- `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
+- `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music and the music of the result screen.
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
 - `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
@@ -225,6 +225,9 @@ are not generated yet (`openspec/changes/add-vs-character-select`).
 `Audio/menu-music.wav` is an unchanged copy of track 3 of the disc (`docs/OPTIONS_AND_SAVE_STUDY.md`, 1.6), and
 `Audio/menu-music.sound` streams it in a loop, from its start, on the `Music` bus. A file that is not 44.1 kHz, 16 bit,
 stereo is refused (exit code 4). `MainMenu.world` plays it.
+
+`Audio/result-music.wav` and `.sound` are track 5 of the disc, the music of the result screen, with the same checks. It is
+streamed on the `Music` bus and played once, as in the game. No world plays it yet.
 
 ## Title screen layout
 

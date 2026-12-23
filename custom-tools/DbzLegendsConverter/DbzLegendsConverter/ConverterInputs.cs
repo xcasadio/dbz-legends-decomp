@@ -28,10 +28,14 @@ public sealed class ConverterInputs
     /// <summary>The end of the name of track 3 of the disc: the file without a number is track 2.</summary>
     public const string MenuMusicSuffix = " (1).wav";
 
-    private ConverterInputs(string inputDirectory, string menuMusicPath)
+    /// <summary>The end of the name of track 5 of the disc, which VS.EXE plays on the result screen.</summary>
+    public const string ResultMusicSuffix = " (3).wav";
+
+    private ConverterInputs(string inputDirectory, string menuMusicPath, string resultMusicPath)
     {
         InputDirectory = inputDirectory;
         MenuMusicPath = menuMusicPath;
+        ResultMusicPath = resultMusicPath;
     }
 
     public string InputDirectory { get; }
@@ -55,13 +59,15 @@ public sealed class ConverterInputs
 
     public string MenuMusicPath { get; }
 
+    public string ResultMusicPath { get; }
+
     /// <summary>Checks that every required file exists before anything is written.</summary>
     /// <exception cref="FileNotFoundException">A required file is missing; the message names it.</exception>
     public static ConverterInputs Open(string inputDirectory)
     {
         string fullDirectory = Path.GetFullPath(inputDirectory);
         Require(fullDirectory, RequiredFiles);
-        return new ConverterInputs(fullDirectory, FindMenuMusic(fullDirectory));
+        return new ConverterInputs(fullDirectory, FindMenuMusic(fullDirectory), FindTrack(fullDirectory, ResultMusicSuffix));
     }
 
     /// <summary>Checks that files named by another input exist: the fighter archives, named in VS.EXE.</summary>
@@ -82,16 +88,20 @@ public sealed class ConverterInputs
         }
     }
 
-    /// <summary>The track the menus play. Its name starts with the title of the disc, so it is found by its end.</summary>
+    /// <summary>The track the menus play.</summary>
     /// <exception cref="FileNotFoundException">There is not exactly one such file.</exception>
-    public static string FindMenuMusic(string inputDirectory)
+    public static string FindMenuMusic(string inputDirectory) => FindTrack(inputDirectory, MenuMusicSuffix);
+
+    /// <summary>A track of the disc. Its name starts with the title of the disc, so it is found by its end.</summary>
+    /// <exception cref="FileNotFoundException">There is not exactly one such file.</exception>
+    public static string FindTrack(string inputDirectory, string suffix)
     {
         string directory = Path.Combine(inputDirectory, TracksDirectory);
         string[] files = Directory.Exists(directory)
-            ? Directory.GetFiles(directory).Where(file => file.EndsWith(MenuMusicSuffix, StringComparison.OrdinalIgnoreCase)).ToArray()
+            ? Directory.GetFiles(directory).Where(file => file.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)).ToArray()
             : Array.Empty<string>();
         if (files.Length != 1)
-            throw new FileNotFoundException($"Expected one input file '*{MenuMusicSuffix}' in '{directory}', found {files.Length}.");
+            throw new FileNotFoundException($"Expected one input file '*{suffix}' in '{directory}', found {files.Length}.");
 
         return files[0];
     }
