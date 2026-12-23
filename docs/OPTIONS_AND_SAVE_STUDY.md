@@ -8,9 +8,10 @@
 
 ## Reprise
 
-- **Fait** : étude du menu, de la sauvegarde et de CasaEngine ; images `USAGI.B` décodées et lues ; changement OpenSpec rédigé.
+- **Fait** : étude ; images `USAGI.B` lues ; cadence et piste mesurées ; réponses de l'auteur (option A partout, 2026-12-23) reportées dans le changement OpenSpec.
 - **En cours** : rien.
-- **Prochaine étape** : réponses de l'auteur aux « Questions pour l'auteur » de `openspec/changes/add-options-menu-and-saves/proposal.md`, puis création des changements CasaEngine listés au §5.
+- **Prochaine étape** : accord de l'auteur sur les quatre changements CasaEngine du §5, rédigés dans la branche `xcasadio/options-engine-plans` de CasaEngine. Dans ce dépôt, les tâches 2.1 à 2.3 peuvent commencer.
+- **À relire dans Ghidra** (serveur indisponible le 2026-12-23) : rien de bloquant. Les mesures de ce jour viennent de l'émulateur, des octets du disque et du code C# déjà porté.
 
 ## 1. Le menu Options
 
@@ -43,14 +44,20 @@ Preuves : `RunOptionsScreen @ 0x800315C0` ; valeurs par défaut dans `SLPS_003.5
 
 ### 1.4 Cadence
 
-Un tour de boucle appelle `DrawFrame @ 0x800344A4`, qui finit par un seul `VSync(0)` (`S/SELECT_EXE/FrameStep.cs:195`). La cadence est donc d'une image par balayage, soit 59,826 images/s, **si** le travail tient dans un balayage. **PROBABLE** : la valeur 19,942 de l'écran titre vient d'un `VSync(3)` et ne s'applique pas ici. Une mesure dans PCSX-Redux reste à faire.
+Un tour de boucle appelle `DrawFrame @ 0x800344A4`, qui finit par un seul `VSync(0)` (`S/SELECT_EXE/FrameStep.cs`). **Mesuré le 2026-12-23** dans PCSX-Redux : un tour par balayage, sans exception, pendant toutes les animations. La cadence est donc celle du balayage, 59,826 images/s. **CERTAIN** pour un tour par balayage. 59,826 Hz est la valeur NTSC de psx-spx, déjà retenue pour l'écran titre ; l'émulateur, lui, compte 564 400 cycles par balayage, soit 60,009 Hz (écart de 0,3 %, non retenu).
 
-| Durée | Images | Secondes à 59,826 Hz (PROBABLE) |
-|---|---|---|
-| Entrée, puis sortie de l'écran Options | 32 | 0,535 |
-| Délai avant répétition / intervalle | 13 / 5 | 0,217 / 0,084 |
-| Entrée de l'écran des touches | 46 | 0,769 |
-| Échange de deux touches | 15 + 15 | 0,251 + 0,251 |
+| Durée | Balayages | Secondes à 59,826 Hz | Mesure |
+|---|---|---|---|
+| Entrée de l'écran Options | 32 | 0,535 | deux relevés, 32 et 32 |
+| Sortie de l'écran Options | 32 | 0,535 | un relevé |
+| Entrée de l'écran des touches | 36 | 0,602 | deux relevés, 36 et 36 |
+| Sortie de l'écran des touches | 34 | 0,568 | un relevé |
+| Échange de deux touches | 15 + 15 | 0,251 + 0,251 | un relevé |
+| Délai avant répétition / intervalle | 13 / 5 | 0,217 / 0,084 | lu dans le code, non mesuré |
+
+L'entrée de l'écran des touches ne dure pas 46 images, comme une première lecture l'avait donné : le compteur avance de 2 pendant 21 tours, puis de 4 (`BuildButtonConfigScreen @ 0x8002C048`).
+
+**Méthode.** Émulateur lancé en `-no-ui -dynarec`, avec une copie privée de la configuration et des cartes. Un script Lua charge le point de sauvegarde 4 (écran titre), puis navigue au pad. À chaque balayage (`GPU::Vsync`), il copie `GsSPRITE_ARRAY_800654ec` ; une durée est le nombre de balayages où les sprites changent. Aucun point de sauvegarde n'a été écrit, et les fichiers de l'émulateur sont identiques avant et après (51 empreintes SHA-256).
 
 ### 1.5 Image et animation
 
@@ -62,7 +69,8 @@ Un tour de boucle appelle `DrawFrame @ 0x800344A4`, qui finit par un seul `VSync
 ### 1.6 Sons
 
 - **Aucun effet sonore** dans Options : `PlaySoundEffect @ 0x80025088` n'a que deux appels, tous deux dans `RunSoundTestMenu` (`0x8002703C`, `0x80027108`). **CERTAIN** (références directes).
-- La musique du menu est une piste du CD, index 3 de la table du disque (`FUN_800258F0(10,3)`, appelé par `LoadUSAGI_B`), jouée en boucle. **CERTAIN**. L'index 3 est la piste 3 : **PROBABLE**. Le fichier de `data/tracks/` correspondant : **INCONNU** (19 fichiers, dont un sans numéro, et aucun `.cue`).
+- La musique du menu est une piste du CD, index 3 de la table du disque (`FUN_800258F0(10,3)`, appelé par `LoadUSAGI_B`), jouée en boucle. **CERTAIN**. L'index 3 est la piste 3 du disque : l'entrée 3 de la table lue en mémoire (`0x80055CEC + 12`) vaut 17:40, et la piste 3 commence à 17:40:73 d'après le `.cue`. **CERTAIN**.
+- Le fichier est celui de `data/tracks/` qui finit par `(1).wav` : ses échantillons sont identiques, à l'octet, à la piste 3 du disque (44,1 kHz, stéréo, 16 bits, 67,2 s). Le fichier sans numéro est la piste 2, et `(n).wav` est la piste n + 2. **CERTAIN**.
 
 ## 2. Effets des options dans le jeu
 
@@ -105,7 +113,7 @@ Lue 8 fois dans VS.EXE, et autant dans TITLE, SP et GAME. Effets lus dans VS.EXE
 | R2 | 目標セレクト(逆) | choix de la cible, sens inverse |
 | Select | 画面切り換え | changement de vue |
 
-- `FUN_80028B38 @ 0x80028B38` : Rond prend une ligne ; Rond sur une autre **échange** leurs actions et écrit la table aussitôt. Il n'y a donc jamais de doublon ni d'action perdue. Croix relâche la ligne prise, ou quitte. Pas de « valeurs par défaut ». Seule la manette du joueur réglé agit. **CERTAIN**.
+- `FUN_80028B38 @ 0x80028B38` : Rond prend une ligne ; le curseur passe alors seul à la ligne suivante, et saute la ligne prise quand on navigue. Rond sur une autre **échange** leurs actions et écrit la table aussitôt. Il n'y a donc jamais de doublon ni d'action perdue. Croix relâche la ligne prise et y ramène le curseur, ou quitte si aucune n'est prise. Pas de « valeurs par défaut ». Seule la manette du joueur réglé agit. **CERTAIN**.
 
 ### 2.4 Déblocages (`0x801FF018`)
 
@@ -194,7 +202,5 @@ Rien n'a été modifié dans Ghidra. Propositions pour SELECT.EXE : `FUN_80031C8
 
 ## 7. Ce qui reste INCONNU
 
-- La cadence réelle des écrans de SELECT.EXE (déduite, pas mesurée).
-- Le fichier de `data/tracks/` qui porte la musique du menu.
 - Le sens en jeu du décalage de 37 par difficulté, l'effet de la difficulté dans `AddSlotGaugeContribution`, et le compteur `0x801FF016`.
 - L'usage des textes 効果音, パット表示, ある et ない, présents sur l'image et absents des quatre lignes.

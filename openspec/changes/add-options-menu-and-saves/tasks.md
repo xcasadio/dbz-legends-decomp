@@ -13,7 +13,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## 1. Décisions et mesures
 
 - [ ] ⚠️ 1.1 Reporter les réponses de l'auteur (Q1 à Q10) dans `proposal.md`, `design.md` et les specs, et créer l'ADR des décisions 2 et 3 (réglages déclarés, séparés des parties). Validation : `openspec validate add-options-menu-and-saves --strict`. **Bloquée** : réponses de l'auteur.
-- [ ] ⚠️ 1.2 Établir la cadence des écrans Options et touches, et le fichier de `data/tracks/` joué par le menu ; les noter dans `docs/OPTIONS_AND_SAVE_STUDY.md` avec la méthode. Validation : deux relevés donnent la même cadence. **Bloquée** : Q10.
+- [x] ✅ 1.2 Établir la cadence des écrans Options et touches, et le fichier de `data/tracks/` joué par le menu ; les noter dans `docs/OPTIONS_AND_SAVE_STUDY.md` avec la méthode. Validation : deux relevés donnent la même cadence. **Fait le 2026-12-23** : un tour par balayage (59,826 images/s), deux relevés identiques ; piste 3 du disque, soit le fichier `(1).wav` (étude, §1.4 et §1.6).
 
 ## 2. Images et constantes
 
