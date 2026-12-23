@@ -64,7 +64,7 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 
 ## 5. Documentation
 
-- [ ] ⏳ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : entrées, dossiers, noms, écoute dans l'éditeur, limite des boucles.
+- [x] ✅ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : entrées, dossiers, noms, écoute dans l'éditeur, limite des boucles.
   - Validation : relecture ; chaque chemin cité existe dans un projet généré. Commit : `docs(converter): …`.
 - [ ] ⏳ 5.2 Écrire l'ADR « Battle music is rendered to audio files at conversion time », avec le skill `adr` et le prochain numéro libre sur toutes les branches.
   - Validation : ADR indexé dans `docs/decisions/README.md`. Commit : `docs(decisions): …`.
