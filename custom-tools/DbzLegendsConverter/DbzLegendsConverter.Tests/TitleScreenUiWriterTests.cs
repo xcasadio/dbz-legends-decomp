@@ -146,7 +146,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
     private bool PressStartIsVisible
         => Element(TitleScreenLayout.PressStartElement).Opacity * Element(TitleScreenUiWriter.BlinkElement).Opacity > 0;
 
-    private double EntranceEnd => _timeline.Seconds(TitleScreenTimeline.InitialisationFrames + _timeline.FadeInFrames + _timeline.SlideFrames);
+    private double EntranceEnd => _timeline.Seconds(_timeline.FadeInFrames + _timeline.SlideFrames);
 
     // A state change is seen at the next step, and wait_animations and play_animation take a frame each at most.
     private const double Tolerance = 0.05;
@@ -182,19 +182,17 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         Assert.Equal(16 / rate, open[0].DurationSeconds!.Value, 5);
         Assert.All(open.Where(action => action.Type == UIScreenActionType.Animate), action =>
         {
-            Assert.Equal(17 / rate, action.DelaySeconds!.Value, 5);
+            Assert.Equal(16 / rate, action.DelaySeconds!.Value, 5);
             Assert.Equal(4 / rate, action.DurationSeconds!.Value, 5);
         });
 
-        JToken root = Json(TitleScreenUiWriter.ScreenRelativePath)["ui_animations"]![0]!["animation"]!["root"]!;
-        JToken blink = root["children"]![0]!;
+        JToken blink = Json(TitleScreenUiWriter.ScreenRelativePath)["ui_animations"]![0]!["animation"]!["root"]!;
         Assert.Equal(24, (int)blink["repeatCount"]!);
         Assert.Equal(TitleScreenUiWriter.BlinkElement, (string)blink["element"]!);
         double[] delays = blink["children"]!.Where(child => (string)child["kind"]! == "Delay")
             .Select(child => TimeSpan.Parse((string)child["duration"]!).TotalSeconds).ToArray();
         Assert.Equal(2, delays.Length);
         Assert.All(delays, delay => Assert.Equal(8 / rate, delay, 5));
-        Assert.Equal(1 / rate, TimeSpan.Parse((string)root["children"]!.Last!["duration"]!).TotalSeconds, 5);
     }
 
     [Fact]
@@ -203,7 +201,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         DataDrivenScreen screen = Open();
         Assert.Equal((0, "fade in"), Assert.Single(_calls));
 
-        double slideStart = _timeline.Seconds(TitleScreenTimeline.InitialisationFrames + _timeline.FadeInFrames);
+        double slideStart = _timeline.Seconds(_timeline.FadeInFrames);
         AdvanceTo(screen, slideStart - Tolerance);
         Assert.Equal(-320, TranslationX("logo"));
         Assert.Equal(320, TranslationX("copyright"));
@@ -230,8 +228,12 @@ public sealed class TitleScreenUiWriterTests : IDisposable
             Assert.Equal(half % 2 == 1, PressStartIsVisible);
         }
 
-        double idleEnd = EntranceEnd + _timeline.Seconds(_constants.IdleLimitFrames);
+        double idleEnd = EntranceEnd + _timeline.Seconds(400); // The limit of the game, 401, is the frame after the last toggle.
         double fadeOut = _timeline.Seconds(_timeline.FadeOutFrames);
+        while (_calls.Count == 1)
+            AdvanceTo(screen, _time + Step.TotalSeconds / 2);
+        AdvanceTo(screen, _time + Step.TotalSeconds / 2); // An action shows on the next frame.
+        Assert.False(PressStartIsVisible);
         AdvanceTo(screen, idleEnd + fadeOut + 1);
         Assert.Equal(new[] { "fade in", "fade out", "open:Title", "close" }, _calls.Select(call => call.Call));
         Assert.InRange(_calls[1].Time, idleEnd - Tolerance, idleEnd + Tolerance);
@@ -389,8 +391,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         Assert.Equal(16, _timeline.FadeInFrames);    // 0x80 / 8
         Assert.Equal(4, _timeline.SlideFrames);      // 0x280 / 0xa0, and 0x140 / 0x50 for the bands
         Assert.Equal(8, _timeline.BlinkPeriodFrames);
-        Assert.Equal(25, _timeline.BlinkCycles);     // 50 toggles below 0x191 frames
-        Assert.Equal(1, _timeline.IdleTailFrames);   // 0x191 - 400
+        Assert.Equal(25, _timeline.BlinkCycles);     // 0x191 - 1 frames, by 16
         Assert.Equal(16, _timeline.FadeOutFrames);   // 0x80 / 8
     }
 }

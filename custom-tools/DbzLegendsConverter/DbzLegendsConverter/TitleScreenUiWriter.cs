@@ -157,7 +157,7 @@ public static class TitleScreenUiWriter
                 Property = UIBuiltInAnimationTargets.Paths.RenderTransformTranslation,
                 AnimationFrom = new UIScreenAnimationValue(new float[] { layer.StartOffsetX, 0 }),
                 AnimationTo = new UIScreenAnimationValue(new float[] { 0, 0 }),
-                DelaySeconds = timeline.Seconds(TitleScreenTimeline.InitialisationFrames + timeline.FadeInFrames),
+                DelaySeconds = timeline.Seconds(timeline.FadeInFrames),
                 DurationSeconds = timeline.Seconds(timeline.SlideFrames),
             });
         }
@@ -206,7 +206,7 @@ public static class TitleScreenUiWriter
 
     /// <summary>
     /// State 3: PRESS START toggles every <see cref="TitleScreenTimeline.BlinkPeriodFrames"/>, hidden first, until the idle
-    /// limit. The end of the animation is the idle exit.
+    /// limit. The end of the animation is the idle exit, which hides PRESS START.
     /// </summary>
     private static JObject BuildBlink(TitleScreenTimeline timeline)
     {
@@ -219,14 +219,8 @@ public static class TitleScreenUiWriter
             .AppendDelay(period)
             .Append(SetOpacity(1f))
             .AppendDelay(period);
-        UIPropertyAnimation<float> lastHide = SetOpacity(0f);
-        UISequenceAnimation root = new UISequenceAnimation()
-            .Append(blink)
-            .Append(lastHide)
-            .AppendDelay(TimeSpan.FromSeconds(timeline.IdleTailFrames / timeline.FramesPerSecond));
 
-        return JObject.Parse(UIAnimationSerializer.Serialize(root,
-            new Dictionary<UIAnimation, string> { [blink] = BlinkElement, [lastHide] = BlinkElement }));
+        return JObject.Parse(UIAnimationSerializer.Serialize(blink, new Dictionary<UIAnimation, string> { [blink] = BlinkElement }));
     }
 
     private static UIPropertyAnimation<float> SetOpacity(float value)

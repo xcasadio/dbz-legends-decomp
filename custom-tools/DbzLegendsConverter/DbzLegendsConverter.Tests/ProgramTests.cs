@@ -35,6 +35,27 @@ public class ProgramTests : IDisposable
         Assert.False(Directory.Exists(output));
     }
 
+    // The limit is one frame after the last toggle; another one would be a wait of its own.
+    [Theory]
+    [InlineData(0x90)]
+    [InlineData(0x92)]
+    [InlineData(0x99)]
+    public void An_idle_limit_that_is_not_the_end_of_a_blink_is_refused_before_anything_is_written(byte limit)
+    {
+        string input = Path.Combine(_root, "data");
+        CopyInputs(input);
+
+        // IdleLimitFrames, `slti v0,v0,0x191` at 0x800221B0: file offset 0x29B0.
+        byte[] exe = File.ReadAllBytes(GameData.File(ConverterInputs.TitleExe));
+        Assert.Equal(0x91, exe[0x29B0]);
+        exe[0x29B0] = limit;
+        File.WriteAllBytes(Path.Combine(input, ConverterInputs.TitleExe), exe);
+
+        string output = Path.Combine(_root, "project");
+        Assert.Equal(Program.ExitInvalidInput, Program.Main(new[] { input, output }));
+        Assert.False(Directory.Exists(output));
+    }
+
     [Fact]
     public void An_exit_on_another_pad_bit_than_Start_is_refused_before_anything_is_written()
     {

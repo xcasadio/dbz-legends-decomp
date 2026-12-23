@@ -253,11 +253,15 @@ the `.uiscreen`, every duration in seconds (frames / `TitleExeConstants.FramesPe
 - `Open`, the `on_open_command`:
   1. state 1, fade in 0 to 0x80 by 8, 16 frames: `fade_screen` from black, above the UI;
   2. state 2, slide 0x280 by 0xa0, 4 frames: one `animate` of `RenderTransform.Translation` for the logo, the
-     copyright and each band, delayed by state 0 (one frame) and the fade;
+     copyright and each band, delayed by the fade;
   3. `wait_animations`, which also holds the inputs: Start does nothing before state 3, as in the game;
   4. `play_animation` of `Blink`.
-- `Blink`, state 3: 25 rounds of 8 frames hidden and 8 shown on the element `pressStartBlink`, then the one-frame tail:
-  the 0x191-frame idle limit. Its end runs `Restart`.
+- `Blink`, state 3: 25 rounds of 8 frames hidden and 8 shown on the element `pressStartBlink`: the idle limit. Its end
+  runs `Restart`.
+- Two frames of the game are left out, because they only come from the order its code runs in (author decision of
+  2026-12-23): the slide started one frame late, for the update state 0 spends on its initialisation, and the idle limit
+  (0x191, 401) is one frame after the last toggle (400), the update that changes the state. A limit that is not the end of
+  a round, plus this frame, is refused.
 - `Exit` and `Restart`, state 4: `pressStart`, the parent of the blinking element, goes to opacity 0 at once; then
   `fade_screen` to black, 16 frames, and `wait_fade`. `Exit` ends with `change_world` to `MainMenu.world`, and `Restart`
   with `open_screen` of the title and `close_screen`.
