@@ -16,7 +16,35 @@ Commandes :
 
 ## 1. Preuves et socle
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les adresses citées par les specs et pas encore relues le 2026-12-23. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️.
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, les adresses citées par les specs et pas encore relues le 2026-12-23. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️.
+  - Fait le 2026-12-23 : instructions brutes du fichier `VS.EXE` et décompilation Ghidra, en lecture seule. **Aucun écart.**
+
+    | Adresse | Attendu | Trouvé |
+    |---|---|---|
+    | 0x8008302C, 0x8008307C | vitesses avant et arrière, personnage 1 : 37 et 35 | identique ; lues à 0x8004A734 et 0x8004A774 |
+    | 0x8004A638 | × 15 / 10 avec l'aura, départ par quarts | 0x8004A7B4 à 0x8004A7F4 |
+    | 0x80083968, 0x8004A108 | colonne 8 × 100 / 28 | 0x8004A368 à 0x8004A394 ; 42 pour le personnage 1 |
+    | 0x8004A518 | charge +300, plafond 16000 | 0x8004A598, 0x8004A61C |
+    | 0x8004AA9C | esquive : 15 pas, 50 par pas | 0x8004ACE0, 0x8004ACEC |
+    | 0x8004AD80 | angles : 0x400 haut, ±0x400 côtés, 0x600 bas | identique |
+    | 0x80048C20 | deux appuis à 4 pas au plus, gardés 5 pas | 0x80048CA8, 0x80048D50 |
+    | 0x80049A24 | aura : Haut ou Bas + Triangle, ou Triangle en vol | identique |
+    | 0x8004FD24 | coût de l'aura à chaque pas | identique, sauf en pause |
+    | 0x8004CD84 | fin d'épuisement : ki remonté à 400 | 0x8004CE40 ; seuil d'entrée 400 à 0x8004B0F0, 60 pas + 1 à 0x8004B12C |
+    | 0x80047740 | teinte 0xFF avec l'aura, 0x80 sans | 0x80047794, 0x800477C0 |
+    | 0x800512CC | ±480, hauteur 0 à 768 | 0x80051460 à 0x8005149C |
+    | 0x80054E24 | un pas qui sort est refusé en entier | identique |
+    | 0x80083DBA, 0x80083DDE, 0x80083D72 | (160, 0, 0), (−160, 0, 0), santé 1600, ki 16000 | identique ; copiées par 0x800594B4 |
+    | 0x80027670 | distance, cible et angles du combat ; passage après START | 0x8002797C à 0x80027A54, 0x8002895C à 0x80028A78 |
+    | 0x8002796C | 80 pas au moins | 0x80027938 (0x50) |
+    | 0x80040F78, 0x80041090 | 80 nuages, 500 − valeur, échelle 5, visibles si la cible est négative ou vaut 1000 et plus | 0x80041180, 0x800410CC, 0x80040F9C, 0x80041090 |
+    | 0x80082720, 0x80082738 | images 96×32 et 88×40 | identique |
+    | 0x80041724, 0x80041AA8, 0x80041D20 | sol, montagnes, défilement | déjà contrôlés par `VsExeConstants` |
+    | 0x80102078, 0x80102100, 0x801022DC | attente 0 et 1 ; avancer 3 puis 5, 2 si la pente passe 45° ; arrêt à 25 unités | identique |
+    | 0x801024E4, 0x8010264C, 0x80102690 | recul 4 puis 6, sans changer de hauteur | identique |
+    | 0x80102898, 0x801028C4 | esquive : séquence 5 | identique |
+    | 0x80102AA4, 0x80102AF4, 0x80102B10, 0x80102B34 | charge 15 puis 16 | identique |
+    | 0x80103EA8 | épuisement 14 | identique |
 - [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock`, ce qui manque. Validation : valeurs notées ici, captures hors de git.
   - Après START, en mode 0 : hauteur, inclinaison, distance et angle à chaque pas, jusqu'au cadrage de combat.
   - Sens de Droite et Gauche à l'écran, pour chacun des deux camps.
