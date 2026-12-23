@@ -335,7 +335,7 @@ Recommandation : ne pas fusionner ces branches pour cette refonte. Citer leurs f
 
 Pour information : `add-ui-animation-document-writer`, attendu par la tâche 4.3 du convertisseur de l'écran titre, est archivé dans le moteur (`5ad7c518a`).
 
-Propositions génériques. Aucune n'est créée.
+Propositions génériques. Les deux premières sont rédigées dans CasaEngineMonogame, branche `xcasadio/battle-engine-plans`, et attendent l'accord de l'auteur. Elles restent deux changements séparés : la première sert aussi aux décors simples et touche le rendu ; la seconde ajoute un format d'asset et un éditeur. Les autres ne sont pas créées.
 
 | Identifiant proposé | Résumé | Bloque |
 |---|---|---|
@@ -442,6 +442,7 @@ Entrées 0 à 4 d'une archive AT : `viewImageTable[5]`. Entrées 7 à 11 : `view
 ## 12. Reprise
 
 - **Fait** : lecture des documents et des branches, contrôle de `VSync(3)` et du format AT, vérification du moteur, fiches, découpage, décisions de l'auteur (§8).
-- **En cours** : le changement OpenSpec `add-battle-arena-conversion` (morceau 1) et les plans moteur du morceau 2.
+- **Rédigé, à relire** : le changement OpenSpec `add-battle-arena-conversion` (morceau 1), et les plans moteur `add-billboard-animated-sprites` puis `add-directional-sprite-animations` (morceau 2).
+- **À relire dans Ghidra** : les noms et les fonctions de l'arène (tâche 1.1 du morceau 1), car le serveur ReVa ne répondait pas le 2026-12-23.
 - **Prochaine étape** : l'auteur relit ces plans ; aucun code avant son accord.
 - **Pour refaire le contrôle AT** : lire `u32` en tête de fichier, puis les 16 entrées de 4.2 ; décompresser avec `LzssDecompressor` ; comparer la taille à largeur × hauteur / 2.
