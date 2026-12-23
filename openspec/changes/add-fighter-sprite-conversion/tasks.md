@@ -58,7 +58,12 @@ Commandes, reprises de `add-battle-arena-conversion` :
     de sprite pour les archives et pour l'ombre ; `EffectPictureLoader` donne l'image qui contient l'ombre.
     - Tests ciblés de `DbzLegendsConverter.Tests` : 78 sur 78 (valeurs du design ; 7 modifications de `VS.EXE` refusées
       en nommant la valeur et l'adresse, dont deux dans le flux). `PsxFormats.Tests` : 70 sur 70.
-- [ ] ⏳ 2.3 Ajouter les 36 archives et `CHR_DATA/EFF_AUTO.B` aux entrées obligatoires (`ConverterInputs`), et lire l'image de l'ombre. Validation : tests d'un fichier manquant dans chaque dossier et d'un fichier tronqué (code de sortie, message, rien d'écrit) ; empreinte de l'image de l'ombre.
+- [x] ✅ 2.3 Ajouter les 36 archives et `CHR_DATA/EFF_AUTO.B` aux entrées obligatoires (`ConverterInputs`), et lire l'image de l'ombre. Validation : tests d'un fichier manquant dans chaque dossier et d'un fichier tronqué (code de sortie, message, rien d'écrit) ; empreinte de l'image de l'ombre.
+  - Fait (2026-12-23) : `CHR_DATA/EFF_AUTO.B` est dans la liste fixe ; les 36 archives sont celles que `VS.EXE` nomme,
+    donc aucun nom n'est recopié. `FighterSource` lit tout avant la première écriture et refuse une attente dont les
+    durées ne remplissent pas la boucle du jeu (8 pas).
+    - Tests ciblés : 106 sur 106. Un fichier manquant (code 2) et un fichier tronqué (code 4) pour `AT1`, `AT2` et
+      `CHR_DATA` : le message nomme le fichier, rien n'est écrit. L'image de l'ombre a l'empreinte du décodeur à part.
 
 ## 3. Génération
 

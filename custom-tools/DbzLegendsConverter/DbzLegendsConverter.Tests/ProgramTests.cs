@@ -83,13 +83,28 @@ public class ProgramTests : IDisposable
         Assert.False(Directory.Exists(output));
     }
 
+    // One archive of each folder, and the picture of the shadow.
+    public static TheoryData<string> FighterFiles => new(
+        Path.Combine("AT1", "GKN.B"), Path.Combine("AT2", "VGI.B"), ConverterInputs.EffectPicture);
+
+    [Theory]
+    [MemberData(nameof(FighterFiles))]
+    public void A_missing_fighter_file_is_named_and_nothing_is_written(string missing)
+        => A_missing_arena_file_is_named_and_nothing_is_written(missing);
+
+    [Theory]
+    [MemberData(nameof(FighterFiles))]
+    public void A_truncated_fighter_file_is_named_and_nothing_is_written(string truncated)
+        => A_truncated_arena_file_is_named_and_nothing_is_written(truncated);
+
     private static string[] ArenaInputs
         => [ConverterInputs.VsExe, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ConverterInputs.ArenaTextures)];
 
     private string CopyInputs()
     {
         string input = Path.Combine(_root, "data");
-        foreach (string file in (string[])[ConverterInputs.TitleExe, ConverterInputs.TitleB, .. ArenaInputs])
+        IEnumerable<string> fighters = VsExeConstants.Read(GameData.File(ConverterInputs.VsExe)).FighterFiles.Distinct();
+        foreach (string file in (string[])[ConverterInputs.TitleExe, ConverterInputs.TitleB, ConverterInputs.EffectPicture, .. ArenaInputs, .. fighters])
         {
             string target = Path.Combine(input, file);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);

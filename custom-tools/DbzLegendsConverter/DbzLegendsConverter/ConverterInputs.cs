@@ -8,9 +8,12 @@ public sealed class ConverterInputs
 
     public const string VsExe = "VS.EXE";
 
+    /// <summary>The picture that holds the shadow of the fighters.</summary>
+    public static readonly string EffectPicture = Path.Combine("CHR_DATA", "EFF_AUTO.B");
+
     private static readonly string[] RequiredFiles =
     [
-        TitleExe, TitleB, VsExe, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
+        TitleExe, TitleB, VsExe, EffectPicture, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
     ];
 
     private ConverterInputs(string inputDirectory)
@@ -26,6 +29,8 @@ public sealed class ConverterInputs
 
     public string VsExePath => Path.Combine(InputDirectory, VsExe);
 
+    public string EffectPicturePath => Path.Combine(InputDirectory, EffectPicture);
+
     /// <summary>The images of arena <paramref name="number"/> (1 to 8), relative to the input folder.</summary>
     public static string ArenaTextures(int number) => Path.Combine("STG", $"STG{number}TX.B");
 
@@ -34,13 +39,21 @@ public sealed class ConverterInputs
     public static ConverterInputs Open(string inputDirectory)
     {
         string fullDirectory = Path.GetFullPath(inputDirectory);
-        foreach (string relativePath in RequiredFiles)
-        {
-            string path = Path.Combine(fullDirectory, relativePath);
-            if (!File.Exists(path))
-                throw new FileNotFoundException($"Missing input file '{relativePath}' in '{fullDirectory}'.", path);
-        }
+        var inputs = new ConverterInputs(fullDirectory);
+        inputs.Require(RequiredFiles);
+        return inputs;
+    }
 
-        return new ConverterInputs(fullDirectory);
+    /// <summary>Checks that files named by another input exist: the fighter archives, named in VS.EXE.</summary>
+    /// <exception cref="FileNotFoundException">A file is missing; the message names it.</exception>
+    public void Require(IEnumerable<string> relativePaths)
+    {
+        ArgumentNullException.ThrowIfNull(relativePaths);
+        foreach (string relativePath in relativePaths)
+        {
+            string path = Path.Combine(InputDirectory, relativePath);
+            if (!File.Exists(path))
+                throw new FileNotFoundException($"Missing input file '{relativePath}' in '{InputDirectory}'.", path);
+        }
     }
 }
