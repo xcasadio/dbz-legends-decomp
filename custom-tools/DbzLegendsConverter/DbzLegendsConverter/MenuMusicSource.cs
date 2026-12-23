@@ -3,8 +3,8 @@ using CasaEngine.Framework.Audio.Streaming;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// The music of the menus: track 3 of the disc, which LoadUSAGI_B starts with FUN_800258F0(10, 3) and which loops
-/// (docs/OPTIONS_AND_SAVE_STUDY.md, 1.6).
+/// A track of the disc. The menus play track 3, which LoadUSAGI_B starts with FUN_800258F0(10, 3) and which loops
+/// (docs/OPTIONS_AND_SAVE_STUDY.md, 1.6). The result screen plays track 5 once (docs/VS_SELECT_STUDY.md, 7).
 /// </summary>
 public sealed class MenuMusicSource
 {

@@ -42,22 +42,23 @@ public static class StgTxLoader
     // Page 0x2E and CLUT 0x7F00 of the cloud groups (0x80082720 and 0x80082738).
     private static readonly (uint X, uint Y) CloudImage = (896, 0), CloudClut = (0, 508);
 
+    /// <param name="tableOffset">Where the record count is; SUB\VSEXT.B has the same table after its own header.</param>
     /// <exception cref="InvalidDataException">The table or a record does not fit the file, or a kind is unknown; the
     /// message names <paramref name="fileName"/> and the record.</exception>
-    public static IReadOnlyList<StgTxRecord> ReadRecords(byte[] file, string fileName)
+    public static IReadOnlyList<StgTxRecord> ReadRecords(byte[] file, string fileName, int tableOffset = 0)
     {
         ArgumentNullException.ThrowIfNull(file);
-        if (file.Length < sizeof(uint))
+        if (tableOffset < 0 || file.Length - sizeof(uint) < tableOffset)
             throw new InvalidDataException($"'{fileName}': too short for a record count.");
 
-        uint count = BinaryPrimitives.ReadUInt32LittleEndian(file);
-        if (count == 0 || sizeof(uint) + (long)count * RecordSize > file.Length)
+        uint count = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(tableOffset));
+        if (count == 0 || tableOffset + sizeof(uint) + (long)count * RecordSize > file.Length)
             throw new InvalidDataException($"'{fileName}': a table of {count} records does not fit in {file.Length} bytes.");
 
         var records = new StgTxRecord[count];
         for (int i = 0; i < records.Length; i++)
         {
-            int start = sizeof(uint) + i * RecordSize;
+            int start = tableOffset + sizeof(uint) + i * RecordSize;
             uint Word(int index) => BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(start + index * sizeof(uint)));
             var record = new StgTxRecord(Word(0), Word(1), Word(2), Word(3), Word(4), Word(5), Word(6));
 
@@ -102,7 +103,7 @@ public static class StgTxLoader
         return new PsxImageDecoder.RgbaImage(group.Width, group.Height, shown);
     }
 
-    private static PsxImageDecoder.RgbaImage Decode(
+    internal static PsxImageDecoder.RgbaImage Decode(
         byte[] file, IReadOnlyList<StgTxRecord> records, string fileName, (uint X, uint Y) imageAt, (uint X, uint Y) clutAt,
         PsxImageDecoder.PsxPixelMode mode, int width, int height)
     {

@@ -33,7 +33,10 @@ public static class Program
         BootExeConstants defaults;
         OptionsScreenSource options;
         MenuMusicSource menuMusic;
+        MenuMusicSource resultMusic;
         ModeSelectSource modeSelect;
+        VsSelectSource vsSelect;
+        VsResultSource vsResult;
         VsExeConstants battleConstants;
         BattleFlightSource flight;
         KiAttackSource kiAttacks;
@@ -58,7 +61,10 @@ public static class Program
             // Checked here too: both executables together give the rows of the button screens.
             GameInputWriter.ReadRows(options.Constants, defaults);
             menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
+            resultMusic = MenuMusicSource.Read(inputs.ResultMusicPath);
             modeSelect = ModeSelectSource.Read(inputs.UsagiBPath, options, ModeSelectConstants.Read(inputs.SelectExePath));
+            vsSelect = VsSelectSource.Read(inputs.UsagiBPath, options, VsSelectConstants.Read(inputs.SelectExePath));
+            vsResult = VsResultSource.Read(inputs.VsExtBPath);
 
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
             flight = BattleFlightSource.Read(inputs);
@@ -92,11 +98,13 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.VsExe}: {SuperSceneConstants.Table.Count} super attack constants checked; {superScenes.Scenes.Count(scene => scene.IsUsed)} scenes read.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {modeSelect.Images.Count} images, {modeSelect.Sprites.Count} sprites of the mode menu.");
-        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count + ModeSelectConstants.Table.Count} constants checked.");
+        Console.WriteLine($"{ConverterInputs.UsagiB}: {vsSelect.Images.Count} images, {vsSelect.Sprites.Count} sprites of the VS menus, {vsSelect.Constants.Fighters.Count} fighters to choose.");
+        Console.WriteLine($"{ConverterInputs.VsExtB}: {vsResult.Images.Count} images, {vsResult.Sprites.Count} sprites of the result screen.");
+        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count + ModeSelectConstants.Table.Count + VsSelectConstants.Table.Count} constants checked.");
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, hud);
+            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, vsSelect, resultMusic, vsResult, hud);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }
