@@ -1,5 +1,7 @@
 # Proposal
 
+**Approuvée par l'auteur le 2026-12-23** (« OK pour 1 à 10 »), avec l'option recommandée pour chacune des quatre questions : les deux animations d'attente seulement, un monde d'aperçu par fichier, l'ombre en disque posé au sol, et le changement moteur `add-sprite-depth-offset`.
+
 ## Règle moteur moderne
 
 Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
@@ -48,7 +50,7 @@ Les valeurs et les adresses sont dans le design.
 |---|---|---|
 | `add-billboard-animated-sprites` | Sprite animé face à la caméra, avec test de profondeur | En cours |
 | `add-directional-sprite-animations` | Choix de l'animation et du miroir selon l'angle | En cours |
-| `add-sprite-depth-offset` | Décalage de profondeur propre à un sprite | **À créer, soumis à l'accord de l'auteur** |
+| `add-sprite-depth-offset` | Décalage de profondeur propre à un sprite | Accordé par l'auteur le 2026-12-23, en cours |
 
 Les tâches concernées restent ⚠️ tant que ces changements ne sont pas archivés.
 
@@ -79,6 +81,8 @@ Aucune.
 - **Git** : aucune ressource du jeu n'est commitée. Le projet généré reste ignoré.
 
 ## Questions pour l'auteur
+
+Réponse du 2026-12-23 : la recommandation est retenue pour les quatre questions.
 
 1. **Quelles animations convertir maintenant ?** Recommandation : les deux animations d'attente seulement. Le lecteur est quand même contrôlé sur toutes les séquences. L'autre choix est de tout convertir, soit environ 10 000 images, avec des numéros au lieu de noms : il faudrait renommer ces assets au morceau 4, quand leur rôle sera connu.
 2. **Comment choisir le personnage à regarder ?** Recommandation : un monde d'aperçu par fichier, à ouvrir dans l'éditeur puis Play, comme pour les arènes. L'autre choix est un écran de sélection provisoire, à retirer au morceau 11.

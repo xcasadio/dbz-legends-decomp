@@ -6,7 +6,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt).
 
-**Plan en attente d'approbation : aucun code avant l'accord de l'auteur** et ses réponses aux questions de `proposal.md`.
+**Plan approuvé par l'auteur le 2026-12-23**, avec les options recommandées pour les quatre questions de `proposal.md`. Branche : `xcasadio/fighter-sprite-plan`, avec `xcasadio/battle-study` fusionnée au commit `3109d98`.
 
 Commandes, reprises de `add-battle-arena-conversion` :
 
@@ -16,10 +16,31 @@ Commandes, reprises de `add-battle-arena-conversion` :
 
 ## 1. Preuves et socle
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par la spec et le design. Chercher aussi un lecteur de l'entrée 13 (0x801019D8). Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif et ne bloque pas les tâches 2.
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par la spec et le design. Chercher aussi un lecteur de l'entrée 13 (0x801019D8). Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif et ne bloque pas les tâches 2.
+  - Fait (2026-12-23), avec ReVa sur `/VS.EXE`, en lecture seule. Aucun écart :
+
+    | Adresse | Attendu | Trouvé dans Ghidra |
+    |---|---|---|
+    | 0x8002749C à 0x80027520 | Table de 16 entrées, adresse ou position | `ActivateFighterInSlot` 0x80027340 : entrées 0, 5, 6, 7 et 12, comparées à 0x80000000 |
+    | 0x80027450, 0x8002762C | Entrées 15 (palette) et 14 (flux) | Lectures à +0x3C (32 couleurs, une ligne) et +0x38 (flux 0) |
+    | 0x8008330E | Table des noms de fichiers | `LoadFighterArchiveForSlot` 0x80026D08 : base + 18 × numéro ; numéros 1 à 38, 36 noms distincts ; l'entrée 0 n'est pas un nom |
+    | 0x800478CC | Échelle + 0x249 | `DrawFighterSprite` 0x800477EC passe 0x249 en x et en y |
+    | 0x80045AF0, 0x80082E24 | Vue selon l'angle | (caméra + personnage) modulo 4096, divisé par 256 ; table 0, 1, 1, 2, 2, 3, 3, 4, 4, 0x83, 0x83, 0x82, 0x82, 0x81, 0x81, 0 |
+    | 0x80055C6C | Vue et miroir | Images à l'entrée `vue`, séquences à l'entrée `7 + vue` ; le bit 0x80 devient un demi-tour autour de l'axe vertical |
+    | 0x80102078, 0x801020A0 | Attente | Séquence 0, ligne 3, images 0 et 1 ; si la hauteur n'est pas nulle, 0x801020C4 : séquence 1, ligne 1, images 0 à 3 |
+    | 0x800554E8, 0x8005574C | Une durée `d` tient `d + 1` pas | `AnimStreamOp_SelectSpriteFrame` et `AnimStreamOp_AdvanceSpriteFrame` : l'image change quand le compteur passe sous 0 |
+    | 0x80052DB4 | Origine 128, coordonnées d'image bord inclus | `DrawSpriteGroup` : position − 0x80, dernière coordonnée = première + taille − 1 |
+    | 0x80047A24, 0x8007F7B8 | Ombre | `DrawFighterShadow` : hauteur 0, inclinaison 0xB9C, 0x800 + 0x1000, palette 32000 ; groupe de 32×32 en (8, 168) |
+    | 0x8006224C à 0x80062278 | Ombre noire à 50 % | `main` : couleur 0 à zéro, couleurs 1 à 255 à 0x8000, chargées en (0, 500), soit la palette 32000 |
+    | 0x80062474 | `VSync(3)` | `main` 0x80062134 |
+    | 0x80101D8C | Entrée 12, segments de coup | Même adresse dans les 36 archives ; 9 pointeurs |
+
+  - Entrée 13 (0x801019D8, la même dans les 36 archives) : aucun lecteur trouvé. Ghidra n'a aucune référence. Un balayage
+    du code ne trouve ni construction de cette adresse, ni lecture à +0x34 depuis la table d'un personnage. Les dix autres
+    lectures à +0x34 du programme sont dans des fonctions d'effets, de son et de bibliothèque. Son rôle reste PROBABLE.
 - [ ] ⏳ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, capturer un combattant immobile, au sol et en l'air, sous plusieurs angles. Relever la taille à l'écran, les pieds, l'ombre et la durée d'une boucle. Garder les captures hors de git. Validation : valeurs notées ici. Peut se faire pendant la session prévue avant le morceau 3 ; ne bloque que la tâche 4.2.
 - [ ] ⚠️ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit qui contient les trois changements moteur, puis recontrôler leurs formats contre le design (décisions 3 à 7). Validation : les deux builds et tous les tests passent ; l'écran titre et les arènes se chargent comme avant.
-  - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations` et `add-sprite-depth-offset`, non archivés. Le troisième attend l'accord de l'auteur (question 4).
+  - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations` et `add-sprite-depth-offset`, non archivés. L'auteur a accordé le troisième le 2026-12-23.
 
 ## 2. Lecture du disque
 
