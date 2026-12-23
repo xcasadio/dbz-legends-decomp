@@ -72,7 +72,8 @@ Commandes :
   - Fait : un combat daté rejoué aux trois cadences donne le même gagnant, la même suite de combattants actifs et la même jauge.
 - [x] ✅ 3.6 Écrire les modèles de vue : santé suivie, ordre des panneaux, visages, compteur, bandeau et jauge. Validation : tests des durées de `battle-hud` aux trois cadences ; aucune notification quand rien ne change.
   - Fait : seul le défilement de la jauge notifie quand rien ne change. Les durées de déplacement, d'agrandissement et de retournement des panneaux appartiennent à l'écran (4.3).
-- [ ] ⏳ 3.7 Écrire le tirage et les niveaux de `BattleMusic`, sans la lecture. Validation : test des huit séquences et d'aucune autre, avec un hasard fixé.
+- [x] ✅ 3.7 Écrire le tirage et les niveaux de `BattleMusic`, sans la lecture. Validation : test des huit séquences et d'aucune autre, avec un hasard fixé.
+  - Fait. La reprise après une super attaque utilise la rampe du lancement, 0,80 s : choix du projet.
 - [ ] ⏳ 3.8 Écrire l'ADR « Battle rules run in a gameplay mode and exchange events with the other systems », avec le skill `adr`. Prendre un numéro libre sur toutes les branches. Validation : index à jour, sources citées.
 
 ## 4. Écrans
