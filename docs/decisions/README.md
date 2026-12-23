@@ -21,3 +21,4 @@ This folder records the architecture decisions of this repository: architecture,
 | [ADR-0005](0005-fighters-are-directional-sprites.md) | Fighters are screen-parallel directional sprites with a shadow flat on the ground | Accepted | 2026-12-23 |
 | [ADR-0010](0010-battle-music-is-rendered-to-audio-files.md) | Battle music is rendered to audio files at conversion time | Accepted | 2026-12-23 |
 | [ADR-0013](0013-battle-parts-share-contracts.md) | The parts of a battle share contracts, and one resolver decides every blow | Accepted | 2026-12-23 |
+| [ADR-0015](0015-super-attack-scenes-are-baked-to-timelines.md) | Super attack scenes are baked to timelines at conversion time | Accepted | 2026-12-23 |
