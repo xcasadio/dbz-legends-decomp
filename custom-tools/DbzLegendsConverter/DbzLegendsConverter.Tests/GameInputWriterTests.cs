@@ -50,7 +50,7 @@ public sealed class GameInputWriterTests : IDisposable
     public void Each_action_is_on_the_button_the_game_gives_it()
     {
         GameInputWriter.Write(SelectExeConstants.Read(GameData.File(ConverterInputs.SelectExe)),
-            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), Buttons.B, Buttons.A);
+            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), 0.2f, Buttons.B, Buttons.A);
         var mapping = new ButtonsMapping();
         mapping.Load(JObject.Parse(File.ReadAllText(Path.Combine(_output, GameInputWriter.RelativePath))));
 
@@ -68,6 +68,15 @@ public sealed class GameInputWriterTests : IDisposable
             (Keys.Down, MenuActions.KeyDown), (Keys.Enter, MenuActions.KeyConfirm), (Keys.Escape, MenuActions.KeyCancel),
         }, mapping.Buttons.Skip(20).Select(entry => (entry.KeyButton.Key, entry.Name)));
         Assert.All(mapping.Buttons, entry => Assert.Equal(entry.Name.StartsWith("menu-key-") ? InputDevices.Keyboard : InputDevices.GamePad, entry.KeyButton.InputDevice));
-        Assert.All(mapping.Buttons, entry => Assert.Equal(InputDevices.NoDevice, entry.AlternativeKeyButton.InputDevice));
+
+        // Each action of a fight also has a key of its own. An action of the menus has one input.
+        Assert.All(mapping.Buttons.Take(14), entry => Assert.Equal(InputDevices.Keyboard, entry.AlternativeKeyButton.InputDevice));
+        Assert.Equal(14, mapping.Buttons.Take(14).Select(entry => entry.AlternativeKeyButton.Key).Distinct().Count());
+        Assert.All(mapping.Buttons.Skip(14), entry => Assert.Equal(InputDevices.NoDevice, entry.AlternativeKeyButton.InputDevice));
+
+        Assert.Equal(
+            [("dash-up", "chase"), ("dash-back", "distance"), ("dash-left", "left"), ("dash-right", "right")],
+            mapping.Sequences.Select(sequence => (sequence.Name, Assert.Single(sequence.Steps).Action)));
+        Assert.All(mapping.Sequences, sequence => Assert.Equal(InputSequenceStep.Repeat(sequence.Steps[0].Action, 2, 0.2f), sequence.Steps[0]));
     }
 }

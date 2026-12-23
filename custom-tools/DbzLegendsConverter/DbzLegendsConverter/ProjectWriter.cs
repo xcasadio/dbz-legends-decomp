@@ -76,14 +76,19 @@ public static class ProjectWriter
             }
 
             ButtonScreenUiWriter.Write(options, defaults);
-            GameInputWriter.Write(options.Constants, defaults, options.Motion.SubmitButton, options.Motion.CancelButton);
+            GameInputWriter.Write(options.Constants, defaults, (float)(flight.Constants.DoubleTapSteps / battleConstants.FramesPerSecond),
+                options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
-            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants);
+            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants);
             FighterWriter.Write(fighters, battleConstants);
             if (fighterShadow is not null)
+            {
                 FighterWorldWriter.Write(arenaAssets, fighters, fighterShadow, battleConstants, flight.Constants);
-            BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
+                FlightTrialWriter.Write(arenaAssets, fighters, battleConstants, flight.Constants);
+            }
+
+            BattleFlightWriter.Write(flight, battleConstants);
             KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
             FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
             if (sounds is not null)
@@ -97,13 +102,23 @@ public static class ProjectWriter
             GameplayAssembly.CopyTo(fullOutput);
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);
-            ProjectSettingsHelper.Save(projectFile, new ProjectSettings
+            ProjectSettingsHelper.Save(projectFile, Settings(WorldRelativePath, TitleScreenUiWriter.ScreenName));
+            if (fighterShadow is not null)
+            {
+                // The same project, opened in a world of its own to try it.
+                foreach (string trial in FlightTrialWriter.Names)
+                    ProjectSettingsHelper.Save(Path.Combine(fullOutput, trial + ".json"), Settings(FlightTrialWriter.WorldPath(trial), ""));
+            }
+
+            return projectFile;
+
+            ProjectSettings Settings(string world, string screen) => new()
             {
                 WindowTitle = "Dragon Ball Z Legends",
                 ProjectName = ProjectName,
                 GameplayDllName = GameplayAssembly.FileName,
-                FirstWorldLoaded = WorldRelativePath,
-                FirstScreenName = TitleScreenUiWriter.ScreenName,
+                FirstWorldLoaded = world,
+                FirstScreenName = screen,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,
                 // Both players choose in the menus (author, 2026-12-23).
                 UIGamePads = UIGamePadSelection.Of(PlayerIndex.One, PlayerIndex.Two),
@@ -122,9 +137,7 @@ public static class ProjectWriter
                 },
                 DebugWidth = constants.DisplayWidth * 3,
                 DebugHeight = constants.DisplayHeight * 3,
-            });
-
-            return projectFile;
+            };
         }
         finally
         {

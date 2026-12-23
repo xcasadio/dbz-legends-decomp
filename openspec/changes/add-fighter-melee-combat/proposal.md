@@ -51,13 +51,15 @@ Chaque ligne est un choix non évident. Le coordinateur peut en renverser un.
 | M3 | Une rafale donne 50 coups, un toutes les 0,10 s. | Le jeu divise le coût et l'apport par 50, et change d'image toutes les 0,10 s. Les rafales en cercle y touchent environ 75 fois, à cause des sauts de 45° : cet écart n'est pas repris. |
 | M4 | L'attaquant tourne ou se balance d'un mouvement continu. | Les sauts viennent du calcul par pas. Rayon et durée du tour sont gardés. |
 | M5 | Le recalage devant l'adversaire devient un déplacement rapide de 0,05 s au plus, avec collisions. | C'est le « Motion Warping » d'Unreal. Le jeu téléporte. |
-| M6 | Le contre du joueur : Croix, puis la direction du coup, dans les 0,25 s avant l'impact. | Règle du jeu, 5 pas. |
+| M6 | Le contre du joueur : la direction du coup, puis Croix, ou les deux ensemble, dans les 0,25 s avant l'impact. | Règle du jeu, 5 pas. Mesuré le 2026-12-23 : Croix puis la direction ne contre pas. |
 | M7 | L'IA contre par le même ordre que le joueur, tiré une seule fois par attaque. | Une seule source d'ordres. La chance et son bonus restent ceux du jeu. |
 | M8 | Un combattant poursuivi ou enchaîné ne peut que s'échapper. | Règle explicite du jeu ; sans elle, l'enchaînement ne tient pas. |
-| M9 | Projeté vers le bas sans toucher le sol, il retrouve le contrôle à la fin de la projection. | Le jeu le fait rebondir dans le vide pendant 2,3 s. |
+| M9 | Projeté vers le bas, il tombe jusqu'au sol, quelle que soit la hauteur, puis rebondit deux fois et reste 2,06 s à terre. La chute a une vitesse de départ et une gravité. | Mesuré : 28, 56, 84… unités par pas jusqu'au sol, depuis 700 comme depuis 200. Corrigé le 2026-12-23, avec l'accord du coordinateur. |
 | M10 | L'archive `BU` a la même portée dans toutes les vues. | Dans le jeu, un segment manque dans deux vues : le coup dépendrait de la caméra. |
 | M11 | Deux coups au même instant touchent tous les deux. | Dans le jeu, l'ordre des tâches choisit le gagnant. |
 | M12 | L'apport n'est pas arrondi. | Le jeu tronque à chaque contact : 78 au lieu de 79,92. |
+| M15 | Quatre règles suivent les mesures du 2026-12-23 et non la première lecture : les limites de l'arène arrêtent une projection sans étourdir ; l'échappée dure 0,30 s, couvre 300 unités et allume l'aura ; un projectile contre l'aura est dévié, sans apport ; un coup gardé repousse de 20 unités en 0,10 s. | La mesure l'emporte sur la première lecture du code. |
+| M16 | Une poursuite dure au moins 0,05 s. | À l'instant du coup, l'adversaire est encore proche : sans ce minimum, la poursuite finirait avant de commencer. |
 | M14 | Un ordre donné pendant une attaque n'est pas gardé, sauf pour les suites prévues. | Même choix que l'auteur pour le vol (question 10). |
 
 Aucune question ne reste ouverte pour l'auteur.

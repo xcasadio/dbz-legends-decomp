@@ -53,8 +53,8 @@ Règle moderne : données d'attaque et animations séparées, comme les montages
 `dbz-legends.battle-melee-settings`, version 1, commun :
 
 - par attaque : approche (durée, vitesse), distance de frappe et de recalage, début et fin de la fenêtre de coup, nombre et intervalle des coups, portée, fin si elle touche, fin si elle rate, réaction, gardable ou non, suites ;
-- par réaction : direction, vitesse, durée du mouvement, durée totale, étourdissement au contact du décor ;
-- réglages : fenêtre du contre, bonus de chance, compteur, étourdissement, verrou de cible.
+- par réaction : direction, vitesse, durée du mouvement, durée totale ;
+- réglages : fenêtre du contre, compteur, étourdissement, verrou de cible.
 
 `dbz-legends.fighter-melee`, version 1, une ligne par numéro de personnage : ki et apport de chaque attaque, avec et sans aura ; ki d'un tir ; nombre de tirs.
 
@@ -108,7 +108,7 @@ Règle moderne : le jeu décide, le moteur déplace.
 - Trois sources : la manette (ici), l'IA (C), et `IdleOrderSource` pour un adversaire immobile. En changer pendant le combat ne change rien d'autre.
 - Les ordres portent des intentions, pas des boutons. `FighterAction` et `FighterCondition` viennent de C, complétés par l'échappée, l'appel et l'étourdissement. Le tirage entre les deux coups légers est fait par les règles, avec un générateur de hasard fourni.
 
-**Contre de l'IA.** C donne une chance de base. `CounterChance` ajoute 25, 35 ou 45 points, selon la difficulté, quand un joueur enchaîne un de ses deux derniers lourds. L'IA tire une fois, à l'arrivée de l'attaque.
+**Contre de l'IA.** C donne une chance de base et fait le calcul, dans `FighterAi` (`add-fighter-ai`) : ce changement ne le refait pas. La règle ajoute 25, 35 ou 45 points, selon la difficulté, quand un joueur enchaîne un de ses deux derniers lourds. L'IA tire une fois, à l'arrivée de l'attaque.
 
 Règle moderne : c'est la séparation « Controller » et « Pawn » d'Unreal.
 
@@ -163,7 +163,7 @@ Règle moderne : fichiers audio ordinaires, joués par `AudioService`.
 | Priorité au combattant calculé en premier | coups du même pas appliqués ensemble |
 | Apport tronqué à chaque contact | valeur exacte |
 | Portée différente selon la vue (`BU`) | même portée |
-| Rebond dans le vide | contrôle rendu à la fin de la projection |
+| Vitesse de chute qui augmente à chaque pas | vitesse de départ et gravité, jusqu'au sol |
 
 ## Risks / Trade-offs
 

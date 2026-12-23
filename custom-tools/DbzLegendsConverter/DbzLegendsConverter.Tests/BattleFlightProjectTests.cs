@@ -35,6 +35,9 @@ public sealed class BattleFlightProjectTests(ConvertedProject project) : IClassF
         Assert.Equal((618.2, 598.3, 1276.3),
             (Math.Round(slowest.ForwardSpeed, 1), Math.Round(slowest.BackSpeed, 1), Math.Round(slowest.AuraKiPerSecond, 1)));
         Assert.Throws<KeyNotFoundException>(() => table.Of(39));
+        // The numbers 1 and 4 of the game, from the names of their archives.
+        Assert.All(table.Fighters, fighter => Assert.Contains(fighter.Code, project.Fighters.Select(source => source.Code)));
+        Assert.Same(table.Fighters.First(fighter => fighter.Code == "gkn"), table.Of("gkn"));
     }
 
     [Fact]
@@ -80,6 +83,14 @@ public sealed class BattleFlightProjectTests(ConvertedProject project) : IClassF
             (Math.Round(settings.HesitationSeconds, 3), Math.Round(settings.GuardSeconds, 3), Math.Round(settings.RetreatSeconds, 3), Math.Round(settings.RetaliationSeconds, 3)));
         Assert.Equal((8.0, 5.0, 6.0), (Math.Round(settings.ShotAlertSeconds, 1), Math.Round(settings.StrikeAlertSeconds, 1), Math.Round(settings.LaunchAlertSeconds, 1)));
         Assert.Equal([(30, 10, 25), (40, 15, 35), (50, 20, 45)], settings.Difficulties.Select(difficulty => (difficulty.AlertPercent, difficulty.EvadeBonus, difficulty.CounterBonus)));
+    }
+
+    [Fact]
+    public void The_values_of_the_arenas_are_written()
+    {
+        BattleStageSettings stage = Read<BattleStageSettings>(BattleFlightDataWriter.StagePath);
+        Assert.Equal((8f, 4f, 1600f), (stage.BackdropPairsPerTurn, stage.EntranceSeconds, stage.StartHealth));
+        Assert.Equal(2385.3, stage.BackdropDistance, 0.05);
     }
 
     // The editor's way: a copy of the assembly in a context that can be unloaded.

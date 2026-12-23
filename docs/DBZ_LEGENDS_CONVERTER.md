@@ -198,8 +198,8 @@ parameter. Both are written by the same code and open over the options.
   once; only セーブ writes it.
 - The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
-  own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
-  none.
+  own, so exchanging Circle and Cross does not change them. Each action of the fight also has a key, a choice
+  of the project: the game has no keyboard.
 - The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
