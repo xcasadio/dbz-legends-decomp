@@ -1,6 +1,6 @@
 # Proposal
 
-**Statut : plan écrit le 2026-12-23, à relire par le coordinateur. Aucun code n'est écrit avant son accord.**
+**Statut : approuvé par le coordinateur le 2026-12-23, avec toutes ses décisions.**
 
 ## Règle moteur moderne
 

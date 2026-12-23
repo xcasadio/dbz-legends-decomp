@@ -6,7 +6,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (raison écrite sous la tâche, arrêt).
 
-**Plan à relire par le coordinateur : aucun code avant son accord.** Ensuite, les groupes 1 à 3 peuvent commencer sans attendre une autre partie. Les groupes 4 et 5 attendent.
+**Plan approuvé par le coordinateur le 2026-12-23, avec toutes ses décisions.** Les groupes 1 à 3 n'attendent aucune autre partie. Les groupes 4 et 5 attendent. ADR réservée : 0011.
 
 Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 
@@ -15,7 +15,8 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 
 ## 1. Données
 
-- [ ] ⏳ 1.1 Lire les tables de l'IA dans `VS.EXE` (design, « Tables » et décision 3), dans un fichier à part, `FighterAiConstants.cs`. Contrôler les instructions qui portent les seuils, et les limites de chaque valeur. Validation : tests des variantes 0 et 5 de chaque table, du personnage 1 dans les trois difficultés, et d'une instruction modifiée.
+- [x] ✅ 1.1 Lire les tables de l'IA dans `VS.EXE` (design, « Tables » et décision 3), dans un fichier à part, `FighterAiConstants.cs`. Contrôler les instructions qui portent les seuils, et les limites de chaque valeur. Validation : tests des variantes 0 et 5 de chaque table, du personnage 1 dans les trois difficultés, et d'une instruction modifiée.
+  - Fait : `FighterAiConstants.cs`, 28 constantes, la suite d'instructions du calcul d'indice, les neuf tables, le profil d'alerte et les 114 profils. Le pas de 38 est une constante, `ProfilesPerDifficulty`.
 - [ ] ⏳ 1.2 Relever dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` et sans point de sauvegarde, les décisions de l'IA en démonstration : situation, profil et ordre choisi. Validation : effectifs par situation notés ici ; profil lu par le jeu (+0x22D) confirmé en Normal et en Super.
 - [ ] ⏳ 1.3 Ajouter les trois schémas à `BattleData`, écrire les documents en secondes, et les brancher dans le convertisseur (design, décision 2). Validation : relecture des documents par la DLL du jeu ; conversion complète sans erreur ; deux conversions donnent les mêmes fichiers.
 
@@ -30,7 +31,7 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 ## 3. Banc d'essai
 
 - [ ] ⏳ 3.1 Écrire le banc simple IA contre IA, sans affichage, dans `DbzLegendsGame.Tests` (design, décision 13). Validation : les 38 personnages dans les trois difficultés, sans exception ni ordre inconnu ; durée de la série notée ici, sous une minute.
-- [ ] ⏳ 3.2 Écrire l'ADR en anglais « Fighter AI is a state machine driven by data profiles » (numéro à demander au coordinateur) et compléter le §4.9 de `docs/CASAENGINE_BATTLE_STUDY.md`. Validation : index des ADR à jour ; liens valides.
+- [ ] ⏳ 3.2 Écrire l'ADR en anglais « Fighter AI is a state machine driven by data profiles » (ADR-0011) et compléter le §4.9 de `docs/CASAENGINE_BATTLE_STUDY.md`. Validation : index des ADR à jour ; liens valides.
 
 ## 4. Intégration
 
