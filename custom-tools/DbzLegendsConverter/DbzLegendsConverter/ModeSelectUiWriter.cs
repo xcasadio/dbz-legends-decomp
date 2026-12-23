@@ -336,11 +336,8 @@ public static class ModeSelectUiWriter
         ModeSelectMotion motion = source.Motion;
         var open = new UIScreenCommandData { Name = OpenCommandName };
 
-        // The title screen leaves its black veil over the UI, and here all is black at the start. The entrance waits for the end
-        // of the fade: on the first frame of a new world, the UI animations take all the time since the game started
-        // (CasaEngine ADR-0082), and an entrance that ran on that frame would end at once. A fade has its own clock.
-        open.Actions.Add(TitleScreenUiWriter.Fade(Color.Black, Color.Transparent, OptionsScreenMotion.Seconds(1)));
-        open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitFade });
+        // The title screen leaves its black veil over the UI; here all is black at the start.
+        open.Actions.Add(TitleScreenUiWriter.Fade(Color.Transparent, Color.Transparent, 0));
 
         Move(WallDownElement, new Vector2(0, -motion.WallDistance), 0, motion.WallFrames);
         Move(WallUpElement, new Vector2(0, motion.WallDistance), 0, motion.WallFrames);

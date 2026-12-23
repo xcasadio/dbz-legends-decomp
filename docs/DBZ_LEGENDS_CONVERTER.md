@@ -139,9 +139,7 @@ has its XAML. The options screen goes back to the second one.
   one long step and three short ones; here each move is even between its first and its last image, at most 9 pixels away
   from the game. The bands slide with the animation `Walls`. The flash is a white layer that fades out evenly in
   the last 8 game images (0.134 s), where the game has four steps of light; the bands and the copies go when it comes.
-- The entrance starts after a fade from black of one game image (`fade_screen`, `wait_fade`). On the first frame of a new
-  world the UI animations take all the time since the game started (CasaEngine ADR-0082), so an entrance that ran on that
-  frame would end at once. Screen fades do not have this limit.
+- The entrance starts on the first frame of the world. Its first action removes the black veil of the title screen.
 - The two bands that slide in from the left have `ClipToBounds="False"`: a canvas does not count what is left of it in its
   size, and its clip moves with it.
 - `Balls` moves the seven balls on key frames, at most 0.5 pixel away from their path, in a loop of 19.156 s that starts

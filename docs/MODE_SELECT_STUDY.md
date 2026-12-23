@@ -11,7 +11,7 @@
 
 - **Fait** : étude du menu ; mesures dans l'émulateur (§8) ; inventaire des écrans suivants ; menu généré et approuvé par l'auteur.
 - **En cours** : rien.
-- **Prochaine étape** : tâche 4.3 de `openspec/changes/add-mode-select-menu`, qui attend une correction de CasaEngine.
+- **Prochaine étape** : archiver `openspec/changes/add-mode-select-menu` après la fusion.
 
 ## 1. Ordre des écrans
 
@@ -129,7 +129,7 @@ Les listes partagent `RunListSelect @ 0x80033D34` : Rond valide, Croix revient a
 
 ## 7. Ce que CasaEngine offre
 
-Tout ce que demande le menu existe déjà. Aucune feature n'est à ajouter au moteur. Un défaut y est à corriger : la première image d'interface d'un nouveau monde reçoit tout le temps écoulé depuis le lancement (tâche 4.3 du changement).
+Tout ce que demande le menu existe déjà. Aucune feature n'est à ajouter au moteur. Un défaut y a été corrigé : la première image d'interface d'un nouveau monde recevait tout le temps écoulé depuis le lancement (tâche 4.3 du changement).
 
 | Besoin | Feature existante | État |
 |---|---|---|
