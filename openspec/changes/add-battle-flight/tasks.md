@@ -64,8 +64,10 @@ Commandes :
 
   - Le passage après START est lancé en forçant l'état du combat, pas avec le bouton.
   - **Deux corrections de la spec**, relevées image par image : le recul montre la séquence 6 dès le départ, sauf en sortie d'esquive, de charge ou d'épuisement ; la charge ne montre jamais la séquence 15.
-- [ ] ⚠️ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit qui contient les changements moteur, puis recontrôler les API du design. Vérifier que le brouillard agit dans la couche `Background` et que la couleur d'un sprite animé peut doubler. Validation : builds et tests passent ; écran titre, arènes et personnages se chargent comme avant.
-  - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations`, `add-sprite-depth-offset`, `add-fog-color-intensity`, `add-runtime-input-rebinding`, `add-input-sequence-recognition`, `add-character-flying-movement` et `add-target-group-camera`. Les plans des deux derniers sont approuvés depuis le 2026-12-23.
+- [ ] 🧪 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit qui contient les changements moteur, puis recontrôler les API du design. Vérifier que le brouillard agit dans la couche `Background` et que la couleur d'un sprite animé peut doubler. Validation : builds et tests passent ; écran titre, arènes et personnages se chargent comme avant.
+  - Sous-module à `7ae249675` (branche commune du moteur). Builds et tests ciblés réussis. Vérifié par la session, au Launcher : le brouillard agit dans la couche `Background`.
+  - Manque du moteur : `AnimatedSpriteComponent` n'a pas de facteur de couleur au-dessus de 1, donc l'aura ne peut pas doubler l'éclat du combattant. À revoir avec `5b7a9894d`.
+  - Reste 🧪 tant que les changements du moteur ne sont pas archivés. L'écran titre et les menus ne sont pas revus par cette session.
 
 ## 2. Données et images
 
@@ -112,28 +114,46 @@ Commandes :
 
 ## 4. Décor de combat
 
-- [ ] ⚠️ 4.1 Remplacer le cylindre par le panneau qui suit la caméra, et mettre sol et panneau dans la couche `Background` (design, décision 8). Validation : tests de la place, de l'horizon droit, du défilement et de la largeur en 16:9 ; comparaison du plan d'ouverture avant et après.
-  - Bloquée par la tâche 1.3.
-- [ ] ⚠️ 4.2 Refaire le brouillard des 8 arènes (design, décision 9). Validation : test de l'éclaircissement à 100 et 1000 unités de haut ; écarts de couleur avec les captures du jeu notés ici.
-  - Bloquée par la tâche 1.3.
-- [ ] ⚠️ 4.3 Ajouter les 80 nuages, toujours visibles (design, décision 10). Validation : tests des places et de l'image ; comparaison avec une capture du jeu.
-  - Bloquée par la tâche 1.3.
+- [ ] 🧪 4.1 Remplacer le cylindre par le panneau qui suit la caméra, et mettre sol et panneau dans la couche `Background` (design, décision 8). Validation : tests de la place, de l'horizon droit, du défilement et de la largeur en 16:9 ; comparaison du plan d'ouverture avant et après.
+  - Fait : panneau de 7168 unités, placé et tourné par `ArenaScript`, sol et panneau dans la couche `Background`. Tests de la place, du pied, du haut et de la largeur en 4:3, 16:9 et 21:9.
+  - Vérifié par la session, au Launcher : ouverture, passage au combat, combat au sol et en l'air. Le panneau disparaissait après START, parce qu'un modèle est statique par défaut : corrigé par une politique d'entité dynamique, avec un test.
+  - Attend l'œil de l'auteur.
+- [ ] 🧪 4.2 Refaire le brouillard des 8 arènes (design, décision 9). Validation : test de l'éclaircissement à 100 et 1000 unités de haut ; écarts de couleur avec les captures du jeu notés ici.
+  - Fait par la session des arènes : intensité 8, test de l'éclaircissement à toute hauteur de caméra. Vérifié par la session : le brouillard agit encore après le passage du sol dans la couche `Background`.
+  - Les écarts de couleur avec les captures du jeu n'ont pas été remesurés ici.
+- [ ] 🧪 4.3 Ajouter les 80 nuages, toujours visibles (design, décision 10). Validation : tests des places et de l'image ; comparaison avec une capture du jeu.
+  - Fait : 80 nuages par arène et par monde d'essai, tests des places et de l'image. Vérifié par la session, au Launcher.
+  - Comparé au jeu dans PCSX-Redux le 2026-12-24, 15 captures : adversaires à 768 et 0, 768 et 400, 768 et 768, à cinq places.
+  - Un combattant en haut, l'autre au sol : le jeu montre les nuages, et un nuage proche blanchit aussi le bord droit de l'image. Effet gardé.
+  - Les deux en haut, ou à 768 et 400 : le jeu cache tous les nuages. Ils restent visibles ici, selon le choix de l'auteur (question 11, option A).
 
 ## 5. Vol dans l'arène
 
-- [ ] ⏳ 5.1 Écrire le combattant : contrôleur en mode vol, animations, ombre et limites (design, décisions 3, 7 et 11). Validation : tests dans un monde sans affichage, trajectoires et limites comprises.
+- [ ] 🧪 5.1 Écrire le combattant : contrôleur en mode vol, animations, ombre et limites (design, décisions 3, 7 et 11). Validation : tests dans un monde sans affichage, trajectoires et limites comprises.
   - Le moteur commun est là (fusion de `0de9936`). DLL de jeu écrite : `FighterBody`, `BattleSteps`, `FighterAnimator`, `FlightTrialMode`. 129 tests réussis dans `DbzLegendsGame.Tests`, trajectoires et limites comprises, à 30, 60 et 144 images par seconde. Reste le monde écrit par le convertisseur (5.4).
-- [ ] ⚠️ 5.2 Écrire les actions du joueur et les doubles appuis, sans mémoire des appuis (design, décision 5). Validation : tests des appuis simulés, dont deux appuis trop espacés et l'esquive sans aura.
+  - Monde écrit et vérifié par la session, au Launcher : images, ombre au sol, arrêt aux limites. L'éclat du combattant avec aura manque : `AnimatedSpriteComponent` n'a pas de facteur de couleur au-dessus de 1, aussi dans `5b7a9894d`. L'aura elle-même est dessinée par `add-fighter-ki-attacks`, qui lit `HasAura`.
+- [ ] 🧪 5.2 Écrire les actions du joueur et les doubles appuis, sans mémoire des appuis (design, décision 5). Validation : tests des appuis simulés, dont deux appuis trop espacés et l'esquive sans aura.
   - Fait : `PlayerOrderSource` produit les ordres du contrat commun pour avancer, reculer, charger, garder et tirer.
-  - Bloquée pour les quatre esquives : le moteur commun n'a pas encore les suites de touches (`add-input-sequence-recognition`).
-- [ ] ⚠️ 5.3 Écrire la caméra de combat et le mouvement adouci de 4 s après START (design, décision 6). Validation : tests des cinq distances du réglage, et, pour une grille de positions en 4:3 et 16:9, des deux combattants dans l'image et du décor qui la couvre.
-  - Bloquée par les tâches 1.2 et 1.3.
-- [ ] ⚠️ 5.4 Écrire le monde d'essai (question 7). Validation : test du monde relu, références résolues ; le projet démarre sur l'écran titre.
-  - Bloquée par les tâches 4.1 à 5.3.
+  - Esquives ajoutées avec les suites de touches du moteur `7ae249675` : deux appuis en 0,20 s. 133 tests réussis dans `DbzLegendsGame.Tests`.
+  - Vérifié par la session, au clavier : avancer, reculer, charger, aura, esquives haute, droite et gauche. Esquive basse vue loin des limites le 2026-12-24.
+  - Manette vérifiée par les tests seulement (`GamePadOrdersTests`) : du bouton simulé à l'ordre du combattant, avec le fichier écrit par le convertisseur et l'entrée du moteur, à 30, 60 et 144 images par seconde. Aucune vraie manette n'a été essayée.
+- [ ] 🧪 5.3 Écrire la caméra de combat et le mouvement adouci de 4 s après START (design, décision 6). Validation : tests des cinq distances du réglage, et, pour une grille de positions en 4:3 et 16:9, des deux combattants dans l'image et du décor qui la couvre.
+  - Fait : caméra de groupe et mouvement de 4 s. Test sur toutes les paires d'une grille de 36 places, en 4:3 et 16:9 : la plus grande image d'un combattant tient en entier, et le décor couvre l'image. Ce test remplace les cinq distances à 1 % (coordinateur, 2026-12-23).
+  - Vérifié par la session, au Launcher. Le retard identique à 30, 60 et 144 images par seconde n'a pas de test ici : il dépend du composant du moteur.
+  - Souplesse à régler par l'auteur.
+- [ ] 🧪 5.4 Écrire le monde d'essai (question 7). Validation : test du monde relu, références résolues ; le projet démarre sur l'écran titre.
+  - Fait : `fighter-flight.json`, adversaire au sol, et `fighter-flight-air.json`, adversaire à 400 unités de haut. Tests des mondes, des références et des fichiers de lancement ; le projet démarre toujours sur l'écran titre.
+  - 278 tests ciblés du convertisseur réussis. La suite complète revient à la session d'intégration.
 
 ## 6. Vérification et fin
 
-- [ ] ⚠️ 6.1 Lancer une conversion complète et essayer le monde dans l'éditeur, puis Play : avancer, reculer, quatre esquives, charge, aura, épuisement, bords. Régler avec l'auteur la souplesse de la caméra, l'enchaînement après une esquive, et juger les images du recul et du vol à forte pente. Validation : journal sans erreur, `git status` propre, écarts avec les captures notés ici. La tâche reste 🧪 tant que l'auteur n'a pas essayé le vol.
-  - Bloquée par la tâche 5.4.
-- [ ] ⏳ 6.2 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`, et enregistrer en ADR la DLL de jeu et le décor qui suit la caméra (skill `adr`). Validation : liens vérifiés, index à jour.
-- [ ] ⏳ 6.3 Lancer les builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+- [ ] 🧪 6.1 Lancer une conversion complète et essayer le monde dans l'éditeur, puis Play : avancer, reculer, quatre esquives, charge, aura, épuisement, bords. Régler avec l'auteur la souplesse de la caméra, l'enchaînement après une esquive, et juger les images du recul et du vol à forte pente. Validation : journal sans erreur, `git status` propre, écarts avec les captures notés ici. La tâche reste 🧪 tant que l'auteur n'a pas essayé le vol.
+  - Conversion complète réussie, puis deux mondes essayés au clavier par la session, avec captures et sans avertissement au journal. Restent une vraie manette et l'éditeur.
+  - Vérifié par le coordinateur le 2026-12-24, sur `fighter-flight-air.json` : ouverture, START, avancer vers l'adversaire en l'air, arrêt devant lui, recul, arrêt.
+  - Épuisement vérifié par la session le 2026-12-24 : 19 s d'aura vident le ki, avancer est refusé, puis de nouveau accepté après la récupération.
+- [x] ✅ 6.2 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`, et enregistrer en ADR la DLL de jeu et le décor qui suit la caméra (skill `adr`). Validation : liens vérifiés, index à jour.
+  - Fait le 2026-12-24 : ADR-0007, ADR-0008, index, sections « Battle arenas » et « Flight » de la documentation. Liens vérifiés par script.
+- [ ] 🧪 6.3 Lancer les builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+  - Le 2026-12-24 : builds réussis ; 133 tests de `DbzLegendsGame.Tests` et 284 tests ciblés du convertisseur réussis ; `openspec validate --all` : 10 réussis, 0 échec.
+  - Reste la suite complète, lancée par la session d'intégration sur `xcasadio/vs-mode`, et la relecture par `verifier` : cette session a pour consigne de ne pas lancer d'autre agent.
+  - `openspec` refusera l'archivage tant que la spec de l'arène n'est pas archivée.

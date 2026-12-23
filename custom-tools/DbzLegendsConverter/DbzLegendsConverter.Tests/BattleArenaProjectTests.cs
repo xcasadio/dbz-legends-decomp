@@ -223,48 +223,20 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void The_backdrop_is_a_closed_cylinder_seen_from_the_inside(int number)
+    public void The_backdrop_is_a_panel_that_reads_from_left_to_right(int number)
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
-        IReadOnlyList<VertexPositionNormalTexture> vertices = mesh.GetVertices();
 
-        // The 127 rows that the game draws stand on the ground; the last one is under it.
-        Assert.Equal(870.4f, mesh.Max.Y, 0.1f);
-        Assert.Equal(-870.4f / 127, mesh.Min.Y, 0.01f);
-        Assert.All(vertices, vertex =>
+        // 8 panels of 128 texels, from 4 under the ground to 124 above it, 7 times larger.
+        Assert.Equal((new Vector3(-3584, -28, 0), new Vector3(3584, 868, 0)), (mesh.Min, mesh.Max));
+        Assert.All(mesh.GetVertices(), vertex =>
         {
-            var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
-            Assert.Equal(2275.7f, flat.Length(), 0.2f);
-            Assert.Equal(-1, Vector3.Dot(vertex.Normal, Vector3.Normalize(flat)), 1e-4f);
-            Assert.Equal(vertex.Position.Y > 0 ? 0 : 1, vertex.TextureCoordinate.Y);
+            Assert.Equal(Vector3.UnitZ, vertex.Normal);
+            // 4 pictures of two views, with the start of one in the middle; the game never draws the last row.
+            Assert.Equal(vertex.Position.X / 3584 * 2, vertex.TextureCoordinate.X);
+            Assert.Equal(vertex.Position.Y > 0 ? 0 : 127 / 128f, vertex.TextureCoordinate.Y);
         });
         Assert.All(Triangles(mesh), triangle => Assert.True(FacesItsNormal(triangle)));
-
-        // Closed, with 8 whole pairs of views in a turn: the picture meets itself at the seam.
-        Assert.Equal(vertices[0].Position, vertices[^2].Position);
-        Assert.Equal(vertices[1].Position, vertices[^1].Position);
-        Assert.Equal(0, vertices[0].TextureCoordinate.X);
-        Assert.Equal(8, vertices[^1].TextureCoordinate.X);
-    }
-
-    [Theory]
-    [MemberData(nameof(ArenaNumbers))]
-    public void The_backdrop_starts_straight_ahead_and_reads_from_left_to_right(int number)
-    {
-        StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
-
-        Assert.Equal(new Vector2(0, -2275.7f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.2f));
-        foreach (VertexPositionNormalTexture[] triangle in Triangles(mesh))
-        {
-            // From the centre, looking outward, the viewer's right is forward x up.
-            Vector3 right = Vector3.Cross(-triangle[0].Normal, Vector3.UnitY);
-            foreach (VertexPositionNormalTexture other in triangle[1..])
-            {
-                float moved = Vector3.Dot(other.Position - triangle[0].Position, right);
-                float u = other.TextureCoordinate.X - triangle[0].TextureCoordinate.X;
-                Assert.True(u == 0 ? MathF.Abs(moved) < 0.01f : MathF.Sign(u) == MathF.Sign(moved));
-            }
-        }
     }
 
     private World LoadWorld(int number)
@@ -298,8 +270,15 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         {
             var component = Assert.IsType<StaticModelComponent>(EntityOf(number, entity).RootComponent);
             Assert.Equal(BattleArenaWriter.ModelPath(model), project.Files[component.StaticModelAssetId]);
-            Assert.Equal(Vector3.Zero, component.LocalPosition);
+            // Behind everything else, and the backdrop over the ground.
+            Assert.Equal((MeshRenderLayer.Background, entity == "ground" ? 0 : 1), (component.RenderLayer, component.BackgroundPriority));
+            Assert.Equal(entity == "ground" ? 0 : -(2520 - 352 * MathF.Sin(MathF.PI / 8)), component.LocalPosition.Z, 0.01f);
         }
+
+        // The script moves the backdrop, so the engine must follow its place.
+        Assert.Equal(SpatialPolicy.DynamicIndex, EntityOf(number, "backdrop").GetEffectivePolicySet().SpatialPolicy);
+        Assert.Equal("DbzLegendsGame.Battle.ArenaScript", world.GameplayProxyClassName);
+        Assert.Equal(1f / 60, world.CharacterMotionFixedTimeStep);
     }
 
     // Some pixels of the top row are clouds in arenas 6 and 7, so the colour compared is the most common one.
@@ -458,34 +437,14 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     public void The_backdrop_and_the_ground_cover_the_width_of_the_window(int width, int height)
     {
         var camera = (PerspectiveCameraComponent)EntityOf(1, "camera").RootComponent;
-        double tangent = Math.Tan(camera.FieldOfView / 2), aspect = (double)width / height;
         Matrix pose = Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition);
-        float radius = Mesh(BattleArenaWriter.BackdropName(1)).GetVertices()[0].Position.Length();
-        float top = Mesh(BattleArenaWriter.BackdropName(1)).Max.Y, edge = Mesh(BattleArenaWriter.GroundName(1)).Max.X;
-        radius = MathF.Sqrt(radius * radius - top * top);
-
-        foreach (double x in new[] { -1.0, -0.5, 0, 0.5, 1 })
+        Matrix backdrop = Matrix.CreateTranslation(EntityOf(1, "backdrop").RootComponent.LocalPosition);
+        foreach (float x in new[] { -1, -0.5f, 0, 0.5f, 1 })
         {
-            // From the bottom of the window to its top, the ray meets the ground, then the backdrop, then the sky above it.
-            var seen = Enumerable.Range(0, 101).Select(i =>
-            {
-                double y = -1 + i / 50.0 + 2 * camera.PictureOffset.Y;
-                Vector3 ray = Vector3.TransformNormal(new Vector3((float)(x * tangent * aspect), (float)(y * tangent), -1), pose);
-                Vector3 eye = camera.LocalPosition;
-                float a = ray.X * ray.X + ray.Z * ray.Z, b = eye.X * ray.X + eye.Z * ray.Z, c = eye.X * eye.X + eye.Z * eye.Z - radius * radius;
-                float wall = (-b + MathF.Sqrt(b * b - a * c)) / a;
-                float altitude = eye.Y + ray.Y * wall;
-                if (altitude > top)
-                    return 2;
-                if (altitude >= 0)
-                    return 1;
-                Vector3 ground = eye + ray * (-eye.Y / ray.Y);
-                Assert.InRange(MathF.Max(MathF.Abs(ground.X), MathF.Abs(ground.Z)), 0, edge);
-                Assert.InRange(wall * ray.Length(), 0, camera.FarPlane);
-                return 0;
-            }).ToArray();
+            // From the bottom of the window to its top: the ground, then the backdrop, then the sky above it.
+            ArenaView.Part[] seen = ArenaView.Column(camera, pose, (float)width / height, backdrop, x);
+            Assert.Equal([ArenaView.Part.Ground, ArenaView.Part.Backdrop, ArenaView.Part.Sky], seen.Distinct());
             Assert.Equal(seen.Order(), seen);
-            Assert.Equal([0, 1, 2], seen.Distinct());
         }
     }
 
@@ -518,13 +477,11 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             return 239 - 512 * seen.Y / -seen.Z;
         }
 
-        // The first two vertices are straight ahead. The captures of PCSX-Redux show the foot on line 164 or 165.
+        // The captures of PCSX-Redux show the foot on line 164 or 165.
         Assert.Equal(165.6, StripLine(4), 0.1);
-        Assert.Equal(StripLine(-124), CasaLine(mesh.GetVertices()[0].Position), 0.05);
-        VertexPositionNormalTexture[] ahead = [mesh.GetVertices()[0], mesh.GetVertices()[1]];
-        Vector3 foot = Vector3.Lerp(ahead[0].Position, ahead[1].Position, 127f / 128);
-        Assert.Equal(0, foot.Y, 0.01f);
-        Assert.Equal(StripLine(4), CasaLine(foot), 0.05);
+        Vector3 place = EntityOf(number, "backdrop").RootComponent.LocalPosition;
+        Assert.Equal(StripLine(-124), CasaLine(place + Vector3.UnitY * mesh.Max.Y), 0.05);
+        Assert.Equal(StripLine(4), CasaLine(place + Vector3.UnitY * mesh.Min.Y), 0.05);
     }
 
     private sealed class Near(float tolerance) : IEqualityComparer<Vector2>

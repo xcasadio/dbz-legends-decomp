@@ -83,6 +83,9 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/BattleEffect.cs`, `BattleEffectSheet.cs`, `BattleEffectWriter.cs` — the battle effects: their
   pictures and order, one sheet per effect, the `.vfx`, `.particle` and `.anim2d` files.
 - `DbzLegendsConverter/AuraModels.cs`, `AuraWriter.cs` — the three models of the aura, its picture and its ten colours.
+- `DbzLegendsConverter/BattleFlight*.cs`, `FlightTrialWriter.cs` — the flight: values of `VS.EXE`, data files, trial worlds.
+- `DbzLegendsConverter/GameplayAssembly.cs` — copies the game DLL next to the project.
+- `DbzLegendsGame/` — the game DLL ([ADR-0007](decisions/0007-game-rules-live-in-a-game-dll.md)); its tests need no window.
 - `DbzLegendsConverter/BattleSoundConstants.cs` — the sound values and tables of `VS.EXE`: notes, volumes, pitches, reverb.
 - `DbzLegendsConverter/BattleSoundSource.cs` — reads the sound banks through the shared `VabLoader`, `AdpcmDecoder` and
   `SeqLoader` (`PsxFormats`), and lists the sounds and the sequences.
@@ -192,7 +195,7 @@ parameter. Both are written by the same code and open over the options.
 - The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
   own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
-  none.
+  none, so the converter adds one to each action, for the first tries (see "Flight").
 - The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
@@ -352,10 +355,13 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   continue the drawing in the 8 arenas, so they are kept.
 - `ground`: a square at height 0, half side 3072, whose picture repeats from the middle. A pixel keeps its size in the game, 31 for 256
   units, so the picture covers 528.5 units.
-- `backdrop`: a cylinder seen from the inside, with 8 pairs of views in a turn. The game's strip is 2385 units from the
-  middle for the opening camera, from y = -28 to 868, drawn over the ground. The cylinder stands on the ground instead
-  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead. The last row of
-  the picture is under the ground.
+- `backdrop`: a flat vertical panel of 7168 units, from y = -28 to 868, with 8 pairs of views in a turn. `ArenaScript` keeps it
+  2385 units behind the target of the camera, turned to it, and scrolls its picture
+  ([ADR-0008](decisions/0008-arena-backdrop-follows-the-camera.md)). The ground and the panel are in the `Background` render
+  layer, the ground first.
+- `cloud-1` to `cloud-80`: additive sprites that face the camera, at the places of the table at 0x80082750, from 600 to 1400
+  units high, 5 units a pixel. They are always visible: the game hides them during the opening and when both fighters are high.
+- Script: each arena world has `ArenaScript`, of the game DLL. It needs the entities `camera` and `backdrop`.
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
 - Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192, at most by 2. A linear
   fog replaces it: the mean ground colour with an intensity of 8, from 0 to 8192 units, with a maximum opacity of 1/7.
@@ -368,13 +374,10 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   shared by the 8 worlds, turns it around in 34.2 seconds, without end.
 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
-half a pixel, the backdrop is within 2 pixels in width and its foot within 3 lines at the centre of the picture.
-Halfway up, the backdrop is 3 lines lower than in the game, because the console does not correct the perspective of its
-textures. Known differences:
+half a pixel. Known differences:
 
-- the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
-  pixels off in width (18 lines lower at the sides of a 16:9 window): the game draws a flat strip that always faces the camera. This is accepted for now and will be
-  reviewed with the battle camera;
+- halfway up, the console does not correct the perspective of its textures: the backdrop was 3 lines higher
+  in the game with the former cylinder, and is not measured again with the panel;
 - the mean colour of the ground is within 7 levels of 255 of the game (arenas 1, 4 and 8, three angles, four distances);
 - the pattern of the ground has less contrast than in the game, even without fog (arena 1: 12.5 against 17.2). Open
   question, not studied yet.
@@ -396,7 +399,7 @@ case: the names of the fighters are not known. See [ADR-0005](decisions/0005-fig
   distance a pixel of a fighter is a pixel of a picture of 240 lines. The places and the camera are choices.
 
 `Fighters/fighter-duel.world` shows `gkn` and `ghn` at rest in arena 4, at the places and with the framing of the start of a
-battle (read in `VS.EXE`); only the turn of the camera is a choice. Nobody moves: that is `add-battle-flight`.
+battle (read in `VS.EXE`); only the turn of the camera is a choice. Nobody moves: to fly, see "Flight".
 
 To see one of these worlds, open it in CasaEngine.Editor and press Play. To start on it with the launcher, use a copy of
 `DbzLegends.json`, next to it, whose `FirstWorldLoaded` is the world and whose `FirstScreenName` is empty.
@@ -439,6 +442,40 @@ from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
   not the expected one.
 
 To see an effect: open its `.vfx` in CasaEngine.Editor.
+
+## Flight
+
+Two worlds let one fighter (`gkn`) fly in arena 4, in front of an opponent (`ghn`) that does not move:
+
+| Launch file | World | Opponent |
+|---|---|---|
+| `fighter-flight.json` | `Fighters/fighter-flight.world` | on the ground |
+| `fighter-flight-air.json` | `Fighters/fighter-flight-air.world` | 400 units high |
+
+```sh
+dotnet custom-tools/CasaEngineMonogame/CasaEngine.Launcher/bin/Debug/net9.0-windows/CasaEngine.Launcher.dll <output>/fighter-flight.json
+```
+
+Start ends the opening shot: the camera goes to the fight in 4 seconds, then the player has the control.
+
+| Order | Gamepad | Key, by its place on a QWERTY keyboard (AZERTY) |
+|---|---|---|
+| Fly to the opponent, fly back | up, down | up, down |
+| Charge the ki | Y (Triangle), held | W (Z) |
+| Light the aura | Y, held, then up or down; or Y while flying | the same |
+| Put it out | Y | W (Z) |
+| Dash up, back, left, right | the direction twice in 0.20 s, with the aura or with Y held | the same |
+| Start | Start | Enter |
+
+There is no button to go up or down: a fighter goes up with a dash, or by flying to an opponent that is higher.
+
+- Data: `Battle/flight-settings.typeddata` (common values), `fighter-flight.typeddata` (speeds and ki of each fighter) and
+  `stage-settings.typeddata`. They are in seconds, units and degrees.
+- Movement: `CharacterControllerComponent` in its flying mode, with a fixed step of 1/60 second. Invisible walls keep the
+  fighters in the arena; the shadow stays on the ground.
+- Camera: `TargetGroupCameraComponent` keeps both fighters whole in the picture. Its values were calculated:
+  the distance differs from the game by 17 % on average.
+- The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
 ## Battle sounds
 
@@ -493,9 +530,11 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
-- Nothing uses the difficulty or the buttons of the players yet.
-- `hand-glow` is not additive yet: animated sprites have no blend mode in this version of the engine.
-- Short effects are filtered, so they look softer than the sprites: a particle cannot choose its filter.
+- Nothing uses the difficulty yet. Both players read the same keyboard: with one keyboard, only the first one can play.
+- A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1. The aura itself is drawn by
+  `add-fighter-ki-attacks`.
+- `hand-glow` is not additive yet: the engine can now blend animated sprites, the converter does not ask for it.
+- Short effects are filtered, so they look softer than the sprites: the converter does not set the texture filter of their emitters yet.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
