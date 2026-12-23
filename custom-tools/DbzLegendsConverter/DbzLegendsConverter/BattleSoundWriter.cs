@@ -2,7 +2,6 @@ using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Audio;
 using CasaEngine.Framework.Audio.Mixing;
-using Newtonsoft.Json.Linq;
 
 namespace DbzLegendsConverter;
 
@@ -32,7 +31,7 @@ public static class BattleSoundWriter
                 written.Add(sound.ContentKey, content);
             }
 
-            WriteSound(sound.Directory, new SoundAsset
+            SoundAssetWriter.Write(sound.Directory, new SoundAsset
             {
                 Name = sound.Name,
                 AudioFileAssetId = content.AudioFile,
@@ -50,7 +49,7 @@ public static class BattleSoundWriter
         {
             RenderedMusic sound = music[number];
             string name = BattleSoundSource.MusicName(number);
-            WriteSound(BattleSoundSource.MusicDirectory, new SoundAsset
+            SoundAssetWriter.Write(BattleSoundSource.MusicDirectory, new SoundAsset
             {
                 Name = name,
                 AudioFileAssetId = WriteWav(BattleSoundSource.MusicDirectory, name, sound.Samples, RenderedMusic.ChannelCount, RenderedMusic.SampleRate),
@@ -73,18 +72,5 @@ public static class BattleSoundWriter
         Guid id = Ids.For("wav:" + relativePath);
         EditorAssetCatalogService.Add(id, name + "-audio", relativePath);
         return id;
-    }
-
-    private static void WriteSound(string directory, SoundAsset asset)
-    {
-        string relativePath = Path.Combine(directory, asset.Name + ".sound");
-        if (!EditorAssetWriterService.TrySerializeAsset(asset, out JObject document))
-            throw new InvalidOperationException("The engine does not write sound assets.");
-
-        // A SoundAsset cannot be built with a given id: the document takes the one that stays from run to run.
-        Guid id = Ids.For("sound:" + relativePath);
-        document["id"] = id.ToString();
-        EditorAssetWriterService.SaveDocument(relativePath, document);
-        EditorAssetCatalogService.Add(id, asset.Name, relativePath);
     }
 }

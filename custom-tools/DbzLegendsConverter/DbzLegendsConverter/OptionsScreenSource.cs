@@ -304,9 +304,11 @@ public sealed class OptionsScreenSource
     private static PsxImageDecoder.PsxImageFormat Format(PsxImageDecoder.PsxPixelMode mode) => new(mode, HardwareTransparency: true);
 
     // Bits 24 and 25 of a GsSPRITE attribute: 0 is 4 bits a pixel, 1 is 8.
-    private PsxImageDecoder.PsxPixelMode PixelMode(string attributeHigh)
+    private PsxImageDecoder.PsxPixelMode PixelMode(string attributeHigh) => PixelMode(attributeHigh, Get(attributeHigh));
+
+    internal static PsxImageDecoder.PsxPixelMode PixelMode(string attributeHigh, int value)
     {
-        var mode = (PsxImageDecoder.PsxPixelMode)(Get(attributeHigh) >> 8 & 3);
+        var mode = (PsxImageDecoder.PsxPixelMode)(value >> 8 & 3);
         return Enum.IsDefined(mode) ? mode : throw new InvalidDataException($"SELECT.EXE: '{attributeHigh}' is not a mode of an image.");
     }
 }

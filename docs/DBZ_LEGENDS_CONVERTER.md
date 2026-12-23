@@ -46,8 +46,8 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
   texture.
 - `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
   checked instruction by instruction.
-- `DbzLegendsConverter/PsxExecutable.cs` — reads values by address in a PSX executable and refuses it when an
-  instruction is not the expected one. Shared by the `*ExeConstants` classes.
+- `DbzLegendsConverter/PsxExecutable.cs` — reads values by address in a PSX executable, through the shared `PsxExeFile`
+  (`PsxFormats`), and refuses it when an instruction is not the expected one. Shared by the `*ExeConstants` classes.
 - `DbzLegendsConverter/SelectExeConstants.cs`, `BootExeConstants.cs` — the options menu's places, sizes and tables, and
   the default options, with the same instruction check (`PsxExecutable.cs`).
 - `DbzLegendsConverter/ModeSelectConstants.cs`, `ModeSelectSource.cs` — the places, sizes, steps and tables of the mode
@@ -79,7 +79,8 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
   `SeqLoader` (`PsxFormats`), and lists the sounds and the sequences.
 - `DbzLegendsConverter/ShortSound.cs`, `PsxPitch.cs`, `AdsrEnvelope.cs` — a sound effect or a voice: rate, loudness, loop.
 - `DbzLegendsConverter/SequenceRenderer.cs` — plays a sequence ahead of time into a stereo sound.
-- `DbzLegendsConverter/BattleSoundWriter.cs`, `WavFile.cs` — the `.wav` files, the `.sound` assets and their catalog entries.
+- `DbzLegendsConverter/BattleSoundWriter.cs`, `WavFile.cs` — the `.wav` files of the battles and their catalog entries.
+- `DbzLegendsConverter/SoundAssetWriter.cs` — the `.sound` assets, those of the menus included.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids for the assets whose type takes one (see "Limits").
 
 ## Title screen images and sprites
@@ -411,5 +412,5 @@ level but more treble than the game: the console dulls a sound of 11025 Hz by 3 
 
 - The ids of the arena materials, models, worlds and cutscene also change from run to run, for the same reason.
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that
-  name them change too. `SoundAsset`, the UI screens, the player settings and the two button mappings
+  name them change too. The UI screens, the player settings and the two button mappings
   have the same limit. The PNGs are byte-identical from run to run.

@@ -178,6 +178,5 @@ public sealed class ModeSelectSource
 
     private static PsxImageDecoder.PsxImageFormat Format(PsxImageDecoder.PsxPixelMode mode) => new(mode, HardwareTransparency: true);
 
-    // Bits 24 and 25 of a GsSPRITE attribute: 0 is 4 bits a pixel, 1 is 8.
-    private PsxImageDecoder.PsxPixelMode PixelMode(string attributeHigh) => (PsxImageDecoder.PsxPixelMode)(Get(attributeHigh) >> 8 & 3);
+    private PsxImageDecoder.PsxPixelMode PixelMode(string attributeHigh) => OptionsScreenSource.PixelMode(attributeHigh, Get(attributeHigh));
 }

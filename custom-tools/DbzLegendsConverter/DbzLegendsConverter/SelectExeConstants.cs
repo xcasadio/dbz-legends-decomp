@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using PsxTools;
 
 namespace DbzLegendsConverter;
@@ -399,9 +398,8 @@ public sealed class SelectExeConstants
     /// instruction or a table differs; the message names it.</exception>
     public static SelectExeConstants Read(string selectExePath)
     {
-        byte[] file = File.ReadAllBytes(selectExePath);
-        return new SelectExeConstants(
-            PsxExecutable.FromBytes(file, selectExePath).ReadConstants(Table), new PsxExeFile(file, selectExePath));
+        PsxExecutable executable = PsxExecutable.Open(selectExePath);
+        return new SelectExeConstants(executable.ReadConstants(Table), executable.File);
     }
 
     private int StepsBelow(int limit)
@@ -426,12 +424,5 @@ public sealed class SelectExeConstants
     }
 
     private static IReadOnlyList<int> ReadHalfwords(PsxExeFile exe, uint address, int count)
-    {
-        ReadOnlySpan<byte> bytes = exe.Read(address, count * 2);
-        var values = new int[count];
-        for (int i = 0; i < count; i++)
-            values[i] = BinaryPrimitives.ReadInt16LittleEndian(bytes[(i * 2)..]);
-
-        return values;
-    }
+        => exe.ReadInt16s(address, count).Select(value => (int)value).ToArray();
 }
