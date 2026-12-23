@@ -31,6 +31,7 @@ public static class Program
         BootExeConstants defaults;
         OptionsScreenSource options;
         MenuMusicSource menuMusic;
+        ModeSelectSource modeSelect;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -43,6 +44,7 @@ public static class Program
             defaults = BootExeConstants.Read(inputs.BootExePath);
             options = OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath));
             menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
+            modeSelect = ModeSelectSource.Read(inputs.UsagiBPath, options, ModeSelectConstants.Read(inputs.SelectExePath));
         }
         catch (InvalidDataException exception)
         {
@@ -54,10 +56,11 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
 
         Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
-        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count} constants checked.");
+        Console.WriteLine($"{ConverterInputs.UsagiB}: {modeSelect.Images.Count} images, {modeSelect.Sprites.Count} sprites of the mode menu.");
+        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count + ModeSelectConstants.Table.Count} constants checked.");
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic);
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

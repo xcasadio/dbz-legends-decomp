@@ -44,7 +44,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
         ConverterInputs inputs = ConverterInputs.Open(data);
         ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
-            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath));
+            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), ModeSelectSourceTests.Read());
         _host = new ScreenHost(_output, Path.Combine(_output, "player"));
         (_screen, _window) = Open();
     }

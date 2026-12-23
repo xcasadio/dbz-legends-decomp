@@ -70,7 +70,7 @@ public sealed class PlayerSettingsWriterTests : IDisposable
         ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
         string projectFile = ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
-            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath));
+            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), ModeSelectSourceTests.Read());
 
         Assert.Equal(GameInputWriter.AssetName, (string)JObject.Parse(File.ReadAllText(projectFile))["PlayerInputMapping"]!);
         Assert.Equal(PlayerSettingsWriter.AssetName, (string)JObject.Parse(File.ReadAllText(projectFile))["UserSettings"]!);

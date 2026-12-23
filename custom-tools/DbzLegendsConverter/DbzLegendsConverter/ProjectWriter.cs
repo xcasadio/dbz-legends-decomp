@@ -18,7 +18,7 @@ public static class ProjectWriter
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
-        OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic)
+        OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -30,7 +30,7 @@ public static class ProjectWriter
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, OptionsScreenUiWriter.ScreenName, options.Motion);
-            OptionsAssetWriter.Write(options);
+            OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
             OptionsScreenUiWriter.Write(options, TitleScreenUiWriter.ScreenName);
             OptionsMessages.WriteScreens(options);
             MenuMusicWriter.Write(menuMusic);

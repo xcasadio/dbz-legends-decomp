@@ -8,19 +8,15 @@ namespace DbzLegendsConverter;
 /// carries it. Positions are from the centre of the screen, as the game writes them. The addresses come from the disassembly
 /// of the functions named below; the C# port is DbzLegendsRemaster/SELECT_EXE (MenuIntro.cs, ModeMenu.cs).
 /// </summary>
-/// <remarks>A u, a v or a clut x the table does not name is 0. See docs/MODE_SELECT_STUDY.md.</remarks>
+/// <remarks>
+/// The band and the logo are also in the options screen, so <see cref="SelectExeConstants"/> has their image and their place.
+/// A u, a v or a clut x neither table names is 0. See docs/MODE_SELECT_STUDY.md.
+/// </remarks>
 public sealed class ModeSelectConstants
 {
     public static readonly IReadOnlyList<ExeConstant> Table = new[]
     {
         // BuildModeMenuScreen @ 0x8002EA8C, the vertical bands: odd ones come from below, even ones from above, 8 pixels an image.
-        new ExeConstant("wall.tpage", 0x8002EB38, 0x3409, "ori t1,zero,0xe"),
-        new ExeConstant("wall.u", 0x8002EB44, 0x3406, "ori a2,zero,0x9"),
-        new ExeConstant("wall.width", 0x8002EB48, 0x3405, "ori a1,zero,0x3b"),
-        new ExeConstant("wall.height", 0x8002EB7C, 0x3402, "ori v0,zero,0xf0"),
-        new ExeConstant("wall.clutX", 0x8002EBB8, 0x3402, "ori v0,zero,0x100"),
-        new ExeConstant("wall.clutY", 0x8002EBCC, 0x3402, "ori v0,zero,0x1f0"),
-        new ExeConstant("wall.attributeHigh", 0x8002EBE0, 0x3C02, "lui v0,0x100"),
         new ExeConstant("wall.startX", 0x8002EB50, 0x2404, "addiu a0,zero,-0xb3"),
         new ExeConstant("wall.spacing", 0x8002EC34, 0x2484, "addiu a0,a0,0x3b"),
         new ExeConstant("wall.aboveY", 0x8002EB40, 0x2407, "addiu a3,zero,-0x168"),
@@ -30,8 +26,7 @@ public sealed class ModeSelectConstants
         new ExeConstant("wall.downStep", 0x8002EC58, 0x2462, "addiu v0,v1,0x8"),
         new ExeConstant("wall.upStep", 0x8002EC54, 0x2462, "addiu v0,v1,-0x8"),
         new ExeConstant("wall.y", 0x8002EC80, 0x2402, "addiu v0,zero,-0x78"),
-        // Then the band that stays, and those that slide under it: five to its right, two to its left. Four steps move them by one band.
-        new ExeConstant("band.x", 0x8002EC94, 0x2403, "addiu v1,zero,-0x78"),
+        // Then the bands that slide under the one that stays: five to its right, two to its left. Four steps move them by one band.
         new ExeConstant("wall.right0X", 0x8002EC98, 0x2402, "addiu v0,zero,-0x3d"),
         new ExeConstant("wall.right1X", 0x8002ECA8, 0x2402, "addiu v0,zero,-0x2"),
         new ExeConstant("wall.right2X", 0x8002ECB4, 0x3402, "ori v0,zero,0x39"),
@@ -98,18 +93,7 @@ public sealed class ModeSelectConstants
         new ExeConstant("panelCopy.0y", 0x8002F3CC, 0x2402, "addiu v0,zero,-0x48"),
         new ExeConstant("panelCopy.1y", 0x8002F3D8, 0x2402, "addiu v0,zero,-0x60"),
         new ExeConstant("panelCopy.2y", 0x8002F3E4, 0x2402, "addiu v0,zero,-0x78"),
-        // The logo. x and y are those of its point (mx, my); the scale is over 0x1000.
-        new ExeConstant("logo.tpage", 0x8002F3F0, 0x3402, "ori v0,zero,0xe"),
-        new ExeConstant("logo.startX", 0x8002F3FC, 0x2402, "addiu v0,zero,-0x29"),
-        new ExeConstant("logo.startY", 0x8002F408, 0x2402, "addiu v0,zero,-0x59"),
-        new ExeConstant("logo.u", 0x8002F414, 0x3402, "ori v0,zero,0x48"),
-        new ExeConstant("logo.v", 0x8002F420, 0x3402, "ori v0,zero,0x7"),
-        new ExeConstant("logo.width", 0x8002F42C, 0x3402, "ori v0,zero,0xa0"),
-        new ExeConstant("logo.height", 0x8002F438, 0x3402, "ori v0,zero,0x28"),
-        new ExeConstant("logo.clutX", 0x8002F444, 0x3402, "ori v0,zero,0x100"),
-        new ExeConstant("logo.clutY", 0x8002F450, 0x3402, "ori v0,zero,0x1f0"),
-        new ExeConstant("logo.pivotX", 0x8002F45C, 0x3402, "ori v0,zero,0x9f"),
-        new ExeConstant("logo.pivotY", 0x8002F468, 0x3402, "ori v0,zero,0x27"),
+        // The logo: its scale, over 0x1000. Its place and its image are in SelectExeConstants.
         new ExeConstant("logo.startScale", 0x8002F47C, 0x3403, "ori v1,zero,0x4000"),
         // One step in four is longer. The rows move until they pass row.moveAbove, then the logo comes.
         new ExeConstant("row.moveAbove", 0x8002F544, 0x2863, "slti v1,v1,-0x87"),
@@ -121,7 +105,6 @@ public sealed class ModeSelectConstants
         new ExeConstant("panel.moveBelow", 0x8002F6A0, 0x2842, "slti v0,v0,-0x30"),
         new ExeConstant("panel.longStep", 0x8002F6A8, 0x2484, "addiu a0,a0,0x8"),
         new ExeConstant("panel.step", 0x8002F924, 0x2442, "addiu v0,v0,0x4"),
-        new ExeConstant("logo.moveBelow", 0x8002F7C8, 0x2842, "slti v0,v0,0x9f"),
         new ExeConstant("logo.longStep", 0x8002F7D0, 0x2482, "addiu v0,a0,0x10"),
         new ExeConstant("logo.step", 0x8002FA00, 0x2482, "addiu v0,a0,0x8"),
         new ExeConstant("logo.endScale", 0x8002F7EC, 0x2882, "slti v0,a0,0x1001"),

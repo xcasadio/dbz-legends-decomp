@@ -20,7 +20,7 @@ Plan approuvé par l'auteur le 2026-12-23, option A pour les six questions.
 ## 2. Constantes et images
 
 - [x] ✅ 2.1 Lire dans SELECT.EXE les constantes du menu de mode (`ModeSelectConstants`) : positions, tailles, pas, tables des étoiles et de sinus, paramètres des boules, sortie et retour, avec contrôle d'instruction. Validation : contrôles ; un test par constante, et un test avec un octet modifié. **Fait le 2026-12-23** : fichier à part, avec le même contrôle d'instruction que `SelectExeConstants`, parce que d'autres sessions modifient ce dernier.
-- [ ] ⏳ 2.2 Générer les images et sprites du menu : titre, trois lignes, plaque vide, panneau, trois portraits, bande, logo, boule et étoiles, éclair compris s'il n'est pas une couleur unie. Validation : contrôles ; texels comparés au viewer ; écran au repos recomposé à 320×240 et comparé aux positions de l'étude.
+- [x] ✅ 2.2 Générer les images et sprites du menu : titre, trois lignes, plaque vide, panneau, trois portraits, bande, logo, boule et étoiles, éclair compris s'il n'est pas une couleur unie. Validation : contrôles ; texels comparés au viewer ; écran au repos recomposé à 320×240 et comparé aux positions de l'étude. **Fait le 2026-12-23** : cinq images et 14 sprites ; le panneau, la bande et le logo viennent de l'image `menu-sheet` d'Options. L'éclair est blanc uni : pas d'image. L'écran recomposé avec les fichiers générés est identique aux captures de l'émulateur sur les 41 452 pixels du menu, hors boules, avec Zキャンペーン puis avec オプション choisie.
 
 ## 3. Écrans et passages
 
