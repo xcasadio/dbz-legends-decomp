@@ -31,14 +31,16 @@ Plan approuvé par l'auteur le 2026-12-23, option A pour les six questions.
 ## 4. Intégration
 
 - [x] ✅ 4.1 Conversion complète et parcours dans CasaEngine.Launcher : titre, menu, Options, retour, délai du titre. Validation : aucune erreur au journal ; captures du menu comparées à une capture du jeu faite avec la méthode du §8 de l'étude ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 3.3. **Fait le 2026-12-23** : parcours titre, menu, Options, retour sans erreur ni avertissement au journal ; le titre recommence seul après 21,3 s. Deux défauts vus dans le lanceur et corrigés, avec un test chacun : l'entrée se terminait aussitôt après `change_world` (`design.md`, risques), et une bande noire restait à gauche pendant le glissement. Branche `xcasadio/options-menu-saves` fusionnée à 1bfad0f, puis 5022f78 (documentation). L'éclair n'a pas été capturé dans le lanceur : il est vérifié par les tests seulement.
-- [ ] ⏳ 4.2 Recette de l'auteur dans CasaEngine : entrée, navigation, musique et sa boucle, aller et retour d'Options. Validation : accord de l'auteur noté ici. Dépend de 4.1.
+- [x] ✅ 4.2 Recette de l'auteur dans CasaEngine : entrée, navigation, musique et sa boucle, aller et retour d'Options. Validation : accord de l'auteur noté ici. Dépend de 4.1. **Fait le 2026-12-23** : l'auteur a répondu « menu OK » après l'essai demandé dans le Launcher : entrée animée avec l'éclair blanc, navigation et portraits, musique continue dans Options, plusieurs allers et retours avec Options.
+- [ ] ⚠️ 4.3 Avancer le sous-module CasaEngineMonogame jusqu'à la correction de la première image d'interface d'un nouveau monde, puis retirer du convertisseur l'attente du fondu avant l'entrée. Validation : contrôles ; l'entrée se joue en entier dans CasaEngine.Launcher après `change_world`. **Bloquée** : la correction, approuvée par l'auteur, est en cours dans CasaEngineMonogame (branche `xcasadio/ui-first-frame-time`).
 
 ## Points ouverts
 
-Aucun. Q1 à Q6 sont tranchées (`proposal.md`).
+- 4.3 attend la correction du moteur. L'attente du fondu est un contournement que la règle de l'auteur refuse : elle ne reste que jusque-là.
+- Q1 à Q6 sont tranchées (`proposal.md`).
 
 ## Workflow follow-up
 
 - Manette 2 dans ce menu : vérifiée avec la tâche 6.3 de `add-options-menu-and-saves` (`add-ui-input-for-every-gamepad`, CasaEngine).
 - Changements suivants : choix du mode VS et des combattants, choix de la partie de campagne, progression et SPバトル, démonstration du titre.
-- `openspec archive add-mode-select-menu` après la recette et la fusion.
+- `openspec archive add-mode-select-menu` après la tâche 4.3 et la fusion.
