@@ -71,7 +71,9 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 
 ## 6. Contrôles finaux
 
-- [ ] ⏳ 6.1 Convertir le vrai disque dans un dossier ignoré, ouvrir le projet dans l'éditeur, et relever la taille totale et le temps d'ouverture. Vérifier que le projet démarre toujours sur l'écran titre.
+- [x] ✅ 6.1 Convertir le vrai disque dans un dossier ignoré, ouvrir le projet dans l'éditeur, et relever la taille totale et le temps d'ouverture. Vérifier que le projet démarre toujours sur l'écran titre.
+  - Fait (2026-12-23) : conversion en 51 s, 334 Mo, 4276 entrées au catalogue, deux conversions identiques pour `Sounds/`. L'éditeur s'ouvre en 9 à 10 s avec les sons et en 11 à 13 s sans : pas de ralentissement mesurable. Il affiche la forme d'onde de la séquence 8 et de la réplique 1161. Le lanceur démarre sur l'écran titre. Tests : 298 pour le convertisseur, 63 pour `PsxFormats`, tous réussis. `DbzLegendsAnalyser.slnx` ne se construit pas en entier dans ce worktree : `DbzLegendsRemaster` copie des fichiers de `data/`, absents ici ; `PsxFormats` et ses tests se construisent.
   - Validation : builds, tests, `openspec validate --all` ; aucun fichier de jeu dans `git status`. Commit : `docs(openspec): …`.
-- [ ] ⏳ 6.2 Écoute par l'auteur dans l'éditeur : bruitages 1, 11 et 18, deux voix de coups, un son de super attaque en boucle, les répliques 0 et 1161, les musiques 2, 8 et 16.
+- [ ] 🧪 6.2 Écoute par l'auteur dans l'éditeur : bruitages 1, 11 et 18, deux voix de coups, un son de super attaque en boucle, les répliques 0 et 1161, les musiques 2, 8 et 16.
+  - À ouvrir dans `projects/DbzLegends/DbzLegends.json`, dossier `Sounds/` : `Cues/battle-cue-01`, `Cues/battle-cue-11` (s'éteint seul), `Cues/battle-cue-18` (boucle), `FighterVoices/fighter-bank-01-tone-1`, `FighterVoices/fighter-bank-29-tone-7`, `SuperAttacks/scene-05-tone-1` (boucle à 8,0 s), `VoiceClips/voice-clip-0000`, `VoiceClips/voice-clip-1161` (49,6 s), `Music/sequence-02`, `Music/sequence-08` (boucle à 1 min 52), `Music/sequence-16`.
   - Validation : accord de l'auteur ; 🧪 jusque-là. Les boucles de bruitages qui repartent du début sont attendues tant que la question 1 n'est pas réglée dans le moteur. Commit : `docs(openspec): …`.
