@@ -1,4 +1,4 @@
-namespace DbzLegendsGame.Battle;
+namespace DbzLegendsGame.Battle.Contracts;
 
 /// <summary>What the menus decide before a battle. Its kind (two players, against the AI, AI only) follows from the two
 /// controllers.</summary>

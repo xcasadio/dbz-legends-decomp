@@ -1,4 +1,4 @@
-namespace DbzLegendsGame.Battle;
+namespace DbzLegendsGame.Battle.Contracts;
 
 /// <summary>One team. <see cref="BattleConfiguration.Create"/> checks its content.</summary>
 /// <param name="Fighters">The numbers of the characters, from 1, in the order of their places. There is no empty place.</param>

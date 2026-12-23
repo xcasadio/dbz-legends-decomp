@@ -88,7 +88,7 @@ Contrat commun du coordinateur, 2026-12-23. A écrit les événements du combat,
 |---|---|---|
 | A | `FighterKnockedOut`, `GaugeContributed`, `ComboChanged`, `AttackStarted` et `AttackEnded`, `ReactionStarted` et `ReactionEnded`, `AssistRequested`, santé et ki lisibles | appels à `SetSuspended` et `ResetCombos` ; cible de chaque combattant ; choix du coéquipier d'assistance |
 | C | une source d'ordres par combattant ; la cible qu'elle souhaite | quels combattants diriger, leur cible. L'IA n'est pas appelée quand le combat est suspendu |
-| D | `SuperAttackFinished(time)` ; dégâts déjà appliqués à la santé de A | `SuperAttackRequested(attacker, target, time)`, une fois, combattants suspendus |
+| D | `SuperAttackFinished(time)` ; dégâts déjà appliqués à la santé de A | `SuperAttackRequested(time, attacker, target)`, une fois, combattants suspendus |
 | F | `BattleConfiguration` avant le chargement du monde | `BattleResult(winner, configuration)` à la fin |
 
 - Les événements passent par `World.GameplayEvents`, le bus du moteur.

@@ -1,3 +1,5 @@
+using DbzLegendsGame.Battle.Contracts;
+
 namespace DbzLegendsGame.Battle;
 
 /// <summary>What the game keeps from one world to the next: the teams of the battle and how the last one ended.</summary>

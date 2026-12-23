@@ -1,4 +1,5 @@
 using DbzLegendsGame.Battle;
+using DbzLegendsGame.Battle.Contracts;
 using Xunit;
 
 namespace DbzLegendsGame.Tests;
