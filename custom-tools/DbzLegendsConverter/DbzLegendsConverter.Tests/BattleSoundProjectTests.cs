@@ -1,0 +1,159 @@
+using CasaEngine.EditorServices;
+using CasaEngine.Engine.Environment;
+using CasaEngine.Framework.Audio;
+using CasaEngine.Framework.Audio.Decoding;
+using DbzLegendsConverter;
+using Newtonsoft.Json.Linq;
+using PsxFormats.Tests;
+using Xunit;
+
+namespace DbzLegendsConverter.Tests;
+
+/// <summary>The sounds of the disc, written once; the tests then read them back.</summary>
+public sealed class ConvertedSounds : IDisposable
+{
+    private readonly string _previousProjectPath = EngineEnvironment.ProjectPath;
+
+    public ConvertedSounds()
+    {
+        Source = BattleSoundSource.Read(ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.VsExe))!));
+        Directory.CreateDirectory(Output);
+        EngineEnvironment.ProjectPath = Output;
+        EditorAssetCatalogService.Clear();
+        BattleSoundWriter.Write(Source);
+        Files = EditorAssetCatalogService.AssetInfos.ToDictionary(info => info.Id, info => info.FileName);
+    }
+
+    public string Output { get; } = Path.Combine(Path.GetTempPath(), $"dbz-sounds-{Guid.NewGuid():N}");
+    public BattleSoundSource Source { get; }
+
+    /// <summary>The catalog: file by asset id.</summary>
+    public IReadOnlyDictionary<Guid, string> Files { get; }
+
+    public SoundAsset Sound(string directory, string name)
+    {
+        var asset = new SoundAsset();
+        asset.Load(JObject.Parse(File.ReadAllText(Path.Combine(Output, directory, name + ".sound"))));
+        return asset;
+    }
+
+    /// <summary>The audio file of an asset, read by the engine.</summary>
+    public DecodedPcm Audio(SoundAsset asset)
+    {
+        string file = Files[asset.AudioFileAssetId];
+        return WavDecoder.Decode(File.ReadAllBytes(Path.Combine(Output, file)), file);
+    }
+
+    public void Dispose()
+    {
+        EngineEnvironment.ProjectPath = _previousProjectPath;
+        EditorAssetCatalogService.Clear();
+        if (Directory.Exists(Output))
+            Directory.Delete(Output, recursive: true);
+    }
+}
+
+public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFixture<ConvertedSounds>
+{
+    private int CountFiles(string directory, string extension)
+        => Directory.GetFiles(Path.Combine(project.Output, directory), "*" + extension).Length;
+
+    [Fact]
+    public void Each_sound_has_its_asset_and_equal_sounds_share_their_file()
+    {
+        Assert.Equal((22, 22), (CountFiles(BattleSoundSource.CueDirectory, ".sound"), CountFiles(BattleSoundSource.CueDirectory, ".wav")));
+        Assert.Equal((203, 203), (CountFiles(BattleSoundSource.FighterVoiceDirectory, ".sound"), CountFiles(BattleSoundSource.FighterVoiceDirectory, ".wav")));
+        Assert.Equal((281, 126), (CountFiles(BattleSoundSource.SuperAttackDirectory, ".sound"), CountFiles(BattleSoundSource.SuperAttackDirectory, ".wav")));
+        Assert.Equal(Directory.GetFiles(project.Output, "*", SearchOption.AllDirectories).Length, project.Files.Count);
+    }
+
+    [Fact]
+    public void Each_asset_plays_a_file_the_engine_reads()
+    {
+        foreach (BattleSound sound in project.Source.Sounds)
+        {
+            SoundAsset asset = project.Sound(sound.Directory, sound.Name);
+            DecodedPcm audio = project.Audio(asset);
+
+            Assert.Equal((sound.Name, 0f, false), (asset.Name, asset.Pitch, asset.IsStreaming));
+            Assert.Equal(Path.Combine(sound.Directory, sound.Name + ".sound"), project.Files[asset.Id]);
+            Assert.Equal(1, audio.ChannelCount);
+            Assert.InRange(audio.SampleRate, 8000, 48000);
+            Assert.InRange(asset.LoopStartSample, 0, asset.IsLooped ? audio.Samples.Length - 28 : 0);
+            Assert.Contains(audio.Samples, sample => Math.Abs((int)sample) > 1000);
+        }
+    }
+
+    [Theory]
+    [InlineData("Cues", "battle-cue-01", 0.504, "Sfx")]
+    [InlineData("FighterVoices", "fighter-bank-01-tone-1", 0.441, "Voice")]
+    [InlineData("FighterVoices", "fighter-bank-29-tone-7", 0.441, "Voice")]
+    [InlineData("SuperAttacks", "scene-01-tone-1", 1, "Sfx")]
+    public void The_volume_and_the_bus_are_those_of_the_group(string directory, string name, double volume, string busName)
+    {
+        SoundAsset asset = project.Sound(Path.Combine(BattleSoundSource.RootDirectory, directory), name);
+
+        Assert.Equal(volume, asset.Volume, 0.001);
+        Assert.Equal(busName, asset.BusName);
+    }
+
+    [Fact]
+    public void The_looped_sounds_repeat_after_their_rise()
+    {
+        SoundAsset[] looped = project.Source.Sounds.Select(sound => project.Sound(sound.Directory, sound.Name)).Where(asset => asset.IsLooped).ToArray();
+
+        // 5 common sounds loop, one of which dies; 87 super attack sounds loop.
+        Assert.Equal((4, 87), (looped.Count(asset => asset.Name.StartsWith("battle-cue")), looped.Count(asset => asset.Name.StartsWith("scene"))));
+        // The latest loop start of the study.
+        Assert.InRange(looped.Max(asset => (double)asset.LoopStartSample / project.Audio(asset).SampleRate), 5.7, 9);
+        // Where the file ends, the sound goes on at the loop start: no step larger than those of the sound itself.
+        foreach (SoundAsset asset in looped)
+        {
+            short[] samples = project.Audio(asset).Samples;
+            int largest = Enumerable.Range((int)asset.LoopStartSample + 1, samples.Length - (int)asset.LoopStartSample - 1).Max(i => Math.Abs(samples[i] - samples[i - 1]));
+            Assert.InRange(Math.Abs(samples[asset.LoopStartSample] - samples[^1]), 0, largest);
+        }
+    }
+
+    [Fact]
+    public void Common_sound_11_dies_and_is_played_once()
+    {
+        SoundAsset asset = project.Sound(BattleSoundSource.CueDirectory, "battle-cue-11");
+
+        Assert.False(asset.IsLooped);
+        Assert.Equal(0, project.Audio(asset).Samples[^1]);
+    }
+
+    [Fact]
+    public void A_very_low_sound_keeps_its_duration()
+    {
+        BattleSound low = project.Source.Sounds.MinBy(sound => sound.Rate)!;
+        Assert.InRange(low.Rate, 3897, 3899);
+
+        ShortSound sound = low.Render();
+
+        Assert.InRange(sound.SampleRate, 8000, 16000);
+        Assert.Equal(0, sound.Samples.Length % (28 * 4));
+        Assert.Equal(sound.Samples.Length / 4 / low.Rate, sound.Seconds, 0.001);
+    }
+
+    [Fact]
+    public void Two_conversions_give_the_same_files()
+    {
+        string second = Path.Combine(project.Output, "second");
+        EngineEnvironment.ProjectPath = second;
+        try
+        {
+            EditorAssetCatalogService.Clear();
+            BattleSoundWriter.Write(new BattleSoundSource(project.Source.Sounds.Take(40).ToArray()));
+            string[] files = Directory.GetFiles(second, "*", SearchOption.AllDirectories);
+            Assert.Equal(80, files.Length);
+            Assert.All(files, file => Assert.Equal(File.ReadAllBytes(file), File.ReadAllBytes(Path.Combine(project.Output, Path.GetRelativePath(second, file)))));
+        }
+        finally
+        {
+            EngineEnvironment.ProjectPath = project.Output;
+            Directory.Delete(second, recursive: true);
+        }
+    }
+}

@@ -11,6 +11,7 @@ public sealed class ConverterInputs
     private static readonly string[] RequiredFiles =
     [
         TitleExe, TitleB, VsExe, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
+        .. BattleSoundSource.RequiredFiles,
     ];
 
     private ConverterInputs(string inputDirectory)

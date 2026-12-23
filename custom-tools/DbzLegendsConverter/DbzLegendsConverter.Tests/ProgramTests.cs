@@ -83,6 +83,33 @@ public class ProgramTests : IDisposable
         Assert.False(Directory.Exists(output));
     }
 
+    public static TheoryData<string> BattleSoundFiles => new(BattleSoundSource.RequiredFiles);
+
+    [Theory]
+    [MemberData(nameof(BattleSoundFiles))]
+    public void A_missing_sound_file_is_named_and_nothing_is_written(string missing)
+    {
+        string input = CopyInputs();
+        File.Delete(Path.Combine(input, missing));
+
+        (int exitCode, string error, string output) = Convert(input);
+
+        Assert.Equal(Program.ExitMissingInput, exitCode);
+        Assert.Contains($"'{missing}'", error);
+        Assert.False(Directory.Exists(output));
+    }
+
+    [Fact]
+    public void An_invalid_sound_file_is_named_and_nothing_is_written()
+    {
+        // The sound files of the copy are empty.
+        (int exitCode, string error, string output) = Convert(CopyInputs());
+
+        Assert.Equal(Program.ExitInvalidInput, exitCode);
+        Assert.Contains(BattleSoundSource.CueFile, error);
+        Assert.False(Directory.Exists(output));
+    }
+
     private static string[] ArenaInputs
         => [ConverterInputs.VsExe, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ConverterInputs.ArenaTextures)];
 
@@ -94,6 +121,14 @@ public class ProgramTests : IDisposable
             string target = Path.Combine(input, file);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(GameData.File(file), target);
+        }
+
+        // Read after all the others: empty files are enough here, and spare the copy of 130 MB.
+        foreach (string file in BattleSoundSource.RequiredFiles)
+        {
+            string target = Path.Combine(input, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.WriteAllBytes(target, []);
         }
 
         return input;
