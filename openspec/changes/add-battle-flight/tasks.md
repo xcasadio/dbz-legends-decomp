@@ -55,7 +55,8 @@ Commandes :
 
 ## 2. Données et images
 
-- [ ] ⏳ 2.1 Compléter `VsExeConstants` : vitesses, coût de l'aura, esquive, charge, limites, positions, caméra, nuages (design, décisions 2, 6 et 10). Validation : tests des valeurs du design pour les personnages 1 et 25, et d'une instruction modifiée.
+- [x] ✅ 2.1 Compléter `VsExeConstants` : vitesses, coût de l'aura, esquive, charge, limites, positions, caméra, nuages (design, décisions 2, 6 et 10). Validation : tests des valeurs du design pour les personnages 1 et 25, et d'une instruction modifiée.
+  - Fait : les valeurs sont dans un fichier à part, `BattleFlightConstants.cs`, pour ne pas gêner les autres sessions. 41 constantes et 10 suites d’instructions de calcul contrôlées en entier. Tests ciblés : 99 réussis. Personnage 25 : 31, 30, aura 64 par pas.
 - [ ] ⏳ 2.2 Convertir les séquences 2 à 6 et 14 à 16 des 36 archives (design, décision 11). Validation : tests des durées en secondes et du nombre d'images ; volume et temps de conversion notés ici.
 - [ ] ⏳ 2.3 Lire et écrire l'image des nuages des 8 arènes. Validation : test des tailles, 96×32 ou 88×40 ; empreintes comparées à un décodeur écrit à part.
 

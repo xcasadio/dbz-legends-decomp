@@ -11,7 +11,7 @@ namespace DbzLegendsConverter;
 /// <param name="Disassembly">The instruction as disassembled, for the error message and the doc.</param>
 public sealed record ExeConstant(string Name, uint Address, ushort Instruction, string Disassembly)
 {
-    /// <summary>addiu and slti sign-extend their immediate; andi and ori zero-extend it.</summary>
+    /// <summary>addiu, slti and sltiu sign-extend their immediate; andi and ori zero-extend it.</summary>
     public bool IsSigned
     {
         get
@@ -19,13 +19,22 @@ public sealed record ExeConstant(string Name, uint Address, ushort Instruction, 
             int opcode = Instruction >> 10;
             return opcode switch
             {
-                0x09 or 0x0A => true,
+                0x09 or 0x0A or 0x0B => true,
                 0x0C or 0x0D => false,
-                _ => throw new InvalidOperationException($"Constant '{Name}': opcode 0x{opcode:X2} is not addiu, slti, andi or ori."),
+                _ => throw new InvalidOperationException($"Constant '{Name}': opcode 0x{opcode:X2} is not addiu, slti, sltiu, andi or ori."),
             };
         }
     }
 }
+
+/// <summary>
+/// A calculation of the game that several MIPS instructions carry: a multiplication by shifts and additions, a division
+/// by a multiplication. The factors are written in the converter, and these instructions are checked in full.
+/// </summary>
+/// <param name="Name">The converter's name for the calculation.</param>
+/// <param name="Address">The address of the first instruction, as Ghidra shows it.</param>
+/// <param name="Words">The instructions, one after the other.</param>
+public sealed record ExeFormula(string Name, uint Address, params uint[] Words);
 
 /// <summary>
 /// A PS-X EXE file of the disc, read by address. Every constant is checked against the instruction that carries it, so
@@ -80,6 +89,24 @@ public sealed class PsxExecutable
         }
 
         return values;
+    }
+
+    /// <summary>Checks that the file holds every instruction of the formulas.</summary>
+    /// <exception cref="InvalidDataException">An instruction differs; the message names the formula, the address, the
+    /// expected and the found words.</exception>
+    public void CheckFormulas(IReadOnlyList<ExeFormula> formulas)
+    {
+        foreach (ExeFormula formula in formulas)
+        {
+            uint[] words = ReadWords(formula.Name, formula.Address, formula.Words.Length);
+            for (int i = 0; i < words.Length; i++)
+            {
+                if (words[i] != formula.Words[i])
+                    throw new InvalidDataException(
+                        $"'{_path}': formula '{formula.Name}' at 0x{formula.Address + i * sizeof(uint):X8}: " +
+                        $"expected 0x{formula.Words[i]:X8}, found 0x{words[i]:X8}.");
+            }
+        }
     }
 
     /// <summary>Reads consecutive 32-bit words of a data table.</summary>

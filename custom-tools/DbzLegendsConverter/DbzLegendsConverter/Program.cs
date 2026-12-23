@@ -29,6 +29,7 @@ public static class Program
         TitleScreenSource titleScreen;
         TitleExeConstants titleConstants;
         VsExeConstants battleConstants;
+        BattleFlightConstants flightConstants;
         IReadOnlyList<BattleArenaSource> arenas;
         IReadOnlyList<FighterSource> fighters;
         try
@@ -40,6 +41,7 @@ public static class Program
             TitleScreenTimeline.From(titleConstants);
             TitleScreenUiWriter.StartButton(titleConstants);
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
+            flightConstants = BattleFlightConstants.Read(inputs.VsExePath);
             inputs.Require(battleConstants.FighterFiles);
             arenas = BattleArenaSource.ReadAll(inputs);
             fighters = FighterSource.ReadAll(inputs, battleConstants);
@@ -59,7 +61,7 @@ public static class Program
 
         Console.WriteLine($"{ConverterInputs.TitleB}: {titleScreen.LoadEntries.Count} load-script entries, {titleScreen.Groups.Count} sprite groups.");
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
-        Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count} battle constants checked; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
+        Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count} battle constants checked, {flightConstants.Fighters.Count} fighter speeds read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, arenas, fighters, battleConstants);
         Console.WriteLine($"Project written: {projectFile}");
