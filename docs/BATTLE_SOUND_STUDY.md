@@ -1,6 +1,6 @@
 # Étude : les sons du combat (VS.EXE)
 
-> Date : 2026-12-23. Morceau 9 de `CASAENGINE_BATTLE_STUDY.md`. Étude seule : aucun code n'en dépend encore.
+> Date : 2026-12-23. Morceau 9 de `CASAENGINE_BATTLE_STUDY.md`. Le convertisseur s'appuie sur cette étude.
 > Plan qui en découle : `openspec/changes/add-battle-sound-conversion/`.
 
 ## 1. En bref
@@ -206,11 +206,9 @@ Deux sons partagent un fichier quand l'échantillon, la fréquence et l'envelopp
 
 ## 11. Ce qui reste à vérifier
 
-Mesures à l'émulateur, utiles mais non bloquantes :
+Mesuré le 2026-12-23 par deux captures de PCSX-Redux (détail : tâche 4.3 du changement) : une boucle de la séquence 8 dure 56,20 s dans le jeu, contre 56,10 s par le calcul ; le niveau et le timbre du rendu suivent le jeu à moins de 2 dB. La console étouffe les aigus des bruitages et des voix enregistrés à 11 kHz.
 
-1. Durée réelle d'une boucle de la séquence 8. Le calcul donne environ 56 s ; il suppose que la bibliothèque du jeu tient le tempo exact.
-2. Capture sonore de la séquence 8 et de quelques bruitages, pour comparer à l'oreille le timbre, le volume et la réverbération.
-3. Séquence choisie après plusieurs démarrages complets de la console, pour confirmer que c'est toujours la 8.
+Mesure encore utile, non bloquante : la séquence choisie après plusieurs démarrages complets de la console, pour confirmer que c'est toujours la 8.
 
 Points INCONNUS :
 

@@ -55,7 +55,11 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 - [x] ✅ 4.2 Rendre les 19 séquences et écrire leurs assets en flux, avec leur début de boucle.
   - Le raccord est exact par construction : un tour dure un nombre entier de points. Une musique sans boucle s'arrête quand le son passe sous 8 sur 32768 ; l'arrondi de la réverbération laisse un reste de 2 qui ne s'éteint jamais.
   - Validation : build ; tests : 19 assets, durées de l'étude à 1 % près, niveau continu au raccord de la boucle, deux conversions identiques. Commit : `feat(converter): …`.
-- [ ] ⏳ 4.3 Comparer à l'émulateur, quand il est libre : durée d'une boucle de la séquence 8, et capture de quelques secondes de musique et de bruitages. Aucune capture dans Git.
+- [x] ✅ 4.3 Comparer à l'émulateur, quand il est libre : durée d'une boucle de la séquence 8, et capture de quelques secondes de musique et de bruitages. Aucune capture dans Git.
+  - Mesure (2026-12-23) : deux captures de PCSX-Redux depuis l'état 5, avec l'interpolation gaussienne de la console.
+  - Durée : la musique du jeu va 0,17 % plus lentement que le fichier, soit 56,20 s pour une boucle au lieu de 56,10 s. La mesure vient du décalage sur 33 s de musique : une super attaque relance la séquence avant la fin de chaque boucle.
+  - Volume et timbre de la musique (fichier moins jeu) : 0,1 à 0,4 dB jusqu'à 3150 Hz, 0,5 dB jusqu'à 5000 Hz, 1,1 dB jusqu'à 8000 Hz, 1,6 dB au plus au-delà. Le fichier est à peine plus brillant.
+  - Bruitages et voix : le volume est le bon dans les graves (0,50 pour 0,50 attendu ; 0,45 pour 0,44). Les aigus sont plus clairs que dans le jeu : pour un son à 11025 Hz, la console baisse 2500 Hz de 3 dB, 3500 Hz de 5 dB et 4750 Hz de 10 dB. **L'écart est audible.** Question 4 de la proposition.
   - Validation : écart de durée et de volume noté sous cette tâche ; au-delà de 1 % de durée, ⚠️ et question à l'auteur. Commit : `docs(openspec): …`.
 
 ## 5. Documentation
