@@ -1,6 +1,6 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (title screen images, sprites, world and project file; the cutscene comes with the next task of
+Status: Partial (the animated title screen; the author's visual check is open in
 `openspec/changes/add-casaengine-project-converter`).
 
 ## Summary
@@ -28,11 +28,12 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   every sprite inside a decoded image.
 - `DbzLegendsConverter/TitleScreenAssetWriter.cs` — writes the images and the sprites with CasaEngine's writers
   (`EditorAssetWriterService`, `EditorAssetCatalogService`).
-- `DbzLegendsConverter/TitleScreenWorldWriter.cs` — the title world, through `EditorWorldWriter.SaveWorld(world, entities)`.
-- `DbzLegendsConverter/TitleScreenCutsceneWriter.cs` — the title entrance and exit cutscenes and the `title-input`
-  buttons mapping, every duration in seconds.
-- `DbzLegendsConverter/ProjectWriter.cs` — the whole project: assets, world, `AssetInfos.json`, project file
-  (`ProjectSettingsHelper.Save`).
+- `DbzLegendsConverter/TitleScreenLayout.cs` — where the game draws each group and the two bands, in screen pixels, and
+  how far away the entrance starts them. Writes the band image and sprites.
+- `DbzLegendsConverter/TitleScreenTimeline.cs` — the frame counts of the title states and their duration in seconds.
+- `DbzLegendsConverter/TitleScreenUiWriter.cs` — the title UI screen (`.uiscreen` and XAML) and the UI input mapping.
+- `DbzLegendsConverter/ProjectWriter.cs` — the whole project: assets, screen, empty world, `AssetInfos.json`, project
+  file (`ProjectSettingsHelper.Save`).
 - `DbzLegendsConverter/PngEncoder.cs` — RGBA to PNG with .NET's `ZLibStream`; the engine only saves PNGs from a GPU
   texture.
 - `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
@@ -53,32 +54,26 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   `(128 - localX, 128 - localY)`: `DrawSpriteGroup` @ 0x80048F88 puts the quad's top-left corner at
   `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). The 128
   is read from `TITLE.EXE` (`LocalOriginBias`, see "Title screen constants"). An
-  entity placed at its group origin therefore draws the sprite where the game does.
+  MGUI `Image` does not apply this origin: `TitleScreenLayout` computes the top-left corner instead.
 
-## Title screen world
+## Title screen layout
 
-`TitleScreen.world` holds the layout at the start of the entrance; the cutscene moves, tints, shows and hides the
-entities.
+The title screen is a UI screen, `Screens/title.uiscreen` with `Screens/title.xaml`, opened by the project
+(`FirstScreenName`) over an empty black world that holds only a 2D camera (`TitleScreen.world`). The virtual resolution
+is 320x240 (`IntegerFit`, `ScaleUI`).
 
-- Entities: a 2D camera, then one entity per TITLE.B sprite (11) and the two bands, each with a
-  `StaticSpriteComponent` root. The project's virtual resolution is 320x240 (`IntegerFit`); the world's clear
-  colour is black.
+- One `Canvas` per part, back to front: `backgroundLeft`, `backgroundRight`, `bandUpper`, `bandLower`, `logo`,
+  `copyright`, `pressStart`. Each holds the `Image` of its sprites at their final place, so a slide moves one element.
 - Placement: a group origin is on screen at `(0xa8 + x / 2, 0x80)`, where x is the group's x from
-  `UpdateTitleScreen` (`TitleScreenWorldWriter.GroupX`), then in world units at `(screen x - 160, 120 - screen y)`
-  (camera centred on the origin, y up). The factor 1/2 (`GroupProjectionScale`) is measured, not derived from the
-  GTE registers: a composite of the final layout built from the generated files against a PCSX-Redux capture of the
-  title screen gives a mean absolute difference of 11.5 / 11.3 / 8.7 (RGB) for 1/2, against 43 to 81 for 1/4, 3/4
-  and 1.
-- Start: the logo 640 group units to the left of its final x, the copyright 640 to the right, PRESS START hidden,
-  the upper band one screen to the left and the lower one one screen to the right (`BandStartX`).
+  `UpdateTitleScreen` (`TitleScreenLayout.GroupX`). The factor 1/2 (`GroupProjectionScale`) is measured, not derived
+  from the GTE registers: a composite of the final layout built from the generated files against a PCSX-Redux capture
+  of the title screen gives a mean absolute difference of 11.5 / 11.3 / 8.7 (RGB) for 1/2, against 43 to 81 for 1/4,
+  3/4 and 1. The running game gives 11.54 / 11.29 / 8.70.
+- Start: the logo and the upper band 320 pixels to the left, the copyright and the lower band 320 pixels to the right,
+  PRESS START at opacity 0.
 - Bands (design, decision 9): `UpdateTitleScreen` uploads one 0xFFFF texel to VRAM (0x180, 0xfe) with
   `LoadImageInVram` @ 0x800220A4; here a white `Images/title-band.png` (320x88) and two sprites, 320x88 at y 0 and
-  320x52 at y 0xbc. They are `SpriteBlendMode.Subtractive` with the colour 191 (0x60 / 0x80 of 255), between the
-  background (draw order 0) and the text (draw order 2) at equal z (CasaEngine ADR-0131).
-- The sprite of each entity is named through `StaticSpriteComponent.Load` with a node of `id`, `name`,
-  `local_transform` (identity), `children_component` and `spriteDataName`; the position is then set through
-  `LocalPosition`. CasaEngine has no other way to name a component's sprite outside a running game (author decision,
-  2026-12-22). The world file itself is written by the engine.
+  320x52 at y 0xbc, drawn with `BlendType="Subtractive"` and the colour 191 (0x60 / 0x80 of 255).
 
 ## Title screen constants
 
@@ -108,25 +103,30 @@ offset is `0x800 + address - t_addr`, `t_addr` read from the PS-X EXE header at 
 - The PSX hides PRESS START by moving its quad to 0x250 (0x800221EC). The converter hides it the engine's way, so
   that value is not read.
 
-## Title screen cutscenes
+## Title screen animation
 
-`TitleScreenCutsceneWriter` turns the state machine of `UpdateTitleScreen` @ 0x80021E28 into two cutscenes made of
-existing actions, every duration in seconds (frames / `TitleExeConstants.FramesPerSecond`):
+`TitleScreenUiWriter` turns the state machine of `UpdateTitleScreen` @ 0x80021E28 into the commands and the animation of
+the `.uiscreen`, every duration in seconds (frames / `TitleExeConstants.FramesPerSecond`):
 
-- `Cutscenes/TitleScreenEntrance.cutscene`, the world's startup cutscene:
-  1. state 0, one frame: background, logo and copyright tinted black;
-  2. state 1, fade in 0 to 0x80 by 8, 16 frames: `TintSprite` to white over 16 frames;
-  3. state 2, slide 0x280 by 0xa0, 4 frames: `MoveSprite` on the logo, the copyright and both bands, speed
-     `|step| x scale x frame rate` (80 x 19.942 px/s for all four);
-  4. state 3: `ExitOnInput` on `title-input` / `start` leads to `TitleScreenExit`; then a `Repeat` of 25 rounds
-     (`Wait` 8 frames, `ShowSprite` PRESS START, `Wait` 8 frames, `HideSprite`), which is the 0x191-frame idle limit
-     with the toggle every 8 frames, plus the one-frame tail;
-  5. state 4, fade out by 8, 16 frames: PRESS START hidden, `TintSprite` to black over 16 frames.
-- `Cutscenes/TitleScreenExit.cutscene`: the same fade out.
-- `title-input.buttonsMapping`: input `start` = game pad one Start, keyboard Enter as the alternative.
+- `Open`, the `on_open_command`:
+  1. state 1, fade in 0 to 0x80 by 8, 16 frames: `fade_screen` from black, above the UI;
+  2. state 2, slide 0x280 by 0xa0, 4 frames: one `animate` of `RenderTransform.Translation` for the logo, the
+     copyright and each band, delayed by state 0 (one frame) and the fade;
+  3. `wait_animations`, which also holds the inputs: Start does nothing before state 3, as in the game;
+  4. `play_animation` of `Blink`.
+- `Blink`, state 3: 25 rounds of 8 frames hidden and 8 shown on the element `pressStartBlink`, then the one-frame tail:
+  the 0x191-frame idle limit. Its end runs `Exit`.
+- `Exit`, state 4: `pressStart`, the parent of the blinking element, goes to opacity 0 at once; then `fade_screen` to
+  black, 16 frames, `wait_fade` and `close_screen`, which cancels the blink.
+- `ui-input.buttonsMapping`, the project's `UIInputMapping`: `start` = game pad one Start, or Enter on the keyboard (a
+  choice of the converter), runs `Exit`. It also binds the six navigation actions the engine requires (`Submit`,
+  `Cancel`, four directions) to MGUI's default inputs; nothing on the title screen uses them.
+
+Each half of a blink round sets its opacity when it begins, not when it ends: MGUI (`UISequenceAnimation`) does not start
+a child placed at the very end of an iteration that repeats.
 
 `TitleScreenTimeline.From` refuses constants whose steps do not divide their distances, a band slide that does not
-match the group slide, or an odd toggle count. Each cutscene passes `CutsceneAsset.Validate()` before it is saved.
+match the group slide, or an odd toggle count.
 
 ## Title screen frame rate
 

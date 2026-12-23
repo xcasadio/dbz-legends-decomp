@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- HeadlessUiTestHarness.cs, linked below, is written for a project without nullable: null defaults. -->
+    <NoWarn>$(NoWarn);CS8625</NoWarn>
   </PropertyGroup>
 
   <!-- Same test stack and versions as CasaEngine.Tests (CasaEngineMonogame/Directory.Packages.props). -->
@@ -20,6 +22,8 @@
   <ItemGroup>
     <!-- One locator of the extracted disc files for both test projects. -->
     <Compile Include="..\..\DbzLegendsAnalyser\PsxFormats.Tests\GameData.cs" Link="GameData.cs" />
+    <!-- The engine's own MGUI desktop without a graphics device, to run the generated screen. -->
+    <Compile Include="..\..\CasaEngineMonogame\CasaEngine.Tests\UI\HeadlessUiTestHarness.cs" Link="HeadlessUiTestHarness.cs" />
   </ItemGroup>
 
   <ItemGroup>

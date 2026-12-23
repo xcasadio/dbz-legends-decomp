@@ -1,14 +1,20 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Configuration.Project;
+using CasaEngine.Framework.Scene.Entities;
+using CasaEngine.Framework.Scene.Entities.Components;
+using CasaEngine.Framework.Scene.World;
+using Microsoft.Xna.Framework;
 
 namespace DbzLegendsConverter;
 
-/// <summary>Writes the whole CasaEngine project: the title screen assets, cutscenes and world, the catalog and the project file.</summary>
+/// <summary>Writes the whole CasaEngine project: the title screen, the empty world it opens over, the catalog and the project file.</summary>
 public static class ProjectWriter
 {
     public const string ProjectName = "DbzLegends";
     public const string ProjectFileName = ProjectName + ".json";
+    public const string WorldName = "TitleScreen";
+    public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants)
@@ -22,9 +28,8 @@ public static class ProjectWriter
         try
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
-            IReadOnlyList<TitleWorldEntity> layout = TitleScreenWorldWriter.WriteBandAssetsAndLayout(assets, constants);
-            TitleScreenCutscenes cutscenes = TitleScreenCutsceneWriter.Write(layout, constants);
-            TitleScreenWorld world = TitleScreenWorldWriter.Write(layout, cutscenes.EntranceId);
+            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants);
+            WriteEmptyWorld();
             EditorAssetCatalogService.Save();
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);
@@ -32,7 +37,9 @@ public static class ProjectWriter
             {
                 WindowTitle = "Dragon Ball Z Legends",
                 ProjectName = ProjectName,
-                FirstWorldLoaded = world.RelativePath,
+                FirstWorldLoaded = WorldRelativePath,
+                FirstScreenName = TitleScreenUiWriter.ScreenName,
+                UIInputMapping = TitleScreenUiWriter.InputMappingName,
                 AllowUserResizing = true,
                 IsFixedTimeStep = false,
                 IsMouseVisible = true,
@@ -42,6 +49,7 @@ public static class ProjectWriter
                     Width = constants.DisplayWidth,
                     Height = constants.DisplayHeight,
                     Mode = VirtualResolutionMode.IntegerFit,
+                    ScaleUI = true,
                 },
                 DebugWidth = constants.DisplayWidth * 3,
                 DebugHeight = constants.DisplayHeight * 3,
@@ -53,5 +61,16 @@ public static class ProjectWriter
         {
             EngineEnvironment.ProjectPath = previousProjectPath;
         }
+    }
+
+    /// <summary>A black world with a 2D camera, which places the veil of a screen fade (CasaEngine docs, data-driven screens).</summary>
+    private static void WriteEmptyWorld()
+    {
+        // World and Camera2dComponent have no id constructor: their ids change from run to run (tasks.md, open points).
+        var camera = new Entity(Ids.For("entity:camera")) { Name = "camera", RootComponent = new Camera2dComponent { Name = "camera" } };
+        var world = new World { Name = WorldName, FileName = WorldRelativePath };
+        world.EnvironmentSettings.BackgroundColor = Color.Black;
+        EditorWorldWriter.SaveWorld(world, new[] { camera });
+        EditorAssetCatalogService.Add(world.Id, WorldName, WorldRelativePath);
     }
 }

@@ -138,7 +138,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Éditeur (Play, `casa-editor call play.start` puis `capture.viewport`) : l'entrée se termine, PRESS START clignote (visible puis caché sur deux captures successives), et après environ 22 s le fondu de sortie sur délai donne un écran noir.
   - **Non confirmé : la sortie par Start.** Entrée envoyée à la fenêtre de l'éditeur (WScript `SendKeys`, puis `keybd_event` après `SetForegroundWindow`, touche tenue 150 ms) : les captures 0,3 s et 1,8 s après sont identiques à celle d'avant (moyenne RVB 86,4 / 73,2 / 72,2). Le contrôle à distance n'a aucune commande d'entrée (`casa-editor commands` : seulement `play.status`, `play.start`, `play.stop`). Cause non établie ; à vérifier à la main par l'auteur (Entrée ou Start de la manette en Play).
   - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : les deux cinématiques et leur mapping sont retirés. Leur chronologie (`TitleScreenTimeline`, durées en secondes, 25 tours de clignotement) est reprise telle quelle.
-- [ ] ⏳ 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
+- [ ] 🧪 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
   - monter le sous-module `custom-tools/CasaEngineMonogame` sur le commit qui contient `add-ui-screen-animations` archivé ;
   - écrire `Screens/title.xaml` par `UIScreenXamlSerializer` : une `Image` par sprite (positions finales en coordonnées de l'écran 320×240), les deux bandes en `BlendType="Subtractive"`, PRESS START à `Opacity` 0 ;
   - écrire `Screens/title.uiscreen` par `EditorAssetJsonSerializer`, avec :
@@ -168,6 +168,13 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
     - l'`Image` MGUI n'applique pas l'origine du `.sprite` : `CasaUIAssetProvider.TryResolveImage` ne garde que la texture et `PositionInTexture` (`CasaUIAssetProvider.cs:198-214`). La position XAML se calcule depuis le coin haut-gauche, comme le prévoit le design (risques) ;
     - le placement absolu passe par un `Canvas` et `CanvasLeft` / `CanvasTop` (entiers ; `Projects/PixelUiSample/Screens/edges.xaml`) ; les positions de l'écran titre sont entières ;
     - la commande de sortie doit finir par `close_screen` : sinon, après une sortie par Start, la fin de l'animation relance la sortie (la commande en attente est libre une fois le fondu fini) ; la fermeture annule l'animation.
+  - Fait : `TitleScreenLayout.cs` (positions, bandes), `TitleScreenTimeline.cs` (durées), `TitleScreenUiWriter.cs` (`Screens/title.xaml`, `Screens/title.uiscreen`, `ui-input.buttonsMapping`), `ProjectWriter.cs` (monde vide avec une caméra 2D, `FirstScreenName`, `UIInputMapping`, `ScaleUI`). `TitleScreenWorldWriter.cs`, `TitleScreenCutsceneWriter.cs` et leurs tests sont retirés.
+  - PRESS START : l'élément qui clignote est dans un parent que la sortie cache d'un coup ; sans cela, le clignotement, qui tourne encore, le ferait réapparaître pendant le fondu.
+  - Le mapping porte aussi `Submit`, `Cancel` et les quatre directions, exigés par le moteur (`UINavigationInput.RequiredActions`), sur les entrées par défaut de MGUI. Trouvé au premier lancement : le jeu s'arrêtait. Les tests passent maintenant par `UINavigationInput`.
+  - Tests `TitleScreenUiWriterTests` : l'écran est rechargé et joué par `DataDrivenScreen` sur un bureau sans carte graphique (`HeadlessUiTestHarness` du moteur, lié). Convertisseur : 53/53, 0 avertissement. Contrôles négatifs, chacun fait échouer les tests attendus : sans `wait_animations`, sans masquage à la sortie, sans la frame de l'état 0, sans `Submit`.
+  - Lancement (`CasaEngine.Launcher`, 2026-12-23, captures datées) : fondu puis glissements finis à environ 1,2 s ; quatre appuis sur Entrée pendant l'entrée, sans effet ; clignotement ; Entrée à 9,03 s : fondu puis écran noir à 9,9 s ; sans appui : fondu à 21,3 s, noir à 22,1 s. Aucun avertissement ni erreur au journal. Le bouton Start d'une manette n'a pas été essayé en vrai.
+  - Comparaison avec la capture PCSX-Redux de l'état 4 : écart absolu moyen 11,54 / 11,29 / 8,70 (4.1 : 11,78 / 11,51 / 8,77). La ligne blanche à x 160 du copyright reste (doc, « Limits »).
+  - Reste pour ✅ : la vérification visuelle de l'auteur, Start de la manette compris.
 
 ## 5. Intégration
 
@@ -188,6 +195,9 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 - **4.3, réponse de l'auteur (2026-12-23) :** oui au changement CasaEngine `add-ui-animation-document-writer` (écriture du document d'animation hors d'une interface vivante). Archivé le même jour : la 4.3 est débloquée.
 - **4.3, réponse de l'auteur (2026-12-23), option B :** Start n'agit qu'après l'entrée, comme dans le jeu. L'entrée passe par `animate` et `wait_animations` (ADR-0334 de CasaEngine) ; spec « Écran titre animé », design décision 8 et tâche 4.3 révisés.
+
+- **4.3, constat à signaler à CasaEngine :** une `UISequenceAnimation` qui se répète ne lance pas un enfant de durée nulle placé à la toute fin d'un tour (`UIAnimation.Advance` remet la séquence au début avant). Sans effet ici : chaque demi-tour pose son opacité en commençant.
+- **4.3, question à l'auteur (non bloquante) :** la console n'affiche jamais la dernière colonne de texels d'un sprite, d'où la ligne blanche du copyright. Faut-il rogner cette colonne à la conversion ?
 
 ## Workflow follow-up
 
