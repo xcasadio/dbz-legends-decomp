@@ -166,6 +166,5 @@ La source de hasard est donnée à la construction, pour des tests reproductible
 - **[Deux sessions modifient `BattleData.cs`, `Ids.cs`, `Program.cs` ou le mapping]** → ajouts dans de nouveaux fichiers, et une seule ligne dans les fichiers communs.
 - **[`TimeScale` à 0 laisse passer une mise à jour de durée nulle]** → test : aucun ordre, aucun événement et aucune division par zéro pendant la pause.
 - **[`PauseAllExceptBus` pourrait ne pas arrêter une musique en flux]** → test à la tâche 5.3 ; sinon, `MusicPlayer.Pause` sur la piste.
-- **[Le sens des deux visages est probable]** → contrôle dans l'émulateur à la tâche 1.2 ; l'inversion ne toucherait qu'une donnée.
 - **[L'attente de 0,05 s retarde la suspension]** → un coup de plus peut toucher après un K.-O. C'est voulu : ce sont les coups échangés.
 - **[Une jauge qui aide l'équipe la moins nombreuse peut surprendre]** → c'est la règle du jeu, relue dans Ghidra ; elle reste réglable dans les données.

@@ -20,6 +20,11 @@ Preuve : 0x80083E1C, 0x80058120. Niveau : CERTAIN.
 - **WHEN** un combattant est vaincu
 - **THEN** son panneau reste pendant le K.-O., puis sort par le bord de son côté, et ceux du dessous remontent
 
+#### Scenario: Super attaque
+
+- **WHEN** une super attaque commence
+- **THEN** tous les panneaux sortent de l'écran, et reviennent à la reprise du combat
+
 ### Requirement: Santé affichée
 
 La barre de santé SHALL rejoindre la vraie santé : à 399 unités par seconde tant que l'écart atteint 20 unités, puis à 20 unités par seconde. À 0, elle SHALL se vider aussitôt. La barre de ki SHALL montrer la valeur réelle sans délai.
@@ -40,7 +45,7 @@ Preuve : 0x80058120 (20 puis 1 par pas), 0x8005A688 (santé à 0). Niveau : CERT
 
 Le portrait SHALL montrer le visage du combattant touché ou celui de l'attaque pendant l'action et 0,40 seconde après. Sinon il SHALL montrer le visage normal.
 
-Preuve : 0x80055F94, 0x80058120. Niveau : CERTAIN pour la durée, PROBABLE pour le sens des deux dessins.
+Preuve : 0x80055F94, 0x80058120. Le deuxième dessin est celui du combattant touché, le troisième celui de l'attaque. Niveau : CERTAIN.
 
 #### Scenario: Coup reçu
 

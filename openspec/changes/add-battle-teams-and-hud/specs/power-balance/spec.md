@@ -41,7 +41,7 @@ Preuve : drapeaux 0x18000008 à 0x80055F94. Niveau : CERTAIN ; l'ouverture n'a p
 
 Quand la jauge atteint une limite, le combattant actif de l'équipe favorisée SHALL lancer une super attaque sur sa cible. Les autres combattants SHALL être suspendus et tous les enchaînements remis à zéro. Si une santé est à 0 au même moment, le K.-O. SHALL se terminer d'abord. La super attaque SHALL ensuite partir si le combat n'est pas fini.
 
-Preuve : 0x800563F8, 0x8005CF78. Niveau : CERTAIN pour l'attaquant et l'ordre ; PROBABLE pour la cible.
+Preuve : 0x800563F8, 0x8005CF78. Niveau : CERTAIN.
 
 #### Scenario: Jauge pleine
 

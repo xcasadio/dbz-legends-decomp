@@ -34,7 +34,17 @@ Commandes :
   | 0x800578E0 | résultat 3, 4 ou 5 | confirmé : équipe 1 → 3 (modes 0 et 1) ou 5 ; équipe 2 → 4 (mode 0) ou 5 |
   | 0x8005EE5C, 0x8005E1EC | volumes 82 et 54 ; durée en 3e argument (PROBABLE) | volumes confirmés. L'argument est le nombre de mises à jour d'une rampe linéaire : 16 au lancement, 40 jusqu'à 0 au départ d'une super attaque. **Passe à CERTAIN**, sauf la durée d'une mise à jour du son |
   | 0x80042054, 0x800424B0 | éclair blanc du K.-O. | montée additive de 16 sur 255 par pas, de 2,51 à 3,01 s, jusqu'à 160 ; puis descente en trois pas environ |
-- [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : durée d'un K.-O., visage montré quand on frappe et quand on est touché, cible d'une super attaque. Validation : valeurs notées ici, captures hors de git.
+- [x] ✅ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : durée d'un K.-O., visage montré quand on frappe et quand on est touché, cible d'une super attaque. Validation : valeurs notées ici, captures hors de git.
+
+  Mesures du 2026-12-23, point 7 chargé, un relevé par pas du jeu. Un pas dure 3 images d'écran.
+
+  | Mesure | Méthode | Résultat |
+  |---|---|---|
+  | Durée d'un K.-O. | santé de la place 6 mise à 0 en combat | compteur à 64 au pas suivant, disparition 65 pas plus tard ; 195 images d'écran, soit 3,25 s avec le pas de détection |
+  | Sens des visages | 1100 pas d'IA contre IA ; 271 pas où la jauge monte | 263 fois sur 271, l'équipe qui gagne a les bits 0x200FF et l'autre les bits 0x7F00. Aucun cas inverse. **0x7F00 = touché (2e dessin), 0x200FF = attaque (3e dessin)** : CERTAIN |
+  | Cible d'une super attaque | jauge mise à 30000, cible de la place 0 mise à 7, place d'en face = 6 | la place 7 perd 500 de santé, la place 6 rien. **La cible est celle du combattant actif** : CERTAIN |
+  | Rampe de volume | volume lu à chaque pas | elle avance d'un cran par pas : 82 → 15 en 33 pas au départ d'une super attaque. **Après le dernier K.-O., 82 → 0 en 16 pas** |
+  | Affichage pendant une super attaque | capture au pas 25 | panneaux et jauge sont tous sortis de l'écran |
 - [ ] ⏳ 1.3 Corriger `docs/CASAENGINE_BATTLE_STUDY.md` : durée du K.-O., équipe aidée par le multiplicateur, boutons du joueur 2. Validation : relecture ; chaque correction cite son adresse.
 
 ## 2. Lecteurs et données

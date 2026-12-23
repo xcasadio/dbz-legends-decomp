@@ -110,9 +110,9 @@ Preuve : 0x8005D6EC ; volumes 54 et 82 sur 127. Niveau : CERTAIN pour le tirage 
 
 ### Requirement: Changements de volume
 
-Le volume de la musique SHALL monter en 0,80 seconde au lancement, et descendre à 0 en 2 secondes au départ d'une super attaque.
+Le volume de la musique SHALL monter en 0,80 seconde au lancement, et descendre à 0 en 2 secondes au départ d'une super attaque. Après le dernier K.-O., il SHALL descendre à 0 en 0,80 seconde.
 
-Preuve : rampes de 16 et 40 mises à jour, 0x8005E1EC. Niveau : CERTAIN pour les rampes, PROBABLE pour leur durée en secondes.
+Preuve : rampes de 16 et 40 pas, 0x8005E1EC ; mesurées dans le jeu. Niveau : CERTAIN.
 
 #### Scenario: Lancement
 

@@ -32,6 +32,8 @@ Adresses de `VS.EXE`. « Ghidra » : décompilation relue en lecture seule le 20
 | Résultat rendu au menu : 3, 4 ou 5 selon le mode et le gagnant | 0x800578E0 ; transcription | CERTAIN |
 | `FACE.B` : 38 têtes, 3 dessins de 48×48 chacune | fichier décodé et regardé | CERTAIN |
 | `OV_CHR_A.B` : cadre de panneau, barres, « CONNECT », lettres de « HiCONNECT », chiffres, « PAUSE », cadre de la jauge « POWER BALANCE » | fichier décodé et regardé ; ordre des lettres à 0x80084220 | CERTAIN |
+| Deuxième dessin de `FACE.B` : combattant touché. Troisième : attaque. | bits 0x7F00 et 0x200FF à 0x80055F94 ; mesure de la tâche 1.2 | CERTAIN |
+| Rampe de volume : 16 pas au lancement et après le dernier K.-O., 40 au départ d'une super attaque | 0x8005E1EC ; mesure de la tâche 1.2 | CERTAIN |
 | Musique : séquence tirée de 8 à 15 | 0x8005D6EC ; `docs/BATTLE_SOUND_STUDY.md` de la branche des sons | CERTAIN |
 
 **Trois corrections à `docs/CASAENGINE_BATTLE_STUDY.md`** :
@@ -42,8 +44,6 @@ Adresses de `VS.EXE`. « Ghidra » : décompilation relue en lecture seule le 20
 
 ## Points non prouvés
 
-- **PROBABLE** : le deuxième dessin de `FACE.B` est celui du combattant touché, le troisième celui de l'attaque. Les bits 0x7F00 et 0x200FF choisissent le dessin (0x80055F94). Le second groupe contient les bits lus pour l'apport d'une attaque (0x8004E108).
-- **PROBABLE** : la rampe de volume avance d'un cran par pas du jeu. Elle compte 16 crans au lancement et 40 au départ d'une super attaque (0x8005E1EC).
 - **INCONNU** : la troisième valeur de départ (10000 sur 20000). Elle n'est ni convertie ni affichée.
 - **INCONNU** : l'usage des dessins « OVER » et « CHAIN ». Ils ne sont pas utilisés.
 - **Aucune annonce trouvée** : ni voix d'arbitre, ni texte de victoire, ni revanche dans le code lu de `VS.EXE`.
