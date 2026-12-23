@@ -311,7 +311,7 @@ Le convertisseur ne produit aujourd'hui que l'écran titre (`docs/DBZ_LEGENDS_CO
 | Données | Lecteur | À faire |
 |---|---|---|
 | Compression LZSS, images PSX | `PsxFormats` | Rien |
-| `STGxTX.B` | `PsxTools/StgTxDecoder.cs`, qui ne suit pas le format lu par le jeu (0x80061BD8) | Écrire un lecteur dans `PsxFormats` (ADR-0001) d'après le chargeur du jeu |
+| `STGxTX.B` | `PsxFormats/StgTxLoader.cs`, d'après le chargeur du jeu (0x80061BD8) | Rien ; fait par `add-battle-arena-conversion` |
 | `STGxMD.B` | `PsxTools/StgMdLoader.cs` | Inutile pour le mode VS |
 | `CH_BIN` | `PsxTools/ChBinLoader.cs` | Le passer dans `PsxFormats`, ajouter le décodage des commandes |
 | `FACE.B`, `OV_CHR_A.B`, `EFF_AUTO.B` | Code dans les écrans de l'analyseur | Extraire un lecteur dans `PsxFormats` |

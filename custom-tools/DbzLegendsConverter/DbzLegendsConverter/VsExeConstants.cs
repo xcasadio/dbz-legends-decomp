@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using PsxTools;
 
 namespace DbzLegendsConverter;
 
@@ -99,6 +100,7 @@ public sealed class VsExeConstants
     {
         PsxExecutable executable = PsxExecutable.Open(vsExePath);
         IReadOnlyDictionary<string, int> values = executable.ReadConstants(Table);
+        CheckSizes(vsExePath, values);
 
         uint[] words = executable.ReadWords(nameof(BackgroundColors), BackgroundColorsAddress, ArenaCount * 3);
         var colors = new ArenaColor[ArenaCount];
@@ -113,6 +115,38 @@ public sealed class VsExeConstants
             colors[i] = new ArenaColor((byte)words[i * 3], (byte)words[i * 3 + 1], (byte)words[i * 3 + 2]);
 
         return new VsExeConstants(values, colors);
+    }
+
+    /// <summary>
+    /// The instructions are checked by their upper half only: a size or a count that is not positive would fail in the
+    /// middle of the writing.
+    /// </summary>
+    private static void CheckSizes(string vsExePath, IReadOnlyDictionary<string, int> values)
+    {
+        string[] sizes =
+        [
+            nameof(ProjectionDistance), nameof(DisplayWidth), nameof(DisplayHeight), nameof(CameraDistance), nameof(CameraYawStep),
+            nameof(GroundCellSize), nameof(GroundShadeDepthBase), nameof(BackdropPanelWidth), nameof(BackdropPanelCount),
+            nameof(BackdropDistance), nameof(BackdropScale), nameof(FrameVSyncInterval),
+        ];
+        foreach (string name in sizes)
+        {
+            if (values[name] <= 0)
+                throw new InvalidDataException($"'{vsExePath}': '{name}' is {values[name]}, not a size.");
+        }
+
+        // The pictures of STGxTX.B have fixed sizes, which the last texel of each quad must match.
+        CheckValue(nameof(GroundCellLastTexel), StgTxLoader.GroundSize / 2 - 1);
+        CheckValue(nameof(BackdropLastTexel), StgTxLoader.BackdropViewSize - 1);
+        // Whole strips in half a turn: the backdrop closes without a seam.
+        if (AngleUnitsPerTurn / 2 % (values[nameof(BackdropScrollMask)] + 1) != 0 || values[nameof(BackdropPanelCount)] % 2 != 0)
+            throw new InvalidDataException($"'{vsExePath}': '{nameof(BackdropScrollMask)}' or '{nameof(BackdropPanelCount)}' does not close the backdrop.");
+
+        void CheckValue(string name, int expected)
+        {
+            if (values[name] != expected)
+                throw new InvalidDataException($"'{vsExePath}': '{name}' is {values[name]}, expected {expected} for the pictures.");
+        }
     }
 
     private int Value([CallerMemberName] string name = "") => _values[name];

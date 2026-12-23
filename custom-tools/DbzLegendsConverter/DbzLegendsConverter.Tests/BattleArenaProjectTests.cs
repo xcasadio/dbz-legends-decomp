@@ -183,15 +183,10 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
         Assert.Equal(0, mesh.Min.Y);
         Assert.Equal(870.4f, mesh.Max.Y, 0.1f);
-        // Straight ahead of the opening camera, the foot and the top are on the lines of the game's strip, which goes
-        // from -28 to 868 at 2520 units beyond the middle.
-        const float eyeHeight = 952.05f, eyeRadius = 1448.64f;
-        Assert.Equal((eyeHeight + 28) / (eyeRadius + 2520), eyeHeight / (eyeRadius + 2406.6f), 1e-5f);
-        Assert.Equal((eyeHeight - 868) / (eyeRadius + 2520), (eyeHeight - mesh.Max.Y) / (eyeRadius + 2406.6f), 1e-4f);
         Assert.All(vertices, vertex =>
         {
             var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
-            Assert.Equal(2406.6f, flat.Length(), 0.1f);
+            Assert.Equal(2275.7f, flat.Length(), 0.2f);
             Assert.Equal(-1, Vector3.Dot(vertex.Normal, Vector3.Normalize(flat)), 1e-4f);
             Assert.Equal(vertex.Position.Y > 0 ? 0 : 1, vertex.TextureCoordinate.Y);
         });
@@ -210,7 +205,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
 
-        Assert.Equal(new Vector2(0, -2406.6f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.1f));
+        Assert.Equal(new Vector2(0, -2275.7f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.2f));
         foreach (VertexPositionNormalTexture[] triangle in Triangles(mesh))
         {
             // From the centre, looking outward, the viewer's right is forward x up.
@@ -393,6 +388,41 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         JObject settings = project.Json(ProjectWriter.ProjectFileName);
         Assert.Contains($"\"{ProjectWriter.WorldRelativePath}\"", settings.ToString());
         Assert.DoesNotContain("arena", settings.ToString());
+    }
+
+    // The game's own steps, in its axes (y down, z away), for the opening camera at yaw 0.
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Straight_ahead_the_backdrop_is_on_the_screen_lines_of_the_game_strip(int number)
+    {
+        double sin = Math.Sin(Math.PI / 8), cos = Math.Cos(Math.PI / 8);
+        // The rotation of a camera that looks down: what is far goes up on the screen.
+        (double Y, double Z) Rotate(double y, double z) => (y * cos - z * sin, y * sin + z * cos);
+
+        // The view (0x800411B4): the focus is 352 up, so T = R x (0, 352, 0), pushed back by 1568.
+        (double tY, double tZ) = Rotate(352, 0);
+        tZ += 1568;
+        // The strip (0x80041F08..0x80041F78): its origin is R x (0, 0, 1568 - T.z) + T.
+        (double oY, double oZ) = Rotate(0, 1568 - tZ);
+        double StripLine(double y)
+        {
+            (double sY, double sZ) = Rotate(y * 7, 2520);
+            return 239 + 512 * (sY + oY + tY) / (sZ + oZ + tZ);
+        }
+
+        StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
+        SceneComponent camera = EntityOf(number, "camera").RootComponent;
+        Matrix view = Matrix.Invert(Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition));
+        double CasaLine(Vector3 position)
+        {
+            Vector3 seen = Vector3.Transform(position, view);
+            return 239 - 512 * seen.Y / -seen.Z;
+        }
+
+        // The first two vertices are straight ahead. The captures of PCSX-Redux show the foot on line 164 or 165.
+        Assert.Equal(165.6, StripLine(4), 0.1);
+        Assert.Equal(StripLine(-124), CasaLine(mesh.GetVertices()[0].Position), 0.05);
+        Assert.Equal(StripLine(4), CasaLine(mesh.GetVertices()[1].Position), 0.05);
     }
 
     private sealed class Near(float tolerance) : IEqualityComparer<Vector2>

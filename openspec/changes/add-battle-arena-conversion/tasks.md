@@ -49,7 +49,7 @@ Commandes :
 
   - Fonctions de bibliothèque, reconnues à leurs instructions : 0x800780CC construit une rotation à partir de trois
     angles ; 0x80077C48 charge la rotation dans le GTE (registres 0 à 4) et 0x80077CD8 la translation (5 à 7) ;
-    0x80077D7C transforme un point (MVMVA) ; 0x80077344 projette quatre points (RTPT en tête).
+    0x80077D7C transforme un point et ajoute la translation (MVMVA) ; 0x80077344 projette quatre points (RTPT en tête).
   - Choix de l'arène : `main` appelle 0x80079B4C, le `rand` du BIOS (table A0, fonction 0x2F), puis garde 3 bits
     (`andi a0,v0,0x7` en 0x800623F8). Niveau : CERTAIN. Le tirage part d'un `srand` sans source de hasard visible
     (étude du combat) : le jeu retombe PROBABLEMENT toujours sur la même arène.
@@ -142,47 +142,29 @@ Commandes :
 
     | Point comparé | Jeu | CasaEngine | Écart |
     |---|---|---|---|
-    | Montagnes au centre | | | 2 pixels au plus |
-    | Montagnes aux bords (30 pixels du bord) | | | 7 à 12 en largeur, 3 à 6 en hauteur |
-    | Première ligne du sol, au centre | 164 ou 165 | 161 | 3 à 4 |
-    | Première ligne du sol, aux bords | 163 à 165 | 169 ou 170 | 4 à 6 |
+    | Cadrage du sol (ligne du centre de projection) | 239 | 239 | un demi-pixel au plus |
+    | Montagnes au centre, en largeur | | | 2 pixels au plus |
+    | Montagnes au centre, à mi-hauteur | | | 3 pixels en hauteur |
+    | Pied des montagnes au centre (calcul, puis captures) | 165,6 ; 164 ou 165 | 165,6 ; 165 à 168 | 0 en calcul ; 1 à 3 selon la couleur du pied |
+    | Pied des montagnes près des bords | 163 à 165 | 172 à 174 | 8 à 10 |
     | Couleur du ciel | 202, 202, 255 | 202, 201, 255 | 1 |
-    | Couleur du bas des montagnes | 207, 191, 162 | 205, 188, 158 | 4 |
     | Couleur du sol (ligne 180) | 253, 234, 142 | 221, 206, 146 | 32 |
 
-  - Corrigé grâce à ces mesures : rayon 2520, pied des montagnes peint par-dessus le sol, brouillard au ras du sol.
+  - Corrigé grâce à ces mesures et à la relecture : montagnes posées sur le sol au rayon 2275,7, calculé avec la vraie
+    place de la bande du jeu (design, décision 4), et brouillard au ras du sol. Un test refait le calcul du jeu étape par
+    étape et compare les lignes d'écran.
+  - Les 3 pixels à mi-hauteur viennent de la console, qui étire ses images sans correction de perspective : le calcul
+    donne 2,9 lignes à mi-hauteur, 0 au pied et en haut. Ce défaut n'est pas recréé.
   - Bloqué : deux écarts dépassent la spec et demandent une décision de l'auteur.
-    - **Question 1, sol trop terne.** Dans le jeu, le sol dépasse la moitié de la luminosité maximale puis s'éclaircit
-      encore ; une couleur de brouillard CasaEngine s'arrête à 1. Recommandé : un petit changement OpenSpec dans CasaEngine,
-      avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1, et une case
-      « sans brouillard » par matériau. Le brouillard deviendrait simple et juste à toute hauteur de caméra. Autre choix :
-      garder le rendu actuel.
+    - **Question 1, sol trop terne.** Le jeu éclaircit le sol jusqu'au blanc ; une couleur de brouillard CasaEngine s'arrête
+      à 1, donc les sols clairs (arènes 4 à 8 surtout) sont plus ternes. Recommandé : un petit changement OpenSpec dans
+      CasaEngine, avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1,
+      et une case « sans brouillard » par matériau. Le brouillard deviendrait simple et juste à toute hauteur de caméra.
+      Autre choix : garder le rendu actuel.
     - **Question 2, horizon courbé.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc l'horizon
-      est droit. Un décor fixe qui entoure l'arène donne un horizon un peu courbé. Recommandé : l'accepter et écrire dans la
-      spec une tolérance de 6 pixels en hauteur, car le morceau 3 reprendra ce décor. Autre choix : le changer dès maintenant.
-  - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
-
-    | Point comparé | Jeu | CasaEngine | Écart |
-    |---|---|---|---|
-    | Montagnes au centre | | | 2 pixels au plus |
-    | Montagnes à 45 pixels des bords | | | 5 à 12 en largeur, 3 à 5 en hauteur |
-    | Première ligne du sol, au centre | 164 ou 165 | 160 ou 161 | 4 |
-    | Première ligne du sol, aux bords | 163 à 165 | 167 à 169 | 2 à 5 |
-    | Couleur du ciel | 202, 202, 255 | 202, 201, 255 | 1 |
-    | Couleur du bas des montagnes | 207, 191, 162 | 205, 188, 158 | 4 |
-    | Couleur du sol (ligne 180) | 253, 234, 142 | 221, 206, 146 | 32 |
-
-  - Corrigé grâce à ces mesures : montagnes posées sur le sol au rayon 2406,6, brouillard au ras du sol.
-    Un premier réglage (rayon 2520, pied sous le sol) dessinait une ligne claire au pied des montagnes : retiré.
-  - Bloqué : deux écarts dépassent la spec et demandent une décision de l'auteur.
-    - **Question 1, sol trop terne.** Dans le jeu, le sol dépasse la moitié de la luminosité maximale puis s'éclaircit
-      encore ; une couleur de brouillard CasaEngine s'arrête à 1. Recommandé : un petit changement OpenSpec dans CasaEngine,
-      avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1, et une case
-      « sans brouillard » par matériau. Le brouillard deviendrait simple et juste à toute hauteur de caméra. Autre choix :
-      garder le rendu actuel.
-    - **Question 2, horizon courbé.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc l'horizon
-      est droit. Un décor fixe qui entoure l'arène donne un horizon un peu courbé. Recommandé : l'accepter et écrire dans la
-      spec une tolérance de 5 pixels en hauteur au centre et aux bords, car le morceau 3 reprendra ce décor. Autre choix : le changer dès maintenant.
+      est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop bas près
+      des bords. Recommandé : l'accepter et l'écrire dans la spec, car le morceau 3 reprendra ce décor. Autre choix :
+      changer de décor dès maintenant.
 
 ## 5. Documentation et fin
 

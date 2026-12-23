@@ -78,7 +78,7 @@ Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x8
 #### Scenario: Place du décor
 
 - **WHEN** on regarde le centre de l'image depuis la caméra d'ouverture
-- **THEN** le pied et le haut du décor sont sur les mêmes lignes que la bande du jeu, placée à 2520 unités, de 28 unités sous le sol à 868 au-dessus
+- **THEN** le pied et le haut du décor sont sur les mêmes lignes que la bande du jeu, placée à 2385 unités du centre, de 28 unités sous le sol à 868 au-dessus
 
 #### Scenario: Tour complet
 

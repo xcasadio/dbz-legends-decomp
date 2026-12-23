@@ -4,7 +4,7 @@
 
 Le convertisseur produit déjà l'écran titre. Il écrit ses assets avec le code de CasaEngine (`CasaEngine.EditorServices`), sans format recopié. Ce changement ajoute les 8 arènes.
 
-Les API moteur citées ont été lues dans CasaEngineMonogame à `5ad7c518a`, qui est `origin/main` au 2026-12-23. Le sous-module de ce dépôt est épinglé sur `a9ee85c17`, plus ancien : il n'a ni le brouillard ni `CameraShot`.
+Les API moteur citées ont été lues dans CasaEngineMonogame à `5ad7c518a`, qui est `origin/main` au 2026-12-23. Le sous-module de ce dépôt est sur `b903bb613` depuis la tâche 1.3 ; il contient ces API.
 
 ### Valeurs du jeu
 
@@ -85,11 +85,14 @@ Alternative écartée : une grille qui suit la caméra, comme le jeu. C'était u
 
 Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 254×127, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
 
-- **Place, fixée le 2026-12-23 avec les captures de la tâche 4.2 : rayon 2406,6 unités, de la hauteur 0 à 870,4.** Dans le jeu, la bande est à 2520 unités (0x80041AC8), de −28 à 868, et son pied est peint par-dessus le sol. Le convertisseur la rapproche de l'œil de la caméra d'ouverture de 2,9 %, jusqu'à ce que son pied touche le sol. Au centre de l'image, l'affichage est le même, et rien ne passe sous le sol. Les pixels sont étirés de 8 % en largeur.
-- **Écarté : 2281,7 unités**, premier choix de ce plan, qui garde des pixels carrés (2 × 7168 / 2π). Les montagnes étaient 6 pixels trop bas à l'écran.
-- **Écarté : 2520 unités avec le pied à −28**, peint par-dessus le sol par la couche `Background` du moteur. Le brouillard sature sous la hauteur 0 et dessinait une ligne claire au pied des montagnes.
+- **Place, fixée le 2026-12-23 avec les captures de la tâche 4.2 : rayon 2275,7 unités, de la hauteur 0 à 870,4.**
+  - Dans le jeu, la bande est dessinée à 2520 unités (0x80041AC8) d'un point placé 134,7 unités avant le centre : (0, 0, 1568 − T.z), avec T la translation de la vue (0x80041F08 à 0x80041F3C ; 0x80077D7C ajoute cette translation). Elle est donc à 2385,3 unités du centre, de −28 à 868, et son pied est peint par-dessus le sol.
+  - Le convertisseur la rapproche de l'œil de la caméra d'ouverture de 2,9 %, jusqu'à ce que son pied touche le sol. Au centre de l'image, le pied et le haut sont sur les mêmes lignes que dans le jeu, et rien ne passe sous le sol.
+  - Les pixels gardent leur forme carrée, à 0,3 % près au rayon 2281,7 (2 × 7168 / 2π).
+- **Écarts assumés.** La console étire ses images sans correction de perspective : au milieu de la hauteur, le décor est jusqu'à 3 pixels plus haut dans le jeu. Ce défaut de la PSX n'est pas recréé. L'horizon courbé est la question 2 de la tâche 4.2.
+- **Écarté : pied à −28**, peint par-dessus le sol par la couche `Background` du moteur. Le brouillard sature sous la hauteur 0 et dessinait une ligne claire au pied des montagnes.
 
-Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-delà de 2400 unités. Un moteur moderne offre plusieurs réponses, comme un décor lointain attaché à la caméra. Ce choix appartient au morceau 3.
+Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-delà de 2275 unités. Un moteur moderne offre plusieurs réponses, comme un décor lointain attaché à la caméra. Ce choix appartient au morceau 3.
 
 ### 5. L'éclaircissement passe par le brouillard du monde
 

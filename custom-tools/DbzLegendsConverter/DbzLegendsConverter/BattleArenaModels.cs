@@ -26,9 +26,9 @@ public static class BattleArenaModels
 
     /// <summary>The backdrop as it stands on the ground.</summary>
     /// <remarks>
-    /// The game's strip is <see cref="VsExeConstants.BackdropDistance"/> beyond the middle of the arena, its foot is below
-    /// the ground, and it is drawn over the ground. Bringing it closer to the eye of the opening shot, until its foot
-    /// touches the ground, gives the same picture straight ahead without anything below the ground.
+    /// The game's strip has its foot below the ground and is drawn over the ground. Bringing it closer to the eye of the
+    /// opening shot, until its foot touches the ground, gives the same picture straight ahead without anything below the
+    /// ground.
     /// </remarks>
     public static (float Radius, float Top) BackdropPlacement(VsExeConstants constants)
     {
@@ -37,10 +37,15 @@ public static class BattleArenaModels
         float top = -constants.BackdropTop * scale;
         float bottom = -constants.BackdropBottom * scale;
 
+        // DrawStageBackdropStrip @ 0x80041D20 turns the strip toward the camera around the point (0, 0, distance - T.z)
+        // (0x80041F08..0x80041F3C), where T is the translation of the view: T.z = distance + height of the focus x sin(pitch).
+        float origin = -(float)(BattleArenaCamera.FocusHeight(constants) * Math.Sin(BattleArenaCamera.Pitch(constants)));
+        float stripDistance = origin + constants.BackdropDistance;
+
         float eyeHeight = BattleArenaCamera.EyeHeight(constants);
         float eyeRadius = BattleArenaCamera.Radius(constants);
         float closer = eyeHeight / (eyeHeight - bottom);
-        return ((eyeRadius + constants.BackdropDistance) * closer - eyeRadius, eyeHeight - (eyeHeight - top) * closer);
+        return ((eyeRadius + stripDistance) * closer - eyeRadius, eyeHeight - (eyeHeight - top) * closer);
     }
 
     /// <summary>A square at height 0, centred on the arena, which repeats the picture from the origin.</summary>
