@@ -24,7 +24,7 @@ public static class ProjectWriter
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters,
         PsxImageDecoder.RgbaImage? fighterShadow, VsExeConstants battleConstants,
-        BattleFlightSource flight, BattleSoundSource? sounds = null)
+        BattleFlightSource flight, KiAttackSource kiAttacks, BattleSoundSource? sounds = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -50,6 +50,7 @@ public static class ProjectWriter
             if (fighterShadow is not null)
                 FighterWorldWriter.Write(arenaAssets, fighters, fighterShadow, battleConstants, flight.Constants);
             BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
             EditorAssetCatalogService.Save();

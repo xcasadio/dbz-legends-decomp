@@ -74,6 +74,11 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
 - `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, animations, preview worlds and duel.
+- `DbzLegendsConverter/KiAttackConstants.cs`, `KiAttackSource.cs`, `KiAttackDataWriter.cs` — the ki blasts and the aura:
+  the values of `VS.EXE` with their instruction check, everything that is read, and the two documents of the game.
+- `DbzLegendsConverter/BattleEffect.cs`, `BattleEffectSheet.cs`, `BattleEffectWriter.cs` — the battle effects: their
+  pictures and order, one sheet per effect, the `.vfx`, `.particle` and `.anim2d` files.
+- `DbzLegendsConverter/AuraModels.cs`, `AuraWriter.cs` — the three models of the aura, its picture and its ten colours.
 - `DbzLegendsConverter/BattleSoundConstants.cs` — the sound values and tables of `VS.EXE`: notes, volumes, pitches, reverb.
 - `DbzLegendsConverter/BattleSoundSource.cs` — reads the sound banks through the shared `VabLoader`, `AdpcmDecoder` and
   `SeqLoader` (`PsxFormats`), and lists the sounds and the sequences.
@@ -385,6 +390,34 @@ Durations: a picture stays for its delay + 1 steps, at 59.826 / 3 steps per seco
 The converter checks the start of the animation stream 0 at 0x80102078, byte by byte: it chooses the sequences and the
 delay rows of the idle state.
 
+## Ki blasts, effects and aura
+
+Two documents of values go with the other battle values: `ki-attack-settings.typeddata` (charge, rate of fire, flight,
+spread, movement of the aura) and `fighter-ki-attacks.typeddata` (one line for each of the 38 fighter numbers). They are in
+seconds, world units and degrees.
+
+The pictures go to `Effects/`, in three families ([ADR-0014](decisions/0014-three-families-of-battle-effects.md)). They come
+from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
+
+| Assets | Use |
+|---|---|
+| `hit`, `guarded-hit`, `combo-hit`, `heavy-hit-left`, `heavy-hit-right` | blows; right spreads to the right of the screen |
+| `blast-impact` | a ki blast that touches |
+| `charge-spark-1` to `charge-spark-5` | around a fighter that charges, in this order |
+| `attack-smoke`, `launch-smoke`, `dust`, `side-dust-left`, `side-dust-right`, `speed-lines` | attacks and movements; right = the fighter goes to the right |
+| `ki-blast.directionalAnim2d` | the ki blast: long from the side, round from the front and from behind |
+| `charge-flame-start`, `charge-flame`, `hand-glow` (`.anim2d`) | held effects: the start of the flame plays once, the other two loop |
+| `aura-motion`, `aura-trail`, `aura-upright` (`.staticModel`) | the aura of a fighter that moves, its trail, and the aura of one that stays |
+| `aura-color-0` to `aura-color-9` (`.material`) | the colours of the aura, additive |
+
+- The first group and the smokes are `.vfx` files, each with its `.particle`: one particle that plays its sheet once.
+- One picture pixel is 1.125 world units. The flame has its own scale for each fighter.
+- The lying models point to -Z, the upright one to +Y. Their scale for a fighter is in `fighter-ki-attacks.typeddata`.
+- The game chooses the pictures with small programs. The converter replays each one and checks it whole: it stops when one is
+  not the expected one.
+
+To see an effect: open its `.vfx` in CasaEngine.Editor.
+
 ## Battle sounds
 
 2168 `.sound` assets that play 2013 `.wav` files, under `Sounds/` ([study](BATTLE_SOUND_STUDY.md)). Nothing plays them in
@@ -418,6 +451,8 @@ level but more treble than the game: the console dulls a sound of 11025 Hz by 3 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
 - Nothing uses the difficulty or the buttons of the players yet.
+- `hand-glow` is not additive yet: animated sprites have no blend mode in this version of the engine.
+- Short effects are filtered, so they look softer than the sprites: a particle cannot choose its filter.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
