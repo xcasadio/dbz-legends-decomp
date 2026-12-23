@@ -77,13 +77,24 @@ Alternative écartée : un lecteur dans le convertisseur. L'ADR-0001 place les l
 
 Règle moderne : simple lecture de fichier, à la conversion.
 
-### 2. Une planche par personnage, avec les pixels affichés
+### 2. Une planche par personnage, avec les images entières
 
 - Une seule texture par fichier, avec 30 images au plus. Un pixel transparent les sépare.
 - Une image affichée deux fois n'est écrite qu'une fois.
-- La console n'affiche pas la dernière ligne ni la dernière colonne d'une image, comme pour l'écran titre et le sol. Un sprite fait donc (largeur − 1) × (hauteur − 1) pixels.
+- Un sprite montre l'image entière (décision de l'auteur, « OK audit », 2026-12-23). La console n'en affichait pas la dernière ligne ni la dernière colonne, alors qu'elles appartiennent au dessin (preuve ci-dessous).
 - L'origine du sprite est le point du sol sous le personnage : (128 − x, 128 − y), avec x et y lus dans le groupe.
-- Écart accepté : pour une vue en miroir, la console coupe l'autre bord. Parmi les 900 images d'attente, 4 ont un pixel visible dans la dernière colonne et 79 dans la dernière ligne.
+- Garder ces pixels ne décale rien : l'origine se compte depuis le coin en haut à gauche, et l'échelle reste d'un pixel pour un pixel.
+
+Preuve, relevée le 2026-12-23 sur les images que le convertisseur lit pour l'attente :
+
+| | Total | Pixels dans la dernière ligne | Pixels dans la dernière colonne |
+|---|---|---|---|
+| Sprites d'attente (le compte de l'audit) | 900 | 79 | 4 |
+| Images d'attente différentes | 540 | 29 | 4 |
+
+- Les 33 bords ont été regardés un par un, agrandis. La dernière ligne est la pointe d'un pied ou d'une queue, souvent son contour foncé. La dernière colonne est le bout de la cape de `BU.B` (images 0 et 1 des vues 0 et 4). Aucun défaut : ni morceau d'un dessin voisin, ni trait parasite.
+- La décision vaut donc pour toute la famille, et la conversion n'a besoin d'aucun critère.
+- Un test garde cette preuve pour les images à venir. Il refuse, sur ces deux bords, un petit morceau séparé du dessin, ou plus d'un pixel sans voisin vers l'intérieur. Contrôle négatif : une ligne blanche comme celle sous le copyright de l'écran titre, et un morceau de dessin voisin, sont trouvés sur chaque bord.
 
 Règle moderne : une planche de sprites est l'organisation habituelle d'un moteur 2D.
 

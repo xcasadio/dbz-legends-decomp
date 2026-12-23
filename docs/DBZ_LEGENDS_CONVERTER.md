@@ -195,8 +195,8 @@ textures. Known differences, waiting for the author's decision (task 4.2 of the 
 Each of the 36 archives ([format](AT_FILE_FORMAT.md)) gives a folder `Fighters/<code>/`, named with its file code in lower
 case: the names of the fighters are not known. See [ADR-0005](decisions/0005-fighters-are-directional-sprites.md).
 
-- `<code>.png` and its `.texture`: 15 pictures, one column per view from the back (0) to the front (4), without the last row
-  and column, which the console never draws.
+- `<code>.png` and its `.texture`: 15 pictures, one column per view from the back (0) to the front (4). The pictures are
+  whole: the console never drew their last row and column, but these hold the drawing (author decision of 2026-12-23).
 - `<code>-view<v>-image<i>-group<g>.sprite`: 25 sprites, numbered as in the archive. The origin is the ground point under
   the fighter. In the air one picture moves up and down: several sprites share its pixels.
 - `<code>-idle-ground-view<v>.anim2d` and `<code>-idle-air-view<v>.anim2d`: the two idle animations, looping in 0.4012

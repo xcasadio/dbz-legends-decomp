@@ -42,7 +42,8 @@ total, with the same image numbers in the five views.
 | next 8 | Rotation, padding, x scale and y scale (0x1000 is 1) |
 
 The console never draws the last row and column of an image: the texture coordinates stop on them (`DrawSpriteGroup`
-@ 0x80052DB4).
+@ 0x80052DB4). In the fighter pictures these pixels hold the drawing (the tip of a foot, of a tail or of a cape), so the
+converter keeps them.
 
 ## Idle animations
 

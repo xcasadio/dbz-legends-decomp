@@ -106,6 +106,9 @@ Commandes :
   - Animations : 8 de vol par archive au lieu de 10. `back` remplace `back-ground` et `back-air`, à 0,20 s par image ; `forward-steep` a ses trois images, dont la première est un dessin de l'attente en l'air ; `sequence-15` est retirée. 3060 sprites et 1800 animations par vue.
   - `BattleFlightConstants` ne lit plus la mémoire des appuis, la règle des nuages ni les vitesses de caméra après START.
   - Restent à faire dans les tâches bloquées : nuages (4.3), appuis (5.2), caméra (5.3).
+- [x] ✅ 3.6 Fusionner `xcasadio/fighter-sprite-plan` (images entières, commit `65eceb6`) et vérifier les images du vol (design, décision 11). Validation : tests des deux branches, conversion complète, comparaison des projets générés avant et après.
+  - 262 sprites sur 3060 retrouvent des pixels, soit 194 dessins sur 2160. Les 3060 gardent leur origine et leurs anciens pixels, avec une ligne et une colonne de plus. Planches de 644×1214 au plus, au lieu de 639×1199.
+  - Tests : 425 pour le convertisseur, 75 pour `DbzLegendsGame`, 70 pour `PsxFormats` dans la branche des personnages et 78 ici.
 
 ## 4. Décor de combat
 

@@ -38,7 +38,7 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
 
     [Theory]
     [MemberData(nameof(Codes))]
-    public void Each_sprite_has_the_pixels_of_the_archive_without_the_last_row_and_column(string code)
+    public void Each_sprite_has_all_the_pixels_of_the_archive(string code)
     {
         ImageResult sheet = Sheet(code);
         foreach (FighterPicture picture in Pictures(Fighter(code)))
@@ -46,14 +46,79 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
             SpriteData sprite = Sprite(code, picture);
             PsxImageDecoder.RgbaImage stored = picture.Image;
 
-            Assert.Equal((stored.Width - 1, stored.Height - 1), (sprite.PositionInTexture.Width, sprite.PositionInTexture.Height));
-            Assert.Equal(
-                Pixels(stored.Rgba, stored.Width, new Rectangle(0, 0, stored.Width - 1, stored.Height - 1)),
-                Pixels(sheet.Data, sheet.Width, sprite.PositionInTexture));
+            Assert.Equal((stored.Width, stored.Height), (sprite.PositionInTexture.Width, sprite.PositionInTexture.Height));
+            Assert.Equal(stored.Rgba, Pixels(sheet.Data, sheet.Width, sprite.PositionInTexture));
             Assert.Equal(new Point(128 - picture.Group.LocalX, 128 - picture.Group.LocalY), sprite.Origin);
             Assert.Equal(FighterWriter.PathOf(code, code + ".texture"), project.Files[sprite.SpriteSheetAssetId]);
             Assert.Equal(FighterWriter.PathOf(code, sprite.Name + ".sprite"), project.Files[sprite.Id]);
         }
+    }
+
+    // The sheets keep the last row and column, that the console never showed: they must hold the drawing and nothing else.
+    [Theory]
+    [MemberData(nameof(Codes))]
+    public void The_last_row_and_column_of_each_picture_belong_to_the_drawing(string code)
+        => Assert.All(Pictures(Fighter(code)), picture => Assert.False(
+            HasStrayEdge(picture.Image), $"view {picture.View}, image {picture.Frame.Image}"));
+
+    // Negative control: a white line under the feet, as under the copyright of the title screen, and a piece of a neighbour.
+    [Theory]
+    [InlineData(10, 63, 40, 1)]
+    [InlineData(63, 10, 1, 40)]
+    [InlineData(0, 61, 4, 3)]
+    [InlineData(61, 0, 3, 4)]
+    public void A_line_or_a_piece_of_a_neighbour_on_the_edge_is_found(int left, int top, int width, int height)
+    {
+        PsxImageDecoder.RgbaImage picture = Pictures(Fighter("gkn")).First().Image;
+        Assert.Equal((64, 64), (picture.Width, picture.Height));
+        byte[] rgba = [.. picture.Rgba];
+        for (int y = top; y < top + height; y++)
+            rgba.AsSpan((y * picture.Width + left) * 4, width * 4).Fill(255);
+
+        Assert.True(HasStrayEdge(new PsxImageDecoder.RgbaImage(picture.Width, picture.Height, rgba)));
+    }
+
+    // On the last row or column: a small piece apart from the drawing, or more than one pixel that nothing prolongs inwards.
+    private static bool HasStrayEdge(PsxImageDecoder.RgbaImage image)
+    {
+        bool Visible(int x, int y)
+            => x >= 0 && y >= 0 && x < image.Width && y < image.Height && image.Rgba[(y * image.Width + x) * 4 + 3] != 0;
+
+        int lonelyInRow = Enumerable.Range(0, image.Width).Count(x => Visible(x, image.Height - 1)
+            && !Enumerable.Range(x - 1, 3).Any(near => Visible(near, image.Height - 2)));
+        int lonelyInColumn = Enumerable.Range(0, image.Height).Count(y => Visible(image.Width - 1, y)
+            && !Enumerable.Range(y - 1, 3).Any(near => Visible(image.Width - 2, near)));
+        if (lonelyInRow > 1 || lonelyInColumn > 1)
+            return true;
+
+        var pieces = new List<(int Size, bool OnEdge)>();
+        var seen = new HashSet<(int X, int Y)>();
+        var next = new Queue<(int X, int Y)>();
+        for (int start = 0; start < image.Width * image.Height; start++)
+        {
+            (int X, int Y) first = (start % image.Width, start / image.Width);
+            if (!Visible(first.X, first.Y) || !seen.Add(first))
+                continue;
+
+            int size = 0;
+            bool onEdge = false;
+            next.Enqueue(first);
+            while (next.TryDequeue(out (int X, int Y) pixel))
+            {
+                size++;
+                onEdge |= pixel.X == image.Width - 1 || pixel.Y == image.Height - 1;
+                for (int i = 0; i < 9; i++)
+                {
+                    (int X, int Y) near = (pixel.X + i % 3 - 1, pixel.Y + i / 3 - 1);
+                    if (Visible(near.X, near.Y) && seen.Add(near))
+                        next.Enqueue(near);
+                }
+            }
+
+            pieces.Add((size, onEdge));
+        }
+
+        return pieces.Any(piece => piece.OnEdge && piece.Size * 2 < pieces.Sum(other => other.Size));
     }
 
     [Theory]

@@ -213,6 +213,7 @@ Règle moderne : de simples images du monde.
 ### 11. Les images et l'ombre
 
 - Séquences 2, 3, 4, 5, 6, 14 et 16 des 36 archives, avec le lecteur et l'écriture de `add-fighter-sprite-conversion`. Les noms d'assets disent leur rôle, prouvé. La 15 n'est pas convertie : le vol ne la montre jamais (mesuré) et son rôle est inconnu (question 14).
+- **Images entières**, comme à l'attente (« OK audit » de l'auteur, 2026-12-23 ; `add-fighter-sprite-conversion`, décision 2). Preuve pour l'attente et le vol réunis : sur 3060 sprites, 201 ont des pixels dans la dernière ligne et 73 dans la dernière colonne (12 ont les deux). Ces bords, regardés un par un, sont tous des bouts de pied, de main, de queue, d'aile ou de cape. Aucun défaut, donc aucune image coupée.
 - **Recul** : un seul rythme, 4 pas (0,20 s) par image, celui qui est écrit dans le flux (0x80102690). En l'air, le jeu garde le rythme plus rapide de l'animation d'avant ; ce n'est pas repris (question 13).
 - **Vol à forte pente** : les trois images de la séquence 2, 0,05 s chacune, puis la dernière reste. Le jeu saute la première. Les deux dernières sont le même dessin. À juger à l'essai (question 13).
 - L'aura multiplie la couleur du sprite par 2 (`SetFighterTint` 0x80047740 : 0xFF au lieu de 0x80), avec `ColorScale` ou son équivalent sur le sprite animé. La tâche 1.3 le vérifie.
