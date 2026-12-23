@@ -6,7 +6,7 @@ namespace DbzLegendsConverter;
 /// <param name="Hands">The hands of the fighters 1 to 38, by number minus one.</param>
 /// <param name="EffectPictures">The pictures the parts of <paramref name="Effects"/> come from.</param>
 public sealed record KiAttackSource(
-    KiAttackConstants Constants, IReadOnlyList<FighterHands> Hands, IReadOnlyList<BattleEffect> Effects, EffectPictures EffectPictures)
+    KiAttackConstants Constants, IReadOnlyList<FighterHands> Hands, IReadOnlyList<BattleEffect> Effects, EffectPictures EffectPictures, AuraSource Aura)
 {
     /// <exception cref="InvalidDataException">VS.EXE or an archive is not the expected one; the message names it.</exception>
     public static KiAttackSource Read(ConverterInputs inputs, VsExeConstants battleConstants)
@@ -16,7 +16,8 @@ public sealed record KiAttackSource(
         KiAttackConstants constants = KiAttackConstants.Read(inputs.VsExePath);
         return new KiAttackSource(
             constants, ReadHands(inputs, battleConstants, constants), BattleEffect.ReadAll(inputs.VsExePath),
-            EffectPictureLoader.Read(File.ReadAllBytes(inputs.EffectPicturePath), ConverterInputs.EffectPicture));
+            EffectPictureLoader.Read(File.ReadAllBytes(inputs.EffectPicturePath), ConverterInputs.EffectPicture),
+            AuraSource.Read(inputs.VsExePath, constants));
     }
 
     private static FighterHands[] ReadHands(ConverterInputs inputs, VsExeConstants battleConstants, KiAttackConstants constants)
@@ -55,5 +56,6 @@ public static class KiAttackWriter
         ArgumentNullException.ThrowIfNull(source);
         KiAttackDataWriter.Write(source, stepsPerSecond);
         BattleEffectWriter.Write(source.Effects, source.EffectPictures, source.Constants.EffectUnitsPerPixel, source.Constants.BlastLifeSteps, stepsPerSecond);
+        AuraWriter.Write(source.Aura);
     }
 }
