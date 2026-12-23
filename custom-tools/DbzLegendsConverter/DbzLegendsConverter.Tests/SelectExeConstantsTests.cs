@@ -200,6 +200,7 @@ public class SelectExeConstantsTests
         { "message.clutX", 0x170 },
         { "message.clutY", 0x1f6 },
         { "message.vOffset", 0x80 },
+        { "message.veilAttributeHigh", 0x4000 },
         { "busy.x", -0x30 },
         { "busy.y", -0xc },
         { "busy.loadingV", 0x10 },

@@ -337,8 +337,8 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
             .ToLookup(info => (string)info["name"]!, info => (string)info["file_name"]!);
         List<MGImage> images = _window.TraverseVisualTree<MGImage>().ToList();
 
-        // The background, the title, two images a label, a box and a text a value.
-        Assert.Equal(2 + 4 * 2 + 9 * 2, images.Count);
+        // The background, the title, two images a label, a box and a text a value, and the two messages.
+        Assert.Equal(2 + 4 * 2 + 9 * 2 + 2, images.Count);
         Assert.All(images, image => Assert.EndsWith(".sprite", Assert.Single(catalog[image.SourceName])));
     }
 

@@ -60,7 +60,9 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
   - Fait : quatre `selectors` en boucle dans `options.uiscreen` ; `remember_state` retrouve la ligne et les choix 1P/2P et セーブ/ロード pendant la session. Convertisseur : 351/351.
   - Les tests jouent la vraie boucle d'interface du moteur, sans fenêtre (`ScreenHost`) : sa pile d'écrans, son mapping et son service de réglages.
   - Valider sur 操作設定 ne fait rien avant 5.2.
-- [ ] ⚠️ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris. **Bloquée** : `add-ui-screen-settings-binding`, 4.1.
+- [x] ✅ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris.
+  - Fait : `OptionsMessages`. セーブ中 (0,5 s) et ロード中 (0,25 s) sont deux calques de l'écran Options ; les trois échecs sont des écrans modaux que seul Annuler ferme. Le fond est noirci de moitié, comme la boîte semi-transparente du jeu (`0x8002826C`). Convertisseur : 364/364.
+  - Limite : le moteur donne le focus à un écran à sa troisième image. Une direction appuyée dans les deux premières images d'un message déplace encore la ligne d'Options en dessous.
 - [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, approuvé, pas encore livré), 4.1.
 
 ## 5. Écran des touches

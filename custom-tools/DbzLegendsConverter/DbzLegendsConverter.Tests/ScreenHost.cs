@@ -115,11 +115,24 @@ internal sealed class ScreenHost : IDisposable
     public bool IsVeilBlack => _isVeilBlack;
 
     /// <summary>One frame that lasts <paramref name="seconds"/>, with these keys held.</summary>
-    public void Step(double seconds, params Keys[] keys)
+    public void Step(double seconds, params Keys[] keys) => Step(seconds, default, keys);
+
+    /// <summary>A click of the left button at a place of the screen.</summary>
+    public void Click(Point place, double seconds)
+    {
+        MouseState Mouse(ButtonState left) => new(place.X, place.Y, 0, left,
+            ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
+        Step(seconds, Mouse(ButtonState.Released));
+        Step(seconds, Mouse(ButtonState.Pressed));
+        Step(seconds, Mouse(ButtonState.Released));
+        Step(seconds, Mouse(ButtonState.Released));
+    }
+
+    private void Step(double seconds, MouseState mouse, params Keys[] keys)
     {
         TimeSpan step = TimeSpan.FromSeconds(seconds);
         Time += step;
-        _runtime.ApplyFrame(new UpdateBaseArgs(Time, step, default, new KeyboardState(keys)));
+        _runtime.ApplyFrame(new UpdateBaseArgs(Time, step, mouse, new KeyboardState(keys)));
         _runFrame(Desktop, _navigation, _stack, new GameTime(Time, step));
     }
 

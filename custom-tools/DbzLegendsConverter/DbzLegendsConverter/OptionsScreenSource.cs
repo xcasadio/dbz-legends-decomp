@@ -95,6 +95,15 @@ public sealed class OptionsScreenSource
     /// <summary>The colour level, out of 255, of the label of a row the player is not on: 0x40 over the neutral 0x80.</summary>
     public int DimmedLabelLevel => (int)MathF.Round(255f * Get("label.dimmed") / Get("label.selected"));
 
+    /// <summary>
+    /// How much the box behind a message darkens the screen. Bit 30 of a GsBOXF attribute makes it semi-transparent, and
+    /// bits 28 and 29 say how: 0 is half the box and half the screen.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The box mixes with the screen in another way.</exception>
+    public float MessageVeilOpacity => Get("message.veilAttributeHigh") == 0x4000
+        ? 0.5f
+        : throw new InvalidDataException("SELECT.EXE: the box behind a message is not half transparent.");
+
     public IReadOnlyList<OptionsImage> Images { get; }
 
     public IReadOnlyList<OptionsSprite> Sprites => _sprites;

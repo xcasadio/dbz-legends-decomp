@@ -93,6 +93,9 @@ public static class OptionsScreenUiWriter
         SetTransform(title, RiseTransform(motion, motion.RiseStart[0]));
         front.AddChild(title);
 
+        foreach (UIScreenNode layer in OptionsMessages.BuildBusyLayers(source))
+            panel.AddChild(layer);
+
         var document = new UIScreenDocument();
         document.SetRoot(window);
         return document;
@@ -100,17 +103,7 @@ public static class OptionsScreenUiWriter
 
     private static UIScreenNode RowButton(string name, OptionsSprite label, OptionsScreenSource source, float riseStart)
     {
-        // Only the images show: the button itself has no border, no margin inside and no colour of its own.
-        var button = new UIScreenNode("Button") { Name = name };
-        button.SetProperty("Width", Text(label.Source.Width));
-        button.SetProperty("Height", Text(label.Source.Height));
-        button.SetProperty("CanvasLeft", Text(label.Position.X));
-        button.SetProperty("CanvasTop", Text(label.Position.Y));
-        button.SetProperty("Padding", "0");
-        button.SetProperty("BorderThickness", "0");
-        button.SetProperty("Background", "Transparent");
-        button.SetProperty("SelectedBackground", "Transparent");
-        button.SetProperty("BackgroundFocusedColor", "Transparent");
+        UIScreenNode button = ImageButton(name, label);
         SetTransform(button, RiseTransform(source.Motion, riseStart));
 
         var images = new UIScreenNode("OverlayPanel");
@@ -125,6 +118,23 @@ public static class OptionsScreenUiWriter
         return button;
     }
 
+    /// <summary>An empty button at the place of a sprite. Only what is put in it shows: it has no border, no margin inside and
+    /// no colour of its own.</summary>
+    internal static UIScreenNode ImageButton(string name, OptionsSprite sprite)
+    {
+        var button = new UIScreenNode("Button") { Name = name };
+        button.SetProperty("Width", Text(sprite.Source.Width));
+        button.SetProperty("Height", Text(sprite.Source.Height));
+        button.SetProperty("CanvasLeft", Text(sprite.Position.X));
+        button.SetProperty("CanvasTop", Text(sprite.Position.Y));
+        button.SetProperty("Padding", "0");
+        button.SetProperty("BorderThickness", "0");
+        button.SetProperty("Background", "Transparent");
+        button.SetProperty("SelectedBackground", "Transparent");
+        button.SetProperty("BackgroundFocusedColor", "Transparent");
+        return button;
+    }
+
     private static UIScreenNode ValueImage(string name, OptionsSprite sprite)
     {
         UIScreenNode image = Image(sprite);
@@ -133,7 +143,7 @@ public static class OptionsScreenUiWriter
         return image;
     }
 
-    private static UIScreenNode Image(OptionsSprite sprite)
+    internal static UIScreenNode Image(OptionsSprite sprite)
     {
         UIScreenNode image = PlainImage(sprite);
         image.SetProperty("CanvasLeft", Text(sprite.Position.X));
@@ -141,7 +151,7 @@ public static class OptionsScreenUiWriter
         return image;
     }
 
-    private static UIScreenNode PlainImage(OptionsSprite sprite)
+    internal static UIScreenNode PlainImage(OptionsSprite sprite)
     {
         var image = new UIScreenNode("Image");
         image.SetProperty("SourceName", sprite.Name);
@@ -184,9 +194,12 @@ public static class OptionsScreenUiWriter
 
         // As in the game, the buttons of the second player need the second gamepad.
         screen.Selectors[2].Options[1].RequiredGamePad = 2;
+        screen.Selectors[3].Options[0].Command = OptionsMessages.SaveCommandName;
+        screen.Selectors[3].Options[1].Command = OptionsMessages.LoadCommandName;
 
         screen.UICommands.Add(BuildOpen(source));
         screen.UICommands.Add(BuildLeave(source, cancelTarget));
+        OptionsMessages.AddCommands(screen);
         return screen;
     }
 
@@ -271,7 +284,7 @@ public static class OptionsScreenUiWriter
             (ChoiceElement(value), source.Sprite("options-choice-" + value).Position.X - source.ScreenSize.X / 2),
         });
 
-    private static UIScreenActionData Animate(
+    internal static UIScreenActionData Animate(
         string element, string property, UIScreenAnimationValue? from, UIScreenAnimationValue to, float delay, float duration) => new()
     {
         Type = UIScreenActionType.Animate,
@@ -287,5 +300,5 @@ public static class OptionsScreenUiWriter
 
     private static UIScreenAnimationValue Value(float x, float y) => new(new[] { x, y });
 
-    private static string Text(float value) => value.ToString(CultureInfo.InvariantCulture);
+    internal static string Text(float value) => value.ToString(CultureInfo.InvariantCulture);
 }

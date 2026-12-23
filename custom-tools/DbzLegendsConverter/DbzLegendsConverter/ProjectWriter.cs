@@ -32,6 +32,7 @@ public static class ProjectWriter
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, OptionsScreenUiWriter.ScreenName, options.Motion);
             OptionsAssetWriter.Write(options);
             OptionsScreenUiWriter.Write(options, TitleScreenUiWriter.ScreenName);
+            OptionsMessages.WriteScreens(options);
             MenuMusicWriter.Write(menuMusic);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
