@@ -40,6 +40,9 @@ public static class BattleEffectWriter
             _ => [(definition.Name, definition.Name, false)],
         }).ToArray();
 
+    /// <summary>The picture of an effect; the effect itself has the plain name, and the catalog finds an asset by its name.</summary>
+    public static string SheetName(string effect) => effect + "-sheet";
+
     public static string PathOf(string name, string extension) => Path.Combine(Directory, name + extension);
 
     /// <param name="unitsPerPixel">The scale of the effects in the world.</param>
@@ -52,7 +55,7 @@ public static class BattleEffectWriter
         {
             BattleEffect effect = effects.Single(effect => effect.Name == uses.Key);
             BattleEffectSheet sheet = BattleEffectSheet.Build(effect, pictures, effect.Definition.Pictures);
-            Guid texture = TitleScreenAssetWriter.WriteTexture(sheet.Premultiplied(), effect.Name, Directory);
+            Guid texture = TitleScreenAssetWriter.WriteTexture(sheet.Premultiplied(), SheetName(effect.Name), Directory);
             foreach ((string name, _, bool isMirrored) in uses)
                 WriteShortEffect(name, sheet, texture, isMirrored, unitsPerPixel, stepsPerSecond);
         }
@@ -107,7 +110,7 @@ public static class BattleEffectWriter
         BattleEffectDefinition definition = effect.Definition;
         int[] pictures = definition.Pictures.Concat(definition.Loop).Distinct().ToArray();
         BattleEffectSheet sheet = BattleEffectSheet.Build(effect, sources, pictures);
-        Guid texture = TitleScreenAssetWriter.WriteTexture(sheet.Image, effect.Name, Directory);
+        Guid texture = TitleScreenAssetWriter.WriteTexture(sheet.Image, SheetName(effect.Name), Directory);
         var sprites = new Dictionary<int, Guid>();
         for (int cell = 0; cell < pictures.Length; cell++)
         {
