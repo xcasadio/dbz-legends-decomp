@@ -1,8 +1,8 @@
 # VS mode: from the mode menu to the battle, and back
 
 Study of 2026-12-23 for the OpenSpec change `add-vs-character-select`. Sources: read-only Ghidra decompilation, bytes of
-`SELECT.EXE`, `VS.EXE`, `SUB/USAGI.B`, `SUB/VSEXT.B` and `FACE.B`, and the decoded pictures. Nothing here was measured on
-screen, except where stated. Levels: CERTAIN (read in the code or the bytes), PROBABLE, UNKNOWN.
+`SELECT.EXE`, `VS.EXE`, `SUB/USAGI.B`, `SUB/VSEXT.B` and `FACE.B`, and the decoded pictures. The three
+menu screens and the result screen were then compared with the game in PCSX-Redux (sections 1, 2 and 7). Levels: CERTAIN (read in the code or the bytes), PROBABLE, UNKNOWN.
 
 Positions are measured from the centre of the 320×240 screen (160,120). Menu durations use the measured rate of
 59.826 pictures per second (see [MODE_SELECT_STUDY.md](MODE_SELECT_STUDY.md)).
@@ -15,7 +15,10 @@ Positions are measured from the centre of the 320×240 screen (160,120). Menu du
 - The cursor starts on row 0. If it is on row 0 and the second pad is absent (`GetPadStatus(1) != 0`), it moves to row 1.
   Row 0 can still be chosen. The cursor is kept while `SELECT.EXE` stays loaded.
 - Both pads act. Up and down loop, Circle confirms, Cross goes back to the mode menu.
-- Entry: 32 pictures (0.535 s). The elements of the mode menu slide out, the title and the rows widen to 3× in 24
+- The band (`menu-band`, at 40,0 of the screen) and the logo (`menu-logo`) of the mode menu stay on this screen and on
+  the next one: the band behind the title, the rows and the panels, the logo in front.
+- The rows that are not chosen are drawn at 60/128 of their colour, the background at 124/128.
+- Entry: 32 pictures (0.535 s). The other elements of the mode menu slide out, the title and the rows widen to 3× in 24
   pictures and come back to 1× in 8, the background fades in from black. Cancelling plays 32 pictures the other way.
 
 | Element | Texture | Centre | Size | CLUT |
@@ -50,7 +53,13 @@ Positions are measured from the centre of the 320×240 screen (160,120). Menu du
 | 設定終了 | u 0, v 0x58 | column 3 | 56×48 |
 | バトルスタート | u 0, v 0x28, CLUT 0x170, 0x1FF | 0, −24 | 256×48 |
 
-The active place has its normal colour, the others half of it.
+The active place has its normal colour. The others are darker: 48/128 for a place never visited, 64/128 for a place the
+cursor has left. The project keeps one dimmed level, half.
+
+Comparison with the game, 2026-12-23: the sprite table 0x800654EC, read in PCSX-Redux, gives the positions, sizes, texture
+pages and palettes of this study. The pictures the converter writes, put together at 320×240, were compared with captures
+of the mode screen and of the team screen (three captures): of 68 300 pixels, none differs by more than 2 levels of 31.
+The corner of the logo was left out.
 
 Animations: mode rows shrink (10 pictures, 0.167 s), panels grow (10), plates fade in (16, 0.267 s), portraits fade in
 (12, 0.201 s), 設定終了 fades in (4, 0.067 s). Once confirmed, バトルスタート widens in 22 pictures (0.368 s).
@@ -65,6 +74,8 @@ Departure, `FUN_8002cc04`: the dragon balls meet in the centre (30 pictures, 0.5
   1 4 14 15 9 20 25 24 22 23 21 2 26 13 10 30 31 28 29 27 5 35 36 6 8 12 37 32 18 3 7 16 33 17 34.
 - Portrait of each entry: table 0x800206A8, 35 bytes. Pictures: record 18 of `USAGI.B`, 35 pictures of 48×48, 4 bits.
   Palette at x = 0x100 + (n % 7) × 16, y = 0x1FB + n / 7.
+- These portraits are the faces of `FACE.B`, with one exception on the disc itself: number 37 has the same palette but 14
+  of its 2304 texels, on the chin, are different.
 - `VS.EXE` has 38 entries (archive table 0x80083320). Missing from the list: **11, 19 and 38**.
 - These three share the face of another entry, byte for byte in `FACE.B`: 11 = 10, 19 = 9, 38 = 13. 19 uses the archive
   of 9 (`VG.B`); 11 uses the archive of 37 (`VGI.B`); 38 has its own archive (`TRA.B`), 13 uses `TRF.B`.

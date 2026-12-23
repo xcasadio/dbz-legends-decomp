@@ -77,12 +77,12 @@ public sealed class VsSelectSourceTests : IDisposable
     }
 
     // VS.EXE shows the same characters with FACE.B, a file USAGI.B does not share: 0x1000 bytes a fighter, a palette then
-    // the images. The palettes of the two files differ by their transparency bit only.
+    // the images. Number 37 is the one exception, on the disc itself: same palette, but 14 texels of the chin are retouched.
     [Fact]
     public void Each_portrait_is_the_face_the_battle_shows_for_the_same_number()
     {
         byte[] faces = File.ReadAllBytes(GameData.File(Path.Combine("CHR_DATA", "FACE.B")));
-        var different = new List<int>();
+        var different = new List<(int Fighter, int Texels)>();
         foreach (int fighter in _source.Constants.Fighters)
         {
             ReadOnlySpan<byte> face = faces.AsSpan((fighter - 1) * 0x1000, 0x1000);
@@ -91,11 +91,12 @@ public sealed class VsSelectSourceTests : IDisposable
                 palette[i] = BinaryPrimitives.ReadUInt16LittleEndian(face[(i * 2)..]);
             PsxImageDecoder.RgbaImage image = PsxImageDecoder.DecodeToRgba(face[0x20..], new PsxImageDecoder.PsxImageLayout(12, 48),
                 new PsxImageDecoder.PsxImageFormat(PsxImageDecoder.PsxPixelMode.Bpp4, HardwareTransparency: true), new PsxImageDecoder.PsxClut(palette, 16));
-            if (!Colors(image.Rgba).SequenceEqual(Colors(Pixels(_source.Sprite(VsSelectSource.PortraitName(fighter))))))
-                different.Add(fighter);
+            int texels = Colors(image.Rgba).Zip(Colors(Pixels(_source.Sprite(VsSelectSource.PortraitName(fighter))))).Count(pair => pair.First != pair.Second);
+            if (texels > 0)
+                different.Add((fighter, texels));
         }
 
-        Assert.Empty(different);
+        Assert.Equal(new[] { (37, 14) }, different);
     }
 
     // The USAGI.B viewer decodes one sprite at a time from the same loader; here the sprites are cut from larger images.

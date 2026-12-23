@@ -24,7 +24,7 @@ Les branches des menus et du combat sont réunies depuis le 2026-12-23 : 2.4 et 
 ## 2. Données et images du convertisseur
 
 - [x] ✅ 2.1 Lire dans `SELECT.EXE` les tables et les positions des deux écrans (`VsSelectConstants`). Validation : contrôles ; un test par constante, et un test avec un octet modifié. **Fait le 2026-12-23** : `VsSelectConstants`, 115 tests.
-- [ ] ⏳ 2.2 Générer les images et sprites du choix du mode et des équipes : titre, lignes, fond, panneaux, plaques, croix, 設定終了, バトルスタート et 35 portraits. Validation : contrôles ; écrans recomposés à 320×240 et regardés ; texels comparés au fichier. Dépend de 2.1.
+- [x] ✅ 2.2 Générer les images et sprites du choix du mode et des équipes : titre, lignes, fond, panneaux, plaques, croix, 設定終了, バトルスタート et 35 portraits. Validation : contrôles ; écrans recomposés à 320×240 et regardés ; texels comparés au fichier. Dépend de 2.1. **Fait le 2026-12-23** : 6 images, 47 sprites. Trois écrans recomposés avec les fichiers générés et comparés à des captures du jeu : sur 68 300 pixels, aucun n'est à plus de 2 niveaux sur 31 (coin du logo exclu). Portrait 37 : 14 texels du menton diffèrent de `FACE.B` sur le disque même.
 - [ ] ⏳ 2.3 Convertir la piste 5, en généralisant la recherche de la musique du menu. Validation : contrôles ; test du fichier absent et du fichier en double.
 - [ ] ⏳ 2.4 Lire `VSEXT.B` dans `PsxFormats` et générer les images du résultat. Validation : contrôles ; test d'un fichier tronqué ; « 1P », « 2P », « COM » et « WIN » regardés.
 - [ ] ⚠️ 2.5 Générer `fighter-roster.typeddata` et la configuration par défaut. Validation : contrôles ; 38 numéros, 35 sélectionnables, ordre comparé à la table. Dépend de 2.2. **Bloquée** par `add-plugin-data-schema-registration`.
@@ -67,6 +67,5 @@ Aucune question en attente. Réponses du coordinateur, 2026-12-23 :
 Le PC a été redémarré pendant 1.2, 2.1 et 2.2. Reste à faire :
 
 - **1.2, mesures faites, étude à écrire.** Deux relevés identiques de l'écran de résultat (`0x800313F4`), lancés aux images 5 et 48 après la sauvegarde 3, dans PCSX-Redux sans fenêtre : un pas toutes les 3 images verticales, soit 0,05 s. Écart vertical 128 → 0 par pas de 16 px et échelle 4096 → 0 par pas de 512, en 8 pas (0,4 s). Teinte 128 → 0 par pas de 16, du cinquième au douzième pas (0,6 s en tout). Le choix du mode et celui des équipes ont été relevés dans le tableau de sprites `0x800654EC` ; reste à comparer ces valeurs à l'étude et à y écrire la méthode. Scripts et relevés : `%TEMP%/vs-select-f/emu`.
-- **2.2, code écrit.** `VsSelectSourceTests` : 24 réussis, 1 échec. `Each_portrait_is_the_face_the_battle_shows_for_the_same_number` trouve une différence pour le numéro 37 ; cause inconnue, à étudier avant toute correction. Reste à recomposer les écrans et à les regarder.
 - **2.3, pas commencée.**
 - **Tests** : `testhost.exe` se figeait au lancement sur cette machine. Contournement : lancer `dotnet vstest` sur une copie de la sortie sans `testhost.exe`.

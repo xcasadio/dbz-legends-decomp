@@ -1,6 +1,6 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, the mode select menu, the options screen, the two button screens, the settings
+Status: Partial (the animated title screen, the mode select menu, the options screen, the two button screens, the pictures of the VS menus, the settings
 of the player, the menu music, the 8 battle arenas, the sprites and idle animations of the fighters, and the battle sounds;
 the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
 `openspec/changes/add-options-menu-and-saves`, `openspec/changes/add-mode-select-menu`,
@@ -57,7 +57,9 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/ModeSelectUiWriter.cs` — the two UI screens of the mode select menu (`.uiscreen` and XAML).
 - `DbzLegendsConverter/MainMenuWriter.cs` — the world of the menus, its music and the cutscene that opens its first screen.
 - `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
-  screens.
+  screens. The writer also writes those of the VS menus.
+- `DbzLegendsConverter/VsSelectConstants.cs`, `VsSelectSource.cs` — the places, sizes and tables of the two VS menus, with
+  the same instruction check, and their images and sprites.
 - `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
   Yuji Boku drawn over a label of the game. The license of the font is written to `Licenses/` of the project.
 - `DbzLegendsConverter/PlayerSettingsWriter.cs` — the settings of the player (`player-settings.userSettings`): the audio
@@ -208,6 +210,15 @@ parameter. Both are written by the same code and open over the options.
   moves the row below it.
 
 Gamepads one and two both drive the menus (`UIGamePads` of the project file).
+
+## VS menus
+
+The images and sprites of the choice of the VS mode and of the choice of the teams (`docs/VS_SELECT_STUDY.md`). Their screens
+are not generated yet (`openspec/changes/add-vs-character-select`).
+
+- 6 images and 47 sprites from `SUB/USAGI.B`: background, title, rows, panels, plates, cross, 設定終了, バトルスタート and one
+  portrait for each of the 35 characters of the list.
+- The band and the logo of the mode menu (`menu-band`, `menu-logo`) stay visible on both screens.
 
 ## Menu music
 
