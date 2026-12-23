@@ -80,7 +80,10 @@ Commandes :
 
 ## 3. Règles du vol, sans affichage
 
-- [ ] ⏳ 3.1 Créer `custom-tools/DbzLegendsGame/` et ses tests, les types de données et la copie de la DLL par le convertisseur (design, décisions 1 et 2). Validation : builds ; le projet généré se charge avec la DLL ; les données se relisent.
+- [x] ✅ 3.1 Créer `custom-tools/DbzLegendsGame/` et ses tests, les types de données et la copie de la DLL par le convertisseur (design, décisions 1 et 2). Validation : builds ; le projet généré se charge avec la DLL ; les données se relisent.
+  - Fait : `DbzLegendsGame.dll` copiée à côté du fichier de projet, `GameplayDllName` écrit. Deux documents dans `Battle/` : `flight-settings.typeddata` et `fighter-flight.typeddata`. 387 tests du convertisseur réussis ; conversion complète sans erreur.
+  - Un schéma s'inscrit sur le gestionnaire d'assets du projet, que le plugin ne reçoit pas : le script qui lira les données (tâche 5.1) appellera `BattleData.Register` une seule fois.
+  - Limites, positions, caméra, nuages et délais d'appui seront écrits dans leurs propres assets, aux tâches 4.3 et 5.1 à 5.4.
 - [ ] ⏳ 3.2 Écrire le ki, l'aura, la charge et l'épuisement (specs du même nom). Validation : tests des durées et des coûts à 30, 60 et 144 images par seconde.
 - [ ] ⏳ 3.3 Écrire les états et la direction voulue : avancer, reculer, esquiver (design, décisions 3 et 4). Validation : tests contre les trajectoires mesurées du design, à 30, 60 et 144 images par seconde.
 

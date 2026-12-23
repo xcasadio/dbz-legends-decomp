@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework;
 
 namespace DbzLegendsConverter;
 
-/// <summary>Writes the whole CasaEngine project: the title screen, the empty world it opens over, the battle arenas, the fighters, the catalog and the project file.</summary>
+/// <summary>Writes the whole CasaEngine project: the title screen, the empty world it opens over, the battle arenas, the fighters, the gameplay assembly, the catalog and the project file.</summary>
 public static class ProjectWriter
 {
     public const string ProjectName = "DbzLegends";
@@ -34,14 +34,17 @@ public static class ProjectWriter
             WriteEmptyWorld();
             BattleArenaWriter.Write(arenas, battleConstants);
             FighterWriter.Write(fighters, battleConstants);
-            BattleFlightWriter.Write(flight);
+            BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
             EditorAssetCatalogService.Save();
+
+            GameplayAssembly.CopyTo(fullOutput);
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);
             ProjectSettingsHelper.Save(projectFile, new ProjectSettings
             {
                 WindowTitle = "Dragon Ball Z Legends",
                 ProjectName = ProjectName,
+                GameplayDllName = GameplayAssembly.FileName,
                 FirstWorldLoaded = WorldRelativePath,
                 FirstScreenName = TitleScreenUiWriter.ScreenName,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,

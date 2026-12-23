@@ -6,6 +6,8 @@
     <Project Path="../CasaEngineMonogame/MGUI/MGUI.Shared/MGUI.Shared.csproj" />
   </Folder>
   <Project Path="../DbzLegendsAnalyser/PsxFormats/PsxFormats.csproj" />
+  <Project Path="../DbzLegendsGame/DbzLegendsGame/DbzLegendsGame.csproj" />
+  <Project Path="../DbzLegendsGame/DbzLegendsGame.Tests/DbzLegendsGame.Tests.csproj" />
   <Project Path="DbzLegendsConverter/DbzLegendsConverter.csproj" />
   <Project Path="DbzLegendsConverter.Tests/DbzLegendsConverter.Tests.csproj" />
 </Solution>
