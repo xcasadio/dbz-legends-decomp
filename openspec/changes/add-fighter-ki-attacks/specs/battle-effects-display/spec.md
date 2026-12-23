@@ -17,9 +17,9 @@ Preuve : `UpdateFighterAura` 0x800340A8, `DriveFighterAura` 0x8004FD24. Niveau :
 
 ### Requirement: Mouvement de l'aura
 
-L'aura SHALL tourner à 280° par seconde, apparaître en 0,15 s et disparaître en 0,50 s.
+L'aura SHALL tourner à 280° par seconde et disparaître en 0,50 s. La forme couchée SHALL apparaître en 0,15 s, puis montrer derrière le combattant une traînée qui s'allonge jusqu'à la longueur de l'aura. La forme debout SHALL apparaître avec une impulsion.
 
-Preuve : 0x800340A8. Niveau : CERTAIN.
+Preuve : 0x800340A8, 0x800326AC, 0x80032C24, 0x80033564, 0x800338E0. Niveau : CERTAIN.
 
 #### Scenario: Extinction
 
@@ -74,7 +74,7 @@ Preuve : `FUN_8004d32c`, `FUN_8004d694`, `FUN_8004d9f4`, `FUN_8004d574`, effets 
 
 Un effet demandé par une animation SHALL naître à l'instant de son événement. La fumée des attaques 0x24 et 0x25 SHALL apparaître seulement quand le combattant est au sol.
 
-Preuve : effets 5, 6, 14 et 18, flux 0x19, 0x24 et 0x25. Niveau : CERTAIN, sauf les conditions de la poussière dans les déplacements : PROBABLE.
+Preuve : effets 5, 6, 14 et 18, flux 0x19, 0x24 et 0x25. Niveau : CERTAIN, conditions de la poussière comprises (tâche 1.1).
 
 #### Scenario: Attaque en l'air
 

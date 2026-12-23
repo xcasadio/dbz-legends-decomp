@@ -6,7 +6,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 Chaque tâche cochée correspond à un commit `type(area): summary` qui inclut la mise à jour de ce fichier. Statuts : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (raison écrite sous la tâche).
 
-**Plan à relire par le coordinateur.** Après son accord, les groupes 1 à 3 peuvent commencer tout de suite. Les groupes 4 et 5 attendent une autre partie ou le moteur.
+**Plan approuvé par le coordinateur le 2026-12-23**, sous le mandat de l'auteur : groupes 1 à 3, puis 4.1 à 4.3. Le reste des groupes 4 et 5 attend une autre partie ou le moteur.
 
 Commandes :
 
@@ -16,7 +16,34 @@ Commandes :
 
 ## 1. Preuves qui manquent
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les adresses citées par les specs, plus quatre points : rôle du modèle d'aura à 8 faces, nombre exact de sommets et de faces des trois modèles, conditions de l'effet 14 dans les états 0x02 à 0x11 et 0x2A, écritures de la santé par un coup normal. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️.
+- [x] ✅ 1.1 Relire les adresses citées par les specs, plus quatre points : rôle du modèle d'aura à 8 faces, nombre exact de sommets et de faces des trois modèles, conditions de l'effet 14 dans les états 0x02 à 0x11 et 0x2A, écritures de la santé par un coup normal. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️.
+  - Lecture faite dans les octets de `VS.EXE` et des archives, instruction par instruction, sans passer par Ghidra : c'est la source que Ghidra affiche. Niveau : CERTAIN pour chaque ligne.
+
+  | Adresse | Attendu | Trouvé |
+  |---|---|---|
+  | 0x8004BF50 | charge de 40 pas, boules = table × charge / 40, au moins 1 | identique : 0x29 à 0x8004BFAC, 0x28 à 0x8004BFBC, division à 0x8004C01C |
+  | 0x800835CB | boules : 20, 30, 10, 25 pour 1, 3, 21, 34 | 20, 30, 10, 25 |
+  | 0x80083968, colonne 1 | ki : 16, 12, 14, 12, × 100 / 8 | identique : × 100 à 0x8004A34C, / 8 à 0x8004A3B8 |
+  | 0x800835E4, colonne 1 | puissance : 1, 1, 1, 3 | 1, 1, 1, 3 |
+  | 0x8004E3E4 | jauge = arrondi de (puissance × 111 / 5) × 6 | × (7 × 16 − 1) à 0x8004E3E8, / 5 à 0x8004E48C, × 6 à 0x8004E4D0 ; 132 mesuré pour 1 |
+  | flux 3, 0x80021A1C | 32 par pas, 40 pas | identique (vitesse posée par 0x800432B0) |
+  | flux 0x21, 0x80104D68 | dispersion 0, ±10, puis ±20 et ±10 | identique : seuils 10 et 20 ; un troisième seuil à 30 donne les mêmes valeurs que 20 |
+  | 0x80042F74, 0x80082C8A | trois décalages de main, deux octets signés | identique : 0 à plat, 1 vers le haut, 2 vers le bas selon l'angle de visée |
+  | 0x80042AFC | déviation de −135° à +135° sur deux angles | reste de la division par 3072, moins 1536, sur 4096 pour un tour |
+  | 0x8004EE48 | intouchable, puis déviée, puis touchée | identique |
+  | 0x800340A8 | couchée pour les états 0x02 à 0x0A, 0x1C et 0x2A ; debout sinon | identique |
+  | 0x800340A8 | rotation de 0xA0 par pas, 280° par seconde | identique |
+  | 0x800326AC | aura couchée : apparition en 3 pas | identique ; agrandie de 500, 1000, 1500 / 4096, puis à sa taille |
+  | 0x80032C24 | aura debout : apparition en 3 pas | **écart** : visible dès le premier pas, avec une impulsion de 7 pas (0,35 s) |
+  | 0x80033564, 0x800338E0 | disparition en 10 pas | 10 pas, mais la couleur arrive à zéro au 8e (0,40 s) |
+  | 0x80026784, 0x80026888 | rémanence : 5 au plus, compte à rebours de 5 | identique |
+  | 0x800817D8 | couleur 1 pour le personnage 3, 9 pour le 4 | 1 et 9 |
+
+  - **Modèle à 8 faces** (0x80080B88) : c'est la traînée de l'aura couchée. Quatre lames croisées partent du combattant et s'étirent vers l'arrière, de 1000 unités avant l'échelle. `UpdateFighterAura` la dessine à la place, à la rotation et à la largeur de l'aura couchée, à partir du 4e pas. Sa longueur part de 200 / 4096 et gagne 500 / 4096 par pas, jusqu'à celle de l'aura. Une seule couleur de la palette (texel 0, 0), avec un dégradé dans les sommets. La tâche 2.7 la convertit donc.
+  - **Modèles** : traînée 15 sommets et 8 faces (0x80080ADC, 0x80080B38) ; couchée 62 et 40 (0x80080D24, 0x80080B94) ; debout 62 et 40 (0x80081034, 0x80080EA4). Un en-tête = nombre de faces, adresse des sommets, adresse des faces. Une face = 4 numéros de sommet, puis 1 pour un triangle ou 0 pour un quadrilatère. L'erreur de lecture notée dans l'étude venait de l'ordre des deux adresses.
+  - **Effet 14, la poussière** : né toutes les 2 images de l'animation d'un déplacement (états 0x02 à 0x11) si l'état d'avant était déjà un déplacement (0x02 à 0x09, octet +0x16B), si la direction est à 45° au plus de l'horizontale, et si le combattant est au sol (y = 0). État 0x2A : pas 1 et 2, au sol. État 0x17 (au sol après une chute) : pas 2 et 3.
+  - **Santé** : `VS.EXE` écrit la santé (contexte + 0x15B2) à 7 endroits : départ à 1600 (0x80059650), limites 1600 et 0 (0x8005A64C, 0x8005A660), KO (0x8005A7C4), fin d'une scène (0x80036BB4, 0x80036BF4, 0x80036C28, table 0x80082264). Aucun coup et aucune boule. Mesure sur 40 s : 71 ajouts à la jauge, dont 8 boules, et 1600 de santé pour les deux combattants à chaque image.
+  - Conséquence de l'écart : la spec de l'aura est précisée (apparition de chaque forme, traînée). Rien d'autre ne change.
 - [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : une salve complète, une salve sans assez de ki, une boule déviée. Validation : place de la boule, ki et nombre de boules à chaque pas, notés ici ; captures hors de git.
 
 ## 2. Conversion

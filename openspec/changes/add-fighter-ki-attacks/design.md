@@ -59,7 +59,7 @@ Preuve : flux 0x800217F0, groupes 0x8007F8E8, suites 0x8007FC14, 0x8007FC5C et 0
 ### L'aura et la rémanence dans le jeu
 
 - **Aura** (`UpdateFighterAura` 0x800340A8, `DriveFighterAura` 0x8004FD24). Deux formes : couchée dans le sens du vol, ou debout. Texture 64×64 à 0x80081828, 10 palettes à 0x80081910, couleur par personnage à 0x800817D8. Tailles et hauteurs : 0x800811C0 et 0x800812F8 couchée, 0x8008125C et 0x80081568 debout. Mélange additif. CERTAIN.
-- **Mouvement de l'aura** : 280° par seconde, apparition en 0,15 s, disparition en 0,50 s. Une impulsion d'échelle au début des attaques 0x13, 0x14 et 0x23 à 0x28. CERTAIN.
+- **Mouvement de l'aura** : 280° par seconde, apparition en 0,15 s (couchée) ou d'un coup avec une impulsion (debout), disparition en 0,50 s. Une impulsion d'échelle au début des attaques 0x13, 0x14 et 0x23 à 0x28. CERTAIN.
 - **Rémanence** (`SpawnFighterAfterimage` 0x80026784, dessin 0x80026888) : une image figée par pas pendant 4 pas, 5 au plus par combattant. Gris 128, 96, 64, 32, 0. La seconde palette des 36 archives a les mêmes couleurs que la première, marquées semi-transparentes ; le mélange est additif. CERTAIN.
 
 ## Goals / Non-Goals
@@ -157,14 +157,15 @@ Le convertisseur écrit la forme couchée et la forme debout, avec les couleurs 
 
 - la forme : couchée dans le sens du vol pendant un déplacement, debout sinon ;
 - la rotation : 280° par seconde ;
-- l'apparition en 0,15 s et la disparition en 0,50 s ;
+- l'apparition : 0,15 s pour la forme couchée, une impulsion pour la forme debout ; la disparition en 0,50 s ;
+- la traînée de la forme couchée, qui s'allonge ;
 - l'impulsion au début d'une attaque avancée.
 
 **Impulsion.** Le jeu ajoute une vitesse d'échelle à chaque pas et lui retire 300. L'échelle suit donc une parabole. Le script calcule cette courbe selon le temps, avec les mêmes valeurs. Le résultat ne dépend pas de la cadence.
 
 La charge de ki éteint l'aura et montre la flamme et les éclairs, comme dans le jeu.
 
-Le petit modèle à 8 faces n'est converti que si la tâche 1.1 trouve son rôle.
+Le petit modèle à 8 faces est la traînée de la forme couchée (tâche 1.1) : il est converti aussi.
 
 Règle moderne : modèle, matériau additif et animation procédurale, sans exception dans le moteur.
 
