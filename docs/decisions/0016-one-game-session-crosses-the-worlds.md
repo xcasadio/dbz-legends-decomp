@@ -1,4 +1,4 @@
-# ADR-0014: One game session crosses the worlds and carries the battle configuration
+# ADR-0016: One game session crosses the worlds and carries the battle configuration
 
 - **Status**: Accepted
 - **Date**: 2026-12-23
