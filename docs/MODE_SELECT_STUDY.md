@@ -5,14 +5,13 @@
 - `S` désigne `custom-tools/DbzLegendsAnalyser/DbzLegendsRemaster`, `CE` le moteur CasaEngine (checkout `ce-rebinding`, commit `b2526a6a7`).
 - Niveaux de preuve : **CERTAIN** (lu dans le code désassemblé ou son port C#, les octets ou l'image), **PROBABLE** (déduit), **INCONNU**.
 - Sans autre mention, les adresses sont dans SELECT.EXE, et les positions sont le coin haut gauche dans l'écran de 320×240.
-- Les durées en secondes valent « images / 59,826 ». Un tour de boucle par balayage est **mesuré** pour l'écran Options ([OPTIONS_AND_SAVE_STUDY.md](OPTIONS_AND_SAVE_STUDY.md), §1.4). Le menu de mode appelle le même `DrawFrame @ 0x800344A4`, mais n'est pas mesuré : ses nombres d'images sont **CERTAINS**, ses durées en secondes **PROBABLES**.
+- Les durées en secondes valent « images / 59,826 », la cadence retenue pour Options ([OPTIONS_AND_SAVE_STUDY.md](OPTIONS_AND_SAVE_STUDY.md), §1.4). Le menu de mode avance d'une image par balayage : **mesuré** (§8).
 
 ## Reprise
 
-- **Fait** : étude du menu ; inventaire des écrans suivants ; plan rédigé.
+- **Fait** : étude du menu ; mesures dans l'émulateur (§8) ; inventaire des écrans suivants ; plan rédigé.
 - **En cours** : rien.
-- **Prochaine étape** : réponses de l'auteur aux questions du plan, puis mesures du §8.
-- **Bloqué** : aucune mesure dans l'émulateur. Il était pris par une autre session aux deux contrôles du 2026-12-23.
+- **Prochaine étape** : réponses de l'auteur aux questions du plan.
 
 ## 1. Ordre des écrans
 
@@ -51,7 +50,7 @@ SLPS_003.55 → MOVIE.EXE → TITLE.EXE ──Start──→ SELECT.EXE : menu d
 
 ## 3. Images
 
-Toutes viennent de `SUB/USAGI.B`, déjà lu par `UsagiBLoader`. Les positions ont été recalculées en rejouant le code porté, puis comparées à [tasks/SELECT_EXE_RENDERING.md](tasks/SELECT_EXE_RENDERING.md) : identiques. L'écran recomposé est lisible et cohérent. **CERTAIN**, sauf la comparaison avec une capture, qui manque.
+Toutes viennent de `SUB/USAGI.B`, déjà lu par `UsagiBLoader`. Les positions ont été recalculées en rejouant le code porté, puis comparées à [tasks/SELECT_EXE_RENDERING.md](tasks/SELECT_EXE_RENDERING.md) : identiques. Une capture du jeu montre la même composition (§8). **CERTAIN**.
 
 | Élément | Sprite | Page, u, v | Taille | Palette | Position au repos |
 |---|---|---|---|---|---|
@@ -77,7 +76,7 @@ Toutes viennent de `SUB/USAGI.B`, déjà lu par `UsagiBLoader`. Les positions on
 
 ### 4.1 Entrée : 108 images, 1,805 s
 
-`BuildModeMenuScreen @ 0x8002EA8C`, `S/SELECT_EXE/MenuIntro.cs`. **CERTAIN** en images. Les temps sont donnés depuis le début de l'entrée.
+`BuildModeMenuScreen @ 0x8002EA8C`, `S/SELECT_EXE/MenuIntro.cs`. **CERTAIN**, mesuré et comparé image par image (§8). Les temps sont donnés depuis le début de l'entrée.
 
 | Temps | Images | Ce qui se passe |
 |---|---|---|
@@ -100,15 +99,15 @@ Toutes viennent de `SUB/USAGI.B`, déjà lu par `UsagiBLoader`. Les positions on
 
 | Moment | Images | Effet |
 |---|---|---|
-| Validation | 0 à environ 33 (0 à 0,55 s) | Les boules arrêtent de tourner et s'écartent, 8 px par image, jusqu'à sortir. La durée dépend de leur position. |
+| Validation | 0 à environ 33 (0 à 0,55 s) ; Options commence 19 et 36 balayages après l'appui dans les deux relevés | Les boules arrêtent de tourner et s'écartent, 8 px par image, jusqu'à sortir. La durée dépend de leur position. |
 | Vers Options | 32 (0,535 s) | `BuildOptionsScreen @ 0x8002B2DC` : le titre monte de 128 px, les lignes partent de 256 px à gauche, le portrait et le panneau de 128 px à droite, pendant que l'écran Options entre. |
 | Retour (Croix) | 32 (0,535 s) | `UnwindOptionsScreen @ 0x8002BCBC` : chemin inverse, sans rejouer l'entrée. Les boules repartent du rayon 250. |
 
-**CERTAIN** en images. Les 32 images d'entrée et de sortie d'Options sont mesurées.
+**CERTAIN**. Les 32 images d'entrée et de sortie d'Options sont mesurées.
 
 ### 4.4 Logo et bande dans Options
 
-`BuildOptionsScreen` ne réinitialise que les sprites 1 à `0x13`. Le logo (sprite 0) garde donc sa place, et la bande est copiée du sprite `0x28` au sprite `0x3B`, puis remise à la sortie (`S/SELECT_EXE/SELECT_EXE_exe.cs:565-600`). Le logo et la bande restent donc **PROBABLEMENT** visibles dans Options. L'écran Options généré ne les a pas. À confirmer par une capture (§8).
+`BuildOptionsScreen` ne réinitialise que les sprites 1 à `0x13`. Le logo (sprite 0) garde donc sa place, et la bande est copiée du sprite `0x28` au sprite `0x3B`, puis remise à la sortie (`S/SELECT_EXE/SELECT_EXE_exe.cs:565-600`). Une capture d'Options au repos les montre, le logo en bas à droite et la bande à x 40, derrière les lignes. **CERTAIN**. L'écran Options généré ne les a pas.
 
 ## 5. Musique
 
@@ -144,18 +143,25 @@ Tout ce que demande le menu existe déjà. **Aucun changement du moteur n'est n�
 | Ligne présente selon la progression | aucune condition dans un écran en données | à traiter avec la progression |
 | Manette 2 | `add-ui-input-for-every-gamepad` | tâche 6.3 de `add-options-menu-and-saves` |
 
-## 8. Mesures à faire
+## 8. Mesures (2026-12-23)
 
-Aucune ne change le plan. Méthode : §1.4 de l'étude Options (script Lua, point de sauvegarde 4, copie privée de la configuration), sous le verrou de l'émulateur. Sprites à `0x800654EC`, pas de 36 octets, x et y à +4 et +6.
+Méthode du §1.4 de l'étude Options : PCSX-Redux en `-no-ui -dynarec`, copie privée de la configuration et des cartes, script Lua, point de sauvegarde 4 (écran titre). À chaque balayage, le script copie les sprites (`0x800654EC`, pas de 36 octets). Deux relevés. Aucun point de sauvegarde n'a été écrit, et les fichiers de l'émulateur sont identiques avant et après (15 empreintes SHA-256).
 
-1. Nombre de balayages de l'entrée. Attendu : 108.
-2. Balayages par tour de boucle au repos. Attendu : 1.
-3. Sortie des boules depuis deux positions différentes. Attendu : 0 à environ 33.
-4. Capture du menu au repos, pour la comparaison d'images.
-5. Capture d'Options au repos : logo et bande visibles ou non (§4.4).
-6. Temps noir entre la fin du fondu du titre et la première image du menu, et début de la musique par rapport à l'entrée. Ce temps vient du chargement du disque : il est noté, pas recréé.
+| Mesure | Relevé 1 | Relevé 2 |
+|---|---|---|
+| Entrée du menu, de la première image aux boules | 108 balayages | 108 balayages |
+| Menu au repos : balayages sans mouvement, sur 100 | 0 | 0 |
+| De l'appui sur Rond à la première image d'Options | 19 balayages (0,318 s) | 36 balayages (0,602 s) |
+| Entrée d'Options | 32 balayages | 32 balayages |
+| Lecture de la piste 3 demandée avant la première image du menu | 24 balayages (0,40 s) | 24 balayages (0,40 s) |
+| De l'appui sur Start à la première image du menu, fondu compris | 1 165 balayages (19,5 s) | 1 164 balayages (19,5 s) |
+
+- **Entrée comparée image par image** : visibilité, position et échelle des 80 premiers sprites, sur les 108 images du relevé 1. Aucun écart avec le code porté rejoué. Les positions et les durées du §4.1 sont donc celles du jeu.
+- **Captures** du menu et d'Options au repos : même composition que le §3. Le logo et la bande sont visibles dans Options (§4.4). Au retour, オプション est bien choisie.
+- Les 19,5 s avant le menu viennent surtout du chargement du disque dans l'émulateur. Elles sont notées, pas à recréer.
+- La partie mesurée n'a pas le bit `0x2` de `0x801FF018` (valeur `1`) et son palier est 0 : trois lignes, comme décrit au §2.
 
 ## 9. Ce qui reste INCONNU
 
-- La durée réelle, en secondes, de l'entrée du menu et des boules (§8, points 1 à 3).
+- L'instant exact où la musique s'entend : seule la demande de lecture est mesurée.
 - Le nom japonais et l'image de chaque ligne des écrans du §6.
