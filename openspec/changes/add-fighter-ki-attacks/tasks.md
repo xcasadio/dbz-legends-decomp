@@ -98,7 +98,8 @@ Commandes :
   - Un coup passe par `IHitResolver` (contrat commun) : il n'y a pas d'événement `KiBlastHit`.
 - [x] ✅ 3.3 Brancher la recherche de contact sur `PhysicsWorld.ShapeSweep`. Validation : test avec un vrai monde physique, une cible et un sol, à 10 et 144 images par seconde.
   - Les arènes n'ont encore aucun volume de collision : dans une arène, une boule ne s'arrête donc pas au sol.
-- [ ] ⏳ 3.4 Écrire les courbes de l'aura : apparition, disparition, rotation, impulsion. Validation : tests contre les valeurs du jeu calculées pas à pas, et résultat égal aux trois fréquences.
+- [x] ✅ 3.4 Écrire les courbes de l'aura : apparition, disparition, rotation, impulsion. Validation : tests contre les valeurs du jeu calculées pas à pas, et résultat égal aux trois fréquences.
+  - Les valeurs suivent le temps écoulé depuis le dernier changement.
 
 ## 4. Affichage
 
