@@ -34,7 +34,7 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 - [x] ✅ 2.2 `AdpcmDecoder` : décodage, fin et début de boucle.
   - Les arrondis suivent `PsxSpu` du moteur, contrôlé par des captures de console (ADR-0084 du moteur).
   - Validation : build ; `PsxFormats.Tests` sur les cinq filtres, une boucle, une fin anticipée ; sur le disque, moins de 10 points saturés dans `ABTL.B`, `ATB.B` et `CHSE.B`. Commit : `feat(psxformats): …`.
-- [ ] ⏳ 2.3 `SeqLoader` : événements, tempo, points de boucle.
+- [x] ✅ 2.3 `SeqLoader` : événements, tempo, points de boucle.
   - Validation : build ; `PsxFormats.Tests` sur une séquence fabriquée et sur les 19 du disque, comparées aux durées et aux débuts de boucle de l'étude. Commit : `feat(psxformats): …`.
 
 ## 3. Bruitages et voix
