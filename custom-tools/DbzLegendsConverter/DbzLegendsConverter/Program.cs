@@ -35,7 +35,7 @@ public static class Program
             // The timeline checks that the constants make whole states, and the Start bit that the exit is on Start;
             // checked here so that nothing is written on refusal.
             TitleScreenTimeline.From(titleConstants);
-            TitleScreenCutsceneWriter.StartButton(titleConstants);
+            TitleScreenUiWriter.StartButton(titleConstants);
         }
         catch (InvalidDataException exception)
         {
