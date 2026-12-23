@@ -113,8 +113,14 @@ Mode 1 also uses wider bounds, ±20000 (0x800512CC).
 5 "COM" (all other cases). `RunSubScreenTransitionTask` 0x80029200 fades to white and loads `SUB/VSEXT.B`. The task
 0x800313F4 shows a picture of the fighters, and "1P", "2P" or "COM" above "WIN".
 
-- The words slide and widen into place while a white flash fades: 4 pictures, then about 8 steps. The rate of `VS.EXE`
-  on this screen was not measured: PROBABLE about 0.2 s at 59.826 pictures per second.
+- Entry of the words, measured: one step every 3 vertical blanks (0.05 s). The two words start 128 pixels away from their
+  place vertically and come closer by 16 a step, while their scale value goes from 4096 to 0 by 512: 8 steps, 0.4 s. The
+  white tint goes from 128 to 0 by 16, from step 5 to step 12: the entry ends after 0.6 s.
+- Method: PCSX-Redux without a window, a Lua listener on the vertical blank, a save state in a battle, and the state of the
+  hand-back task forced at vertical blank 5, then 48. Both runs give the same values, step by step.
+- Places on the 320×240 screen: "1P" and "2P" at 134, 72; "COM" at 112, 72; "WIN" at 96, 120.
+- The console shows the whole picture about 7 pixels to the left, with a black strip at the right from x = 313. This
+  comes from its display setting; the project does not reproduce it.
 - Music: track 5 of the disc (`FUN_800605d8(4, 5)`), played once: the flag 2, which plays a track again, is not set.
   Its file ends with `(3).wav`, by the rule "file (n) is track n + 2" of [OPTIONS_AND_SAVE_STUDY.md](OPTIONS_AND_SAVE_STUDY.md).
 - START on either pad fades to white and leads to `TITLE.EXE` (`RunExitToExecutableTask` 0x80031B5C, destination 3).

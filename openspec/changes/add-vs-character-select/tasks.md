@@ -19,7 +19,7 @@ Les branches des menus et du combat sont réunies depuis le 2026-12-23 : 2.4 et 
 ## 1. Étude
 
 - [x] ✅ 1.1 Étudier `SELECT.EXE`, `VS.EXE` et `VSEXT.B`, écrire `docs/VS_SELECT_STUDY.md` et ce plan. Validation : `openspec validate add-vs-character-select --strict`.
-- [ ] ⏳ 1.2 Mesurer dans PCSX-Redux l'entrée de l'écran de résultat, et comparer une capture du choix des équipes aux positions de l'étude. Validation : deux relevés identiques, notés dans l'étude avec la méthode.
+- [x] ✅ 1.2 Mesurer dans PCSX-Redux l'entrée de l'écran de résultat, et comparer une capture du choix des équipes aux positions de l'étude. Validation : deux relevés identiques, notés dans l'étude avec la méthode. **Fait le 2026-12-23** : deux relevés identiques, entrée de 0,6 s ; positions, tailles, pages et palettes des deux menus égales à l'étude.
 
 ## 2. Données et images du convertisseur
 
@@ -66,6 +66,5 @@ Aucune question en attente. Réponses du coordinateur, 2026-12-23 :
 
 Le PC a été redémarré pendant 1.2, 2.1 et 2.2. Reste à faire :
 
-- **1.2, mesures faites, étude à écrire.** Deux relevés identiques de l'écran de résultat (`0x800313F4`), lancés aux images 5 et 48 après la sauvegarde 3, dans PCSX-Redux sans fenêtre : un pas toutes les 3 images verticales, soit 0,05 s. Écart vertical 128 → 0 par pas de 16 px et échelle 4096 → 0 par pas de 512, en 8 pas (0,4 s). Teinte 128 → 0 par pas de 16, du cinquième au douzième pas (0,6 s en tout). Le choix du mode et celui des équipes ont été relevés dans le tableau de sprites `0x800654EC` ; reste à comparer ces valeurs à l'étude et à y écrire la méthode. Scripts et relevés : `%TEMP%/vs-select-f/emu`.
 - **2.3, pas commencée.**
 - **Tests** : `testhost.exe` se figeait au lancement sur cette machine. Contournement : lancer `dotnet vstest` sur une copie de la sortie sans `testhost.exe`.

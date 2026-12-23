@@ -25,13 +25,13 @@ Détails, tables et adresses : `docs/VS_SELECT_STUDY.md`, écrite avec ce plan.
 | À deux joueurs, chacun remplit sa ligne en même temps. Sinon, le joueur 1 remplit les deux : **il choisit l'équipe de l'IA** | 0x80031E98 | CERTAIN |
 | Aucun nom affiché, aucun son joué. La musique du menu continue | 0x80031E98 ; appelants de 0x80025088 | CERTAIN |
 | 35 personnages dans la liste, 38 en combat. Il manque 11, 19 et 38, qui ont **le même visage** que 10, 9 et 13 | 0x800206CC, 0x80083320, octets de `FACE.B` | CERTAIN |
+| Les mots de l'écran de résultat arrivent en 0,4 s, et le voile blanc finit à 0,6 s | mesuré deux fois dans PCSX-Redux (tâche 1.2) | CERTAIN |
 | La liste s'allonge avec 0x801FF002, la progression du mode histoire | 0x80055A68 et les écritures de la valeur | CERTAIN |
 | L'arène est **toujours la quatrième** : le tirage part d'une valeur fixe | `VS.EXE` 0x800621AC, 0x800623EC ; deux sauvegardes d'état | CERTAIN |
 | Après le combat, un écran montre « 1P WIN », « 2P WIN » ou « COM WIN », avec la piste 5. START ramène au **titre**. Pas de revanche | 0x800578E0, 0x80029200, 0x800313F4 ; `VSEXT.B` décodé et regardé | CERTAIN |
 
 ## Points non prouvés
 
-- **PROBABLE** : l'entrée des mots de l'écran de résultat dure environ 0,2 s. Sa cadence n'a pas été mesurée (tâche 1.2).
 - **INCONNU** : où les autres modes du jeu utilisent les entrées 11, 19 et 38. Sans effet ici.
 - **Non vérifié** : aucun autre tirage ne passe entre le départ du hasard et le choix de l'arène. Le résultat concorde avec les sauvegardes d'état.
 - **Hypothèse** : une classe de la DLL peut garder un service pendant un changement de monde par `CasaEngineGame.Services`. La tâche 3.4 le vérifie.
