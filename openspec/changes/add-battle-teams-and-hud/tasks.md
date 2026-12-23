@@ -55,8 +55,10 @@ Commandes :
   - Fait : 31 valeurs contrôlées instruction par instruction, multiplicateurs lus pour les deux équipes, ordre des instants du K.-O. vérifié. La santé affichée est à 0x8005B1BC ; design et spec corrigés.
 - [x] ✅ 2.4 Écrire les types et schémas de données (`battle-rules`, `battle-hud-settings`, `default-battle`), et les documents du convertisseur. Validation : les documents générés se relisent ; durées en secondes contrôlées.
   - Fait : trois documents. Les niveaux de musique sont relatifs, car les fichiers ont déjà le volume du combat. Le combat par défaut (1, 2, 3 contre 4, 5, 6, arène 4) est un choix du projet.
-- [ ] ⏳ 2.5 Écrire la planche des portraits et ses 114 sprites. Validation : tests du nombre, des tailles et du lien avec le numéro du personnage ; empreintes comparées à un décodeur écrit à part.
-- [ ] ⏳ 2.6 Écrire la planche de l'affichage et ses sprites, avec leurs palettes, et les deux dégradés de la jauge. Validation : tests des découpes et des couleurs bleue et rouge ; planche regardée ; conversion complète sans fichier dans git ; `docs/DBZ_LEGENDS_CONVERTER.md` à jour.
+- [x] ✅ 2.5 Écrire la planche des portraits et ses 114 sprites. Validation : tests du nombre, des tailles et du lien avec le numéro du personnage ; empreintes comparées à un décodeur écrit à part.
+  - Fait : 38 têtes de 3 dessins. Planche regardée (vérifié par la session) ; empreintes égales à celles du décodeur Python écrit à part.
+- [x] ✅ 2.6 Écrire la planche de l'affichage et ses sprites, avec leurs palettes, et les deux dégradés de la jauge. Validation : tests des découpes et des couleurs bleue et rouge ; planche regardée ; conversion complète sans fichier dans git ; `docs/DBZ_LEGENDS_CONVERTER.md` à jour.
+  - Fait : découpes, palettes et dégradés testés ; planche regardée (vérifié par la session). Conversion complète du vrai disque en 59 s, hors du dépôt.
 
 ## 3. Règles sans affichage
 

@@ -14,10 +14,13 @@ public sealed class ConverterInputs
     /// <summary>The picture that holds the shadow of the fighters.</summary>
     public static readonly string EffectPicture = Path.Combine("CHR_DATA", "EFF_AUTO.B");
 
+    /// <summary>The heads of the fighters in a battle, and the pictures of its display.</summary>
+    public static readonly string FacePicture = Path.Combine("CHR_DATA", "FACE.B"), BattleHudPicture = Path.Combine("CHR_DATA", "OV_CHR_A.B");
+
     /// <summary>Every file with a fixed name. The music of the menus and the fighter archives are found from others.</summary>
     public static readonly IReadOnlyList<string> RequiredFiles =
     [
-        TitleExe, TitleB, SelectExe, BootExe, UsagiB, VsExe, EffectPicture,
+        TitleExe, TitleB, SelectExe, BootExe, UsagiB, VsExe, EffectPicture, FacePicture, BattleHudPicture,
         .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
         .. BattleSoundSource.RequiredFiles,
     ];

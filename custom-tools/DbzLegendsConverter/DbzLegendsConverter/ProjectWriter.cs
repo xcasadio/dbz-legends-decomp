@@ -18,10 +18,11 @@ public static class ProjectWriter
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
+    /// <param name="hud">The teams and the display of the battles; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
-        BattleFlightSource flight, BattleSoundSource? sounds = null)
+        BattleFlightSource flight, BattleSoundSource? sounds = null, BattleHudSource? hud = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -47,6 +48,8 @@ public static class ProjectWriter
             BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
+            if (hud is not null)
+                BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
             EditorAssetCatalogService.Save();
 
             GameplayAssembly.CopyTo(fullOutput);
