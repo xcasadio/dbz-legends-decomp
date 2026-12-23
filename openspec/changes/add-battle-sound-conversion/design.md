@@ -18,8 +18,16 @@ Les API moteur citées ont été lues dans CasaEngineMonogame. Elles existent da
 | Volume des répliques | 0x3FFF | 0x8005D464 | 34023FFF |
 | Position des 19 séquences | 8 adresses, puis 11 secteurs | 0x8008481C | Table |
 | Secteur de l'en-tête de `BGM.B` | 0xA0 | 0x8005E264 | 244400A0 |
+| Hauteur des répliques | 0x400 | 0x8005D478 | 34020400 |
+| Volume des bruitages en combat | 0x40 | 0x8005EDA0 | 34040040 |
+| Volume de la musique en combat | 0x52 = 82 | 0x8005EDB4 | 34020052 |
+| Voix réservées à la musique | 0x11 = 17 | 0x8005D2B8 | 34040011 |
+| Type de réverbération | 2 | 0x8005D4E4 | 34040002 |
+| Profondeur de réverbération | 5 | 0x8005D790 | 34040005 |
+| Réglages du type 2 | 32 demi-mots | 0x800854D8 | Table |
+| Début de sa zone de travail | 0xFC18 | 0x80085404 | Table |
 
-Trois valeurs sont établies mais l'instruction exacte à contrôler reste à noter (tâche 1.1) : hauteur des répliques 0x400 (candidates 0x8005D444 et 0x8005D478), volume des bruitages 0x40 (candidate 0x8005D978), volume de musique 82.
+Contrôle : les registres sonores des états sauvegardés contiennent les mêmes réglages de réverbération (0xFC18, volume 0x50A) et le volume principal au maximum (0x3FFF).
 
 ## Goals / Non-Goals
 

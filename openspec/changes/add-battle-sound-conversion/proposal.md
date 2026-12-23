@@ -65,6 +65,8 @@ Aucune.
 
 ## Questions pour l'auteur
 
+**Réponse de l'auteur (2026-12-23) : plan approuvé, avec les options recommandées pour les trois questions.** Le début de boucle des sons courts est ajouté au moteur dans un changement à part, `add-resident-sound-loop-start` (CasaEngineMonogame). Ce changement-ci ne l'attend pas.
+
 1. **Bruitages en boucle.** 40 fichiers bouclent ; 29 d'entre eux doivent reprendre après leur attaque, pas au début. Le moteur sait le faire pour une musique, pas pour un bruitage.
    - **Recommandation** : ajouter au moteur le début de boucle des sons courts, dans un changement CasaEngine à part (nom proposé : `add-resident-sound-loop-start`). C'est une fonction courante : Godot l'offre pour ses `.wav`. Le convertisseur écrit la bonne valeur dès maintenant ; le son s'écoute déjà, mais sa boucle repart du début en attendant.
    - Autre choix : deux fichiers par son, une attaque et une boucle. Le code du combat devrait alors les enchaîner lui-même.

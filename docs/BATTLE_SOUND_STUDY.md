@@ -113,7 +113,7 @@ Ne pas prendre la note minimale du ton à la place de la note jouée. Elles diff
 | Super attaques | Donné par le script de la scène | Variable |
 | Musique | 82 sur 127 en combat ; 54 pendant une scène | (volume / 127)², soit 0,42 ; 0,18 |
 
-La musique, elle, suit les volumes et positions de sa banque (`FUN_8006759c`). Elle seule a de la réverbération : type 2, profondeur 5, tons en mode 4. Les tons des bruitages et des voix sont en mode 0.
+La musique, elle, suit les volumes et positions de sa banque (`FUN_8006759c`). Elle seule a de la réverbération : type 2, profondeur 5, tons en mode 4 (mesuré dans les états sauvegardés). Les séquences demandent une profondeur de 30, mais la bibliothèque du jeu ignore cette demande (0x8007010C). La musique utilise au plus 17 voix (0x8005D2B8). Les tons des bruitages et des voix sont en mode 0.
 
 Mesure : dans trois états sauvegardés en combat, l'état du son contient 0x40 pour les bruitages (+0x142 et +0x143). Dans un état pris pendant une super attaque, il contient 0x10.
 
@@ -216,5 +216,4 @@ Points INCONNUS :
 
 - l'usage des séquences 16 à 18 ;
 - le rôle des bruitages 17, 18 et 20 ;
-- l'usage des répliques 0 à 1481 hors des scènes de combat ;
-- l'effet exact des contrôles 98/99 de valeurs 15 et 16, placés en tête des séquences (PROBABLEMENT la réverbération).
+- l'usage des répliques 0 à 1481 hors des scènes de combat.

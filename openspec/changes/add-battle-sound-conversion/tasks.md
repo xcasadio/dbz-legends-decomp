@@ -6,7 +6,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. Message en anglais, `type(area): summary`. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt). Branche : `xcasadio/battle-sound-plan`.
 
-**Plan en attente de l'approbation de l'auteur.** Aucun code avant sa réponse aux trois questions de la proposition.
+**Plan approuvé par l'auteur le 2026-12-23**, avec les options recommandées pour ses trois questions.
 
 Commandes :
 
@@ -14,11 +14,13 @@ Commandes :
 - `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx`
 - `dotnet test` sur `DbzLegendsConverter.Tests` et `PsxFormats.Tests`
 
-Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fabriquées, et ceux qui lisent le disque sont ignorés quand `data/` manque.
+Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fabriquées, et ceux qui lisent le disque le trouvent par `DBZ_LEGENDS_DATA` ou `data/`, comme les tests existants.
 
 ## 1. Preuves et socle
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les trois instructions encore à situer (hauteur des répliques, volume des bruitages, volume de musique), et l'effet des contrôles 98/99 de valeurs 15 et 16.
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, les trois instructions encore à situer (hauteur des répliques, volume des bruitages, volume de musique), et l'effet des contrôles 98/99 de valeurs 15 et 16.
+  - Fait (2026-12-23) : le tableau du design est complet. Les contrôles 15 et 16 sont sans effet : `ContDataEntry` 0x8007003C sort avant de les appliquer (0x8007010C à 0x80070144). Les quatre états sauvegardés le confirment : la réverbération reste celle de l'initialisation (type 2, profondeur 5) alors que la séquence 8 demande 30.
+  - Trouvé en plus dans ces états : les registres sonores donnent la hauteur, le volume et l'enveloppe de chaque voix. Ils servent de référence aux tests.
   - Validation : le tableau du design est complet, et chaque valeur a une seule adresse. Commit : `docs(openspec): …`.
 - [ ] ⏳ 1.2 Ajouter les valeurs du son à `VsExeConstants`, avec le contrôle des instructions.
   - Validation : build du convertisseur ; `DbzLegendsConverter.Tests` avec le vrai `VS.EXE` et avec une instruction modifiée. Commit : `feat(converter): …`.
