@@ -38,7 +38,25 @@ Commandes, reprises de `add-battle-arena-conversion` :
   - Entrée 13 (0x801019D8, la même dans les 36 archives) : aucun lecteur trouvé. Ghidra n'a aucune référence. Un balayage
     du code ne trouve ni construction de cette adresse, ni lecture à +0x34 depuis la table d'un personnage. Les dix autres
     lectures à +0x34 du programme sont dans des fonctions d'effets, de son et de bibliothèque. Son rôle reste PROBABLE.
-- [ ] ⏳ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, capturer un combattant immobile, au sol et en l'air, sous plusieurs angles. Relever la taille à l'écran, les pieds, l'ombre et la durée d'une boucle. Garder les captures hors de git. Validation : valeurs notées ici. Peut se faire pendant la session prévue avant le morceau 3 ; ne bloque que la tâche 4.2.
+- [x] ✅ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, capturer un combattant immobile, au sol et en l'air, sous plusieurs angles. Relever la taille à l'écran, les pieds, l'ombre et la durée d'une boucle. Garder les captures hors de git. Validation : valeurs notées ici. Peut se faire pendant la session prévue avant le morceau 3 ; ne bloque que la tâche 4.2.
+  - Fait (2026-12-23), PCSX-Redux sans fenêtre, sur une copie d'une sauvegarde en plein combat (Goku, `GKN.B`). Le
+    personnage et la caméra sont maintenus en place ; les valeurs sont les coordonnées que le jeu envoie à l'affichage :
+
+    | Mesure | Attendu (design) | Relevé |
+    |---|---|---|
+    | Taille, image de 64×64, caméra à 585 | 64×64 pixels (1 pour 1) | 64×64, inclinaison 22,5° comme 8,8° |
+    | Taille à 1568 | 23,9 pixels | 24×23 |
+    | Pieds au sol, point du sol à la ligne 239 | 3 lignes sous le point, dont 2 affichées | bord bas à 242, soit 3 lignes |
+    | Ombre, caméra à 585 | 42 × 6,4 pixels | 43 × 6, identique à 22,5° et 8,8° |
+    | Ombre en l'air | reste au sol | oui |
+    | Vue | table 0x80082E24 | 15 secteurs sur 16 relevés, aucun écart ; le 16e est la vue de dos, vue à l'angle 0 |
+    | Boucle au sol, 2 images | 0,4012 s | 24 images d'écran, soit 0,4012 s ; 12 par image |
+    | Boucle en l'air, 4 images | 0,4012 s | 24 images d'écran, soit 0,4012 s ; 6 par image |
+
+  - La cadence réelle est donc la cadence visée dans une scène calme. Le combat chargé n'est pas mesuré.
+  - 24 captures, aux 8 angles exacts : au sol, en l'air, et au sol à 8,8°. À l'écran : de dos à 0°, tourné vers la droite
+    dans les vues dessinées, vers la gauche dans les miroirs. Elles sont hors de git, dans
+    `%TEMP%/fighter-7689d9ce/emu`, pour la tâche 4.2.
 - [ ] ⚠️ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit qui contient les trois changements moteur, puis recontrôler leurs formats contre le design (décisions 3 à 7). Validation : les deux builds et tous les tests passent ; l'écran titre et les arènes se chargent comme avant.
   - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations` et `add-sprite-depth-offset`, non archivés. L'auteur a accordé le troisième le 2026-12-23.
 
