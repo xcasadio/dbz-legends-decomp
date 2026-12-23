@@ -26,6 +26,9 @@
     <Compile Include="..\..\DbzLegendsAnalyser\PsxFormats.Tests\VabBuilder.cs" Link="VabBuilder.cs" />
     <!-- The engine's own MGUI desktop without a graphics device, to run the generated screen. -->
     <Compile Include="..\..\CasaEngineMonogame\CasaEngine.Tests\UI\HeadlessUiTestHarness.cs" Link="HeadlessUiTestHarness.cs" />
+    <!-- The arena without a world of the flight tests, for the fights between fighters driven by the game. -->
+    <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\FlightValues.cs" Link="FlightValues.cs" />
+    <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\FlyingBody.cs" Link="FlyingBody.cs" />
   </ItemGroup>
 
   <ItemGroup>

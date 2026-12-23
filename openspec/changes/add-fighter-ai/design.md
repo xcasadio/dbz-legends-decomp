@@ -188,7 +188,7 @@ Règle moderne : un système aléatoire se teste par ses répartitions, avec une
 
 ### 13. Le combat sans affichage
 
-Il vit dans les tests, pas dans la DLL. Il avance en deux temps :
+Il vit dans les tests, pas dans la DLL : ceux du convertisseur, qui lisent les 114 profils dans `VS.EXE`. Il avance en deux temps :
 
 - **Banc simple**, tout de suite : le vrai vol, et un combat minimal écrit pour le test (touché à portée, dégâts fixes, réactions de durée fixe). Il vérifie l'IA, pas l'équilibre.
 - **Combat réel**, quand A, B et E sont là : les vraies règles remplacent le banc simple, qui est supprimé.
