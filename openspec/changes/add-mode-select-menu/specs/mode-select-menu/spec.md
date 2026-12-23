@@ -53,7 +53,7 @@ Preuve : `RunModeMenu @ 0x800283A0`. Niveau : CERTAIN.
 
 Tant que leurs écrans n'existent pas, valider Zキャンペーン ou VSバトル ne SHALL rien changer.
 
-Source : choix provisoire du plan (question Q1), pas un comportement du jeu.
+Source : décision de l'auteur du 2026-12-23 (Q1), provisoire. Ce n'est pas un comportement du jeu.
 
 #### Scenario: Validation de VSバトル
 
@@ -91,7 +91,7 @@ Preuve : `RunModeMenu @ 0x800283A0`, `FUN_80033630`. Niveau : CERTAIN (étude, �
 
 Start sur l'écran titre SHALL ouvrir le menu de mode après le fondu au noir. Sans appui, le titre SHALL s'éteindre à la fin de son délai, puis recommencer, sans ouvrir ni le menu ni Options.
 
-Preuve : `UpdateTitleScreen @ 0x80021E28` (TITLE.EXE). Niveau : CERTAIN pour Start et pour l'absence de passage au menu. Recommencer remplace la démonstration du jeu (question Q2).
+Preuve : `UpdateTitleScreen @ 0x80021E28` (TITLE.EXE). Niveau : CERTAIN pour Start et pour l'absence de passage au menu. Recommencer remplace la démonstration du jeu (décision Q2 de l'auteur).
 
 #### Scenario: Start
 
@@ -107,7 +107,7 @@ Preuve : `UpdateTitleScreen @ 0x80021E28` (TITLE.EXE). Niveau : CERTAIN pour Sta
 
 Valider オプション SHALL jouer la sortie du menu en 0,535 s, puis ouvrir Options. Annuler dans Options SHALL ramener au menu de mode, avec une entrée courte de 0,535 s et la ligne オプション choisie.
 
-Preuve : `BuildOptionsScreen @ 0x8002B2DC`, `UnwindOptionsScreen @ 0x8002BCBC`, `g_ModeMenuCursor @ 0x80055A0C`. Niveau : CERTAIN. Jouer les deux écrans l'un après l'autre est un choix du plan (question Q5).
+Preuve : `BuildOptionsScreen @ 0x8002B2DC`, `UnwindOptionsScreen @ 0x8002BCBC`, `g_ModeMenuCursor @ 0x80055A0C`. Niveau : CERTAIN. Jouer les deux écrans l'un après l'autre est une décision de l'auteur (Q5).
 
 #### Scenario: Aller
 

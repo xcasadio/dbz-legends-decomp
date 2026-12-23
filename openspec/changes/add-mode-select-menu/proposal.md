@@ -12,18 +12,18 @@ Consigne de l'auteur pour ce plan : « il faut implémenter le jeu et les featur
 - L'entrée provisoire du titre vers Options disparaît avec ce changement (Q9 du même changement).
 - Les écrans suivants (choix des combattants, mode histoire) sont inventoriés dans l'étude, mais pas couverts ici.
 
-## Questions pour l'auteur
+## Décisions de l'auteur sur ce plan (2026-12-23)
 
-Le plan est écrit avec l'option A partout. Une autre réponse change la partie indiquée.
+Plan approuvé, option A pour les six questions.
 
-| N° | Question | A (recommandée) | Autre choix | Ce qui change |
-|---|---|---|---|---|
-| Q1 | Que fait Rond sur Zキャンペーン et VSバトル, dont les écrans n'existent pas encore ? | Rien. Les deux lignes sont visibles et se choisissent. | B : VSバトル ouvre provisoirement une arène, quand `add-battle-arena-conversion` sera livré. | Tâche 3.1 |
-| Q2 | Que fait le titre après son délai sans appui ? Le jeu lance une démonstration, qui n'existe pas encore ; aujourd'hui, le projet généré ouvre Options. | Il s'éteint, puis recommence. La démonstration aura son changement. | B : il ouvre le menu de mode, ce que le jeu ne fait pas. | Tâche 3.3 |
-| Q3 | Que fait Croix dans le menu de mode ? | Rien, comme dans le jeu. | B : retour au titre. | Tâche 3.1 |
-| Q4 | Faut-il afficher SPバトル, que le jeu cache jusqu'à son déblocage ? | Non : trois lignes, comme sur une partie neuve. La ligne viendra avec la progression. | B : la montrer tout de suite, sans action. | Tâches 2.2 et 3.1 |
-| Q5 | Dans le jeu, le menu et Options se croisent pendant 0,535 s. Faut-il le reproduire ? | Non : le menu sort (0,535 s), puis Options entre (0,535 s). Les boules s'effacent en fondu pendant la sortie. | B : croiser les deux écrans, ce qui oblige à ouvrir Options avant la fin de la sortie. | Tâche 3.2 |
-| Q6 | Le logo et la bande verticale restent visibles dans Options (capture du jeu, étude §4.4), et l'écran généré ne les a pas. Qui le corrige ? | La session de `add-options-menu-and-saves`, avec une tâche de plus chez elle. | B : l'ajouter à ce changement. | Une tâche de plus ici |
+| N° | Sujet | Décision |
+|---|---|---|
+| Q1 | Zキャンペーン et VSバトル, sans écran pour l'instant | Visibles, elles se choisissent, et Rond n'y fait rien. |
+| Q2 | Titre sans appui sur Start | Il s'éteint, puis recommence. La démonstration du jeu aura son changement. |
+| Q3 | Croix dans le menu | Rien, comme dans le jeu. |
+| Q4 | SPバトル | Cachée jusqu'à la progression : trois lignes, comme sur une partie neuve. |
+| Q5 | Passage entre le menu et Options | L'un après l'autre : 0,535 s de sortie, puis 0,535 s d'entrée. Les boules s'effacent en fondu. |
+| Q6 | Logo et bande verticale dans Options (étude, §4.4) | Ajoutés par la session de `add-options-menu-and-saves`, pas ici. |
 
 ## Why
 

@@ -20,7 +20,7 @@
 
 ## Decisions
 
-Chaque décision est vérifiée contre la règle « moteur moderne ». Un numéro Q renvoie aux questions de `proposal.md`.
+Chaque décision est vérifiée contre la règle « moteur moderne ». Un numéro Q renvoie aux décisions de l'auteur du 2026-12-23, dans `proposal.md`.
 
 1. **Un monde pour les menus, `MainMenu.world`.** Il est noir, avec une caméra 2D et une entité qui porte la musique. Le menu de mode et Options s'y ouvrent ; le titre garde son monde. Start sur le titre utilise `change_world`, qui conserve le noir du fondu. Autre choix : tout garder dans un monde ; la musique jouerait alors sur le titre. *Règle : une scène par contexte, comme dans Unity ou Godot.*
 

@@ -10,11 +10,11 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` ;
 - `dotnet test custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx`.
 
-Aucune tâche ne commence avant l'accord de l'auteur sur ce plan.
+Plan approuvé par l'auteur le 2026-12-23, option A pour les six questions.
 
 ## 1. Décisions et mesures
 
-- [ ] ⚠️ 1.1 Reporter les réponses de l'auteur (Q1 à Q6) dans `proposal.md`, `design.md`, la spec et ce fichier. Validation : `openspec validate add-mode-select-menu --strict`. **Bloquée** : réponses de l'auteur.
+- [x] ✅ 1.1 Reporter les réponses de l'auteur (Q1 à Q6) dans `proposal.md`, `design.md`, la spec et ce fichier ; corriger `docs/translation.md`, qui comptait モードセレクト parmi les entrées. Validation : `openspec validate add-mode-select-menu --strict`. **Fait le 2026-12-23**.
 - [x] ✅ 1.2 Mesurer l'entrée, la cadence, la sortie vers Options et la musique dans PCSX-Redux, et les noter dans l'étude avec la méthode. Validation : deux relevés identiques de l'entrée. **Fait le 2026-12-23**, avec l'étude : 108 balayages dans les deux relevés, aucun écart avec le code porté sur les 108 images ; logo et bande visibles dans Options (étude, §8).
 
 ## 2. Constantes et images
@@ -35,8 +35,7 @@ Aucune tâche ne commence avant l'accord de l'auteur sur ce plan.
 
 ## Points ouverts
 
-- Q1 à Q6 : voir « Questions pour l'auteur » dans `proposal.md`. L'option A est recommandée partout.
-- Constat hors tâche : `docs/translation.md:26` compte モードセレクト parmi les entrées du menu, alors que c'est son titre. Non corrigé ici.
+Aucun. Q1 à Q6 sont tranchées (`proposal.md`).
 
 ## Workflow follow-up
 
