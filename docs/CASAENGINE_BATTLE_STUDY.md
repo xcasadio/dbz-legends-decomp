@@ -1,6 +1,6 @@
 # Étude : refaire le combat de DBZ Legends dans CasaEngine
 
-Date : 2026-12-23. Branche : `xcasadio/battle-study`. Étude seulement : aucun code, aucun changement OpenSpec créé.
+Date : 2026-12-23. Branche : `xcasadio/battle-study`. Étude seulement : aucun code. Décisions de l'auteur au §8.
 
 > « Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22). »
 
@@ -380,15 +380,20 @@ Chaque ligne deviendrait un changement OpenSpec de ce dépôt.
 - Les super attaques passent tard : c'est le plus gros travail, et le combat reste jouable sans elles.
 - Les morceaux 7 et 9 peuvent avancer en parallèle des morceaux 5 et 6.
 
-## 8. Questions pour l'auteur
+## 8. Décisions de l'auteur (2026-12-23)
 
-1. **Quel premier morceau ?** Recommandation : l'arène seule. L'autre choix est d'attendre le moteur pour montrer tout de suite l'arène avec Goku.
-2. **Fidélité de l'image ?** Recommandation : garder les pixels et les 5 angles d'origine, mais afficher les mouvements de façon fluide à la fréquence de l'écran.
-3. **Fidélité des règles ?** Recommandation : reprendre les valeurs d'origine, converties en secondes, puis régler à part si besoin.
-4. **Une session d'émulateur avant le morceau 3 ?** Recommandation : oui, une seule, pour mesurer la cadence réelle, les vitesses, le sens des états 2, 10 et 0x1C, l'arène choisie et la musique jouée.
-5. **Choix de l'arène ?** Le jeu semble toujours prendre la même. Recommandation : laisser le joueur choisir, ou tirer vraiment au hasard.
-6. **La grande arène du mode 1 ?** Recommandation : la reporter après le morceau 6.
-7. **Que faire des deux branches PsxRam ?** Recommandation : les garder comme référence, sans les fusionner.
+L'auteur a répondu « OK partout ». Les recommandations suivantes sont acceptées :
+
+| # | Sujet | Décision |
+|---|---|---|
+| 1 | Premier morceau | L'arène seule (`add-battle-arena-conversion`) |
+| 2 | Image | Pixels et 5 angles d'origine, avec des mouvements fluides à la fréquence de l'écran |
+| 3 | Règles | Valeurs d'origine, converties en secondes ; les réglages éventuels se font à part |
+| 4 | Émulateur | Une session avant le morceau 3 : cadence réelle, vitesses, sens des états 2, 10 et 0x1C, arène choisie, musique jouée |
+| 6 | Grande arène du mode 1 | Après le morceau 6 |
+| 7 | Branches PsxRam | Gardées comme référence, sans fusion |
+
+**Question encore ouverte, n° 5 : le choix de l'arène.** Le jeu semble toujours prendre la même. L'arène sera-t-elle choisie par le joueur ou tirée au hasard ? Elle ne bloque pas le morceau 1, qui convertit les 8 arènes et permet de les voir une à une. Elle devra être tranchée pour les morceaux 6 et 11.
 
 ## 9. Risques
 
@@ -427,7 +432,7 @@ Entrées 0 à 4 d'une archive AT : `viewImageTable[5]`. Entrées 7 à 11 : `view
 
 ## 12. Reprise
 
-- **Fait** : lecture des documents et des branches, contrôle de `VSync(3)` et du format AT, vérification du moteur, fiches, découpage, questions.
-- **En cours** : rien.
-- **Prochaine étape** : l'auteur choisit le premier morceau et l'ordre, puis une session crée le changement OpenSpec correspondant.
+- **Fait** : lecture des documents et des branches, contrôle de `VSync(3)` et du format AT, vérification du moteur, fiches, découpage, décisions de l'auteur (§8).
+- **En cours** : le changement OpenSpec `add-battle-arena-conversion` (morceau 1) et les plans moteur du morceau 2.
+- **Prochaine étape** : l'auteur relit ces plans ; aucun code avant son accord.
 - **Pour refaire le contrôle AT** : lire `u32` en tête de fichier, puis les 16 entrées de 4.2 ; décompresser avec `LzssDecompressor` ; comparer la taille à largeur × hauteur / 2.
