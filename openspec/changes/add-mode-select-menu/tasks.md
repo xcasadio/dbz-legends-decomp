@@ -15,7 +15,7 @@ Aucune tâche ne commence avant l'accord de l'auteur sur ce plan.
 ## 1. Décisions et mesures
 
 - [ ] ⚠️ 1.1 Reporter les réponses de l'auteur (Q1 à Q6) dans `proposal.md`, `design.md`, la spec et ce fichier. Validation : `openspec validate add-mode-select-menu --strict`. **Bloquée** : réponses de l'auteur.
-- [ ] ⏳ 1.2 Faire les six mesures du §8 de `docs/MODE_SELECT_STUDY.md` dans PCSX-Redux, sous le verrou, et les noter dans l'étude avec la méthode. Signaler à la session de `add-options-menu-and-saves` si le logo et la bande sont visibles dans Options. Validation : deux relevés identiques de l'entrée ; captures gardées hors de git. Demande l'émulateur libre ; ne bloque pas la section 2.
+- [x] ✅ 1.2 Mesurer l'entrée, la cadence, la sortie vers Options et la musique dans PCSX-Redux, et les noter dans l'étude avec la méthode. Validation : deux relevés identiques de l'entrée. **Fait le 2026-12-23**, avec l'étude : 108 balayages dans les deux relevés, aucun écart avec le code porté sur les 108 images ; logo et bande visibles dans Options (étude, §8).
 
 ## 2. Constantes et images
 
@@ -30,7 +30,7 @@ Aucune tâche ne commence avant l'accord de l'auteur sur ce plan.
 
 ## 4. Intégration
 
-- [ ] ⏳ 4.1 Conversion complète et parcours dans CasaEngine.Launcher : titre, menu, Options, retour, délai du titre. Validation : aucune erreur au journal ; captures comparées à celles de 1.2 ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 1.2 et 3.3.
+- [ ] ⏳ 4.1 Conversion complète et parcours dans CasaEngine.Launcher : titre, menu, Options, retour, délai du titre. Validation : aucune erreur au journal ; captures du menu comparées à une capture du jeu faite avec la méthode du §8 de l'étude ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 3.3.
 - [ ] ⏳ 4.2 Recette de l'auteur dans CasaEngine : entrée, navigation, musique et sa boucle, aller et retour d'Options. Validation : accord de l'auteur noté ici. Dépend de 4.1.
 
 ## Points ouverts

@@ -62,9 +62,9 @@ Source : choix provisoire du plan (question Q1), pas un comportement du jeu.
 
 ### Requirement: Entrée du menu
 
-En arrivant du titre, le menu SHALL jouer son entrée complète : bandes verticales, glissement du titre, des lignes et du panneau, logo, puis éclair. Elle SHALL durer 1,805 s, sauf correction par la mesure. Le menu ne SHALL accepter aucune entrée avant sa fin, et SHALL alors avoir Zキャンペーン choisie.
+En arrivant du titre, le menu SHALL jouer son entrée complète : bandes verticales, glissement du titre, des lignes et du panneau, logo, puis éclair. Elle SHALL durer 1,805 s. Le menu ne SHALL accepter aucune entrée avant sa fin, et SHALL alors avoir Zキャンペーン choisie.
 
-Preuve : `BuildModeMenuScreen @ 0x8002EA8C`, 108 images. Niveau : CERTAIN en images, PROBABLE en secondes (étude, §4.1).
+Preuve : `BuildModeMenuScreen @ 0x8002EA8C`, 108 images, mesurées deux fois. Niveau : CERTAIN (étude, §4.1 et §8).
 
 #### Scenario: Même durée à deux cadences
 
@@ -78,9 +78,9 @@ Preuve : `BuildModeMenuScreen @ 0x8002EA8C`, 108 images. Niveau : CERTAIN en ima
 
 ### Requirement: Boules de cristal
 
-Au repos, sept boules de une à sept étoiles SHALL tourner en ellipse derrière le menu, sans fin, à un tour en 3,009 s, sauf correction par la mesure. La reprise de la boucle ne SHALL pas se voir.
+Au repos, sept boules de une à sept étoiles SHALL tourner en ellipse derrière le menu, sans fin, à un tour en 3,009 s. La reprise de la boucle ne SHALL pas se voir.
 
-Preuve : `RunModeMenu @ 0x800283A0`, `FUN_80033630`. Niveau : CERTAIN pour les trajectoires, PROBABLE en secondes (étude, §4.2).
+Preuve : `RunModeMenu @ 0x800283A0`, `FUN_80033630`. Niveau : CERTAIN (étude, §4.2 et §8).
 
 #### Scenario: Reprise de la boucle
 

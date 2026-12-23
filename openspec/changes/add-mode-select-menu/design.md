@@ -48,7 +48,6 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 
 ## Risks / Trade-offs
 
-- [La durée réelle de l'entrée n'est pas mesurée] → toutes les durées dépendent d'une seule cadence ; la tâche 1.2 la vérifie avant la recette.
 - [Beaucoup d'images clés pour les boules, dans deux écrans] → réduction à 0,5 px ; la tâche 3.1 note la taille des fichiers.
 - [Les animations à plusieurs éléments se désynchronisent] → un test compare les positions à celles du jeu, à des instants choisis, comme pour Options.
 - [L'action `OpenScreen` d'une cinématique ne fait rien dans l'aperçu de l'éditeur] → la recette passe par le lanceur ; l'écran s'ouvre aussi seul dans l'éditeur d'écrans.

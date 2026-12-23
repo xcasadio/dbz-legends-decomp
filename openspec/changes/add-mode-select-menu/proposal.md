@@ -23,7 +23,7 @@ Le plan est écrit avec l'option A partout. Une autre réponse change la partie 
 | Q3 | Que fait Croix dans le menu de mode ? | Rien, comme dans le jeu. | B : retour au titre. | Tâche 3.1 |
 | Q4 | Faut-il afficher SPバトル, que le jeu cache jusqu'à son déblocage ? | Non : trois lignes, comme sur une partie neuve. La ligne viendra avec la progression. | B : la montrer tout de suite, sans action. | Tâches 2.2 et 3.1 |
 | Q5 | Dans le jeu, le menu et Options se croisent pendant 0,535 s. Faut-il le reproduire ? | Non : le menu sort (0,535 s), puis Options entre (0,535 s). Les boules s'effacent en fondu pendant la sortie. | B : croiser les deux écrans, ce qui oblige à ouvrir Options avant la fin de la sortie. | Tâche 3.2 |
-| Q6 | Le logo et la bande verticale restent probablement visibles dans Options, et l'écran généré ne les a pas. Qui le corrige ? | La session de `add-options-menu-and-saves`, après une capture du jeu (tâche 1.2). | B : l'ajouter à ce changement. | Une tâche de plus ici |
+| Q6 | Le logo et la bande verticale restent visibles dans Options (capture du jeu, étude §4.4), et l'écran généré ne les a pas. Qui le corrige ? | La session de `add-options-menu-and-saves`, avec une tâche de plus chez elle. | B : l'ajouter à ce changement. | Une tâche de plus ici |
 
 ## Why
 
@@ -45,7 +45,7 @@ Le projet généré passe aujourd'hui du titre à Options par un lien provisoire
 
 **Faits et hypothèses**
 - Les faits sont dans [`docs/MODE_SELECT_STUDY.md`](../../../docs/MODE_SELECT_STUDY.md), avec preuve et niveau.
-- Reste à mesurer : la durée réelle de l'entrée et des boules. Le plan prend un tour de boucle par balayage, mesuré dans Options sur la même fonction d'affichage. La tâche 1.2 le vérifie.
+- L'entrée, la cadence et le passage vers Options sont mesurés dans l'émulateur (étude, §8). Aucune hypothèse ne reste pour ce changement.
 
 ## Capabilities
 
