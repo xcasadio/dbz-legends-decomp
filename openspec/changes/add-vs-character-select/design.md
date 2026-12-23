@@ -125,11 +125,12 @@ Le nom du monde de combat d'une arène est donné par une seule fonction de la D
 | Portraits | 12 | 0,201 |
 | 設定終了 | 4 | 0,067 |
 | バトルスタート | 22 | 0,368 |
-| Boules : réunion, puis agrandissement | 30, puis 98 | 0,501, puis 1,638 |
+| Boules : attente, réunion, attente, agrandissement | 1, 30, 3, puis 92 | 2,106 en tout |
+| Départ entier | 148 | 2,474 |
 
 Les fondus sont continus, comme l'éclair du menu de mode. Le choix de la case active change aussitôt, sans fondu. Aucune attente ne vient du chargement de la console.
 
-Les boules réutilisent les images et les calculs de trajectoire du menu de mode (`ModeSelectOrbit`).
+Les boules réutilisent les images et la table des sinus du menu de mode. Leur trajet est celui de `FUN_8002cc04` (`VsDepartureMotion`). La musique s'éteint pendant l'agrandissement.
 
 ### 9. Lecture des fichiers
 
@@ -140,7 +141,7 @@ Les boules réutilisent les images et les calculs de trajectoire du menu de mode
 
 ### 10. Texte des suites
 
-Les trois choix du résultat sont du texte, avec la police choisie par E pour la pause. Aucune image du jeu ne les contient. L'écran garde le fond et les mots du jeu.
+Les trois choix du résultat sont du texte, avec la police par défaut de l'interface du moteur : E n'a pas encore choisi de police. Aucune image du jeu ne les contient. L'écran garde le fond et les mots du jeu.
 
 ## Risks / Trade-offs
 

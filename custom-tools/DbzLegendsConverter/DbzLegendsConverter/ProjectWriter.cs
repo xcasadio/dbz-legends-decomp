@@ -4,6 +4,7 @@ using CasaEngine.Framework.Configuration.Project;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
+using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -51,12 +52,31 @@ public static class ProjectWriter
                 OptionsAssetWriter.Write(vsResult.Images, vsResult.Sprites);
             OptionsScreenUiWriter.Write(options, ModeSelectUiWriter.ReturnScreenName);
             OptionsMessages.WriteScreens(options);
-            ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
-            MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, MenuMusicWriter.Write(menuMusic));
+            ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName, vsSelect?.Constants);
+            Guid menuMusicId = MenuMusicWriter.Write(menuMusic);
+            MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, menuMusicId);
+            if (vsSelect != null)
+            {
+                VsModeSelectUiWriter.Write(vsSelect, options);
+                VsTeamSelectUiWriter.Write(vsSelect, modeSelect);
+                FighterRosterWriter.Write(vsSelect.Constants, battleConstants.FramesPerSecond);
+                MainMenuWriter.Write(GameWorlds.VsSelect, "vs-select", VsTeamSelectUiWriter.ScreenName, menuMusicId);
+                MainMenuWriter.Write(GameWorlds.ModeSelect, "mode-select", ModeSelectUiWriter.ReturnScreenName, menuMusicId,
+                    (ModeSelectUiWriter.RowParameter, ModeSelectUiWriter.VersusRow));
+            }
+
             if (resultMusic != null)
-                MenuMusicWriter.WriteResult(resultMusic);
+            {
+                Guid resultMusicId = MenuMusicWriter.WriteResult(resultMusic);
+                if (vsResult != null)
+                {
+                    BattleResultUiWriter.Write(vsResult, options.ScreenSize);
+                    MainMenuWriter.Write(GameWorlds.BattleResult, "battle-result", BattleResultUiWriter.ScreenName, resultMusicId);
+                }
+            }
+
             ButtonScreenUiWriter.Write(options, defaults);
-            GameInputWriter.Write(options.Constants, defaults);
+            GameInputWriter.Write(options.Constants, defaults, options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
             IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants);
