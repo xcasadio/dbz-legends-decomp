@@ -1,6 +1,10 @@
 using CasaEngine.Framework.Assets.Sprites;
+using CasaEngine.Framework.Rendering.Depth;
+using CasaEngine.Framework.Scene.Entities;
+using CasaEngine.Framework.Scene.Entities.Components;
 using DbzLegendsConverter;
 using Microsoft.Xna.Framework;
+using Newtonsoft.Json.Linq;
 using StbImageSharp;
 using Xunit;
 
@@ -32,5 +36,26 @@ public sealed class BattleArenaCloudTests(ConvertedProject project) : IClassFixt
         Assert.Equal(
             Path.Combine(TitleScreenAssetWriter.ImagesDirectory, BattleArenaCloudWriter.Name(arena) + ".texture"),
             project.Files[sprite.SpriteSheetAssetId]);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Each_arena_shows_its_80_clouds_at_the_places_of_the_game(int arena)
+    {
+        JToken[] nodes = project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(arena)))["entity_references"]!
+            .Select(node => node["entity"]!).Where(node => ((string)node["name"]!).StartsWith("cloud-")).ToArray();
+        Assert.Equal(80, nodes.Length);
+        for (int i = 0; i < nodes.Length; i++)
+        {
+            Assert.Contains($"\"{BattleArenaCloudWriter.Name(arena)}\"", nodes[i].ToString());
+            var entity = new Entity();
+            entity.Load((JObject)nodes[i]);
+            var cloud = Assert.IsType<StaticSpriteComponent>(entity.RootComponent);
+            GamePoint place = project.Flight.Constants.Clouds[i];
+            Assert.Equal(new Vector3(place.X, -place.Y, -place.Z), cloud.LocalPosition);
+            Assert.Equal(new Vector3(5, 5, 1), cloud.LocalScale);
+            Assert.Equal((SpriteOrientationMode.FaceCamera, SpriteBlendMode.Additive, true), (cloud.OrientationMode, cloud.BlendMode, cloud.Translucent));
+        }
     }
 }

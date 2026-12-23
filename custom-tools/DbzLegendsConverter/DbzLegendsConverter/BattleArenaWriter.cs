@@ -5,19 +5,28 @@ using CasaEngine.Framework.Materials.Runtime;
 using CasaEngine.Framework.Rendering.Models;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
+using DbzLegendsGame.Battle;
+using Microsoft.Xna.Framework;
 using PsxTools;
 
 namespace DbzLegendsConverter;
 
 /// <summary>What another world needs to show an arena that is already written.</summary>
-public sealed record BattleArenaAssets(BattleArenaSource Source, Guid GroundModel, Guid BackdropModel)
+/// <param name="Opening">The cutscene of the opening shot.</param>
+public sealed record BattleArenaAssets(BattleArenaSource Source, Guid GroundModel, Guid BackdropModel, float BackdropDistance, Guid Opening)
 {
-    /// <summary>The ground and the backdrop.</summary>
-    public Entity[] BuildScenery(string worldName) =>
-    [
-        BattleArenaWorlds.ModelEntity(worldName, "ground", GroundModel),
-        BattleArenaWorlds.ModelEntity(worldName, "backdrop", BackdropModel),
-    ];
+    /// <summary>
+    /// The ground, then the backdrop over it, both behind everything else. The backdrop starts straight ahead of the opening
+    /// shot; the script of the arena moves it with the camera.
+    /// </summary>
+    public Entity[] BuildScenery(string worldName)
+    {
+        Entity backdrop = BattleArenaWorlds.ModelEntity(
+            worldName, ArenaScript.BackdropName, BackdropModel, 1, new Vector3(0, 0, -BackdropDistance));
+        // A model is static by default: the engine would go on looking for it at its first place, and stop drawing it.
+        backdrop.ApplyExplicitPolicies(EntityPolicySet.DynamicDefault);
+        return [BattleArenaWorlds.ModelEntity(worldName, "ground", GroundModel, 0, Vector3.Zero), backdrop];
+    }
 }
 
 /// <summary>
@@ -45,10 +54,11 @@ public static class BattleArenaWriter
 
     public static string ModelPath(string name) => Path.Combine(Directory, name + ".staticModel");
 
-    public static IReadOnlyList<BattleArenaAssets> Write(IReadOnlyList<BattleArenaSource> arenas, VsExeConstants constants)
+    public static IReadOnlyList<BattleArenaAssets> Write(IReadOnlyList<BattleArenaSource> arenas, VsExeConstants constants, BattleFlightConstants flight)
     {
         ArgumentNullException.ThrowIfNull(arenas);
         ArgumentNullException.ThrowIfNull(constants);
+        ArgumentNullException.ThrowIfNull(flight);
         if (arenas.Count == 0)
             return [];
 
@@ -67,17 +77,20 @@ public static class BattleArenaWriter
             Guid groundModel = WriteModel(BattleArenaModels.Ground(constants, arena.Ground.Width, ground, groundMaterial));
 
             string backdrop = BackdropName(arena.Number);
-            Guid backdropMaterial = WriteMaterial(backdrop, BattleArenaImages.Backdrop(arena), disableFog: true);
-            Guid backdropModel = WriteModel(BattleArenaModels.Backdrop(constants, backdrop, backdropMaterial));
+            PsxImageDecoder.RgbaImage backdropImage = BattleArenaImages.Backdrop(arena);
+            Guid backdropMaterial = WriteMaterial(backdrop, backdropImage, disableFog: true);
+            Guid backdropModel = WriteModel(BattleArenaModels.Backdrop(constants, backdropImage.Height, backdrop, backdropMaterial));
 
-            var assets = new BattleArenaAssets(arena, groundModel, backdropModel);
+            var assets = new BattleArenaAssets(arena, groundModel, backdropModel, BattleArenaModels.BackdropDistance(constants), opening.Id);
             written.Add(assets);
 
             string name = WorldName(arena.Number);
             World world = BattleArenaWorlds.Build(arena, constants, name, WorldPath(name));
             world.StartupCutsceneAssetId = opening.Id;
-            EditorWorldWriter.SaveWorld(world,
-                [BattleArenaCamera.BuildEntity(name, constants, shot), .. assets.BuildScenery(name)]);
+            Entity camera = BattleArenaCamera.BuildEntity(name, constants, shot);
+            BattleArenaCamera.AddCombatFraming(camera, flight);
+            EditorWorldWriter.SaveWorld(world, [camera, .. assets.BuildScenery(name), .. BattleArenaLimits.Build(name, flight),
+                .. BattleArenaCloudWriter.BuildEntities(name, arena.Number, flight)]);
             EditorAssetCatalogService.Add(world.Id, name, world.FileName);
         }
 

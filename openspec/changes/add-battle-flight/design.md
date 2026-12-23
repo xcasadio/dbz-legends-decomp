@@ -71,15 +71,15 @@ Règle moderne : données de jeu séparées du code, en unités de temps réel.
 
 ### 3. Le déplacement passe par le contrôleur de personnage
 
-**`CharacterControllerComponent` ne convient pas tel quel.** Son intention (`SetMoveIntent(Vector2)`) et son esquive (`RequestDash(Vector2)`) sont horizontales. Il n'a pas d'état de vol. La gravité peut être nulle et `Move(Vector3)` respecte les collisions, mais le jeu devrait gérer la vitesse et l'esquive.
+**`CharacterControllerComponent` ne convient pas tel quel.** Avant ce changement, son intention (`SetMoveIntent(Vector2)`) et son esquive (`RequestDash(Vector2)`) sont horizontales. Il n'a pas d'état de vol. La gravité peut être nulle et `Move(Vector3)` respecte les collisions, mais le jeu devrait gérer la vitesse et l'esquive.
 
 **`add-character-flying-movement`, approuvé par l'auteur le 2026-12-23**, ajoute un mode de vol : intention, vitesse et accélération en trois dimensions, esquive à **direction fixe**, collisions avec glissement, normale du contact. Unreal a ce mode (« Flying »).
 
 Ce que le jeu en fait :
 
 - **Avancer et reculer** : intention de vol, vitesse du personnage, 0,20 s d'accélération.
-- **Esquives haute et basse** : `RequestDash(Vector3)`. Leur direction ne change pas.
-- **Esquive de côté** : une courbe, donc pas une esquive du moteur (choix de l'auteur, option B). Pendant 0,752 s, le jeu monte la vitesse maximale à 997,1 et l'accélération, et tourne l'intention à chaque pas.
+- **Esquives haute et basse** : la même intention de vol, à 997,1 et dans une direction qui ne change pas. `RequestDash` n'est pas utilisé : les quatre esquives suivent ainsi un seul chemin (décidé sous le mandat, à confirmer à l'essai).
+- **Esquive de côté** : une courbe, donc pas une esquive du moteur (choix de l'auteur, option B). Pendant 0,752 s, le jeu tourne l'intention à chaque pas.
 - **Pas fixe** : `CharacterMotionSystem.FixedTimeStep` à 1/60 s, ordres donnés dans `BeforeStep`, affichage interpolé. C'est la pratique courante pour un déplacement avec collisions. La courbe de l'esquive n'en dépend pas.
 
 Le jeu garde les règles : où aller, à quelle vitesse, quand s'arrêter. Avancer vise un point à 25 unités de l'adversaire.
@@ -113,9 +113,9 @@ Règle moderne : solution courante, fournie par le moteur. Le numéro des états
 
 ### 5. Des actions nommées et des doubles appuis
 
-- Un `.buttonsMapping` désigné par `PlayerInputMapping` : `MoveUp`, `MoveDown`, `MoveLeft`, `MoveRight`, `Power` (Triangle), avec une touche de clavier en second choix.
-- `Start` pour lancer le combat.
-- Quatre suites `DashUp`, `DashDown`, `DashLeft`, `DashRight` : deux appuis en 0,20 s, avec `add-input-sequence-recognition`.
+- Un `.buttonsMapping` désigné par `PlayerInputMapping` : les actions du menu des boutons (`chase`, `distance`, `left`, `right`, `charge`, `guard`…), pour que les boutons choisis par le joueur comptent aussi pour le vol. Chaque action a une touche de clavier en second choix : flèches, puis W, A, S, D, Q, E, 1, 3, Tab et Entrée par leur place sur un clavier QWERTY (décidé sous le mandat, à confirmer à l'essai). Les deux joueurs lisent le même clavier.
+- `start` pour lancer le combat.
+- Quatre suites `dash-up`, `dash-back`, `dash-left`, `dash-right` : deux appuis en 0,20 s, avec `add-input-sequence-recognition`.
 - Aucune mémoire des appuis : un double appui agit dès qu'il est reconnu, ou est perdu (question 10). Si enchaîner après une esquive paraît dur à l'essai, une courte tolérance sera ajoutée.
 
 Droite et Gauche ne font rien seules, comme dans le jeu. Le côté de l'esquive est celui du regard du combattant : Droite va à +90° de la direction de l'adversaire. À l'écran, l'esquive part donc en profondeur (mesuré) : Droite va vers la caméra quand le combattant est à gauche de l'image, sa place de départ, et vers le fond quand il est à droite. Gauche fait l'inverse.
@@ -159,9 +159,11 @@ Règle moderne : composant générique, réglé par des données.
 
 ### 7. Des murs invisibles pour les limites
 
-Cinq volumes de collision fixes : quatre côtés et un plafond. Le sol a aussi son volume. Le contrôleur glisse contre eux. Le corps fait ±25 et 50 de haut (0x80101BA4). En vol, le contrôleur s'arrête à `SkinWidth` du contact. Chaque volume est donc reculé du corps et de `SkinWidth`, pour que l'origine du combattant s'arrête à 480 et 768. Les combattants ne se bloquent pas entre eux : leurs contacts appartiennent au morceau 4.
+Cinq volumes de collision fixes : quatre côtés et un plafond. Le sol a aussi son volume. Le contrôleur glisse contre eux. Le corps fait ±25 et 50 de haut (0x80101BA4). En vol, le contrôleur s'arrête à `SkinWidth` du contact. Le contrôleur rétrécit d'autant le volume testé : les faces du corps vont donc jusqu'au mur. Chaque face est reculée d'un demi-corps, 25 unités, sans autre marge, pour que l'origine du combattant s'arrête à 480 et 768. Les combattants ne se bloquent pas entre eux : leurs contacts appartiennent au morceau 4.
 
 L'état « recul » se termine contre un mur. Une esquive se termine dès qu'elle est bloquée : contact, et presque plus de vitesse dans la direction voulue.
+
+Les combattants ont le profil de collision `Fighter`, inscrit par la DLL : l'arène les arrête, un autre combattant non.
 
 Alternative écartée : borner la position dans le code. Le moteur sait déjà le faire avec des collisions.
 
@@ -196,7 +198,7 @@ Règle moderne : un décor lointain lié à la caméra est courant dans les jeux
 
 ### 9. Un brouillard simple
 
-Avec `add-fog-color-intensity` : brouillard linéaire de 0 à 8192, couleur moyenne du sol, intensité 2, sans atténuation par la hauteur. Le matériau du panneau coche « sans brouillard ».
+Avec `add-fog-color-intensity` : brouillard linéaire de 0 à 8192, couleur moyenne du sol, intensité 8, sans atténuation par la hauteur. Le matériau du panneau coche « sans brouillard ».
 
 Ce réglage donne `c × (1 + d / 8192)` en moyenne, à toute hauteur. Il remplace l'astuce actuelle, réglée pour la seule caméra d'ouverture. Il corrige aussi le sol trop terne des arènes 4 à 8. En combat, l'œil va de 100 à 1010 unités de haut, calculé avec les règles de la caméra.
 
@@ -256,6 +258,7 @@ L'auteur a tranché les cas incertains le 2026-12-23 : questions 8 à 14 de `pro
 - **Plusieurs changements moteur ne sont pas prêts** → les tâches 1, 2 et 3 avancent sans eux ; les autres restent ⚠️.
 - **Le ressenti peut différer** : le jeu avance par pas de 0,05 s → tests contre les trajectoires mesurées, puis essai par l'auteur.
 - **Le ki n'est pas visible** avant le morceau 5 → la charge et l'épuisement se voient par la pose ; les valeurs sont testées.
+- **Décor mobile** : un modèle est statique par défaut, et le moteur ne suit pas sa place. Le panneau porte donc une politique d'entité dynamique.
 - **Fond et brouillard** : la couche `Background` n'a pas été vérifiée avec le brouillard → tâche 1.3.
 - **Bords en 16:9** : le jeu était en 4:3. Le panneau et le sol sont assez larges par calcul (2898 unités de sol utiles au plus, sur 3072 ; 2515 de panneau, sur 3584) → la marge du sol est faible, test dédié.
 - **Exigences de l'arène modifiées avant son archivage** → `openspec` refuse d'archiver ce changement tant que la spec de l'arène n'existe pas : archiver l'arène d'abord.

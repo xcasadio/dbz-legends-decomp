@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// Writes the flight values for the gameplay assembly, in seconds, as two typed data documents. The catalog is not saved
+/// Writes the flight values for the gameplay assembly, in seconds, as typed data documents. The catalog is not saved
 /// here: the project writer saves it once.
 /// </summary>
 public static class BattleFlightDataWriter
@@ -15,6 +15,11 @@ public static class BattleFlightDataWriter
     public const string Directory = "Battle";
     public static readonly string SettingsPath = Path.Combine(Directory, "flight-settings.typeddata");
     public static readonly string FightersPath = Path.Combine(Directory, "fighter-flight.typeddata");
+
+    public static readonly string StagePath = Path.Combine(Directory, "stage-settings.typeddata");
+
+    // Decided by the author on 2026-12-23: one smooth movement instead of the four speeds and the cut of the game.
+    private const float EntranceSeconds = 4;
 
     // A design value, not one of the game: its curve comes from the length of its steps. With 20 degrees a dash gains 257
     // units; from 120 units it goes half around the opponent, as in the game (design, decision 3).
@@ -44,14 +49,30 @@ public static class BattleFlightDataWriter
         };
     }
 
-    public static FighterFlightTable Fighters(BattleFlightConstants constants, double stepsPerSecond)
+    public static BattleStageSettings Stage(BattleFlightConstants constants, VsExeConstants arena)
     {
         ArgumentNullException.ThrowIfNull(constants);
+        ArgumentNullException.ThrowIfNull(arena);
+        return new BattleStageSettings
+        {
+            BackdropDistance = BattleArenaModels.BackdropDistance(arena),
+            BackdropPairsPerTurn = BattleArenaModels.BackdropPairsPerTurn(arena),
+            EntranceSeconds = EntranceSeconds,
+            StartHealth = constants.StartHealth,
+        };
+    }
+
+    public static FighterFlightTable Fighters(BattleFlightConstants constants, VsExeConstants arena)
+    {
+        ArgumentNullException.ThrowIfNull(constants);
+        ArgumentNullException.ThrowIfNull(arena);
+        double stepsPerSecond = arena.FramesPerSecond;
         return new FighterFlightTable
         {
             Fighters = constants.Fighters.Select(fighter => new FighterFlightStats
             {
                 Number = fighter.Number,
+                Code = Path.GetFileNameWithoutExtension(arena.FighterFiles[fighter.Number - 1]).ToLowerInvariant(),
                 ForwardSpeed = (float)(fighter.ForwardSpeed * stepsPerSecond),
                 BackSpeed = (float)(fighter.BackSpeed * stepsPerSecond),
                 AuraKiPerSecond = (float)(fighter.AuraCost * stepsPerSecond),
@@ -59,13 +80,15 @@ public static class BattleFlightDataWriter
         };
     }
 
-    public static void Write(BattleFlightConstants constants, double stepsPerSecond)
+    public static void Write(BattleFlightConstants constants, VsExeConstants arena)
     {
+        double stepsPerSecond = arena.FramesPerSecond;
         System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, Directory));
         var schemas = new TypedDataSchemaRegistry();
         BattleData.Register(schemas);
         Save(schemas, SettingsPath, BattleData.FlightSettingsSchema, Settings(constants, stepsPerSecond), stepsPerSecond);
-        Save(schemas, FightersPath, BattleData.FighterFlightSchema, Fighters(constants, stepsPerSecond), stepsPerSecond);
+        Save(schemas, FightersPath, BattleData.FighterFlightSchema, Fighters(constants, arena), stepsPerSecond);
+        Save(schemas, StagePath, BattleData.StageSettingsSchema, Stage(constants, arena), stepsPerSecond);
     }
 
     private static void Save<T>(TypedDataSchemaRegistry schemas, string path, string schema, T data, double stepsPerSecond) where T : class
