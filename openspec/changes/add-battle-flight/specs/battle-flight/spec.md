@@ -140,16 +140,22 @@ Preuve : `CreateFighterTask` 0x800512CC, `IntegrateBounded` 0x80054E24 ; mesuré
 
 ### Requirement: Images du vol
 
-Chaque état SHALL montrer sa séquence, sous l'angle choisi par le moteur : attente 0 au sol et 1 en l'air, départ vers l'avant 3 puis 5, vol à plus de 45° de pente 2, recul 4 puis 6, esquive 5, charge 15 puis 16, épuisement 14. L'ombre SHALL rester au sol, sous le combattant. Le sol ne SHALL cacher aucune partie du combattant.
+Chaque état SHALL montrer sa séquence, sous l'angle choisi par le moteur : attente 0 au sol et 1 en l'air, départ vers l'avant 3 puis 5, vol à plus de 45° de pente 2, recul 6, précédé de 4 en sortie d'esquive, de charge ou d'épuisement, esquive 5, charge 16, épuisement 14.
 
-Preuve : flux 0x80102078, 0x801022DC, 0x8010264C, 0x80102690, 0x801028C4, 0x80102AF4, 0x80102B34 et 0x80103EA8. Niveau : CERTAIN.
+Preuve : flux 0x80102078, 0x801022DC, 0x8010264C, 0x80102690, 0x801028C4, 0x80102B34 et 0x80103EA8 ; images relevées dans PCSX-Redux. Niveau : CERTAIN.
 
 #### Scenario: Voler à plat
 
 - **WHEN** le combattant avance à la hauteur de son adversaire depuis plus de 0,1 seconde
 - **THEN** il montre la séquence 5
 
-#### Scenario: Ombre en vol
+### Requirement: Ombre en vol
+
+L'ombre SHALL rester au sol, sous le combattant. Le sol ne SHALL cacher aucune partie du combattant.
+
+Preuve : `DrawFighterShadow` 0x80047A24. Niveau : CERTAIN.
+
+#### Scenario: Combattant en l'air
 
 - **WHEN** le combattant est à 300 unités de haut
 - **THEN** son ombre est au sol, aux mêmes X et Z que lui
@@ -185,7 +191,7 @@ Preuve : `RunBattleCameraTask` 0x80027670 ; mesuré. Niveau : CERTAIN.
 
 Après START, la caméra SHALL passer du plan d'ouverture au cadrage de combat sans saut d'image, en 4,0 secondes au moins. Les commandes de vol SHALL être sans effet jusque-là.
 
-Preuve : `RunBattleCameraTask` 0x80027670, 80 pas au moins (0x8002796C). Niveau : CERTAIN pour les valeurs. L'adoucissement final est à mesurer.
+Preuve : `RunBattleCameraTask` 0x80027670, 80 pas au moins (0x8002796C). Niveau : CERTAIN. Mesuré : le jeu coupe au cadrage de combat ; le passage sans saut est un écart voulu.
 
 #### Scenario: START pendant l'ouverture
 

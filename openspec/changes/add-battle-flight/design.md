@@ -111,7 +111,7 @@ Règle moderne : solution courante, fournie par le moteur. Le numéro des états
 - Quatre suites `DashUp`, `DashDown`, `DashLeft`, `DashRight` : deux appuis en 0,20 s, avec `add-input-sequence-recognition`.
 - Le jeu garde l'appui 5 pas : il est lu avec une tolérance de 0,25 s.
 
-Droite et Gauche ne font rien seules, comme dans le jeu. Le côté de l'esquive est celui du regard du combattant : Droite va à +90° de la direction de l'adversaire. La tâche 1.2 vérifie ce que le joueur voit pour les deux camps.
+Droite et Gauche ne font rien seules, comme dans le jeu. Le côté de l'esquive est celui du regard du combattant : Droite va à +90° de la direction de l'adversaire. À l'écran, l'esquive part donc en profondeur (mesuré) : Droite va vers la caméra quand le combattant est à gauche de l'image, sa place de départ, et vers le fond quand il est à droite. Gauche fait l'inverse.
 
 Règle moderne : aucune lecture directe de la manette dans la DLL.
 
@@ -132,7 +132,7 @@ Cinemachine (Unity) a une caméra de groupe de ce genre. Le détail appartient a
 
 Valeurs du jeu : base 544, poids 1,5 et 4,03, maximum 3840. L'amortissement de la cible a une demi-vie de 0,05 s. La distance n'en a pas. Le champ (26,4°) et le décalage d'image (0 ; 0,4958) sont ceux de l'arène.
 
-**Passage au combat.** Après START, le jeu fait par seconde : hauteur −179 jusqu'à −192, inclinaison −1,75° jusqu'à 18,28°, distance −80, angle +56,1° jusqu'à 180°. Le plan reprend ces vitesses, puis laisse la caméra de groupe finir en douceur. Le jeu attend au moins 4,01 s.
+**Passage au combat.** Après START, le jeu fait par seconde : hauteur −179 jusqu'à −192, inclinaison −1,75° jusqu'à 18,28°, distance −80, angle +56,1° jusqu'à 180°. Le plan reprend ces vitesses, puis laisse la caméra de groupe finir en douceur. Le jeu attend au moins 4,01 s, puis passe d'un coup au cadrage de combat (mesuré).
 
 Le reste du déroulement (manches, victoire) appartient au morceau 6.
 
@@ -193,7 +193,7 @@ Règle moderne : de simples images du monde. Seule la règle de visibilité vien
 
 ### 11. Les images et l'ombre
 
-- Séquences 2, 3, 4, 5, 6, 14, 15 et 16 des 36 archives, avec le lecteur et l'écriture de `add-fighter-sprite-conversion`. Les noms d'assets disent leur rôle : il est maintenant prouvé.
+- Séquences 2, 3, 4, 5, 6, 14, 15 et 16 des 36 archives, avec le lecteur et l'écriture de `add-fighter-sprite-conversion`. Les noms d'assets disent leur rôle, prouvé, sauf la 15 : le vol ne la montre jamais (mesuré), elle garde son numéro.
 - L'aura multiplie la couleur du sprite par 2 (`SetFighterTint` 0x80047740 : 0xFF au lieu de 0x80), avec `ColorScale` ou son équivalent sur le sprite animé. La tâche 1.3 le vérifie.
 - L'ombre est une entité à part, à la hauteur 0, que le script du combattant déplace.
 

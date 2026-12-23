@@ -45,11 +45,25 @@ Commandes :
     | 0x80102898, 0x801028C4 | esquive : séquence 5 | identique |
     | 0x80102AA4, 0x80102AF4, 0x80102B10, 0x80102B34 | charge 15 puis 16 | identique |
     | 0x80103EA8 | épuisement 14 | identique |
-- [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock`, ce qui manque. Validation : valeurs notées ici, captures hors de git.
+- [x] ✅ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock`, ce qui manque. Validation : valeurs notées ici, captures hors de git.
   - Après START, en mode 0 : hauteur, inclinaison, distance et angle à chaque pas, jusqu'au cadrage de combat.
   - Sens de Droite et Gauche à l'écran, pour chacun des deux camps.
   - Vitesses d'un second personnage, le plus lent en avant (numéro 25, 31 par pas).
   - Cadence réelle avec deux auras allumées : images de l'écran par pas de jeu.
+  - Fait le 2026-12-23, en deux lancements, état forcé en mémoire depuis la même sauvegarde :
+
+    | Mesure | Résultat |
+    |---|---|
+    | Après START | par pas : hauteur −9 jusqu'à −192, inclinaison −1 jusqu'à 208, distance −4 jusqu'à 1316, angle +32 jusqu'à 2062 ; 80 pas quand l'angle est déjà proche, jusqu'à environ 150 sinon |
+    | Fin du passage | l'inclinaison (208 à 192) et la distance (1316 à 1024) changent en un seul pas ; la cible glisse en 8 pas, jusqu'à −120 |
+    | Droite, à l'écran | vers la caméra si le combattant est à gauche de l'image, vers le fond s'il est à droite ; Gauche fait l'inverse |
+    | Numéro 25, avancer | 7, 7, 14, 21, 28, puis 31 par pas |
+    | Numéro 25, reculer | 7, 14, 21, 28, puis 30 par pas ; arrêt à −480 |
+    | Numéro 25, aura | 64 de ki par pas |
+    | Cadence | 3 images de l'écran par pas ; 77 pour 26 pas avec deux auras |
+
+  - Le passage après START est lancé en forçant l'état du combat, pas avec le bouton.
+  - **Deux corrections de la spec**, relevées image par image : le recul montre la séquence 6 dès le départ, sauf en sortie d'esquive, de charge ou d'épuisement ; la charge ne montre jamais la séquence 15.
 - [ ] ⚠️ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit qui contient les changements moteur, puis recontrôler les API du design. Vérifier que le brouillard agit dans la couche `Background` et que la couleur d'un sprite animé peut doubler. Validation : builds et tests passent ; écran titre, arènes et personnages se chargent comme avant.
   - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations`, `add-sprite-depth-offset`, `add-fog-color-intensity`, `add-runtime-input-rebinding`, `add-input-sequence-recognition`, `add-character-flying-movement` et `add-target-group-camera`. Les plans des deux derniers sont en cours d'écriture.
 

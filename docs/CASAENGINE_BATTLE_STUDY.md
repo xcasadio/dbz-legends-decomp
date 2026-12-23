@@ -30,7 +30,8 @@ Date : 2026-12-23. Branche : `xcasadio/battle-study`. Étude seulement : aucun c
 
 - **CERTAIN** : la boucle principale (`main` 0x80062134) appelle `VSync(3)` à 0x80062470. L'instruction de l'image charge bien 3 dans `a0`.
 - La cadence visée est donc de 59,826 / 3 = **19,942 pas par seconde**, comme l'écran titre.
-- **INCONNU** : la cadence réelle quand l'écran est chargé. Si un pas dure plus de trois rafraîchissements, le jeu ralentit. Le jeu mesure son temps de calcul (`g_FrameBusyHblanks`), mais personne n'a relevé cette valeur en combat.
+- **Mesuré le 2026-12-23** : avec deux auras allumées, 26 pas durent 77 rafraîchissements, soit 2,96 par pas. Le jeu tient sa cadence (de 2 à 4 rafraîchissements selon le pas).
+- **INCONNU** : la cadence réelle avec plus d'effets à l'écran. Si un pas dure plus de trois rafraîchissements, le jeu ralentit. Le jeu mesure son temps de calcul (`g_FrameBusyHblanks`), mais personne n'a relevé cette valeur en combat.
 - Les durées en secondes ci-dessous utilisent 19,942. Les données du projet CasaEngine seront en secondes, jamais en images.
 
 ## 3. Carte du combat
@@ -175,7 +176,7 @@ Corrections apportées à la liste de départ :
 - **Aura** : coût par pas = colonne 8 de la table 0x80083968 × 100 / 28 (`SpendFighterKi` 0x8004A108). Personnage 1 : 42 par pas, soit 838 par seconde, même immobile.
 - **Épuisement (état 0x20)** : quand le ki passe sous 400, l'aura se coupe et le combattant reste bloqué 61 pas (3,06 s). Son ki remonte alors à 400.
 - **Limites** : si un seul axe sort de l'arène, tout le pas est refusé (`IntegrateBounded` 0x80054E24). Mesuré : un recul avec aura s'arrête à 435 au lieu de 480.
-- **Images** : avancer montre la séquence 3 pendant 2 pas, puis la 5 ; au-delà de 45° de pente, la 2. Reculer : 4, puis 6. Esquive : 5. Charge : 15, puis 16. Épuisement : 14.
+- **Images** : avancer montre la séquence 3 pendant 2 pas, puis la 5 ; au-delà de 45° de pente, la 2. Reculer : 6, à 4 pas par image depuis le sol et 2 en l'air ; la 4 ne vient avant que si l'état précédent dépasse 0x11 (0x80102624, 0x80102638). Esquive : 5. Charge : image 0 de la 16 pendant 1 pas, puis ses images 1 et 2. Épuisement : 14. La séquence 15 n'est jamais montrée : un saut toujours pris (0x80102AC0) évite ses commandes. CERTAIN, relevé image par image dans PCSX-Redux.
 - **Contact** : le flux de l'état 2 a une branche qui tourne autour de l'adversaire pendant 80 pas (0x80102488). Elle ne s'est jamais produite face à un adversaire immobile. Elle relève des coups (morceau 4).
 
 **Dépend de** : 4.2 et 4.4.
@@ -250,7 +251,7 @@ Corrections apportées à la liste de départ :
   - distance ≈ 544 + 1,5 H + 4,03 V, au plus 3840, sans lissage. Mesuré : 692 (H = 100), 1142 (400), 1742 (800), 2575 (diagonale), 3840 (H = 400, V = 768) ;
   - cible : le milieu des combattants, abaissé de 0,375 H + 0,86 V. S'ils sont à moins de 256 unités, elle descend encore de (256 − écart) / 4 ;
   - la cible rattrape la moitié de son retard à chaque pas (0,05 s).
-- **CERTAIN** : après START, par pas : hauteur −9 jusqu'à −0xC0, inclinaison −1 jusqu'à 0xD0, distance −4, angle +0x20 jusqu'à 0x7F0–0x810.
+- **CERTAIN** : après START, par pas : hauteur −9 jusqu'à −0xC0, inclinaison −1 jusqu'à 0xD0, distance −4, angle +0x20 jusqu'à 0x7F0–0x810. Mesuré : distance finale 1316. Le cadrage de combat est ensuite pris **d'un coup** pour l'angle et la distance (1316 à 1024 en un pas) ; la cible glisse en 8 pas.
 - **CERTAIN** : distance de projection 512 pour une image de 240 lignes, soit un champ vertical d'environ 26,4 degrés (`SetupGeometry` 0x800615CC, appelé par `main`).
 - **INCONNU** : le sens des autres modes de `g_BattleCameraMode` 0x8008D124, utilisés par le mode 1.
 
