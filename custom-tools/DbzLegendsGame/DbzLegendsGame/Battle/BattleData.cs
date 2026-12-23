@@ -7,6 +7,8 @@ public static class BattleData
 {
     public const string FlightSettingsSchema = "dbz-legends.battle-flight-settings";
     public const string FighterFlightSchema = "dbz-legends.fighter-flight";
+    public const string KiAttackSettingsSchema = "dbz-legends.ki-attack-settings";
+    public const string FighterKiAttackSchema = "dbz-legends.fighter-ki-attack";
     public const int Version = 1;
 
     /// <summary>To call once per content manager, before it loads a document of the battle.</summary>
@@ -15,5 +17,7 @@ public static class BattleData
         ArgumentNullException.ThrowIfNull(schemas);
         schemas.Register<BattleFlightSettings>(FlightSettingsSchema, Version);
         schemas.Register<FighterFlightTable>(FighterFlightSchema, Version);
+        schemas.Register<KiAttackSettings>(KiAttackSettingsSchema, Version);
+        schemas.Register<FighterKiAttackTable>(FighterKiAttackSchema, Version);
     }
 }

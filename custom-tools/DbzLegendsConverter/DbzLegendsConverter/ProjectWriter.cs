@@ -21,7 +21,7 @@ public static class ProjectWriter
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
-        BattleFlightSource flight, BattleSoundSource? sounds = null)
+        BattleFlightSource flight, KiAttackSource kiAttacks, BattleSoundSource? sounds = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -45,6 +45,7 @@ public static class ProjectWriter
             BattleArenaWriter.Write(arenas, battleConstants);
             FighterWriter.Write(fighters, battleConstants);
             BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
             EditorAssetCatalogService.Save();
