@@ -26,7 +26,8 @@ Commandes :
 
 - [x] ✅ 2.1 Écrire les contrats : ordres, situation, événements, santé, demande et résultat d'un coup, source vide (design, décisions 5 à 7). Validation : build ; tests de la santé, du K.-O. unique et de la source vide ; ADR des contrats.
   - Fait : 35 types dans `Battle/Contracts/`, ADR-0013, 89 tests réussis.
-- [ ] ⏳ 2.2 Écrire les types de données d'attaque et leurs schémas (design, décision 2). Validation : tests de lecture et d'écriture, et de refus d'une valeur invalide.
+- [x] ✅ 2.2 Écrire les types de données d'attaque et leurs schémas (design, décision 2). Validation : tests de lecture et d'écriture, et de refus d'une valeur invalide.
+  - Fait : données communes `BattleMeleeSettings`, données d'un personnage `FighterMeleeTable`, deux schémas ; 103 tests réussis.
 - [ ] ⏳ 2.3 Écrire les coups légers et les trois lourds : phases, recalage, fenêtre de coup, coût (design, décisions 3 et 4). Validation : tests contre les mesures du personnage 1, à 30, 60 et 144 mises à jour par seconde.
 - [ ] ⏳ 2.4 Écrire la règle de touche et les réactions : garde, projection, décor, relevé, aura éteinte, coups simultanés (design, décision 5). Validation : un test par scénario des specs.
 - [ ] ⏳ 2.5 Écrire les rafales et l'échappée. Validation : 50 coups, coût, apport et déplacement de la cible, aux trois cadences.

@@ -7,6 +7,8 @@ public static class BattleData
 {
     public const string FlightSettingsSchema = "dbz-legends.battle-flight-settings";
     public const string FighterFlightSchema = "dbz-legends.fighter-flight";
+    public const string MeleeSettingsSchema = "dbz-legends.battle-melee-settings";
+    public const string FighterMeleeSchema = "dbz-legends.fighter-melee";
     public const int Version = 1;
 
     /// <summary>To call once per content manager, before it loads a document of the battle.</summary>
@@ -15,5 +17,7 @@ public static class BattleData
         ArgumentNullException.ThrowIfNull(schemas);
         schemas.Register<BattleFlightSettings>(FlightSettingsSchema, Version);
         schemas.Register<FighterFlightTable>(FighterFlightSchema, Version);
+        schemas.Register<BattleMeleeSettings>(MeleeSettingsSchema, Version);
+        schemas.Register<FighterMeleeTable>(FighterMeleeSchema, Version);
     }
 }
