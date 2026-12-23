@@ -32,6 +32,9 @@ public static class TitleScreenUiWriter
     public const string StartInputName = "start";
     public const string OpenCommandName = "Open";
     public const string ExitCommandName = "Exit";
+
+    /// <summary>What the title screen does at its idle limit: it starts again, where the game shows its demonstration first.</summary>
+    public const string RestartCommandName = "Restart";
     public const string BlinkAnimationName = "Blink";
 
     /// <summary>The element that blinks, inside <see cref="TitleScreenLayout.PressStartElement"/>, which the exit hides.</summary>
@@ -41,8 +44,10 @@ public static class TitleScreenUiWriter
     public static readonly string ScreenRelativePath = Path.Combine(ScreensDirectory, "title.uiscreen");
     public static readonly string XamlRelativePath = Path.Combine(ScreensDirectory, XamlFileName);
 
-    /// <summary>Writes the screen and the mapping its exit reads, and adds both to the catalog.</summary>
-    public static void Write(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants)
+    /// <summary>Writes the screen and the project's UI input mapping, and adds both to the catalog.</summary>
+    /// <param name="startWorld">The world Start loads.</param>
+    /// <param name="menus">The buttons and the repeat of the menus, for the mapping.</param>
+    public static void Write(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants, string startWorld, OptionsScreenMotion menus)
     {
         ArgumentNullException.ThrowIfNull(layers);
         ArgumentNullException.ThrowIfNull(constants);
@@ -52,27 +57,16 @@ public static class TitleScreenUiWriter
             new UIScreenXamlSerializer().Serialize(BuildDocument(layers, constants)));
 
         // UIScreenAsset has no id constructor: its id changes from run to run (tasks.md, open points).
-        UIScreenAsset screen = BuildScreen(layers, constants);
+        UIScreenAsset screen = BuildScreen(layers, constants, startWorld);
         EditorAssetWriterService.SaveAsset(ScreenRelativePath, screen);
         EditorAssetCatalogService.Add(screen.Id, ScreenName, ScreenRelativePath);
 
-        WriteInputMapping(constants);
+        WriteInputMapping(constants, menus);
     }
 
     private static UIScreenDocument BuildDocument(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants)
     {
-        var window = new UIScreenNode("Window");
-        window.SetProperty("Left", "0");
-        window.SetProperty("Top", "0");
-        window.SetProperty("Width", Text(constants.DisplayWidth));
-        window.SetProperty("Height", Text(constants.DisplayHeight));
-        window.SetProperty("WindowStyle", "None");
-        window.SetProperty("IsCloseButtonVisible", "False");
-        window.SetProperty("CanCloseWindow", "False");
-        window.SetProperty("BorderThickness", "0");
-        window.SetProperty("Padding", "0");
-        window.SetProperty("Background", "Black");
-
+        UIScreenNode window = Window(new Point(constants.DisplayWidth, constants.DisplayHeight));
         var panel = new UIScreenNode("OverlayPanel");
         window.AddChild(panel);
         Color band = TitleScreenLayout.BandColor(constants);
@@ -97,7 +91,7 @@ public static class TitleScreenUiWriter
             {
                 var node = new UIScreenNode("Image");
                 node.SetProperty("SourceName", image.SpriteName);
-                // The size on the screen, one pixel more each way than the sprite's rectangle (TitleScreenAssetWriter).
+                // The size on the screen: a sprite cut from a stray line still fills it, or its two halves would not touch.
                 node.SetProperty("Stretch", "Fill");
                 node.SetProperty("Width", Text(image.Size.X));
                 node.SetProperty("Height", Text(image.Size.Y));
@@ -118,9 +112,26 @@ public static class TitleScreenUiWriter
         return document;
     }
 
-    private static UIScreenNode Canvas(string name) => new("Canvas") { Name = name };
+    /// <summary>A black window of the size of the screen, with nothing of its own to see.</summary>
+    internal static UIScreenNode Window(Point size)
+    {
+        var window = new UIScreenNode("Window");
+        window.SetProperty("Left", "0");
+        window.SetProperty("Top", "0");
+        window.SetProperty("Width", Text(size.X));
+        window.SetProperty("Height", Text(size.Y));
+        window.SetProperty("WindowStyle", "None");
+        window.SetProperty("IsCloseButtonVisible", "False");
+        window.SetProperty("CanCloseWindow", "False");
+        window.SetProperty("BorderThickness", "0");
+        window.SetProperty("Padding", "0");
+        window.SetProperty("Background", "Black");
+        return window;
+    }
 
-    private static UIScreenAsset BuildScreen(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants)
+    internal static UIScreenNode Canvas(string name) => new("Canvas") { Name = name };
+
+    private static UIScreenAsset BuildScreen(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants, string startWorld)
     {
         TitleScreenTimeline timeline = TitleScreenTimeline.From(constants);
         var screen = new UIScreenAsset
@@ -146,7 +157,7 @@ public static class TitleScreenUiWriter
                 Property = UIBuiltInAnimationTargets.Paths.RenderTransformTranslation,
                 AnimationFrom = new UIScreenAnimationValue(new float[] { layer.StartOffsetX, 0 }),
                 AnimationTo = new UIScreenAnimationValue(new float[] { 0, 0 }),
-                DelaySeconds = timeline.Seconds(TitleScreenTimeline.InitialisationFrames + timeline.FadeInFrames),
+                DelaySeconds = timeline.Seconds(timeline.FadeInFrames),
                 DurationSeconds = timeline.Seconds(timeline.SlideFrames),
             });
         }
@@ -155,9 +166,31 @@ public static class TitleScreenUiWriter
         open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.PlayAnimation, Target = BlinkAnimationName });
         screen.UICommands.Add(open);
 
-        // State 4: PRESS START is drawn only in state 3, so it goes at once; then the fade out. Closing the screen cancels
-        // the blink, whose end would run this command again after an exit on Start.
-        var exit = new UIScreenCommandData { Name = ExitCommandName };
+        // Start leaves the title for the menus, whose world takes the place of this one and of its screen.
+        UIScreenCommandData exit = BuildFadeOut(ExitCommandName, timeline);
+        exit.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.ChangeWorld, Target = startWorld });
+        screen.UICommands.Add(exit);
+
+        // The end of the blink is dropped while the exit on Start runs. A new title screen opens, then this one goes.
+        UIScreenCommandData restart = BuildFadeOut(RestartCommandName, timeline);
+        restart.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.OpenScreen, Target = ScreenName });
+        restart.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.CloseScreen });
+        screen.UICommands.Add(restart);
+
+        screen.UIAnimations.Add(new UIScreenAnimationData
+        {
+            Name = BlinkAnimationName,
+            Animation = BuildBlink(timeline),
+            CompletedCommand = RestartCommandName,
+        });
+        screen.InputCommands.Add(new UIScreenInputCommandData { Input = StartInputName, Command = ExitCommandName });
+        return screen;
+    }
+
+    // State 4: PRESS START is drawn only in state 3, so it goes at once; then the fade out.
+    private static UIScreenCommandData BuildFadeOut(string name, TitleScreenTimeline timeline)
+    {
+        var exit = new UIScreenCommandData { Name = name };
         exit.Actions.Add(new UIScreenActionData
         {
             Type = UIScreenActionType.Animate,
@@ -168,22 +201,12 @@ public static class TitleScreenUiWriter
         });
         exit.Actions.Add(Fade(Color.Transparent, Color.Black, timeline.Seconds(timeline.FadeOutFrames)));
         exit.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitFade });
-        exit.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.CloseScreen });
-        screen.UICommands.Add(exit);
-
-        screen.UIAnimations.Add(new UIScreenAnimationData
-        {
-            Name = BlinkAnimationName,
-            Animation = BuildBlink(timeline),
-            CompletedCommand = ExitCommandName,
-        });
-        screen.InputCommands.Add(new UIScreenInputCommandData { Input = StartInputName, Command = ExitCommandName });
-        return screen;
+        return exit;
     }
 
     /// <summary>
     /// State 3: PRESS START toggles every <see cref="TitleScreenTimeline.BlinkPeriodFrames"/>, hidden first, until the idle
-    /// limit. The end of the animation is the idle exit.
+    /// limit. The end of the animation is the idle exit, which hides PRESS START.
     /// </summary>
     private static JObject BuildBlink(TitleScreenTimeline timeline)
     {
@@ -196,21 +219,15 @@ public static class TitleScreenUiWriter
             .AppendDelay(period)
             .Append(SetOpacity(1f))
             .AppendDelay(period);
-        UIPropertyAnimation<float> lastHide = SetOpacity(0f);
-        UISequenceAnimation root = new UISequenceAnimation()
-            .Append(blink)
-            .Append(lastHide)
-            .AppendDelay(TimeSpan.FromSeconds(timeline.IdleTailFrames / timeline.FramesPerSecond));
 
-        return JObject.Parse(UIAnimationSerializer.Serialize(root,
-            new Dictionary<UIAnimation, string> { [blink] = BlinkElement, [lastHide] = BlinkElement }));
+        return JObject.Parse(UIAnimationSerializer.Serialize(blink, new Dictionary<UIAnimation, string> { [blink] = BlinkElement }));
     }
 
     private static UIPropertyAnimation<float> SetOpacity(float value)
         => new(UIBuiltInAnimationTargets.Paths.Opacity) { To = value, Duration = TimeSpan.Zero };
 
     // The game multiplies the colours by its fade level, which a black veil of the opposite alpha does.
-    private static UIScreenActionData Fade(Color from, Color to, float seconds) => new()
+    internal static UIScreenActionData Fade(Color from, Color to, float seconds) => new()
     {
         Type = UIScreenActionType.FadeScreen,
         Layer = ScreenEffectLayer.AboveUI,
@@ -242,15 +259,20 @@ public static class TitleScreenUiWriter
 
     /// <summary>
     /// The Start button of the pad (<see cref="StartButton"/>), with Enter as the keyboard alternative, and the navigation
-    /// actions the engine requires of a UI mapping, on the inputs MGUI gives them when a project has no mapping
-    /// (InputActionMapper). The title screen has nothing to navigate: they do nothing here.
+    /// actions of the menus: Circle confirms, Cross cancels, and a held direction repeats as in the game. The keyboard keeps
+    /// the keys MGUI gives these actions when a project has no mapping (InputActionMapper).
     /// </summary>
-    private static void WriteInputMapping(TitleExeConstants constants)
+    private static void WriteInputMapping(TitleExeConstants constants, OptionsScreenMotion menus)
     {
-        var mapping = new ButtonsMapping { Name = InputMappingName };
+        var mapping = new ButtonsMapping
+        {
+            Name = InputMappingName,
+            RepeatInitialDelayMs = (int)MathF.Round(menus.RepeatDelay * 1000),
+            RepeatIntervalMs = (int)MathF.Round(menus.RepeatInterval * 1000),
+        };
         mapping.Buttons.Add(Entry(StartInputName, StartButton(constants), Keys.Enter));
-        mapping.Buttons.Add(Entry(nameof(InputAction.Submit), Buttons.A, Keys.Enter));
-        mapping.Buttons.Add(Entry(nameof(InputAction.Cancel), Buttons.B, Keys.Escape));
+        mapping.Buttons.Add(Entry(nameof(InputAction.Submit), menus.SubmitButton, Keys.Enter));
+        mapping.Buttons.Add(Entry(nameof(InputAction.Cancel), menus.CancelButton, Keys.Escape));
         mapping.Buttons.Add(Entry(nameof(InputAction.NavigateUp), Buttons.DPadUp, Keys.Up));
         mapping.Buttons.Add(Entry(nameof(InputAction.NavigateDown), Buttons.DPadDown, Keys.Down));
         mapping.Buttons.Add(Entry(nameof(InputAction.NavigateLeft), Buttons.DPadLeft, Keys.Left));

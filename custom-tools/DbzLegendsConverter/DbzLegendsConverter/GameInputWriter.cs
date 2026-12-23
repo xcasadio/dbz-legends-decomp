@@ -1,0 +1,96 @@
+using CasaEngine.EditorServices;
+using CasaEngine.Engine.Input;
+using CasaEngine.Framework.Input;
+using Microsoft.Xna.Framework.Input;
+
+namespace DbzLegendsConverter;
+
+/// <summary>
+/// Writes the actions of a fight and the gamepad buttons they start on (<c>.buttonsMapping</c>). The engine gives each player
+/// a copy, on the gamepad of that player, and the button screen changes the copy. The menus have a mapping of their own.
+/// </summary>
+/// <remarks>
+/// The game keeps 14 masks a player: the place is the button, the mask is the action (<see cref="BootExeConstants.ButtonMasks"/>).
+/// At boot each place holds the mask of its own button. ButtonConfigScreen lets the player exchange 11 of them; Left, Right
+/// and Start stay. The game has no keyboard, so no action has a key.
+/// </remarks>
+public static class GameInputWriter
+{
+    public const string AssetName = "game-input";
+    public const string RelativePath = AssetName + ".buttonsMapping";
+
+    // The bits of the pad word of the game (docs/tasks/SDK_PAD_INPUT.md), on the button at the same place of a gamepad.
+    private static readonly IReadOnlyDictionary<int, Buttons> PadButtons = new Dictionary<int, Buttons>
+    {
+        [0x1] = Buttons.LeftTrigger,     // L2
+        [0x2] = Buttons.RightTrigger,    // R2
+        [0x4] = Buttons.LeftShoulder,    // L1
+        [0x8] = Buttons.RightShoulder,   // R1
+        [0x10] = Buttons.Y,              // Triangle
+        [0x20] = Buttons.B,              // Circle
+        [0x40] = Buttons.A,              // Cross
+        [0x80] = Buttons.X,              // Square
+        [0x100] = Buttons.Back,          // Select
+        [0x800] = Buttons.Start,
+        [0x1000] = Buttons.DPadUp,
+        [0x2000] = Buttons.DPadRight,
+        [0x4000] = Buttons.DPadDown,
+        [0x8000] = Buttons.DPadLeft,
+    };
+
+    // The places the button screen does not show.
+    private static readonly (string Action, int Mask)[] FixedActions = { ("right", 0x2000), ("left", 0x8000), ("start", 0x800) };
+
+    /// <summary>The rows of the button screen, from top to bottom: a button and the action it has at first.</summary>
+    /// <exception cref="InvalidDataException">The two executables do not describe the same buttons.</exception>
+    public static IReadOnlyList<(Buttons Button, string Action)> ReadRows(SelectExeConstants screen, BootExeConstants defaults)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(defaults);
+
+        var rows = new List<(Buttons Button, string Action)>();
+        foreach (int place in screen.ButtonOrder)
+        {
+            if (place < 0 || place >= defaults.ButtonMasks.Count)
+                throw new InvalidDataException($"SELECT.EXE puts the button {place} in a row, but there are {defaults.ButtonMasks.Count}.");
+            int mask = defaults.ButtonMasks[place];
+            if (!screen.ActionRowByMask.TryGetValue(mask, out int action))
+                throw new InvalidDataException($"SELECT.EXE has no action for the mask 0x{mask:X} that SLPS_003.55 gives to button {place}.");
+            if (!PadButtons.TryGetValue(mask, out Buttons button))
+                throw new InvalidDataException($"The mask 0x{mask:X} of the button {place} is not a button of the gamepad.");
+            rows.Add((button, OptionsScreenSource.ActionNames[action]));
+        }
+
+        if (rows.Select(row => row.Action).Distinct().Count() != OptionsScreenSource.ActionNames.Count)
+            throw new InvalidDataException("The rows of the button screen do not hold each action once.");
+
+        foreach ((string action, int mask) in FixedActions)
+        {
+            if (!defaults.ButtonMasks.Contains(mask))
+                throw new InvalidDataException($"SLPS_003.55 gives no button the mask 0x{mask:X} of '{action}'.");
+        }
+
+        return rows;
+    }
+
+    public static void Write(SelectExeConstants screen, BootExeConstants defaults)
+    {
+        var mapping = new ButtonsMapping { Name = AssetName };
+        foreach ((Buttons button, string action) in ReadRows(screen, defaults))
+            mapping.Buttons.Add(Entry(action, button));
+
+        foreach ((string action, int mask) in FixedActions)
+            mapping.Buttons.Add(Entry(action, PadButtons[mask]));
+
+        EditorAssetWriterService.SaveAsset(RelativePath, mapping);
+        EditorAssetCatalogService.Add(mapping.Id, AssetName, RelativePath);
+    }
+
+    private static InputMapping Entry(string action, Buttons button) => new()
+    {
+        Name = action,
+        ButtonBehavior = ButtonBehaviors.DigitalInput,
+        KeyButton = new KeyButton(button),
+        AlternativeKeyButton = new KeyButton(),
+    };
+}

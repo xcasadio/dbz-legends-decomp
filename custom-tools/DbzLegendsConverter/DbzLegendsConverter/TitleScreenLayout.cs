@@ -71,7 +71,7 @@ public static class TitleScreenLayout
             .Select(sprite => new TitleScreenImage(sprite.Name, new Point(
                 origin.X + sprite.Record.LocalX - constants.LocalOriginBias,
                 origin.Y + sprite.Record.LocalY - constants.LocalOriginBias),
-                new Point(sprite.Record.Width, sprite.Record.Height)))
+                sprite.Size))
             .ToList();
 
         return new TitleScreenLayer(elementName, IsBand: false, start.X - origin.X, images);

@@ -75,36 +75,47 @@ Pourquoi : les tailles des personnages, les vitesses et les portées des morceau
 
 ### 3. Le sol est un seul maillage
 
-Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se répètent tous les 512 unités. Le matériau est `UnlitTexture`, avec l'échantillonneur `PointWrap` (`MaterialBase.cs:411`). Le demi-côté est 3072 (0xC00), l'étendue de la grille du jeu : il dépasse le rayon des montagnes.
+Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se répètent tous les 528,5 unités (64 pixels de 256 / 31 unités). Le matériau est `UnlitTexture`, avec l'échantillonneur `PointWrap` (`MaterialBase.cs:411`). Le demi-côté est 3072 (0xC00), l'étendue de la grille du jeu : il dépasse le rayon des montagnes.
 
-**Pixels affichés (constat du 2026-12-23).** Une case va du pixel 0 au pixel 31 bord inclus. La console n'affiche donc jamais les lignes et colonnes 31 et 63. C'est la même règle que pour l'écran titre (`2f074a9`). Le convertisseur les retire : l'image du sol fait 62×62 et une vue des montagnes 127×127. Le maillage reste simple.
+**Images entières (décision de l'auteur, 2026-12-23 : « OK audit »).** Une case va du pixel 0 au pixel 31 bord inclus : la console n'affiche donc jamais les lignes et colonnes 31 et 63 du sol, ni la ligne et la colonne 127 d'une vue des montagnes. La première version les retirait. Elles sont maintenant gardées, car elles appartiennent au dessin. Preuve, sur les 8 arènes regardées à l'écran et mesurées (écart moyen entre deux lignes voisines, sur 255) :
+
+| Famille | Avec la ligne gardée | Ligne retirée | Ligne étrangère à sa place (contrôle) |
+|---|---|---|---|
+| Sol, lignes et colonnes 31 et 63 | 4,8 | 6,7 | 11,7 |
+| Montagnes, colonne 127 vers la vue suivante | 2,2 | 3,4 | 15,6 |
+
+La ligne 127 des montagnes n'a pas de suivante. Son écart avec la ligne 126 est de 7,3, contre 12,0 entre les lignes juste au-dessus : elle prolonge aussi le dessin. Aucune des 16 images ne montre un trait parasite ou un morceau d'un autre dessin ; il n'y a donc ni exception ni critère automatique.
+
+- Sol : la taille d'un pixel ne change pas (31 pixels pour 256 unités), ni le point de départ, au centre de l'arène. L'image entière couvre donc 528,5 unités au lieu de 512.
+- Montagnes : voir la décision 4.
 
 Alternative écartée : une grille qui suit la caméra, comme le jeu. C'était une contrainte de la console.
 
 ### 4. Les montagnes sont un cylindre fixe
 
-Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 254×127, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
+Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 256×128, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
 
 - **Place, fixée le 2026-12-23 avec les captures de la tâche 4.2 : rayon 2275,7 unités, de la hauteur 0 à 870,4.**
   - Dans le jeu, la bande est dessinée à 2520 unités (0x80041AC8) d'un point placé 134,7 unités avant le centre : (0, 0, 1568 − T.z), avec T la translation de la vue (0x80041F08 à 0x80041F3C ; 0x80077D7C ajoute cette translation). Elle est donc à 2385,3 unités du centre, de −28 à 868, et son pied est peint par-dessus le sol.
   - Le convertisseur la rapproche de l'œil de la caméra d'ouverture de 2,9 %, jusqu'à ce que son pied touche le sol. Au centre de l'image, le pied et le haut sont sur les mêmes lignes que dans le jeu, et rien ne passe sous le sol.
-  - Les pixels gardent leur forme carrée, à 0,3 % près au rayon 2281,7 (2 × 7168 / 2π).
-- **Écarts assumés.** La console étire ses images sans correction de perspective : au milieu de la hauteur, le décor est jusqu'à 3 pixels plus haut dans le jeu. Ce défaut de la PSX n'est pas recréé. L'horizon courbé est la question 2 de la tâche 4.2.
+  - Les pixels restent carrés, à 2 % près (6,98 unités de large, 6,85 de haut).
+  - Les images sont entières (décision 3). En hauteur, rien ne bouge : la ligne 127 s'ajoute sous le sol, qui la cache. En largeur, le tour doit se fermer : chaque vue garde son point de départ, tous les 22,5°, et montre 128 pixels au lieu de 127. Un pixel est donc 0,8 % plus étroit, et rien ne se déplace de plus d'un pixel.
+- **Écarts assumés.** La console étire ses images sans correction de perspective : au milieu de la hauteur, le décor est jusqu'à 3 pixels plus haut dans le jeu. Ce défaut de la PSX n'est pas recréé. L'horizon courbé est une limite provisoire : l'auteur l'accepte pour l'instant (2026-12-23, « ok pour l'instant on verra plus tard »). Elle est à revoir avec la caméra de combat (morceau 3), et ce n'est pas un choix définitif.
 - **Écarté : pied à −28**, peint par-dessus le sol par la couche `Background` du moteur. Le brouillard sature sous la hauteur 0 et dessinait une ligne claire au pied des montagnes.
 
 Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-delà de 2275 unités. Un moteur moderne offre plusieurs réponses, comme un décor lointain attaché à la caméra. Ce choix appartient au morceau 3.
 
 ### 5. L'éclaircissement passe par le brouillard du monde
 
-Le jeu calcule `c × (1 + d / 8192)`. Le brouillard linéaire calcule `c + (F − c) × d / 8192` avec un début à 0 et une fin à 8192. Les deux sont égaux quand `F = 2c`. Le convertisseur prend donc pour `F` le double de la couleur moyenne du sol, borné à 1 par composante.
+Le jeu calcule `c × (1 + d / 8192)`, au plus `2c`. Le brouillard linéaire calcule `c + (F − c) × q`, où `q` est la quantité de brouillard. Les deux sont égaux avec `F = k × c` et `q = d / 8192 / (k − 1)`.
 
-- **Correction du 2026-12-23.** La première version de ce plan disait que les montagnes recevaient la lumière du sol. C'est faux : leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a exactement la couleur du ciel. Un brouillard uniforme les teinterait de 45 % vers la couleur du sol et montrerait une couture avec le ciel.
-- Le convertisseur utilise donc l'atténuation par la hauteur du brouillard (`height_falloff`, ADR-0321) : `height` 0 et `height_falloff` 1 par unité. Le brouillard reste au ras du sol : 3 unités plus haut, il n'en reste presque rien.
-- Avec cette atténuation, le moteur multiplie la distance par sa moyenne le long du regard. Depuis la caméra d'ouverture, à 952 unités de haut, cette moyenne vaut 1 / 952 pour tout point du sol. La fin du brouillard devient 8192 / 952 = 8,6, pour garder l'éclaircissement du jeu.
-- Limite : ce réglage est juste à la hauteur de la caméra d'ouverture. Le morceau 3, où la caméra change de hauteur, devra le revoir.
+- **Réglages** (réponse de l'auteur du 2026-12-23, « OK brouillard ») : `color` est la couleur moyenne du sol, `color_intensity` vaut 8, `start` 0, `end` 8192 et `max_opacity` 1/7. Au-delà de 8192 unités, le brouillard s'arrête au double de la couleur, comme le jeu.
+- **Pourquoi 8.** Plus l'intensité est forte, moins le brouillard cache le sol : `q` ne dépasse pas 1/7, donc le motif garde au moins six septièmes de son contraste. Le prototype a mesuré cette valeur (design du changement CasaEngine `add-fog-color-intensity`, « Essai de rendu »). Il finissait à 57344 = 7 × 8192 : même pente, mais sans le plafond du jeu.
+- **Montagnes.** Leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a la couleur du ciel. Leur matériau porte donc `disable_fog`.
 - Le ciel est la couleur de fond du monde, qui n'est pas un objet dessiné : il reste intact.
-- Écart accepté : les détails lointains perdent un peu de contraste.
-- **Écart mesuré le 2026-12-23.** Une couleur de brouillard ne dépasse pas 1. Une composante du sol au-dessus de 128 s'éclaircit donc moins que dans le jeu. Au pied des montagnes (3730 unités), l'écart de couleur moyenne, sur 255, est nul pour l'arène 3, de 18 au plus pour l'arène 1, de 22 pour l'arène 2, et de 36 à 38 pour les arènes 4 à 8. Les captures du jeu confirment cet écart : le sol de l'arène 4 est visiblement plus terne (tâche 4.2, question 1).
+- Le réglage ne dépend plus de la hauteur de la caméra. L'ancienne solution, un brouillard au ras du sol, était juste pour la caméra d'ouverture seulement, et sa couleur bornée à 1 rendait les sols clairs trop ternes (jusqu'à 43 niveaux sur 255 dans l'arène 4).
+- **Limite.** Un objet ajouté plus tard, comme un combattant, recevrait ce brouillard couleur du sol : son matériau devra porter `disable_fog`, sauf si le jeu l'éclaircit aussi.
+- **Question ouverte.** Même sans brouillard, le motif du sol est moins contrasté que dans le jeu (12,5 contre 17,2 dans l'arène 1). La cause n'est pas étudiée ici.
 - Quelques pixels de nuage touchent le haut de l'image dans les arènes 6 et 7. Dans l'arène 8, le bleu du fond (30 sur 31) diffère d'un cran de celui du haut de l'image (31). Ces deux points viennent des fichiers du jeu : ils sont gardés.
 - Le jeu utilise la profondeur, le moteur la distance réelle : l'écart est faible sous cet angle de vue.
 
@@ -125,6 +136,8 @@ L'orbite demande une durée (`seconds`). Elle vaut un nombre entier de tours, 10
 
 Alternative écartée : `OrbitCameraComponent`. Il ne tourne pas seul ; il faudrait du code de jeu pour le faire avancer.
 
+**Toute la fenêtre (demande de l'auteur, 2026-12-23).** Chaque monde d'arène déclare `"virtual_resolution": { "mode": "Window" }` (`World.UsesWindowResolution`, ADR-0087 et ADR-0300 du moteur). Il n'hérite donc plus du 320×240 en facteur entier du projet, que les menus gardent. La caméra a un champ vertical : la hauteur de l'image ne change pas, et une fenêtre plus large montre plus de décor. Le décor fait le tour complet, donc il couvre toute largeur. En contrepartie, l'horizon courbé (décision 4) se voit plus : au bord, le pied du décor descend de 10 lignes en 4:3 et de 18 lignes en 16:9 (calcul, en lignes de 240).
+
 ### 7. Constantes contrôlées
 
 `VsExeConstants` reprend le modèle de `TitleExeConstants` : nom, adresse, moitié haute de l'instruction, texte désassemblé. La partie commune aux deux tables est partagée, pas copiée. La table des couleurs est lue comme des données ; chaque composante doit tenir entre 0 et 255.
@@ -137,7 +150,7 @@ Aucune de ces décisions n'ajoute une architecture ou un format. Le lecteur suit
 
 - **Avancer le sous-module peut casser l'écran titre** → la tâche 1.3 est seule dans son commit et rejoue tous les tests du convertisseur.
 - **Conflit avec `add-casaengine-project-converter`**, qui attend aussi une version récente du moteur → exécuter les deux changements l'un après l'autre.
-- **Le brouillard est une approximation** → question 1 de la proposition, puis comparaison visuelle.
+- **Le brouillard est une approximation** (il ajoute la lumière de la couleur moyenne, le jeu multiplie chaque pixel) → question 1 de la proposition, puis comparaison visuelle.
 - **La vitesse de rotation suppose la cadence visée** → mesure dans l'émulateur (tâche 1.2).
 - **Bords de pixels visibles sur les montagnes** (répétition verticale de l'image) → test des coordonnées et contrôle visuel.
 
