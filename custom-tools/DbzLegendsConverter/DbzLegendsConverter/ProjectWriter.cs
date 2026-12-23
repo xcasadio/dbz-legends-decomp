@@ -33,6 +33,7 @@ public static class ProjectWriter
             OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
             OptionsScreenUiWriter.Write(options, TitleScreenUiWriter.ScreenName);
             OptionsMessages.WriteScreens(options);
+            ModeSelectUiWriter.Write(modeSelect);
             MenuMusicWriter.Write(menuMusic);
             GameInputWriter.Write(options.Constants, defaults);
             PlayerSettingsWriter.Write(defaults);
