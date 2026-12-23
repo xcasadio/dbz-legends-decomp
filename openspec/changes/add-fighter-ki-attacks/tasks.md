@@ -96,7 +96,8 @@ Commandes :
   - Tests aux trois fréquences ; la suite `DbzLegendsGame.Tests` passe (138 tests, tâches 3.1 à 3.4 ensemble).
 - [x] ✅ 3.2 Écrire `KiBlastProjectile` : vol, durée de vie, filtre des cibles, déviation avec graine. La recherche de contact est une interface. Validation : tests des specs « Vol », « Impact », « Déviation » et « Boules qui se croisent », sans moteur physique.
   - Un coup passe par `IHitResolver` (contrat commun) : il n'y a pas d'événement `KiBlastHit`.
-- [ ] ⏳ 3.3 Brancher la recherche de contact sur `PhysicsWorld.ShapeSweep`. Validation : test avec un vrai monde physique, une cible et un sol, à 10 et 144 images par seconde.
+- [x] ✅ 3.3 Brancher la recherche de contact sur `PhysicsWorld.ShapeSweep`. Validation : test avec un vrai monde physique, une cible et un sol, à 10 et 144 images par seconde.
+  - Les arènes n'ont encore aucun volume de collision : dans une arène, une boule ne s'arrête donc pas au sol.
 - [ ] ⏳ 3.4 Écrire les courbes de l'aura : apparition, disparition, rotation, impulsion. Validation : tests contre les valeurs du jeu calculées pas à pas, et résultat égal aux trois fréquences.
 
 ## 4. Affichage
