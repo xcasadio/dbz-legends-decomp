@@ -49,6 +49,10 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 4. Réglages et sauvegarde
 
+- [ ] 🧪 4.0 Avancer le sous-module CasaEngine jusqu'à `89079c703` : sortie mono, réglages du joueur et leur liaison aux écrans. Validation : builds, tests du convertisseur et de CasaEngine, titre et Options dans CasaEngine.Launcher.
+  - **Ce commit n'est pas poussé** : il est seulement dans la branche locale `xcasadio/options-engine-plans` de `D:/development/repo/CasaEngineMonogame`. Un clone neuf ne peut pas récupérer le sous-module avant que l'auteur pousse cette branche.
+  - Fait : solution du convertisseur, `CasaEngine.Launcher` et `CasaEngine.Tests` compilés sans erreur. Convertisseur : 344/344. Dans le Launcher, le titre ouvre Options, et l'écran à l'arrêt est identique au pixel près à celui d'avant.
+  - Reste : les tests de CasaEngine, par groupes, en fin de lot.
 - [ ] ⚠️ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`. **Bloquée** : `add-user-settings` (CasaEngine, approuvé, pas encore livré).
 - [ ] ⚠️ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ». **Bloquée** : `add-ui-screen-settings-binding` (CasaEngine, approuvé, pas encore livré), 3.1, 4.1.
 - [ ] ⚠️ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris. **Bloquée** : `add-ui-screen-settings-binding`, 4.1.
@@ -68,4 +72,4 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## Points ouverts
 
 - Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Il ne reste pas de question, seulement ce changement à livrer (6.3).
-- Les changements CasaEngine dont dépendent les sections 4 à 6 sont approuvés par l'auteur (2026-12-23) et se réalisent dans la branche `xcasadio/options-engine-plans` de CasaEngine. Chaque tâche se débloque quand le sous-module contient le changement archivé.
+- Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. 5.1, 5.2 et 6.3 attendent la branche moteur qui réunira les touches et les manettes.
