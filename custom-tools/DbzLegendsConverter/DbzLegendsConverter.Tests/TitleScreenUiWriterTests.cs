@@ -43,7 +43,8 @@ public sealed class TitleScreenUiWriterTests : IDisposable
     public TitleScreenUiWriterTests()
     {
         _projectFile = ProjectWriter.Write(_output, TitleScreenSource.Read(GameData.File(ConverterInputs.TitleB)), _constants,
-            [], [], VsExeConstants.Read(GameData.File(ConverterInputs.VsExe)));
+            [], [], VsExeConstants.Read(GameData.File(ConverterInputs.VsExe)),
+            new BattleFlightSource(BattleFlightConstants.Read(GameData.File(ConverterInputs.VsExe)), []));
         _timeline = TitleScreenTimeline.From(_constants);
         (_desktop, _runtime) = HeadlessUiTestHarness.NewDesktop(_constants.DisplayWidth, _constants.DisplayHeight);
     }

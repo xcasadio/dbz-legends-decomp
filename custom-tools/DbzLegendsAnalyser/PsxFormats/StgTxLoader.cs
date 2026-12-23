@@ -39,6 +39,9 @@ public static class StgTxLoader
     private static readonly (uint X, uint Y) GroundImage = (704, 0), GroundClut = (0, 482);
     private static readonly (uint X, uint Y) BackdropImage = (960, 0), BackdropClut = (0, 484);
 
+    // Page 0x2E and CLUT 0x7F00 of the cloud groups (0x80082720 and 0x80082738).
+    private static readonly (uint X, uint Y) CloudImage = (896, 0), CloudClut = (0, 508);
+
     /// <exception cref="InvalidDataException">The table or a record does not fit the file, or a kind is unknown; the
     /// message names <paramref name="fileName"/> and the record.</exception>
     public static IReadOnlyList<StgTxRecord> ReadRecords(byte[] file, string fileName)
@@ -81,6 +84,24 @@ public static class StgTxLoader
         => Decode(file, records, fileName, BackdropImage, BackdropClut, PsxImageDecoder.PsxPixelMode.Bpp8,
             BackdropViewSize, BackdropViewSize * BackdropViewCount);
 
+    /// <summary>
+    /// The part of the cloud picture that a sprite group of VS.EXE shows. The game adds it to the background: its opaque
+    /// black is not seen.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A needed record is missing or has another size.</exception>
+    public static PsxImageDecoder.RgbaImage DecodeClouds(byte[] file, IReadOnlyList<StgTxRecord> records, string fileName, SpriteGroupPart group)
+    {
+        // The picture is as wide as the last column shown, by whole words of 4 pixels.
+        int width = (group.U + group.Width + 3) / 4 * 4;
+        PsxImageDecoder.RgbaImage image = Decode(
+            file, records, fileName, CloudImage, CloudClut, PsxImageDecoder.PsxPixelMode.Bpp4, width, group.V + group.Height);
+
+        var shown = new byte[group.Width * group.Height * 4];
+        for (int y = 0; y < group.Height; y++)
+            image.Rgba.AsSpan(((group.V + y) * width + group.U) * 4, group.Width * 4).CopyTo(shown.AsSpan(y * group.Width * 4));
+        return new PsxImageDecoder.RgbaImage(group.Width, group.Height, shown);
+    }
+
     private static PsxImageDecoder.RgbaImage Decode(
         byte[] file, IReadOnlyList<StgTxRecord> records, string fileName, (uint X, uint Y) imageAt, (uint X, uint Y) clutAt,
         PsxImageDecoder.PsxPixelMode mode, int width, int height)
@@ -101,7 +122,8 @@ public static class StgTxLoader
     private static byte[] ReadData(
         byte[] file, IReadOnlyList<StgTxRecord> records, string fileName, (uint X, uint Y) at, int widthWords, int height)
     {
-        for (int i = 0; i < records.Count; i++)
+        // The game loads the records in order: the last one stays. STG6TX.B has two pictures at the place of the clouds.
+        for (int i = records.Count - 1; i >= 0; i--)
         {
             StgTxRecord record = records[i];
             if (record.VramX != at.X || record.VramY != at.Y)

@@ -76,7 +76,7 @@ Commandes :
   - La charge et l'épuisement n'ont que deux dessins, l'un pour les 2 vues de dos, l'autre pour les 3 autres ; la planche les garde une seule fois.
   - Le recul a deux rythmes, au sol et en l'air. La séquence 15 garde son numéro : le vol ne la montre pas.
   - Tests : 136 sur les personnages, 70 dans `PsxFormats.Tests`, tous réussis.
-- [ ] ⏳ 2.3 Lire et écrire l'image des nuages des 8 arènes. Validation : test des tailles, 96×32 ou 88×40 ; empreintes comparées à un décodeur écrit à part.
+- [x] ✅ 2.3 Lire et écrire l'image des nuages des 8 arènes. Validation : test des tailles, 96×32 ou 88×40 ; empreintes comparées à un décodeur écrit à part.
 
 ## 3. Règles du vol, sans affichage
 

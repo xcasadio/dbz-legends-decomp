@@ -35,6 +35,27 @@ public class StgTxLoaderTests
         Assert.Equal(backdropSha256, Convert.ToHexString(SHA256.HashData(backdrop.Rgba)));
     }
 
+    // The same separate decoder. The groups are those of VS.EXE @ 0x80082720 and 0x80082738.
+    [Theory]
+    [InlineData(1, 96, 32, "6AA86C4B1B3B2E3EF893165C3EDBFF9B271187A5DF49975812132DB954FF652B")]
+    [InlineData(2, 96, 32, "7B80FA6A4AC2AD745434BD2ADD25FC92DDCA95C9A88E907DB9344442824C9EC9")]
+    [InlineData(3, 88, 40, "C823ACF292CEA5C2F0F0674B1C9C1387E31C3E483990B3FCA820BE0C57EB917B")]
+    [InlineData(4, 96, 32, "6AA86C4B1B3B2E3EF893165C3EDBFF9B271187A5DF49975812132DB954FF652B")]
+    [InlineData(5, 96, 32, "7B80FA6A4AC2AD745434BD2ADD25FC92DDCA95C9A88E907DB9344442824C9EC9")]
+    [InlineData(6, 96, 32, "6AA86C4B1B3B2E3EF893165C3EDBFF9B271187A5DF49975812132DB954FF652B")]
+    [InlineData(7, 88, 40, "B8958FEA345D9503FEFCE0D4A5CB5505199ADD3A77C606148264B818C1B64357")]
+    [InlineData(8, 96, 32, "6AA86C4B1B3B2E3EF893165C3EDBFF9B271187A5DF49975812132DB954FF652B")]
+    public void The_clouds_of_each_arena_are_decoded(int arena, int width, int height, string sha256)
+    {
+        byte[] file = ReadFile(arena);
+        var group = new SpriteGroupPart(1, width == 96 ? 8 : 0, 0, 0, 0, 0x2E, width, height, 0, SpriteGroupPart.NoScale, SpriteGroupPart.NoScale);
+
+        PsxImageDecoder.RgbaImage clouds = StgTxLoader.DecodeClouds(file, StgTxLoader.ReadRecords(file, Name(arena)), Name(arena), group);
+
+        Assert.Equal((width, height), (clouds.Width, clouds.Height));
+        Assert.Equal(sha256, Convert.ToHexString(SHA256.HashData(clouds.Rgba)));
+    }
+
     [Fact]
     public void The_four_records_the_arena_needs_are_images_and_cluts()
     {

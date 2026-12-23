@@ -18,7 +18,8 @@ public static class ProjectWriter
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
-        IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants)
+        IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
+        BattleFlightSource flight)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -33,6 +34,7 @@ public static class ProjectWriter
             WriteEmptyWorld();
             BattleArenaWriter.Write(arenas, battleConstants);
             FighterWriter.Write(fighters, battleConstants);
+            BattleFlightWriter.Write(flight);
             EditorAssetCatalogService.Save();
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);

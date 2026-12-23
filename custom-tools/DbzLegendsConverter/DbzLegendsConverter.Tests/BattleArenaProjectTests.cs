@@ -30,7 +30,8 @@ public sealed class ConvertedProject : IDisposable
         Constants = VsExeConstants.Read(inputs.VsExePath);
         Arenas = BattleArenaSource.ReadAll(inputs);
         Fighters = FighterSource.ReadAll(inputs, Constants);
-        ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath), Arenas, Fighters, Constants);
+        Flight = BattleFlightSource.Read(inputs);
+        ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath), Arenas, Fighters, Constants, Flight);
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }
@@ -39,6 +40,7 @@ public sealed class ConvertedProject : IDisposable
     public VsExeConstants Constants { get; }
     public IReadOnlyList<BattleArenaSource> Arenas { get; }
     public IReadOnlyList<FighterSource> Fighters { get; }
+    public BattleFlightSource Flight { get; }
 
     /// <summary>The catalog: file by asset id.</summary>
     public IReadOnlyDictionary<Guid, string> Files { get; }
