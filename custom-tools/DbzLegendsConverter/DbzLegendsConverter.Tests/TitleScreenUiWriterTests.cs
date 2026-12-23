@@ -42,10 +42,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
 
     public TitleScreenUiWriterTests()
     {
-        _projectFile = ProjectWriter.Write(_output, TitleScreenSource.Read(GameData.File(ConverterInputs.TitleB)), _constants,
-            OptionsScreenSource.Read(GameData.File(ConverterInputs.UsagiB), SelectExeConstants.Read(GameData.File(ConverterInputs.SelectExe))),
-            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)),
-            MenuMusicSource.Read(ConverterInputs.FindMenuMusic(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!)), ModeSelectSourceTests.Read());
+        _projectFile = TestProject.WriteMenus(_output);
         _timeline = TitleScreenTimeline.From(_constants);
         (_desktop, _runtime) = HeadlessUiTestHarness.NewDesktop(_constants.DisplayWidth, _constants.DisplayHeight);
     }

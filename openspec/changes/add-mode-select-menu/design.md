@@ -52,7 +52,7 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 
 - [Beaucoup d'images clés pour les boules, dans deux écrans] → réduction à 0,5 px ; la tâche 3.1 note la taille des fichiers.
 - [Les animations à plusieurs éléments se désynchronisent] → un test compare les positions à celles du jeu, à des instants choisis, comme pour Options.
-- [À la première image d'un nouveau monde, une animation d'interface reçoit tout le temps écoulé depuis le lancement (ADR-0082 de CasaEngine) : l'entrée se terminait aussitôt, constaté dans le lanceur] → l'entrée attend un fondu depuis le noir d'une image, qui suit le temps du jeu. C'est un contournement provisoire, refusé par la règle de l'auteur : la correction du moteur est approuvée, et la tâche 4.3 retire l'attente.
+- [À la première image d'un nouveau monde, une animation d'interface reçoit tout le temps écoulé depuis le lancement (ADR-0082 de CasaEngine) : l'entrée se terminait aussitôt, constaté dans le lanceur] → corrigé dans le moteur : l'horloge d'interface d'une nouvelle vue part de la création de la vue. L'attente d'un fondu, contournement provisoire du convertisseur, est retirée (tâche 4.3).
 - [L'action `OpenScreen` d'une cinématique ne fait rien dans l'aperçu de l'éditeur] → la recette passe par le lanceur ; l'écran s'ouvre aussi seul dans l'éditeur d'écrans.
 - [`ProjectWriter.cs` est aussi modifié par `add-battle-arena-conversion`] → l'écriture du monde est dans un fichier séparé, et `ProjectWriter.cs` ne reçoit que l'appel.
 

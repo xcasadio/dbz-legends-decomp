@@ -27,16 +27,20 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
         Buttons.LeftShoulder, Buttons.LeftTrigger, Buttons.RightShoulder, Buttons.RightTrigger, Buttons.Back,
     };
 
+    // Where the line of each row ends, on the button (the table of FUN_80028B38, from the centre of the screen).
+    private static readonly Vector2[] LineEnds =
+    {
+        new(200, 140), new(200, 156), new(293, 150), new(262, 150), new(280, 140), new(278, 158),
+        new(200, 115), new(200, 110), new(280, 115), new(280, 110), new(228, 156),
+    };
+
     private readonly string _output = Path.Combine(Path.GetTempPath(), $"dbz-buttons-ui-{Guid.NewGuid():N}");
     private readonly string _previousProjectPath = EngineEnvironment.ProjectPath;
     private readonly ScreenHost _host;
 
     public ButtonScreenUiWriterTests()
     {
-        ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
-        ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
-            OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
-            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), ModeSelectSourceTests.Read());
+        TestProject.WriteMenus(_output);
         _host = new ScreenHost(_output, Path.Combine(_output, "player"));
         _host.Open(OptionsScreenUiWriter.ScreenName);
         Wait(40);
@@ -67,6 +71,13 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     {
         for (int i = 0; i < frames; i++)
             _host.Step(GameFrame);
+    }
+
+    private void WaitTime(double frames)
+    {
+        Wait((int)frames);
+        if (frames % 1 != 0)
+            _host.Step(frames % 1 * GameFrame);
     }
 
     private void Press(Keys key)
@@ -113,26 +124,28 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     private (float Y, float Scale) Place(string name, int start)
         => (start + Element(name).RenderTransform.Translation.Y, Element(name).RenderTransform.Scale.X * 4096);
 
-    // Images after Circle: the title, 音楽, 難易度, 操作設定, 設定, the first row, the last row, the scales of the title, of the rows and of
-    // the gamepad, and its angle.
-    private static readonly double[][] GameEntrance =
+    // Time after Circle, in images: the title, 音楽, 難易度, 操作設定, 設定, the first row, the last row, the scales of the title, of
+    // the rows and of the gamepad, and its angle. The places of the title, of the labels and of the rows were read in the game,
+    // which shows each 1.5 image later in the entrance and 0.5 image later in the exit: the order of its code, not a part of
+    // the motion. The header, which starts with them, and the gamepad follow from the steps of the game.
+    private static readonly double[][] Entrance =
     {
-        new double[] { 5, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 766, 43.7 },
-        new double[] { 20, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 2656, 207.3 },
-        new double[] { 22, -79, -51, -20, -2, 40, 4, 11, 4080, 163, 2908, 229.2 },
-        new double[] { 25, -25, -70, -47, -29, -1, -15, 32, 3984, 1146, 3286, 261.9 },
-        new double[] { 30, 64, -102, -92, -74, -71, -49, 66, 3824, 2785, 3916, 316.5 },
-        new double[] { 34, 136, -128, -128, -96, -128, -76, 94, 3696, 4096, 4168, 360.1 },
+        new double[] { 5, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 766, 55.4 },
+        new double[] { 20, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 2656, 221.5 },
+        new double[] { 20.5, -79, -51, -20, 11.5, 40, 4, 11, 4080, 163, 2719, 227.1 },
+        new double[] { 23.5, -25, -70, -47, -15.5, -1, -15, 32, 3984, 1146, 3097, 260.3 },
+        new double[] { 28.5, 64, -102, -92, -60.5, -71, -49, 66, 3824, 2785, 3727, 315.7 },
+        new double[] { 32.5, 136, -128, -128, -96, -128, -76, 94, 3696, 4096, 4096, 360 },
     };
 
-    private static readonly double[][] GameExit =
+    private static readonly double[][] Exit =
     {
-        new double[] { 1, 127, -124, -123, -87, -120, -72, 90, 3712, 3932, 4042, 352 },
-        new double[] { 6, 37, -92, -79, -42, -50, -39, 56, 3872, 2293, 3412, 272 },
-        new double[] { 12, -70, -54, -25, 12, 33, 1, 14, 4064, 327, 2656, 176 },
-        new double[] { 13, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 2530, 160 },
-        new double[] { 20, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 1648, 104 },
-        new double[] { 32, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 136, 8 },
+        new double[] { 0.5, 127, -124, -123, -91.5, -120, -72, 90, 3712, 3932, 4033, 352 },
+        new double[] { 5.5, 37, -92, -79, -46.5, -50, -39, 56, 3872, 2293, 3403, 272 },
+        new double[] { 11.5, -70, -54, -25, 7.5, 33, 1, 14, 4064, 327, 2647, 176 },
+        new double[] { 12.5, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 2521, 160 },
+        new double[] { 19.5, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 1639, 104 },
+        new double[] { 31.5, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 127, 8 },
     };
 
     private void AssertPlaces(double[] game, string when)
@@ -165,17 +178,19 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     public void The_entrance_is_that_of_the_game()
     {
         Confirm("ButtonConfig1P");
-        int frame = 0;
-        foreach (double[] game in GameEntrance)
+        double time = 0;
+        foreach (double[] game in Entrance)
         {
-            Wait((int)game[0] - frame);
-            frame = (int)game[0];
+            WaitTime(game[0] - time);
+            time = game[0];
             AssertPlaces(game, "entrance");
-            Assert.Equal(Math.Min(1, frame / 20.0), Element("background").Opacity, 0.01);
+            Assert.Equal(Math.Min(1, time / 20), Element("background").Opacity, 0.01);
+            if (time < 32.5)
+                Assert.Equal((0f, 0f), (Element("player").Opacity, Element("lines").Opacity));
         }
 
-        Assert.Equal((0f, 0f), (Element("player").Opacity, Element("lines").Opacity));
-        Wait(3);
+        // The caption and the lines show as soon as everything is in place.
+        _host.Step(GameFrame / 2);
         Assert.Equal((1f, 1f), (Element("player").Opacity, Element("lines").Opacity));
     }
 
@@ -184,11 +199,11 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     {
         OpenScreen();
         _host.Step(0.00002, Keys.Escape);
-        int frame = 0;
-        foreach (double[] game in GameExit)
+        double time = 0;
+        foreach (double[] game in Exit)
         {
-            Wait((int)game[0] - frame);
-            frame = (int)game[0];
+            WaitTime(game[0] - time);
+            time = game[0];
             AssertPlaces(game, "exit");
             Assert.Equal((0f, 0f), (Element("player").Opacity, Element("lines").Opacity));
         }
@@ -196,6 +211,31 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
         Wait(5);
         Assert.Equal(OptionsScreenUiWriter.ScreenName, _host.TopName);
         Assert.Equal("rowButtons", FocusedName);
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(144)]
+    public void The_entrance_and_the_exit_last_the_same_time_at_every_frame_rate(int framesPerSecond)
+    {
+        double step = 1.0 / framesPerSecond;
+        void AssertLasts(Func<bool> isRunning)
+        {
+            TimeSpan start = _host.Time;
+            while (isRunning())
+                _host.Step(step);
+            // The end is seen at the next image, and the wait takes one.
+            Assert.InRange((_host.Time - start).TotalSeconds, 32.5 * GameFrame - 0.001, 32.5 * GameFrame + 2 * step);
+        }
+
+        Confirm("ButtonConfig1P");
+        DataDrivenScreen screen = _host.Top;
+        AssertLasts(() => screen.IsCommandSuspended);
+        for (int i = 0; i < 3; i++)
+            _host.Step(step);
+        _host.Step(0.00002, Keys.Escape);
+        AssertLasts(() => _host.Top == screen);
     }
 
     [Fact]
@@ -223,6 +263,16 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
             int y = 52 + 17 * row;
             Assert.Equal(32, line.Left);
             Assert.True(line.Top == y || line.Bottom - 1 == y, $"line of row {row}: {line}");
+
+            // Blue for the row that has the focus, yellow for a taken one, to the same button.
+            var focused = (MGPolyline)Element(ButtonScreenUiWriter.LineElement(Rows[row]));
+            MGPolyline taken = Element(ButtonScreenUiWriter.HeldElement(Rows[row])).TraverseVisualTree().OfType<MGPolyline>().Single();
+            Assert.Equal((new Color(128, 128, 255), new Color(255, 255, 128)), (focused.Stroke, taken.Stroke));
+            foreach (MGPolyline drawn in new[] { focused, taken })
+            {
+                float top = drawn.Points.Min(point => point.Y);
+                Assert.Equal(LineEnds[row], new Vector2(line.Left, line.Top - top) + drawn.Points[^1]);
+            }
         }
 
         Assert.Equal(new Rectangle(32, 223, 80, 16), Element(ButtonScreenUiWriter.ResetElement).LayoutBounds);
@@ -361,7 +411,13 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     {
         OpenScreen();
         Exchange(Buttons.LeftShoulder, Buttons.RightTrigger);
-        _host.Settings.Save();
+        Press(Keys.Escape);
+        Wait(40);
+        Press(Keys.Down);
+        Assert.False(File.Exists(_host.SettingsFile));
+        Press(Keys.Enter);
+        Wait(40);
+        Assert.True(File.Exists(_host.SettingsFile));
 
         _host.StartSettings();
         Assert.Equal(Buttons.RightTrigger, ButtonOf(Player1, "character-next"));

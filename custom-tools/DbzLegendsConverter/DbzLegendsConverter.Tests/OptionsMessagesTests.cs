@@ -25,10 +25,7 @@ public sealed class OptionsMessagesTests : IDisposable
 
     public OptionsMessagesTests()
     {
-        ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
-        ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
-            OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
-            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), ModeSelectSourceTests.Read());
+        TestProject.WriteMenus(_output);
         _host = new ScreenHost(_output, Path.Combine(_output, "player"));
         _options = _host.Window(_host.Open(OptionsScreenUiWriter.ScreenName));
         for (int i = 0; i < 40; i++)

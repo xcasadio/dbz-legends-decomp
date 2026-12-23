@@ -49,7 +49,7 @@ Preuve : 8 noms de fichiers dans la table 0x80082BA0. Niveau : CERTAIN.
 
 ### Requirement: Sol
 
-Le sol SHALL être un plan horizontal à la hauteur 0, couvert par l'image du sol de l'arène, répétée tous les 512 unités, sans lissage des pixels. Il SHALL s'étendre au moins jusqu'au pied des montagnes dans toutes les directions.
+Le sol SHALL être un plan horizontal à la hauteur 0, couvert par l'image du sol de l'arène, répétée depuis le centre, sans lissage des pixels. Il SHALL s'étendre au moins jusqu'au pied des montagnes dans toutes les directions.
 
 Preuve : `DrawStageGroundGrid` 0x80041724, coordonnées d'image 0x80041610 à 0x80041668, hauteur 0x800417F4. Niveau : CERTAIN.
 
@@ -58,22 +58,38 @@ Preuve : `DrawStageGroundGrid` 0x80041724, coordonnées d'image 0x80041610 à 0x
 - **WHEN** on mesure le sol généré
 - **THEN** 31 pixels de l'image couvrent 256 unités du monde
 
-### Requirement: Pixels affichés par la console
+### Requirement: Images entières
 
-Les images générées SHALL contenir seulement les pixels que la console affiche : 62×62 pour le sol, 127×127 pour chaque vue des montagnes.
+Les images générées SHALL contenir tous les pixels du dessin : 64×64 pour le sol, 128×128 pour chaque vue des montagnes. La taille d'un pixel du sol et le point de départ de chaque image SHALL rester ceux du jeu.
 
-Preuve : une case du sol va du pixel 0 au pixel 31 bord inclus (0x8004165C), une vue des montagnes du pixel 0 au pixel 127 (0x80041CB4). La dernière ligne et la dernière colonne ne sont donc jamais dessinées. Niveau : CERTAIN.
+Preuve : la console ne dessine jamais la dernière ligne ni la dernière colonne d'une case du sol (0x8004165C) ou d'une vue des montagnes (0x80041CB4). Ces pixels prolongent pourtant le dessin dans les 8 arènes (design, décision 3). Décision de l'auteur du 2026-12-23. Niveau : CERTAIN.
 
 #### Scenario: Image du sol
 
 - **WHEN** on compare l'image générée à celle du fichier, de 64×64 pixels
-- **THEN** seules les lignes et les colonnes 31 et 63 manquent
+- **THEN** elles sont identiques
+
+#### Scenario: Raccords
+
+- **WHEN** l'image du sol se répète, ou qu'une vue des montagnes touche la suivante
+- **THEN** le dessin continue sans coupure
 
 ### Requirement: Montagnes
 
-Les montagnes SHALL être un décor fixe qui entoure l'arène, visible de l'intérieur. L'image SHALL être la paire de vues, placées côte à côte et répétées 8 fois sur un tour. Le décor SHALL aller de 28 unités sous le sol à 868 unités au-dessus, sans lissage des pixels et sans image inversée.
+Les montagnes SHALL être un décor fixe qui entoure l'arène, visible de l'intérieur. L'image SHALL être la paire de vues, placées côte à côte et répétées 8 fois sur un tour. Le décor SHALL être posé sur le sol, sans lissage des pixels et sans image inversée.
 
 Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x80041D20, défilement 0x80041D80 à 0x80041E3C. Niveau : CERTAIN.
+
+#### Scenario: Place du décor
+
+- **WHEN** on regarde le centre de l'image depuis la caméra d'ouverture
+- **THEN** le pied et le haut du décor sont sur les mêmes lignes que la bande du jeu, placée à 2385 unités du centre, de 28 unités sous le sol à 868 au-dessus
+
+#### Scenario: Horizon courbé, limite provisoire
+
+- **WHEN** on regarde les bords d'une image de 320×240 depuis la caméra d'ouverture
+- **THEN** l'horizon est courbé : le pied du décor est au plus 10 lignes plus bas que dans le jeu, et les montagnes sont décalées de 9 pixels au plus en largeur
+- **AND** cet écart est accepté pour ce morceau seulement ; il est à revoir avec la caméra de combat (morceau 3)
 
 #### Scenario: Tour complet
 
@@ -82,7 +98,7 @@ Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x8
 
 ### Requirement: Éclaircissement au loin
 
-Le sol SHALL s'éclaircir avec la distance à la caméra. Dans le jeu, sa couleur est multipliée par environ `1 + profondeur / 8192`, au plus par 2. Les montagnes SHALL garder leurs couleurs. Le monde SHALL obtenir cet effet avec le brouillard du moteur, sans changement du moteur.
+Le sol SHALL s'éclaircir avec la distance à la caméra. Dans le jeu, sa couleur est multipliée par environ `1 + profondeur / 8192`, au plus par 2. Les montagnes SHALL garder leurs couleurs. Le monde SHALL obtenir cet effet avec le brouillard du moteur, à toute hauteur de caméra.
 
 Preuve : sol, 0x80041888 à 0x80041998 ; montagnes, teinte neutre 0x80 posée une seule fois (0x80041AFC à 0x80041CE0). Niveau : CERTAIN pour le jeu. Le rendu par le brouillard est une approximation.
 
@@ -90,11 +106,13 @@ Preuve : sol, 0x80041888 à 0x80041998 ; montagnes, teinte neutre 0x80 posée un
 
 - **WHEN** on compare la couleur moyenne du sol au premier plan et au pied des montagnes
 - **THEN** le sol lointain est plus clair que le sol proche
+- **AND** sa couleur moyenne suit la formule du jeu, dans les 8 arènes, grâce à une couleur de brouillard plus claire que le sol (`color_intensity`)
 
 #### Scenario: Haut des montagnes
 
+- **GIVEN** le matériau des montagnes sans brouillard (`disable_fog`)
 - **WHEN** on regarde le haut des montagnes, peint de la couleur du ciel
-- **THEN** il se confond avec la couleur de fond du monde, à 2 niveaux près sur 255 par composante
+- **THEN** il a exactement la couleur de fond du monde, sauf dans l'arène 8, où les fichiers du jeu diffèrent d'un cran de bleu (31 contre 30 sur 31)
 
 ### Requirement: Cadrage de la caméra d'ouverture
 
@@ -105,13 +123,34 @@ Preuve : cible 0x800278F8, inclinaison 0x8002790C, distance 0x8002791C. Niveau :
 #### Scenario: Cadrage
 
 - **WHEN** on compare une image du monde généré à une capture du plan d'ouverture du jeu, au même angle
-- **THEN** l'horizon, le bas des montagnes et l'échelle du sol sont à la même place, à 2 pixels près dans une image de 320×240
+- **THEN** au centre de l'image, l'horizon, le bas des montagnes et l'échelle du sol sont à la même place, à 3 pixels près dans une image de 320×240
+
+### Requirement: Affichage dans toute la fenêtre
+
+Les mondes de combat SHALL utiliser toute la fenêtre, à sa vraie résolution, au lieu de l'affichage 320×240 du projet. Le champ vertical SHALL rester celui du jeu pour toute forme de fenêtre. Une fenêtre plus large SHALL montrer plus de décor sur les côtés, et le sol et le décor SHALL couvrir toute sa largeur. Les menus SHALL garder l'affichage du projet.
+
+Preuve : demande de l'auteur du 2026-12-23. Ce n'est pas un comportement du jeu d'origine.
+
+#### Scenario: Fenêtre 4:3
+
+- **WHEN** un monde d'arène est affiché dans une fenêtre 4:3
+- **THEN** l'image a le cadrage du jeu et remplit la fenêtre
+
+#### Scenario: Fenêtre 16:9
+
+- **WHEN** un monde d'arène est affiché dans une fenêtre 16:9 de même hauteur
+- **THEN** le centre de l'image est identique à l'image 4:3, et le sol, le décor et le ciel vont jusqu'aux deux bords, sans bande noire
+
+#### Scenario: Écran titre
+
+- **WHEN** l'écran titre est affiché dans une fenêtre 16:9
+- **THEN** il garde son image de 320×240, agrandie par un facteur entier, avec des bandes noires
 
 ### Requirement: Rotation de la caméra en temps
 
 La caméra SHALL tourner autour de sa cible à vitesse constante, environ 10,5° par seconde, à la fréquence de l'écran. Le monde généré ne SHALL contenir aucune action comptée en frames.
 
-Preuve : pas de 6/4096 de tour à 0x80027958, niveau CERTAIN. La vitesse suppose la cadence visée de 19,942 pas par seconde : PROBABLE en exécution réelle.
+Preuve : pas de 6/4096 de tour à 0x80027958, niveau CERTAIN. La cadence de 19,942 pas par seconde est mesurée dans PCSX-Redux le 2026-12-23 : un pas toutes les 3 images de l'écran.
 
 #### Scenario: Un tour
 

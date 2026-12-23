@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The gameplay assembly of the generated project: the rules of DRAGON BALL Z LEGENDS
+       (openspec/changes/add-battle-flight). The converter copies the dll next to the project file; the engine is
+       already loaded by the launcher or by the editor. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine\CasaEngine.csproj" />
+  </ItemGroup>
+
+</Project>

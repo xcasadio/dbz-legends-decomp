@@ -41,7 +41,7 @@ public sealed class ModeSelectSourceTests : IDisposable
     [InlineData("mode-portrait-versus", 0, 0, 80, 48, 224, 96)]
     [InlineData("mode-portrait-options", 0, 0, 80, 48, 224, 96)]
     [InlineData("menu-band", 9, 0, 59, 240, 40, 0)]
-    [InlineData("menu-logo", 72, 7, 159, 39, 160, 192)]
+    [InlineData("menu-logo", 72, 7, 160, 40, 160, 192)]
     public void A_sprite_has_the_rectangle_and_the_place_of_the_game(string name, int x, int y, int width, int height, int left, int top)
     {
         OptionsSprite sprite = _source.Sprite(name);

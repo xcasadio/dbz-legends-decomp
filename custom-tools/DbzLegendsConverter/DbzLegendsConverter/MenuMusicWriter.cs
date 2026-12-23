@@ -23,17 +23,13 @@ public static class MenuMusicWriter
         Guid wavId = Ids.For("wav:" + WavRelativePath);
         EditorAssetCatalogService.Add(wavId, SoundName + "-audio", WavRelativePath);
 
-        // SoundAsset has no constructor taking its own id, so this id is a new Guid per run, like a texture's.
-        var sound = new SoundAsset
+        return SoundAssetWriter.Write(AudioDirectory, new SoundAsset
         {
             Name = SoundName,
             AudioFileAssetId = wavId,
             BusName = AudioBusNames.Music,
             IsStreaming = true,
             IsLooped = true,
-        };
-        EditorAssetWriterService.SaveAsset(SoundRelativePath, sound);
-        EditorAssetCatalogService.Add(sound.Id, SoundName, SoundRelativePath);
-        return sound.Id;
+        });
     }
 }

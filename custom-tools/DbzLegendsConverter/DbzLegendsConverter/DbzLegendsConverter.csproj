@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\DbzLegendsAnalyser\PsxFormats\PsxFormats.csproj" />
+    <ProjectReference Include="..\..\DbzLegendsGame\DbzLegendsGame\DbzLegendsGame.csproj" />
     <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine\CasaEngine.csproj" />
     <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine.EditorServices\CasaEngine.EditorServices.csproj" />
   </ItemGroup>

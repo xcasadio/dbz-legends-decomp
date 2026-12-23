@@ -28,22 +28,13 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     private readonly ScreenHost _host;
     private DataDrivenScreen _screen;
     private MGWindow _window;
-    private readonly double _start;
 
     public ModeSelectUiWriterTests()
     {
-        ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
-        ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
-            _source.Options, BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), _source);
+        TestProject.WriteMenus(_output);
         _host = new ScreenHost(_output, Path.Combine(_output, "player"));
         _screen = _host.Open(ModeSelectUiWriter.ScreenName);
         _window = _host.Window(_screen);
-
-        // The world has just come after half a minute on the title: the entrance starts once the fade is over.
-        _host.StepFirstFrameOfWorld(30);
-        Assert.Equal(-240, Offset(ModeSelectUiWriter.WallDownElement).Y);
-        Step(GameFrame + 0.00001);
-        _start = _host.Time.TotalSeconds;
     }
 
     public void Dispose()
@@ -102,7 +93,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
 
     private void At(double image)
     {
-        double seconds = _start + image * GameFrame + 0.00002 - _host.Time.TotalSeconds; // Past the exact limit between two images.
+        double seconds = image * GameFrame + 0.00002 - _host.Time.TotalSeconds; // Past the exact limit between two images.
         Step(seconds);
     }
 
@@ -289,9 +280,17 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     }
 
     [Fact]
+    public void The_entrance_starts_at_once_and_removes_the_black_veil_of_the_title()
+    {
+        Assert.False(_host.IsVeilBlack);
+        Step(GameFrame / 2);
+        Assert.NotEqual(-240, Offset(ModeSelectUiWriter.WallDownElement).Y);
+    }
+
+    [Fact]
     public void Nothing_answers_during_the_entrance()
     {
-        while (_host.Time.TotalSeconds < _start + (EntranceFrames - 4) * GameFrame)
+        while (_host.Time.TotalSeconds < (EntranceFrames - 4) * GameFrame)
         {
             Press(Keys.Down);
             Press(Keys.Enter);
@@ -495,7 +494,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
         }
 
         Assert.Equal(new[] { 40 }, Lefts(ModeSelectUiWriter.BandElement));
-        At(ModeSelectUiWriter.LogoElement, 160, 192, 159, 39);
+        At(ModeSelectUiWriter.LogoElement, 160, 192, 160, 40);
         At(ModeSelectUiWriter.RowElement("campaign"), 24, 72, 144, 24);
         At(ModeSelectUiWriter.RowElement("versus"), 24, 104, 144, 24);
         At(ModeSelectUiWriter.RowElement("options"), 24, 136, 144, 24);
@@ -514,7 +513,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     [Fact]
     public void The_balls_follow_the_path_of_the_game()
     {
-        Step(_start + EntranceFrames * GameFrame - _host.Time.TotalSeconds);
+        Step(EntranceFrames * GameFrame - _host.Time.TotalSeconds);
         StepUntil(() => !_screen.IsCommandSuspended, 0.0001);
 
         ModeSelectConstants constants = _source.Constants;

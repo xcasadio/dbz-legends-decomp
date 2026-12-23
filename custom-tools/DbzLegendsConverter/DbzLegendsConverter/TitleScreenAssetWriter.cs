@@ -131,16 +131,16 @@ public static class TitleScreenAssetWriter
 
     private static Guid WriteTexture(TitleBAtlas atlas, string name) => WriteTexture(atlas.Image, name);
 
-    /// <summary>Writes the PNG, its catalog entry and its <c>.texture</c> under <see cref="ImagesDirectory"/>; returns the texture id.</summary>
-    internal static Guid WriteTexture(PsxImageDecoder.RgbaImage image, string name)
+    /// <summary>Writes the PNG, its catalog entry and its <c>.texture</c> under <paramref name="directory"/>; returns the texture id.</summary>
+    internal static Guid WriteTexture(PsxImageDecoder.RgbaImage image, string name, string directory = ImagesDirectory)
     {
-        string pngRelativePath = Path.Combine(ImagesDirectory, name + ".png");
+        string pngRelativePath = Path.Combine(directory, name + ".png");
         PngEncoder.Write(Path.Combine(EngineEnvironment.ProjectPath, pngRelativePath), image);
         Guid pngId = Ids.For("png:" + pngRelativePath);
         EditorAssetCatalogService.Add(pngId, name + "-image", pngRelativePath);
 
         // OPEN POINT (tasks.md 2.2): Texture has no constructor taking its own id, so this id is a new Guid per run.
-        string textureRelativePath = Path.Combine(ImagesDirectory, name + ".texture");
+        string textureRelativePath = Path.Combine(directory, name + ".texture");
         var texture = new Texture(pngId, graphicsDevice: null)
         {
             Name = name,

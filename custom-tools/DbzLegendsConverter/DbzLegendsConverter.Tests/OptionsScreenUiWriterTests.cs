@@ -40,11 +40,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
 
     public OptionsScreenUiWriterTests()
     {
-        string data = Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!;
-        ConverterInputs inputs = ConverterInputs.Open(data);
-        ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
-            OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
-            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), ModeSelectSourceTests.Read());
+        TestProject.WriteMenus(_output);
         _host = new ScreenHost(_output, Path.Combine(_output, "player"));
         (_screen, _window) = Open();
     }
@@ -257,7 +253,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
 
         // Read in the emulator with the options screen at rest: band at (-120,-120), logo with its pivot (159,39) at (159,111).
         Assert.Equal(new Rectangle(40, 0, 59, 240), Placed("menu-band"));
-        Assert.Equal(new Rectangle(160, 192, 159, 39), Placed("menu-logo"));
+        Assert.Equal(new Rectangle(160, 192, 160, 40), Placed("menu-logo"));
 
         foreach ((string value, int x) in FinalX)
             Assert.Equal(160 + x, Element(value).LayoutBounds.X);

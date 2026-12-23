@@ -9,7 +9,18 @@ public sealed class ConverterInputs
     public static readonly string TitleB = Path.Combine("SUB", "TITLE.B");
     public static readonly string UsagiB = Path.Combine("SUB", "USAGI.B");
 
-    public static readonly IReadOnlyList<string> RequiredFiles = new[] { TitleExe, TitleB, SelectExe, BootExe, UsagiB };
+    public const string VsExe = "VS.EXE";
+
+    /// <summary>The picture that holds the shadow of the fighters.</summary>
+    public static readonly string EffectPicture = Path.Combine("CHR_DATA", "EFF_AUTO.B");
+
+    /// <summary>Every file with a fixed name. The music of the menus and the fighter archives are found from others.</summary>
+    public static readonly IReadOnlyList<string> RequiredFiles =
+    [
+        TitleExe, TitleB, SelectExe, BootExe, UsagiB, VsExe, EffectPicture,
+        .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
+        .. BattleSoundSource.RequiredFiles,
+    ];
 
     /// <summary>The folder of the audio tracks extracted from the disc.</summary>
     public const string TracksDirectory = "tracks";
@@ -29,6 +40,13 @@ public sealed class ConverterInputs
 
     public string TitleBPath => Path.Combine(InputDirectory, TitleB);
 
+    public string VsExePath => Path.Combine(InputDirectory, VsExe);
+
+    public string EffectPicturePath => Path.Combine(InputDirectory, EffectPicture);
+
+    /// <summary>The images of arena <paramref name="number"/> (1 to 8), relative to the input folder.</summary>
+    public static string ArenaTextures(int number) => Path.Combine("STG", $"STG{number}TX.B");
+
     public string SelectExePath => Path.Combine(InputDirectory, SelectExe);
 
     public string BootExePath => Path.Combine(InputDirectory, BootExe);
@@ -42,14 +60,26 @@ public sealed class ConverterInputs
     public static ConverterInputs Open(string inputDirectory)
     {
         string fullDirectory = Path.GetFullPath(inputDirectory);
-        foreach (string relativePath in RequiredFiles)
-        {
-            string path = Path.Combine(fullDirectory, relativePath);
-            if (!File.Exists(path))
-                throw new FileNotFoundException($"Missing input file '{relativePath}' in '{fullDirectory}'.", path);
-        }
-
+        Require(fullDirectory, RequiredFiles);
         return new ConverterInputs(fullDirectory, FindMenuMusic(fullDirectory));
+    }
+
+    /// <summary>Checks that files named by another input exist: the fighter archives, named in VS.EXE.</summary>
+    /// <exception cref="FileNotFoundException">A file is missing; the message names it.</exception>
+    public void Require(IEnumerable<string> relativePaths)
+    {
+        ArgumentNullException.ThrowIfNull(relativePaths);
+        Require(InputDirectory, relativePaths);
+    }
+
+    private static void Require(string directory, IEnumerable<string> relativePaths)
+    {
+        foreach (string relativePath in relativePaths)
+        {
+            string path = Path.Combine(directory, relativePath);
+            if (!File.Exists(path))
+                throw new FileNotFoundException($"Missing input file '{relativePath}' in '{directory}'.", path);
+        }
     }
 
     /// <summary>The track the menus play. Its name starts with the title of the disc, so it is found by its end.</summary>

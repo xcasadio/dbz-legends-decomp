@@ -67,10 +67,7 @@ public sealed class PlayerSettingsWriterTests : IDisposable
     [Fact]
     public void The_project_names_its_settings()
     {
-        ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
-        string projectFile = ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
-            OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
-            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), ModeSelectSourceTests.Read());
+        string projectFile = TestProject.WriteMenus(_output);
 
         JObject project = JObject.Parse(File.ReadAllText(projectFile));
         Assert.Equal(GameInputWriter.AssetName, (string)project["PlayerInputMapping"]!);

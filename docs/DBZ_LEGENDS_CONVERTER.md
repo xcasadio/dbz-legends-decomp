@@ -1,8 +1,11 @@
 # DBZ Legends to CasaEngine project converter
 
 Status: Partial (the animated title screen, the mode select menu, the options screen, the two button screens, the settings
-of the player and the menu music; the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
-`openspec/changes/add-options-menu-and-saves` and `openspec/changes/add-mode-select-menu`).
+of the player, the menu music, the 8 battle arenas, the sprites and idle animations of the fighters, and the battle sounds;
+the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
+`openspec/changes/add-options-menu-and-saves`, `openspec/changes/add-mode-select-menu`,
+`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the fighters are not
+placed in a world yet, see `openspec/changes/add-fighter-sprite-conversion`).
 
 ## Summary
 
@@ -19,12 +22,15 @@ For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzL
 CasaEngine.Editor opens.
 
 Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
-unexpected layout, or title constants that do not make whole states (nothing written).
+unexpected layout, or constants the converter cannot use: title states that are not whole, a step of 0, a button that does
+not exist, battle sizes that cannot be used, an idle state that is not the expected one (nothing written).
 
 ## Code
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
-  `SUB/USAGI.B`, and the one file of `tracks/` that ends with ` (1).wav`).
+  `SUB/USAGI.B`, the one file of `tracks/` that ends with ` (1).wav`, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
+  `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
+  `CR.B` and `BGM.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
   every sprite inside a decoded image.
@@ -40,6 +46,8 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   texture.
 - `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
   checked instruction by instruction.
+- `DbzLegendsConverter/PsxExecutable.cs` — reads values by address in a PSX executable, through the shared `PsxExeFile`
+  (`PsxFormats`), and refuses it when an instruction is not the expected one. Shared by the `*ExeConstants` classes.
 - `DbzLegendsConverter/SelectExeConstants.cs`, `BootExeConstants.cs` — the options menu's places, sizes and tables, and
   the default options, with the same instruction check (`PsxExecutable.cs`).
 - `DbzLegendsConverter/ModeSelectConstants.cs`, `ModeSelectSource.cs` — the places, sizes, steps and tables of the mode
@@ -63,7 +71,17 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
 - `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
-- `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
+- `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
+- `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
+- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
+- `DbzLegendsConverter/BattleSoundConstants.cs` — the sound values and tables of `VS.EXE`: notes, volumes, pitches, reverb.
+- `DbzLegendsConverter/BattleSoundSource.cs` — reads the sound banks through the shared `VabLoader`, `AdpcmDecoder` and
+  `SeqLoader` (`PsxFormats`), and lists the sounds and the sequences.
+- `DbzLegendsConverter/ShortSound.cs`, `PsxPitch.cs`, `AdsrEnvelope.cs` — a sound effect or a voice: rate, loudness, loop.
+- `DbzLegendsConverter/SequenceRenderer.cs` — plays a sequence ahead of time into a stereo sound.
+- `DbzLegendsConverter/BattleSoundWriter.cs`, `WavFile.cs` — the `.wav` files of the battles and their catalog entries.
+- `DbzLegendsConverter/SoundAssetWriter.cs` — the `.sound` assets, those of the menus included.
+- `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids for the assets whose type takes one (see "Limits").
 
 ## Title screen images and sprites
 
@@ -92,9 +110,9 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 - Sprites (51): the background, the band and the logo of the mode menu (`menu-band`, `menu-logo`), the title, the labels (`options-label-*`), the values (`options-value-*`), the values
   once chosen (`options-choice-*`), the button screen (`buttons-*`, `button-action-*`) and the messages (`message-*`).
   `OptionsSprite.Position` is the place of each one on the 320x240 screen once the entrance is over.
-- A sprite here is its whole width by height: `GsSortSprite` draws a sprite without scale or rotation texel for texel.
-  Only `buttons-gamepad` and `menu-logo`, which the game leaves scaled (4168/4096 and 4078/4096), have one texel less
-  each way.
+- A sprite here is its whole width by height. The console does not draw the last column and row of `menu-logo` and
+  `buttons-gamepad`, which it leaves scaled; they are kept, because they belong to the picture (the end of the outline of
+  the Z) or are empty.
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
 
 ## Worlds of the title and of the menus
@@ -121,9 +139,7 @@ has its XAML. The options screen goes back to the second one.
   one long step and three short ones; here each move is even between its first and its last image, at most 9 pixels away
   from the game. The bands slide with the animation `Walls`. The flash is a white layer that fades out evenly in
   the last 8 game images (0.134 s), where the game has four steps of light; the bands and the copies go when it comes.
-- The entrance starts after a fade from black of one game image (`fade_screen`, `wait_fade`). On the first frame of a new
-  world the UI animations take all the time since the game started (CasaEngine ADR-0082), so an entrance that ran on that
-  frame would end at once. Screen fades do not have this limit.
+- The entrance starts on the first frame of the world. Its first action removes the black veil of the title screen.
 - The two bands that slide in from the left have `ClipToBounds="False"`: a canvas does not count what is left of it in its
   size, and its clip moves with it.
 - `Balls` moves the seven balls on key frames, at most 0.5 pixel away from their path, in a loop of 19.156 s that starts
@@ -168,11 +184,13 @@ parameter. Both are written by the same code and open over the options.
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
   own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
   none.
-- The entrance (34 images) and the exit (33) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
+- The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
   focused row stays blue and that of the taken row is yellow, the reverse of the game; both rows of an exchange slide to
-  the left; every UI gamepad acts, not only that of the player.
+  the left; every UI gamepad acts, not only that of the player; the gamepad ends at its size (4168/4096 in the game), turns
+  from the start of the entrance, and the caption and the lines show as soon as everything is in place, and the title, the
+  labels and the rows start with the header. The game is half an image to two images late there, from the order of its code.
 
 ## Player settings and messages
 
@@ -294,14 +312,103 @@ The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 
   DISPENV to `PutDispEnv` unchanged. PCSX-Redux itself paces NTSC at 60 Hz (`psxcounters.h`, `FrameRate`), which does
   not change the count of vblanks per frame.
 
+## Battle arenas
+
+Each arena is a 3D world, `Arenas/arena-1.world` to `Arenas/arena-8.world`. The project still starts on the title screen.
+To see an arena: open the project in CasaEngine.Editor, open the world from the `Arenas` folder of the content browser,
+then press Play. The edit view opens near the origin, on the ground: move back, or use Play.
+
+- Axes and scale: one game unit is one world unit, (x, y, z) becomes (x, -y, -z)
+  ([ADR-0004](decisions/0004-one-game-unit-is-one-world-unit.md)).
+- Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The pictures are whole: 64x64 for the ground,
+  256x128 for the two backdrop views side by side. The console never draws the last row and column of each quad, but they
+  continue the drawing in the 8 arenas, so they are kept.
+- `ground`: a square at height 0, half side 3072, whose picture repeats from the middle. A pixel keeps its size in the game, 31 for 256
+  units, so the picture covers 528.5 units.
+- `backdrop`: a cylinder seen from the inside, with 8 pairs of views in a turn. The game's strip is 2385 units from the
+  middle for the opening camera, from y = -28 to 868, drawn over the ground. The cylinder stands on the ground instead
+  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead. The last row of
+  the picture is under the ground.
+- Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
+- Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192, at most by 2. A linear
+  fog replaces it: the mean ground colour with an intensity of 8, from 0 to 8192 units, with a maximum opacity of 1/7.
+  The material of the backdrop ignores the fog (`disable_fog`), because the game brightens the ground only.
+- Window: each arena world declares `"virtual_resolution": { "mode": "Window" }`, so it uses the whole window at its real
+  size. The vertical field of view keeps the framing of the game and a wider window shows more of the backdrop. The menus
+  keep the 320x240 display of the project.
+- Camera: 26.4 degree vertical field of view, picture shifted down by 0.4958 of its height (projection centre on line
+  239), 1568 units from a point 352 units above the middle, 22.5 degrees down. `Arenas/arena-opening-camera.cutscene`,
+  shared by the 8 worlds, turns it around in 34.2 seconds, without end.
+
+Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
+half a pixel, the backdrop is within 2 pixels in width and its foot within 3 lines at the centre of the picture.
+Halfway up, the backdrop is 3 lines lower than in the game, because the console does not correct the perspective of its
+textures. Known differences:
+
+- the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
+  pixels off in width (18 lines lower at the sides of a 16:9 window): the game draws a flat strip that always faces the camera. This is accepted for now and will be
+  reviewed with the battle camera;
+- the mean colour of the ground is within 7 levels of 255 of the game (arenas 1, 4 and 8, three angles, four distances);
+- the pattern of the ground has less contrast than in the game, even without fog (arena 1: 12.5 against 17.2). Open
+  question, not studied yet.
+
+## Fighters
+
+Each of the 36 archives ([format](AT_FILE_FORMAT.md)) gives a folder `Fighters/<code>/`, named with its file code in lower
+case: the names of the fighters are not known. See [ADR-0005](decisions/0005-fighters-are-directional-sprites.md).
+
+- `<code>.png` and its `.texture`: 15 pictures, one column per view from the back (0) to the front (4). The pictures are
+  whole: the console never drew their last row and column, but these hold the drawing (author decision of 2026-12-23).
+- `<code>-view<v>-image<i>-group<g>.sprite`: 25 sprites, numbered as in the archive. The origin is the ground point under
+  the fighter. In the air one picture moves up and down: several sprites share its pixels.
+- `<code>-idle-ground-view<v>.anim2d` and `<code>-idle-air-view<v>.anim2d`: the two idle animations, looping in 0.4012
+  second, with 2 and 4 pictures.
+
+Durations: a picture stays for its delay + 1 steps, at 59.826 / 3 steps per second. Measured in PCSX-Redux on 2026-12-23:
+24 vertical blanks per loop, on the ground and in the air, in a calm scene. A busy fight is not measured.
+
+The converter checks the start of the animation stream 0 at 0x80102078, byte by byte: it chooses the sequences and the
+delay rows of the idle state.
+
+## Battle sounds
+
+2168 `.sound` assets that play 2013 `.wav` files, under `Sounds/` ([study](BATTLE_SOUND_STUDY.md)). Nothing plays them in
+the project yet: to hear one, double-click its `.sound` in the content browser of CasaEngine.Editor, then press Play.
+
+| Folder | Names | Source | Bus, volume |
+|---|---|---|---|
+| `Sounds/Cues` | `battle-cue-01` to `22` | `ABTL.B` | Sfx, 0.50 |
+| `Sounds/FighterVoices` | `fighter-bank-01-tone-1` to `fighter-bank-29-tone-7` | `ATB.B` | Voice, 0.44 |
+| `Sounds/SuperAttacks` | `scene-01-tone-1`… (63 scenes) | `CHSE.B` | Sfx, 1: the script of the scene sets it |
+| `Sounds/VoiceClips` | `voice-clip-0000` to `1642` | `CR.B` | Voice, 1 |
+| `Sounds/Music` | `sequence-00` to `18` | `BGM.B` | Music, 1, streamed |
+
+- Numbers, not roles: no role is proved for enough sounds. Clips and sequences keep the game's number, from 0.
+- Sound effects and voices are mono, at the rate of the game rounded to 1 Hz. A rate under 8000 Hz is doubled until it is
+  accepted by the audio backend, with the same pitch and duration.
+- The attack and the decay of a sound are in its file. Its release is not: a sound that is stopped needs a fade.
+- A looped sound effect holds its lead, then one turn to repeat, given by `loop_start_sample`.
+- Two sounds with the same sample, rate and envelope share one file, named after the first one.
+- Music: the sequence is rendered with its instruments and the reverb of the game
+  ([ADR-0010](decisions/0010-battle-music-is-rendered-to-audio-files.md)). The file holds the start, the loop and the loop
+  again; it repeats from the second turn, which already holds the end of the first one. Sequence 8 is the battle music
+  seen in the game; 0 to 7 belong to super attacks.
+
+Measured against two PCSX-Redux captures (2026-12-23): the battle music is 0.17 % faster than in the game (56.10 s per loop
+against 56.20) and within 0.5 dB up to 5000 Hz, then up to 1.6 dB brighter. The sound effects and the voices have the right
+level but more treble than the game: the console dulls a sound of 11025 Hz by 3 dB at 2500 Hz and 10 dB at 4750 Hz.
+
 ## Limits
 
-- Nothing uses the difficulty or the buttons of the players yet: there is no fight in the CasaEngine project.
-- The CasaEngine submodule points to a commit that is not pushed (`xcasadio/input-rebinding`), so a new clone cannot build
-  the converter until it is.
+- The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
+  repeats the whole file (CasaEngine ADR-0410).
+- Nothing uses the difficulty or the buttons of the players yet.
+- The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
   2026-12-22: no CasaEngine change).
 
+- The ids of the arena materials, models, worlds and cutscene also change from run to run, for the same reason.
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that
-  name them change too. `SoundAsset` has the same limit. The PNGs are byte-identical from run to run.
+  name them change too. The UI screens, the player settings and the two button mappings
+  have the same limit. The PNGs are byte-identical from run to run.

@@ -41,8 +41,8 @@ public sealed class OptionsAssetWriterTests : IDisposable
     [InlineData("buttons-header", 112, 128, 80, 16, 32, 16)]
     [InlineData("buttons-defaults", 0, 0, 80, 16, 32, 223)]
     [InlineData("menu-band", 9, 0, 59, 240, 40, 0)]
-    [InlineData("menu-logo", 72, 7, 159, 39, 160, 192)]
-    [InlineData("buttons-gamepad", 0, 0, 127, 79, 176, 104)]
+    [InlineData("menu-logo", 72, 7, 160, 40, 160, 192)]
+    [InlineData("buttons-gamepad", 0, 0, 128, 80, 176, 104)]
     [InlineData("button-action-change-view", 0, 192, 112, 16, 32, 36)]
     [InlineData("message-cancel", 88, 32, 136, 16, 96, 140)]
     public void A_sprite_has_the_rectangle_and_the_place_of_the_game(string name, int x, int y, int width, int height, int left, int top)
@@ -51,6 +51,24 @@ public sealed class OptionsAssetWriterTests : IDisposable
 
         Assert.Equal(new Rectangle(x, y, width, height), sprite.Source);
         Assert.Equal(new Point(left, top), sprite.Position);
+    }
+
+    // How many texels show in the last column and in the last row, which the console does not draw. Those of the logo end the
+    // outline of its Z; the row of the page that belongs to another picture starts two rows lower.
+    [Theory]
+    [InlineData("menu-logo", 0, 3, 0)]
+    [InlineData("menu-logo", 2, 1, 136)]
+    [InlineData("menu-band", 0, 240, 59)]
+    [InlineData("buttons-gamepad", 0, 0, 0)]
+    public void A_sprite_keeps_its_last_column_and_row_and_takes_nothing_of_its_neighbours(string name, int further, int column, int row)
+    {
+        OptionsSprite sprite = _source.Sprite(name);
+        PsxImageDecoder.RgbaImage image = _source.Images.Single(candidate => candidate.Name == sprite.ImageName).Pixels;
+        bool Shows(int x, int y) => image.Rgba[(y * image.Width + x) * 4 + 3] != 0;
+
+        Rectangle source = sprite.Source;
+        Assert.Equal(column, Enumerable.Range(source.Top, source.Height).Count(y => Shows(source.Right - 1 + further, y)));
+        Assert.Equal(row, Enumerable.Range(source.Left, source.Width).Count(x => Shows(x, source.Bottom - 1 + further)));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using PsxTools;
 
 namespace DbzLegendsConverter;
@@ -49,6 +50,13 @@ public static class DefaultsLabel
     {
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(labelTops);
+
+        var bounds = new Rectangle(0, 0, sheet.Width, sheet.Height);
+        if (width <= DrawnWidth || height < GlyphsTop + Glyphs.Length
+            || labelTops.Append(buttonsTop).Any(top => !bounds.Contains(new Rectangle(left, top, width, height))))
+        {
+            throw new InvalidDataException("SELECT.EXE: the labels of the options are outside their image, or too small.");
+        }
 
         ReadOnlySpan<byte> Pixel(int top, int x, int y) => sheet.Rgba.AsSpan(((top + y) * sheet.Width + left + x) * 4, 4);
 

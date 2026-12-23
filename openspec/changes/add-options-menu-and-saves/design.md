@@ -49,7 +49,10 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
    - pendant un échange, les deux lignes sortent et rentrent par la gauche (le jeu envoie la seconde à droite), et le trait de la ligne prise disparaît dès le début ;
    - la première ligne est déjà claire pendant l'entrée ;
    - toutes les manettes de l'interface agissent sur l'écran, pas seulement celle du joueur réglé ;
-   - la ligne 初期設定 n'existe pas dans le jeu.
+   - la ligne 初期設定 n'existe pas dans le jeu ;
+   - la manette finit l'entrée à l'échelle 1, d'où part la sortie ; le jeu s'arrête à 4168/4096, parce que son pas ne divise pas la distance (« OK audit » de l'auteur, 2026-12-23) ;
+   - la manette tourne dès le début de l'entrée, et 1P et les traits apparaissent dès que tout est en place. Le jeu a là une, une et deux images de retard, qui viennent de l'ordre de son code et non de l'animation : l'angle est mis à jour après l'affichage (`0x8002C76C`), et `BuildButtonConfigScreen` attend une image de plus après sa boucle (`0x8002C780`) avant que `FUN_80028B38` pose 1P, puis les traits (même « OK audit ») ;
+   - le titre, les libellés et les lignes partent en même temps que l'en-tête, à l'entrée comme à la sortie ; le jeu a là 1,5 et 0,5 image de retard. Ce n'est pas une cascade voulue : les quatre mouvements sont dans la même branche (`0x8002C320`), dont la première image montre le compteur à 0 et la deuxième n'a que le petit pas, parce que le pas rapide est sauté une fois (`0x8002C694`) ; à la sortie, la première image n'a que le petit pas (`0x8002C898`, avant `0x8002CBC4`). L'entrée et la sortie durent donc chacune 32,5 images.
 
 8. **Mono (Q5).** `audio.output` pilote le réglage de mixeur de `add-audio-mono-output`, avec effet immédiat. Les volumes `7F/08` et `3F` du CD ne sont pas repris : ils règlent le mélange de la puce audio.
 
@@ -64,6 +67,17 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 13. **Entrée provisoire (Q9).** La sortie de l'écran titre ouvre Options, et Annuler y ramène. Le lien est isolé dans une seule commande, pour être remplacé sans toucher à l'écran.
 
 14. **Le libellé 初期設定 est une image (Q11).** Le convertisseur dessine seulement 初 et 期, en pixels tirés de Yuji Boku ; le reste vient du libellé du jeu. La police (8,5 Mo) n'est pas embarquée. Autre choix : livrer la police et dessiner le texte à l'exécution ; plus lourd, et le trait ne serait pas celui des autres libellés. La SIL OFL demande le copyright et la licence avec la police, pas avec une image faite avec elle ; ils sont livrés quand même, dans `Licenses/YujiBoku-OFL.txt` de chaque projet généré. *Règle : une image d'interface ordinaire.*
+
+15. **Images entières (« OK audit » de l'auteur, 2026-12-23).** La dernière ligne et la dernière colonne d'un dessin ne sont plus retirées parce que la console ne les affichait pas ; elles le sont seulement si elles montrent un défaut. Place et échelle d'un pixel ne changent pas. Décidé à la main, sans critère automatique, sur les pixels des images décodées ; un test garde ces comptes, avec un contrôle deux texels plus loin, où le dessin voisin apparaît :
+
+   | Image | Dernière colonne | Dernière ligne | Décision |
+   | --- | --- | --- | --- |
+   | `menu-logo` | 3 pixels : le bout du contour du Z | vide ; le dessin voisin commence deux lignes plus bas | 160x40 entier (avant : 159x39) |
+   | `buttons-gamepad` | vide | vide | 128x80 entier (avant : 127x79) ; rien ne change à l'œil, mais le cadre et le pivot sont exacts |
+   | `menu-band` | 240 pixels, tous du dessin | 59 pixels, tous du dessin | déjà entière, 59x240 |
+   | libellés, valeurs et actions | — | — | déjà entiers : le jeu les dessine texel pour texel, et la comparaison à ses captures ne montre aucun pixel étranger |
+
+   Le contour du Z continue deux texels après la largeur que le jeu donne au logo ; ils tomberaient hors de l'écran, dont le logo touche le bord droit.
 
 ## Risks / Trade-offs
 

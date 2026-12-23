@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using PsxTools;
 
 namespace DbzLegendsConverter;
@@ -331,11 +330,23 @@ public sealed class SelectExeConstants
         ButtonOrder = exe.Read(ButtonOrderAddress, ButtonRowCount).ToArray().Select(value => (int)value).ToArray();
         IReadOnlyList<int> ends = ReadHalfwords(exe, LeaderEndAddress, ButtonRowCount * 2);
         LeaderEnds = Enumerable.Range(0, ButtonRowCount).Select(row => (ends[row * 2], ends[row * 2 + 1])).ToArray();
-        ActionRowByMask = Enumerable.Range(0, ButtonRowCount)
-            .ToDictionary(row => Get($"actionMask.{row}"), row => row == 0 ? 0 : Get($"actionRow.{row}"));
+        var actions = new Dictionary<int, int>();
+        for (int i = 0; i < ButtonRowCount; i++)
+        {
+            int row = i == 0 ? 0 : Get($"actionRow.{i}");
+            if (row is < 0 or >= ButtonRowCount || !actions.TryAdd(Get($"actionMask.{i}"), row))
+                throw new InvalidDataException($"SELECT.EXE: the action {i} has the mask of another or no image (row {row}).");
+        }
+
+        ActionRowByMask = actions;
     }
 
     public int Get(string name) => _values[name];
+
+    /// <summary>A constant something is divided by.</summary>
+    /// <exception cref="InvalidDataException">It is 0.</exception>
+    public int GetStep(string name)
+        => Get(name) is var step && step != 0 ? step : throw new InvalidDataException($"SELECT.EXE: the step '{name}' is 0.");
 
     /// <summary>The table that describes SUB\USAGI.B.</summary>
     public IReadOnlyList<UsagiBLoadEntry> LoadTable { get; }
@@ -387,14 +398,13 @@ public sealed class SelectExeConstants
     /// instruction or a table differs; the message names it.</exception>
     public static SelectExeConstants Read(string selectExePath)
     {
-        byte[] file = File.ReadAllBytes(selectExePath);
-        return new SelectExeConstants(
-            PsxExecutable.FromBytes(file, selectExePath).ReadConstants(Table), new PsxExeFile(file, selectExePath));
+        PsxExecutable executable = PsxExecutable.Open(selectExePath);
+        return new SelectExeConstants(executable.ReadConstants(Table), executable.File);
     }
 
     private int StepsBelow(int limit)
     {
-        int step = Get("entrance.counterStep");
+        int step = GetStep("entrance.counterStep");
         return (limit + step - 1) / step;
     }
 
@@ -414,12 +424,5 @@ public sealed class SelectExeConstants
     }
 
     private static IReadOnlyList<int> ReadHalfwords(PsxExeFile exe, uint address, int count)
-    {
-        ReadOnlySpan<byte> bytes = exe.Read(address, count * 2);
-        var values = new int[count];
-        for (int i = 0; i < count; i++)
-            values[i] = BinaryPrimitives.ReadInt16LittleEndian(bytes[(i * 2)..]);
-
-        return values;
-    }
+        => exe.ReadInt16s(address, count).Select(value => (int)value).ToArray();
 }

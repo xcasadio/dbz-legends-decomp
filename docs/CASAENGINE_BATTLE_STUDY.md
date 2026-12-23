@@ -9,8 +9,8 @@ Date : 2026-12-23. Branche : `xcasadio/battle-study`. Étude seulement : aucun c
 - **Les combattants sont des sprites 2D placés dans un monde 3D**, pas des modèles 3D. Chaque pose existe en 5 angles de vue. Les modèles 3D ne servent qu'aux scènes de super attaque (fichiers CH_BIN).
 - **Le format des combattants est maintenant lisible.** Aucun lecteur n'existait. Cette étude l'a contrôlé sur les 36 archives du disque (§4.2).
 - **Premier morceau recommandé : l'arène vide, filmée par la caméra d'ouverture du jeu.** Il est petit et je ne lui connais pas de manque moteur bloquant.
-- **Deuxième morceau : un combattant animé dans cette arène.** Il attend deux ajouts au moteur : un sprite animé qui fait face à la caméra, et le choix de l'animation selon l'angle de vue (§6).
-- **Les règles du combat sont bien connues, les déplacements beaucoup moins.** Il faudra mesurer les vitesses dans l'émulateur avant le troisième morceau.
+- **Deuxième morceau : un combattant animé dans cette arène.** Il attend trois ajouts au moteur : un sprite animé qui fait face à la caméra, le choix de l'animation selon l'angle de vue, et un décalage de profondeur pour les sprites (§6).
+- **Les règles du combat sont bien connues, les déplacements aussi depuis le 2026-12-23.** Vitesses, limites et caméra de combat sont lues dans le code et confirmées dans l'émulateur (§4.3 et §4.7).
 
 ## 2. Comment lire les preuves
 
@@ -30,7 +30,8 @@ Date : 2026-12-23. Branche : `xcasadio/battle-study`. Étude seulement : aucun c
 
 - **CERTAIN** : la boucle principale (`main` 0x80062134) appelle `VSync(3)` à 0x80062470. L'instruction de l'image charge bien 3 dans `a0`.
 - La cadence visée est donc de 59,826 / 3 = **19,942 pas par seconde**, comme l'écran titre.
-- **INCONNU** : la cadence réelle quand l'écran est chargé. Si un pas dure plus de trois rafraîchissements, le jeu ralentit. Le jeu mesure son temps de calcul (`g_FrameBusyHblanks`), mais personne n'a relevé cette valeur en combat.
+- **Mesuré le 2026-12-23** : avec deux auras allumées, 26 pas durent 77 rafraîchissements, soit 2,96 par pas. Le jeu tient sa cadence (de 2 à 4 rafraîchissements selon le pas).
+- **INCONNU** : la cadence réelle avec plus d'effets à l'écran. Si un pas dure plus de trois rafraîchissements, le jeu ralentit. Le jeu mesure son temps de calcul (`g_FrameBusyHblanks`), mais personne n'a relevé cette valeur en combat.
 - Les durées en secondes ci-dessous utilisent 19,942. Les données du projet CasaEngine seront en secondes, jamais en images.
 
 ## 3. Carte du combat
@@ -41,11 +42,11 @@ Un combat oppose deux équipes de 3 combattants au plus. Un seul combattant par 
 |---|---|---|---|---|
 | 4.1 | Déroulement et règles | Bonne | Règles dans le code | 6 |
 | 4.2 | Personnages, sprites et animations | Bonne | Format lu, lecteur à écrire | 2 |
-| 4.3 | Déplacement et vol | **Partielle** | Non | 3 |
+| 4.3 | Déplacement et vol | Bonne | Tables dans VS.EXE | 3 |
 | 4.4 | Commandes et enchaînements | Bonne | Règles dans le code | 3, 4 et 7 |
 | 4.5 | Coups et collisions | Bonne | Flux d'animation à décoder | 4 |
 | 4.6 | Boules d'énergie et effets | Moyenne | Partielle | 7 |
-| 4.7 | Caméra | Moyenne | Valeurs dans le code | 1 et 3 |
+| 4.7 | Caméra | Bonne (arène normale) | Valeurs dans le code | 1 et 3 |
 | 4.8 | Jauges et affichage | Bonne | Portraits lisibles | 5 |
 | 4.9 | Adversaire dirigé par le jeu (IA) | Moyenne | Table de profils | 8 |
 | 4.10 | Décors | Bonne | Lecteur présent | 1 |
@@ -89,7 +90,7 @@ Corrections apportées à la liste de départ :
 
 **Rôle.** Affiche les 38 personnages jouables et joue leurs animations.
 
-**Fonctions principales.** `LoadFighterArchivesByOrdinal` 0x80026AC0, `ActivateFighterInSlot` 0x80027340, `AnimStreamOp_SelectSpriteFrame` 0x800554E8, `AnimStreamOp_AdvanceSpriteFrame` 0x8005574C, `LookupSpriteCell` 0x80045B70, sélection de la vue 0x80055C6C, `UploadFighterTexture` 0x80047B10, `DrawFighterSprite` 0x800477EC, `DrawFighterShadow` 0x80047A24, `DrawSpriteGroup` 0x80052DB4.
+**Fonctions principales.** `LoadFighterArchivesByOrdinal` 0x80026AC0, `ActivateFighterInSlot` 0x80027340, `AnimStreamOp_SelectSpriteFrame` 0x800554E8, `AnimStreamOp_AdvanceSpriteFrame` 0x8005574C, `LookupSpriteCell` 0x80045B70, choix de la vue 0x80045AF0, appliqué par 0x80055C6C, `UploadFighterTexture` 0x80047B10, `DrawFighterSprite` 0x800477EC, `DrawFighterShadow` 0x80047A24, `DrawSpriteGroup` 0x80052DB4.
 
 **Fichiers.** `AT1/*.B` (19) et `AT2/*.B` (17). La table de VS.EXE a 38 entrées pour 36 fichiers : `VG.B` et `VGI.B` servent deux fois.
 
@@ -99,18 +100,20 @@ Corrections apportées à la liste de départ :
 |---|---|
 | 0 à 4 | Images compressées en LZSS, 4 bits par pixel, une table par angle de vue |
 | 5 | Groupes de sprite : taille, décalage, échelle, rotation |
-| 6 | Durées des images |
+| 6 | Durées des images : une seule table par personnage, valable pour les 5 angles |
 | 7 à 11 | Séquences, une table par angle de vue |
-| 12 | Table de cellules, dans VS.EXE ; rôle PROBABLE : points d'ancrage |
-| 13 | INCONNU |
+| 12 | Segments de coup, dans VS.EXE à 0x80101D8C (voir plus bas) |
+| 13 | Table commune, dans VS.EXE à 0x801019D8 ; rôle PROBABLE : conditions de choix d'état (voir plus bas) |
 | 14 | Flux d'animation, qui pilotent aussi les coups et les déplacements |
 | 15 | Palette de 32 couleurs |
 
-- Une séquence est un nombre d'images, puis trois numéros par image : groupe, image, cellule.
+- Une séquence est un nombre d'images, puis trois numéros par image : groupe, image, segment de coup. Le nombre d'images est sur un octet.
 - Une valeur supérieure ou égale à 0x80000000 est une adresse dans VS.EXE : beaucoup de séquences sont communes à tous les personnages. **Le convertisseur a donc besoin de VS.EXE en plus des archives.**
 - Une durée `d` tient l'image pendant `d + 1` pas.
 
-**Durées par angle.** Sur 936 suites comparées (26 par fichier), 934 ont les mêmes durées dans les 5 angles. Les deux autres sont dans `BU.B` (suites 8 et 9) : la première image y dure 0 dans deux angles.
+**Durées (CERTAIN).** Elles ne dépendent pas de l'angle. Le flux d'animation choisit une ligne de la table 6 en même temps que la séquence. 30 fichiers utilisent la table commune 0x80101A30 ; `GKN`, `GT`, `GX`, `PC`, `RC` et `VT` ont la leur, avec des lignes en plus.
+
+**Séquences 8 et 9 de `BU.B` (CERTAIN).** La première version de cette étude y voyait des durées différentes selon l'angle. C'était une erreur : c'est le troisième nombre, le segment de coup, qui diffère. Il vaut [5, 5] et [6, 6] dans les vues 0 à 2, [0, 5] et [0, 6] dans les vues 3 et 4. Ce sont les deux seules séquences sur 1066. Le morceau 4 devra en tenir compte.
 
 **Choix de l'angle** (0x80045AF0, table 0x80082E24) : secteurs de 45° centrés, 5 images et 3 en miroir, sans marge entre deux secteurs. Niveau : CERTAIN.
 
@@ -121,13 +124,24 @@ Corrections apportées à la liste de départ :
 - 17 images (BU et DB) sont plus grandes que le groupe qui les affiche ;
 - le dessin de `GKN.B` montre bien Goku, de dos (vue 0) à de face (vue 4).
 
-**Reste INCONNU.** Le nombre exact de séquences par personnage (les tables n'ont pas de compteur), le nom de chaque séquence, et l'usage des 16 couleurs restantes de la palette.
+**Compléments du 2026-12-23** (plan du morceau 2, lectures directes des 36 archives et des instructions de VS.EXE ; Ghidra ne répondait pas) :
+
+- **Nombre de séquences (CERTAIN)** : de 26 à 35 par fichier, 1066 au total. Les numéros de groupe et d'image les plus hauts tombent exactement sur la dernière entrée de leurs tables, ce qui confirme le compte. Les cinq vues ont toujours les mêmes nombres d'images et les mêmes numéros d'image.
+- **Les 17 images hors taille** (13 dans `BU.B`, 4 dans `DB.B`) appartiennent toutes à la séquence 7. Aucun flux décodé ne la lance : elles ne sont PROBABLEMENT jamais affichées. Deux chaînes de flux par archive n'ont pas été décodées jusqu'au bout.
+- **Palette (CERTAIN)** : les couleurs 16 à 31 sont les couleurs 0 à 15 avec le bit de semi-transparence, dans les 36 fichiers. Elles servent aux images rémanentes (`SpawnFighterAfterimage` 0x80026784, palette suivante à 0x8002685C).
+- **Entrée 12 (CERTAIN)** : 9 pointeurs vers des listes de segments de coup : un nombre, puis 7 valeurs de 16 bits par segment (ajout de la vitesse, position, longueur). `HitTestBoundNode` les lit à 0x80054570 et `HitTestProximityLists` à 0x800540CC. Ce ne sont pas des points d'ancrage.
+- **Entrée 13** : 7 pointeurs. Le premier mène à 31 lignes de 14 octets : trois couples minimum et maximum, puis un nombre qui ressemble à un numéro d'état. La structure est CERTAINE, le rôle PROBABLE. Aucune lecture n'a été trouvée dans VS.EXE. Elle n'a pas d'effet sur les images.
+- **Attente (CERTAIN)** : le flux 0, commun à tous (0x80102078), joue la séquence 0 au sol (2 images de 4 pas) et la séquence 1 en l'air (4 images de 2 pas). Le test de hauteur est à 0x801020A0.
+- **Échelle (CERTAIN)** : un pixel de sprite vaut 4681/4096 = 1,1428 unité (0x800478CC).
+
+**Reste INCONNU.** Le nom de chaque séquence, hors attente, et celui des personnages derrière les codes de fichier.
 
 **CasaEngine.**
 
 - Les animations se stockent en `.anim2d` ([M] `Assets/Animations/Animation2dData.cs`), avec des durées en secondes et des événements.
 - **Manque 1** : `AnimatedSpriteComponent` dessine à plat, avec X, Y et un ordre en Z ; il ignore l'orientation ([M] `Scene/Entities/Components/AnimatedSpriteComponent.cs:519-567`). Seul `StaticSpriteComponent` suit la transformation complète.
 - **Manque 2** : rien ne choisit une animation selon l'angle entre le personnage et la caméra.
+- **Manque 4** : les pieds d'un sprite face à la caméra passent sous le sol, qui les cache. Le jeu n'a pas ce problème, car la console n'a pas de test de profondeur. Il faut un décalage de profondeur propre au sprite (§6).
 
 ### 4.3 Déplacement et vol
 
@@ -141,14 +155,33 @@ Corrections apportées à la liste de départ :
 | Grande arène (mode 1) : X et Z de −20000 à 20000, hauteur de 0 à 3000 | Même fonction | CERTAIN |
 | La limite de hauteur ne s'applique que dans l'état 0 | 0x80050B38 | CERTAIN |
 | Un état « aura » (bit 0x40000) éclaircit le sprite et consomme du ki en continu | `DriveFighterAura` 0x8004FD24, `SetFighterTint` 0x80047740 | CERTAIN |
-| Effet de cet état sur la vitesse | Non établi | INCONNU |
-| Haut maintenu donne l'état 2, bas maintenu l'état 10 ; ce sont deux accélérations | `DecodeCommandFlagsClear` 0x80049A24 ; tables 0x8008302C et 0x8008307C | CERTAIN |
-| L'état 2 avance vers l'adversaire, l'état 10 recule | Aucune preuve | **INCONNU** |
-| L'état 0x1C est une esquive rapide | Déduction | PROBABLE |
+| Effet de cet état sur la vitesse | × 15 / 10, `ApplyFighterCommandState` 0x8004A638 ; mesuré : 55 au lieu de 37 | CERTAIN |
+| Haut maintenu donne l'état 2, bas maintenu l'état 10 ; ce sont deux déplacements, avec une vitesse maximale par personnage | `DecodeCommandFlagsClear` 0x80049A24 ; tables 0x8008302C et 0x8008307C | CERTAIN |
+| L'état 2 avance vers l'adversaire, l'état 10 recule | Flux 0x80102100 et 0x801024E4 ; mesuré | CERTAIN |
+| L'état 0x1C est une esquive rapide | `EnterFighterState1C` 0x8004AA9C, `UpdateFighterState1C` 0x8004AD80, flux 0x80102898 ; mesuré | CERTAIN |
+| L'état 0x1D charge le ki sur place, puis passe en 0x1E | Flux 0x80102AA4 et 0x80102B10 ; mesuré | CERTAIN |
+| Positions de départ : (160, 0, 0) contre (−160, 0, 0) ; santé 1600, ki 16000 | `InitSlotRecords` 0x800594B4, données 0x80083D72 et 0x80083DBA | CERTAIN |
+
+**Complément du 2026-12-23.** « Mesuré » veut dire : relevé pas par pas dans PCSX-Redux, avec le personnage 1, dans l'arène normale (mode 0) et face à un adversaire immobile. Un pas dure 1 / 19,942 s. Toutes les mesures sont égales aux valeurs du code.
+
+- **Avancer (état 2)** : en trois dimensions, vers un point situé à 25 unités de l'adversaire. Le combattant s'y arrête net. Aucune gravité : il reste en l'air.
+- **Reculer (état 10)** : à l'horizontale, dos à la direction. Il s'arrête à la limite X ou Z. L'ordre part 2 pas plus tard que pour avancer.
+- **Vitesses maximales** : tables 0x8008302C (avancer) et 0x8008307C (reculer), un mot de 16 bits par numéro de personnage. Avancer va de 31 à 40 unités par pas (618 à 798 par seconde), reculer de 30 à 37 (598 à 738). Personnage 1 : 37 et 35, soit 738 et 698 par seconde.
+- **Accélération** : un quart du maximum par pas. Mesuré : 9, 9, 18, 27, 36, 37. L'arrêt est immédiat.
+- **Esquive (état 0x1C)** : 50 unités par pas (997 par seconde) pendant 15 pas (0,752 s), sans accélération, en restant face à l'adversaire.
+  - Gauche et droite : de côté. La direction suit l'adversaire avec un pas de retard, donc l'esquive s'éloigne : partie de 120 unités, elle finit à 347.
+  - Haut : verticale. Bas : en arrière **et vers le haut**, à 45° (0xFA00), et non vers le bas.
+  - Une limite arrête l'esquive de côté. Pour l'esquive basse, le combattant reste figé jusqu'à la fin des 15 pas.
+- **Charge** : +300 par pas (5983 par seconde), au plus 16000. Elle coupe l'aura.
+- **Aura** : coût par pas = colonne 8 de la table 0x80083968 × 100 / 28 (`SpendFighterKi` 0x8004A108). Personnage 1 : 42 par pas, soit 838 par seconde, même immobile.
+- **Épuisement (état 0x20)** : quand le ki passe sous 400, l'aura se coupe et le combattant reste bloqué 61 pas (3,06 s). Son ki remonte alors à 400.
+- **Limites** : si un seul axe sort de l'arène, tout le pas est refusé (`IntegrateBounded` 0x80054E24). Mesuré : un recul avec aura s'arrête à 435 au lieu de 480.
+- **Images** : avancer montre la séquence 3 pendant 2 pas, puis la 5 ; au-delà de 45° de pente, la 2. Reculer : 6, à 4 pas par image depuis le sol et 2 en l'air ; la 4 ne vient avant que si l'état précédent dépasse 0x11 (0x80102624, 0x80102638). Esquive : 5. Charge : image 0 de la 16 pendant 1 pas, puis ses images 1 et 2. Épuisement : 14. La séquence 15 n'est jamais montrée : un saut toujours pris (0x80102AC0) évite ses commandes. CERTAIN, relevé image par image dans PCSX-Redux.
+- **Contact** : le flux de l'état 2 a une branche qui tourne autour de l'adversaire pendant 80 pas (0x80102488). Elle ne s'est jamais produite face à un adversaire immobile. Elle relève des coups (morceau 4).
 
 **Dépend de** : 4.2 et 4.4.
 
-**CasaEngine.** `CharacterControllerComponent` accepte une gravité nulle ([M] `CharacterControllerSettings.cs:84` et `:287`). **INCONNU** : s'il convient à un vol libre en trois dimensions. À vérifier au moment du morceau 3.
+**CasaEngine.** `CharacterControllerComponent` ne convient pas tel quel à un vol libre (lu le 2026-12-23, `855a49aae`). L'intention de déplacement et l'esquive sont horizontales (`SetMoveIntent(Vector2)`, `RequestDash(Vector2)`), et il n'a pas d'état de vol. La gravité peut être nulle, et `Move(Vector3)` passe bien par les collisions, mais le jeu devrait alors gérer lui-même vitesse, accélération et esquive. **Manque 4** : un mode de vol (§6).
 
 ### 4.4 Commandes et enchaînements
 
@@ -159,19 +192,26 @@ Corrections apportées à la liste de départ :
 | Entrée | Ordre | Sens |
 |---|---|---|
 | Haut maintenu, bas maintenu | 2, 10 | Déplacements (4.3) |
-| Triangle maintenu | 0x1D | Charge du ki : +300 par pas |
+| Triangle maintenu, aura coupée | 0x1D | Charge du ki : +300 par pas |
+| Même direction deux fois, avec l'aura | 0x1C | Esquive (4.3) ; 4 pas au plus entre les appuis (0,20 s), `MatchRepeatedFaceButton` 0x80048C20 |
+| Triangle maintenu + direction, rond ou carré ; ou Triangle pendant un vol | – | Allume l'aura |
+| Triangle, aura allumée | – | Éteint l'aura |
 | Rond | 0x13 ou 0x14, tirés au hasard | Coup, à nommer |
 | Croix maintenue | 0x17 | Garde (PROBABLE) |
 | Carré | 0x21 | Attaque chargée ou tir (à nommer) |
-| Haut deux fois, bas deux fois | 0x26, 0x27 | Attaques avancées |
-| Vers l'adversaire puis à l'opposé | 0x28 | Attaque avancée |
-| Vers l'adversaire deux fois, tour horaire, tour antihoraire | 0x25, 0x23, 0x24 | Suites possibles pendant un enchaînement |
+| Haut puis Rond, bas puis Rond, 2 pas d'écart au plus | 0x26, 0x27 | Attaques avancées |
+| À l'opposé de l'adversaire, puis vers lui 3 pas au plus après, puis Rond 3 pas au plus après | 0x28 | Attaque avancée |
+| Vers l'adversaire deux fois puis Rond, tour horaire, tour antihoraire | 0x25, 0x23, 0x24 | Suites possibles pendant un enchaînement |
 | L1 et L2 | – | Change de combattant actif |
 | R1 et R2 | – | Change de cible |
 
 - Le lien entre bits et ordres est CERTAIN.
 - Le nom des boutons est PROBABLE. Il suit la disposition standard de la manette PSX, que START (0x800) confirme. Les commentaires de [B] parlent de « boutons de face » pour les bits 0x1000 à 0x8000 : dans cette disposition, ce sont les directions.
 - Le joueur peut changer ses boutons : les tables sont à 0x801FF020 et 0x801FF03C.
+- Corrigé le 2026-12-23, après relecture des fonctions dans Ghidra. L'historique range le pas courant en premier.
+  - 0x26 et 0x27 ne sont pas des doubles appuis : Rond au pas courant (0x20), et haut (0x1000) ou bas (0x4000) dans les 3 derniers pas, pas courant compris (0x80047FB8, 0x8004808C). CERTAIN pour les bits.
+  - 0x28 (0x80047E18) finit par la direction que 0x25 (0x80048160) demande deux fois, et commence par l'opposée. CERTAIN pour l'ordre.
+  - Le sens « vers l'adversaire » reste PROBABLE. Il dépend du bit 0x40000000 de l'état du combattant, dont le sens n'est pas établi.
 - Le coût en ki de chaque attaque est dans la table 0x80083968, 40 lignes de 12 octets (CERTAIN).
 
 **CasaEngine.** Les actions passent par `.buttonsMapping` et `PlayerInput`. **Manque 3** : `InputMapping` ne connaît que l'état courant et le précédent ([M] `Input/InputMapping.cs:12-13`). Je n'ai trouvé aucune reconnaissance de double appui, de suite ou de rotation.
@@ -210,11 +250,16 @@ Corrections apportées à la liste de départ :
 
 - **CERTAIN** : avant START, la caméra tourne autour du centre de 6/4096 de tour par pas, soit environ 10,5 degrés par seconde. Inclinaison 0x100 (22,5 degrés), hauteur 0x160, distance 0x620.
 - **CERTAIN** : après START, elle descend et se rapproche pendant au moins 80 pas. La fin attend aussi que l'angle soit dans la bonne zone.
-- **CERTAIN** : en combat, elle suit le combattant actif et vise son adversaire. En dessous de 0x2C1 unités d'écart, un cadrage rapproché est imposé.
+- **Corrigé le 2026-12-23, CERTAIN** : la caméra qui suit le combattant actif, avec un cadrage rapproché sous 0x2C1 unités, sert **seulement au mode 1** (grande arène). L'arène normale utilise une caméra de groupe (mode 0x8000), décrite ci-dessous.
+- **CERTAIN, mesuré** : la caméra de groupe garde un angle fixe (180°) et une inclinaison de 0xC0, soit 16,875°. Avec H l'écart horizontal et V l'écart de hauteur entre les combattants :
+  - distance ≈ 544 + 1,5 H + 4,03 V, au plus 3840, sans lissage. Mesuré : 692 (H = 100), 1142 (400), 1742 (800), 2575 (diagonale), 3840 (H = 400, V = 768) ;
+  - cible : le milieu des combattants, abaissé de 0,375 H + 0,86 V. S'ils sont à moins de 256 unités, elle descend encore de (256 − écart) / 4 ;
+  - la cible rattrape la moitié de son retard à chaque pas (0,05 s).
+- **CERTAIN** : après START, par pas : hauteur −9 jusqu'à −0xC0, inclinaison −1 jusqu'à 0xD0, distance −4, angle +0x20 jusqu'à 0x7F0–0x810. Mesuré : distance finale 1316. Le cadrage de combat est ensuite pris **d'un coup** pour l'angle et la distance (1316 à 1024 en un pas) ; la cible glisse en 8 pas.
 - **CERTAIN** : distance de projection 512 pour une image de 240 lignes, soit un champ vertical d'environ 26,4 degrés (`SetupGeometry` 0x800615CC, appelé par `main`).
-- **INCONNU** : le sens de chacun des modes de `g_BattleCameraMode` 0x8008D124 (un bit par mode).
+- **INCONNU** : le sens des autres modes de `g_BattleCameraMode` 0x8008D124, utilisés par le mode 1.
 
-**CasaEngine.** `PerspectiveCameraComponent` et `OrbitCameraComponent` suffisent pour l'ouverture. Pour le combat, une caméra qui cadre deux cibles serait utile (proposition facultative, §6).
+**CasaEngine.** `PerspectiveCameraComponent` et `OrbitCameraComponent` suffisent pour l'ouverture. Aucune caméra du moteur ne cadre plusieurs cibles (recherche du 2026-12-23) : **manque 5** (§6).
 
 ### 4.8 Jauges et affichage
 
@@ -252,17 +297,20 @@ Corrections apportées à la liste de départ :
 |---|---|---|
 | Fichiers | `STG1TX.B` à `STG8TX.B` | CERTAIN |
 | Choix | `rand() & 7` au démarrage (0x800623F4) | CERTAIN |
-| Même arène à chaque lancement | `srand` est appelé une fois (0x800621AC), sans argument fixé par `main` et sans source de hasard visible ; `rand` est ensuite appelé pour l'arène (0x800623EC) | PROBABLE |
+| Même arène à chaque lancement | `srand` est appelé une fois (0x800621AC), sans argument fixé par `main` et sans source de hasard visible ; `rand` est ensuite appelé pour l'arène (0x800623EC). Deux sauvegardes prises juste avant un combat donnent l'arène 4 (2026-12-23) | PROBABLE |
 | Numéro de cette arène | À mesurer dans l'émulateur | INCONNU |
 | Sol | 23 × 23 cases de 256 unités, qui se répètent sous la caméra. L'image de 64×64 pixels couvre 512 unités | CERTAIN |
 | Lumière du sol | Le sol **s'éclaircit** avec la distance, comme une brume : couleur × (1 + profondeur / 8192) environ, au plus × 2 (0x80041888 à 0x80041990) | CERTAIN |
-| Montagnes | 2 images de 128×128 qui alternent sur 8 panneaux, agrandies 7 fois en largeur et en hauteur, à 2520 unités. La bande défile avec l'angle de la caméra : 8 répétitions de la paire par tour. Leur teinte est neutre et ne change jamais (0x80041AFC à 0x80041CE0) | CERTAIN |
+| Montagnes | 2 images de 128×128 qui alternent sur 8 panneaux, agrandies 7 fois en largeur et en hauteur, à 2520 unités de leur propre origine, soit 2385 du centre pour la caméra d'ouverture. La bande défile avec l'angle de la caméra : 8 répétitions de la paire par tour. Leur teinte est neutre et ne change jamais (0x80041AFC à 0x80041CE0) | CERTAIN |
 | Ciel | Une couleur unie par arène (table 0x80082C30) ; les nuages lointains sont peints dans l'image des montagnes | CERTAIN |
 | Caméra d'ouverture | Vise un point à 352 unités du sol, à 1568 unités, inclinée de 22,5° ; un tour en 34,2 s (0x800278F8 à 0x80027964) | CERTAIN pour les valeurs, PROBABLE pour la durée du tour (cadence visée) |
-| Nuages | 80 images. Le test à 0x80041090 est non signé : elles sont dessinées si la hauteur de caméra vaut 1000 ou plus, **ou est négative**. Elles sont donc absentes du plan d'ouverture (hauteur 0x160) | CERTAIN |
+| Nuages | 80 images fixes dans le monde (table 0x80082750), de 600 à 1400 unités de haut, X de ±3800, Z de ±3600, agrandies 5 fois, parallèles à l'écran. Le test à 0x80041090 porte sur la hauteur de la **cible** de la caméra : elles sont dessinées si elle est négative, ou vaut 1000 ou plus. Elles sont donc absentes du plan d'ouverture, présentes quand un combattant est bas, absentes quand les deux sont hauts (captures) | CERTAIN |
+| Image des nuages | `STGxTX.B`, en (896, 0), palette (0, 508) : 96×32 pixels, ou 88×40 pour les arènes 3 et 7. Mélange additif | CERTAIN (mélange PROBABLE) |
 | Objets cassables (`STGxMD.B`) | Aucun appel connu dans VS.EXE ; ils servent dans GAME.EXE | PROBABLE |
 
-**CasaEngine.** Sol en `.staticModel` avec un matériau, éclaircissement au loin par le brouillard du monde (`docs/engine/fog.md`), montagnes en cylindre fixe autour de l'arène. Les nuages n'apparaissent pas dans le plan d'ouverture : ils peuvent attendre la caméra de combat (morceau 3).
+**CasaEngine.** Sol en `.staticModel` avec un matériau, éclaircissement au loin par le brouillard du monde (`docs/engine/fog.md`), montagnes en cylindre fixe autour de l'arène. Les nuages viennent avec la caméra de combat (morceau 3).
+
+**Décor en combat (2026-12-23).** La caméra recule jusqu'à 3840 unités : elle sort du cylindre de montagnes, de rayon 2275,7. Dans le jeu, la bande est un panneau plat, toujours face à la caméra et environ 2520 unités derrière sa cible. L'horizon y est donc droit. Le morceau 3 doit remplacer le cylindre.
 
 **Relecture du 2026-12-23.** Ghidra ne répondait pas. Les valeurs de cette fiche ont été relues dans les instructions de `VS.EXE`, et les 8 fichiers `STGxTX.B` ont été décodés : sol et montagnes sont corrects. Deux erreurs de la première version sont corrigées : le sol ne s'assombrit pas, et les montagnes ne sont pas 8 images différentes. Dans `STG3TX.B`, `STG4TX.B` et `STG6TX.B`, une image au moins, qui n'est ni le sol ni les montagnes, n'a pas la taille annoncée : cause INCONNUE.
 
@@ -275,7 +323,7 @@ Corrections apportées à la liste de départ :
 **Fichiers.** `SOUND/BGM.B`, `ATB.B`, `ABTL.B`, `CHSE.B`, `CR.B` (115 Mo, voix), et les pistes audio du CD.
 
 - **CERTAIN** : les fichiers et les fonctions qui les lisent.
-- **INCONNU** : quelle musique joue pendant un combat (piste CD ou séquence), et le numéro de chaque bruitage. Aucun lecteur n'existe.
+- **CERTAIN** : la musique de combat est une séquence de `BGM.B`, pas une piste CD. Formats, fréquences et choix des sons : [`BATTLE_SOUND_STUDY.md`](BATTLE_SOUND_STUDY.md).
 
 **CasaEngine.** `AudioService.PlaySound` et `MusicPlayer`, avec des `.wav` ([M] `Audio/AudioService.cs:663`). Le moteur ne lit pas les séquences musicales PSX. Je propose que le convertisseur produise des `.wav`, sans rien demander au moteur.
 
@@ -311,7 +359,7 @@ Le convertisseur ne produit aujourd'hui que l'écran titre (`docs/DBZ_LEGENDS_CO
 | Données | Lecteur | À faire |
 |---|---|---|
 | Compression LZSS, images PSX | `PsxFormats` | Rien |
-| `STGxTX.B` | `PsxTools/StgTxDecoder.cs`, qui ne suit pas le format lu par le jeu (0x80061BD8) | Écrire un lecteur dans `PsxFormats` (ADR-0001) d'après le chargeur du jeu |
+| `STGxTX.B` | `PsxFormats/StgTxLoader.cs`, d'après le chargeur du jeu (0x80061BD8) | Rien ; fait par `add-battle-arena-conversion` |
 | `STGxMD.B` | `PsxTools/StgMdLoader.cs` | Inutile pour le mode VS |
 | `CH_BIN` | `PsxTools/ChBinLoader.cs` | Le passer dans `PsxFormats`, ajouter le décodage des commandes |
 | `FACE.B`, `OV_CHR_A.B`, `EFF_AUTO.B` | Code dans les écrans de l'analyseur | Extraire un lecteur dans `PsxFormats` |
@@ -341,8 +389,11 @@ Propositions génériques. Les deux premières sont rédigées dans CasaEngineMo
 |---|---|---|
 | `add-billboard-animated-sprites` | Un sprite animé suit la transformation 3D de son entité et peut faire face à la caméra, en entier ou autour de l'axe vertical, avec test de profondeur | Morceau 2 |
 | `add-directional-sprite-animations` | Un jeu d'animations déclare plusieurs angles ; le moteur choisit l'angle et le miroir selon la caméra, sans relancer l'animation | Morceau 2 |
-| `add-input-sequence-recognition` | Une action peut demander un double appui, une suite, une rotation ou un appui répété, dans un délai en secondes | Morceaux 4 et 7 |
-| `add-target-group-camera` (facultatif) | Une caméra cadre plusieurs cibles, avec distances limites et amortissement | Confort du morceau 3 |
+| `add-sprite-depth-offset` | Un sprite se rapproche de la caméra d'une distance réglable, pour le test de profondeur seulement ; son image à l'écran ne bouge pas. Mesures dans le design de `add-fighter-sprite-conversion`. Soumis à l'accord de l'auteur, pas encore rédigé | Morceau 2 |
+| `add-input-sequence-recognition` | Une action peut demander un double appui, une suite, une rotation ou un appui répété, dans un délai en secondes | Morceaux 3 (esquive), 4 et 7 |
+| `add-target-group-camera` | Une caméra cadre plusieurs cibles, avec distances limites et amortissement | Morceau 3 |
+| `add-character-flying-movement` | Le contrôleur de personnage a un mode de vol : intention, accélération et esquive en trois dimensions, sans gravité ni accroche au sol | Morceau 3 |
+| `add-fog-color-intensity` (plan en cours) | Un brouillard qui éclaircit, et des matériaux sans brouillard | Morceau 3 : brouillard juste à toute hauteur de caméra |
 
 Ce sont des fonctions courantes d'un moteur moderne : sprites orientés vers la caméra, sprites directionnels, tampon d'entrées, caméra de groupe.
 
@@ -353,8 +404,8 @@ Chaque ligne deviendrait un changement OpenSpec de ce dépôt.
 | # | Identifiant | À la fin, l'auteur peut… | Taille | Dépend de |
 |---|---|---|---|---|
 | 1 | `add-battle-arena-conversion` | voir les 8 arènes, filmées par la caméra d'ouverture | Petit | – |
-| 2 | `add-fighter-sprite-conversion` | voir un personnage au choix, animé, sous tous les angles | Moyen | 1, deux changements moteur |
-| 3 | `add-fighter-flight-control` | voler dans l'arène face à un adversaire immobile et charger son ki | Moyen | 2, mesures |
+| 2 | `add-fighter-sprite-conversion` | voir un personnage au choix, animé, sous tous les angles | Moyen | 1, trois changements moteur |
+| 3 | `add-battle-flight` | voler dans l'arène face à un adversaire immobile et charger son ki | Moyen | 2, quatre changements moteur (§6) |
 | 4 | `add-fighter-melee-combat` | frapper, garder, enchaîner et mettre K.-O. un adversaire | Grand | 3, suites d'entrées |
 | 5 | `add-battle-hud` | lire santé, ki, portraits, enchaînement et POWER BALANCE | Moyen | 4 |
 | 6 | `add-battle-team-rules` | jouer un combat complet à deux joueurs, 3 contre 3 | Moyen | 5 |
@@ -367,7 +418,7 @@ Chaque ligne deviendrait un changement OpenSpec de ce dépôt.
 ### Contenu et limites
 
 1. **Arène.** But : prouver la chaîne disque → convertisseur → monde 3D. Contenu : lecteur STG dans `PsxFormats`, sol, montagnes, couleur du ciel, éclaircissement au loin, caméra d'ouverture en secondes. Hors périmètre : nuages, objets cassables, combattants.
-2. **Combattant.** But : rendre les personnages convertibles. Contenu : lecteur AT, tables de VS.EXE, textures, sprites et `.anim2d`, ombre au sol, animation d'attente. Commencer par Goku (`GKN.B`), finir par les 38. Hors périmètre : commandes et coups.
+2. **Combattant.** But : rendre les personnages convertibles. Contenu : lecteur AT, tables de VS.EXE, textures, sprites et `.anim2d`, ombre au sol, animation d'attente. Commencer par Goku (`GKN.B`), finir par les 36 fichiers, qui servent aux 38 numéros. Hors périmètre : commandes et coups.
 3. **Vol.** But : retrouver la sensation de déplacement. Contenu : actions, états 2, 10, 0x1D et 0x1C, limites de l'arène, caméra de combat, nuages. Hors périmètre : attaques, changement de combattant.
 4. **Corps à corps.** But : le premier vrai échange de coups. Contenu : décodeur de flux, coups, garde, réactions, dégâts, enchaînements, K.-O. Hors périmètre : projectiles, équipes, IA.
 5. **Affichage.** But : rendre l'état du combat lisible. Contenu : écran `.uiscreen`, lecteurs de `FACE.B` et `OV_CHR_A.B`. Hors périmètre : effet de la jauge pleine.
@@ -407,7 +458,7 @@ L'auteur a répondu « OK partout ». Les recommandations suivantes sont accept�
 ## 9. Risques
 
 - **Volume des images.** 38 personnages en 5 angles font des milliers de sprites. Il faudra les regrouper en planches et mesurer le temps de chargement.
-- **Ressenti du vol.** Les vitesses ne sont pas prouvées. Sans mesure, le morceau 3 serait inventé.
+- **Ressenti du vol.** Les valeurs sont prouvées, mais un mouvement continu peut se ressentir autrement qu'un mouvement par pas de 0,05 s. L'auteur devra l'essayer.
 - **Flux d'animation.** Ils mélangent image, déplacement, coup et son. Le convertisseur doit les séparer en animations, événements et données d'attaque, sans recopier l'interpréteur PSX.
 - **Noms provisoires.** Les ordres et séquences n'ont pas de nom sûr. Les nommer trop tôt créerait des erreurs durables.
 - **Moteur en mouvement.** Ces vérifications valent pour le commit `e7c3961b8`. Le moteur a avancé depuis (`5ad7c518a`) : jusqu'à `1b3c049a7`, les fichiers modifiés ne concernent que les animations d'interface et leur documentation ; la suite n'a été lue que par ses titres.
@@ -415,15 +466,14 @@ L'auteur a répondu « OK partout ». Les recommandations suivantes sont accept�
 ## 10. Ce qui reste INCONNU
 
 - Cadence réelle en combat chargé.
-- Sens des états 2 et 10 ; nature exacte de l'état 0x1C.
-- Nom et nombre des séquences de chaque personnage ; entrée 13 des archives AT.
+- Rôle exact de la branche de contact de l'état 2 (0x80102488).
+- Limites de −32767 vues dans des sauvegardes du mode 1.
+- Nom des séquences de chaque personnage ; lecture et rôle exact de l'entrée 13 des archives AT.
 - Dégâts, portée et réaction de chaque attaque ; projectile de chaque personnage.
-- Sens des modes de caméra et des colonnes des profils d'IA.
+- Sens des modes de caméra du mode 1 et des colonnes des profils d'IA.
 - Rôle du champ +6 de SlotRecord (0 à 20000).
 - Arène réellement choisie au lancement, et si elle change d'une partie à l'autre.
-- Effet de l'état « aura » sur la vitesse.
 - Musique du combat, numéros des bruitages, synchronisation des voix.
-- Aptitude de `CharacterControllerComponent` au vol libre.
 
 ## 11. Noms à proposer pour Ghidra
 
@@ -434,15 +484,17 @@ Rien n'a été modifié dans Ghidra.
 | 0x80055C6C | `SelectFighterSpriteView` | Choisit les tables d'images et de séquences de l'angle de vue |
 | 0x8005CBE0 | `LoadBattleRosterAndPortraits` | Lit les six numéros et charge les portraits |
 | 0x80061BD8 | `LoadImageRecordTable` | Charge les images listées par un fichier STG |
-| 0x80047FB8 | `MatchUpTwice` | Le bit 0x1000 est la direction haut (PROBABLE) |
-| 0x8004808C | `MatchDownTwice` | Le bit 0x4000 est la direction bas (PROBABLE) |
+| 0x80047FB8 | `MatchUpThenCircle` | Le bit 0x1000 est la direction haut, le bit 0x20 est Rond (PROBABLE) |
+| 0x8004808C | `MatchDownThenCircle` | Le bit 0x4000 est la direction bas, le bit 0x20 est Rond (PROBABLE) |
 
-Entrées 0 à 4 d'une archive AT : `viewImageTable[5]`. Entrées 7 à 11 : `viewSequenceTable[5]`. Entrée 15 : `palette`.
+Entrées 0 à 4 d'une archive AT : `viewImageTable[5]`. Entrées 7 à 11 : `viewSequenceTable[5]`. Entrée 12 : `hitSegmentTable`. Entrée 15 : `palette`.
 
 ## 12. Reprise
 
 - **Fait** : lecture des documents et des branches, contrôle de `VSync(3)` et du format AT, vérification du moteur, fiches, découpage, décisions de l'auteur (§8).
 - **Rédigé, à relire** : le changement OpenSpec `add-battle-arena-conversion` (morceau 1), et les plans moteur `add-billboard-animated-sprites` puis `add-directional-sprite-animations` (morceau 2).
+- **Rédigé ensuite** : le changement `add-fighter-sprite-conversion` (morceau 2), à approuver par l'auteur.
 - **À relire dans Ghidra** : les noms et les fonctions de l'arène (tâche 1.1 du morceau 1), car le serveur ReVa ne répondait pas le 2026-12-23.
+- **Morceau 3 (2026-12-23)** : vol, caméra de groupe et nuages étudiés, mesures faites, changement `add-battle-flight` rédigé.
 - **Prochaine étape** : l'auteur relit ces plans ; aucun code avant son accord.
 - **Pour refaire le contrôle AT** : lire `u32` en tête de fichier, puis les 16 entrées de 4.2 ; décompresser avec `LzssDecompressor` ; comparer la taille à largeur × hauteur / 2.

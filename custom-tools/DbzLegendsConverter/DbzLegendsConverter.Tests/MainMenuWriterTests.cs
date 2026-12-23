@@ -20,10 +20,7 @@ public sealed class MainMenuWriterTests : IDisposable
 
     public MainMenuWriterTests()
     {
-        ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
-        ModeSelectSource source = ModeSelectSourceTests.Read();
-        _projectFile = ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
-            source.Options, BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), source);
+        _projectFile = TestProject.WriteMenus(_output);
     }
 
     public void Dispose()

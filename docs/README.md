@@ -11,10 +11,13 @@ This folder contains documentation for the DBZ Legends decompilation project.
 | [DECOMPILATION_NOTES.md](DECOMPILATION_NOTES.md) | Knowledge base with patterns, tips, and discoveries |
 | [decisions/](decisions/README.md) | Architecture Decision Records |
 | [DBZ_LEGENDS_CONVERTER.md](DBZ_LEGENDS_CONVERTER.md) | DBZ Legends to CasaEngine project converter |
+| [STG_TX_FILE_FORMAT.md](STG_TX_FILE_FORMAT.md) | Battle arena image files `STGxTX.B` |
+| [AT_FILE_FORMAT.md](AT_FILE_FORMAT.md) | Fighter archives `AT1/*.B` and `AT2/*.B` |
 | [OPTIONS_AND_SAVE_STUDY.md](OPTIONS_AND_SAVE_STUDY.md) | Options menu and save data: proven behaviour and CasaEngine gaps |
 | [MODE_SELECT_STUDY.md](MODE_SELECT_STUDY.md) | Mode select menu: proven behaviour, images, timings and next screens |
 | [VS_SELECT_STUDY.md](VS_SELECT_STUDY.md) | VS mode: mode, teams, arena, result screen, and what the game hands to the battle |
 | [CASAENGINE_BATTLE_STUDY.md](CASAENGINE_BATTLE_STUDY.md) | Battle (VS.EXE) study and proposed slicing for CasaEngine |
+| [BATTLE_SOUND_STUDY.md](BATTLE_SOUND_STUDY.md) | Battle sounds (VS.EXE): banks, playback rates, music, engine mapping |
 
 ## Quick Reference
 
