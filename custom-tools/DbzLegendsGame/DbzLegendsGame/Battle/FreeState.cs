@@ -38,6 +38,8 @@ internal sealed class FreeState : CombatState
     {
         if (fighter.Flight.Energy.IsExhausted || fighter.Ki < fighter.FlightSettings.ExhaustionKi)
             return Exhausted;
+        if (fighter.IsHeldByOpponent)
+            return default;
         return fighter.Flight.IsDashing ? Dashing : Actions(fighter);
     }
 
@@ -45,6 +47,8 @@ internal sealed class FreeState : CombatState
     {
         _orders = default;
         if (fighter.TryStart(orders))
+            return;
+        if (fighter.IsHeldByOpponent)
             return;
 
         _orders = orders.Flight;

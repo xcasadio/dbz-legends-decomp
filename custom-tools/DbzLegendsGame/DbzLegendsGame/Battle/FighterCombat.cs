@@ -17,7 +17,9 @@ internal sealed class FighterCombat
     // What asked for the last movement: only this one can say that it was blocked.
     private CombatState? _mover;
     private bool _isGuardHeld;
+    private float _dizziness;
     private float _targetLockLeft;
+    private float _comboLeft;
 
     public FighterCombat(BattleFighters battle, int seat, FighterSetup setup)
     {
@@ -65,6 +67,11 @@ internal sealed class FighterCombat
     /// <summary>The stage stopped the movement that the current action asked for.</summary>
     public bool IsBlocked => _mover == State && Body.IsBlocked;
 
+    /// <summary>The opponent chases this fighter, chains its attacks or counters: this fighter can only escape.</summary>
+    public bool IsHeldByOpponent => Opponent.Target == Seat && Opponent.HoldsOpponent;
+
+    private bool HoldsOpponent { get; set; }
+
     public FighterSnapshot Snapshot() => new()
     {
         Seat = Seat,
@@ -83,6 +90,7 @@ internal sealed class FighterCombat
     {
         NoteChange();
         Seen = Snapshot();
+        HoldsOpponent = IsChained;
     }
 
     public FighterView View() => new()
@@ -127,6 +135,15 @@ internal sealed class FighterCombat
     private void FightTime(float seconds)
     {
         _targetLockLeft -= seconds;
+        if (IsChained)
+        {
+            _comboLeft = Settings.Combo.Seconds;
+            return;
+        }
+
+        _comboLeft -= seconds;
+        if (_comboLeft < CombatState.Rounding)
+            SetCombo(0);
     }
 
     /// <summary>Starts what is asked for, if it is allowed now.</summary>
@@ -155,7 +172,7 @@ internal sealed class FighterCombat
 
         if (orders.Attack is { } attack && Accepts(allowed, attack))
         {
-            StartAttack(attack, BlowState.Start.Free);
+            StartAttack(attack, State is RushState ? BlowState.Start.Chained : BlowState.Start.Free);
             return true;
         }
 
@@ -180,7 +197,13 @@ internal sealed class FighterCombat
     {
         if (RushState.Rushes.Contains(attack))
         {
-            Start(new RushState(attack));
+            Start(new RushState(attack, isChained: start == BlowState.Start.Chained));
+            return;
+        }
+
+        if (attack == FighterAction.Chase)
+        {
+            Start(new ChaseState());
             return;
         }
 
@@ -263,9 +286,21 @@ internal sealed class FighterCombat
     /// <summary>The blow of an opponent landed: the fighter keeps facing it for a while.</summary>
     public void LockTarget() => _targetLockLeft = Settings.TargetLockSeconds;
 
+    public void AddDizziness(float seconds) => _dizziness += seconds;
+
+    public void ClearDizziness() => _dizziness = 0;
+
     /// <summary>The fighter stays dizzy, gets up, or is free at once in the air.</summary>
     public void EndReaction(bool canBeDizzy)
     {
+        if (canBeDizzy && _dizziness > 0)
+        {
+            float dizziness = _dizziness;
+            _dizziness = 0;
+            React(new RecoveringState(FighterReaction.Dizzy, dizziness));
+            return;
+        }
+
         if (State is LaunchedState && Body.IsOnGround)
         {
             React(new RecoveringState(FighterReaction.GettingUp, Settings.Reactions.GetUpSeconds));
@@ -274,5 +309,13 @@ internal sealed class FighterCombat
         {
             BecomeFree();
         }
+    }
+
+    public void SetCombo(int combo)
+    {
+        if (combo == Combo)
+            return;
+        Combo = combo;
+        Publish(new ComboChanged(Time, Seat, combo));
     }
 }

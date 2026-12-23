@@ -36,6 +36,7 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
         }
 
         float contribution = Contribution(attacker, hit);
+        Count(attacker, target, hit);
         if (hit.Attack is not (FighterAction.Strike or FighterAction.Shoot))
             target.Flight.Energy.SetAura(false);
         FighterReaction effect = ReactionTo(hit.Attack);
@@ -57,7 +58,8 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
         => state is KnockedOutState or EscapeState;
 
     private static bool Reaches(in HitRequest hit, ReactionState reaction)
-        => (reaction.Condition == FighterCondition.HitByRush && IsRush(hit.Attack));
+        => (reaction.Condition == FighterCondition.HitByRush && IsRush(hit.Attack))
+           || hit.IsChained;
 
     private float Contribution(FighterCombat attacker, in HitRequest hit)
     {
@@ -66,6 +68,23 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
         bool hasAura = attacker.Flight.Energy.HasAura;
         float gauge = (hasAura ? attacker.Stats.AuraGauge : attacker.Stats.Gauge).Of(hit.Attack);
         return IsRush(hit.Attack) ? gauge / battle.Settings.Rush.Blows : gauge;
+    }
+
+    /// <summary>Counts the attacks given in a chain, a whole rush as one.</summary>
+    private void Count(FighterCombat attacker, FighterCombat target, in HitRequest hit)
+    {
+        if (hit.Attack is FighterAction.Strike or FighterAction.Shoot || (IsRush(hit.Attack) && StateOf(attacker) is RushState { HasLanded: true }))
+            return;
+        if (!hit.IsChained)
+        {
+            attacker.SetCombo(0);
+            target.ClearDizziness();
+            return;
+        }
+
+        MeleeCombo combo = battle.Settings.Combo;
+        attacker.SetCombo(attacker.Combo == 0 ? combo.First : Math.Min(attacker.Combo + 1, combo.Maximum));
+        target.AddDizziness(combo.DizzySeconds);
     }
 
     private static FighterReaction ReactionTo(FighterAction attack) => attack switch

@@ -4,15 +4,18 @@ using Microsoft.Xna.Framework;
 namespace DbzLegendsGame.Battle;
 
 /// <summary>Many blows, all landing, around an opponent that can only escape.</summary>
-internal sealed class RushState(FighterAction rush) : CombatState
+internal sealed class RushState(FighterAction rush, bool isChained) : CombatState
 {
     public static readonly FighterActionSet Rushes = FighterActionSet.Of(FighterAction.RushForward, FighterAction.RushClockwise, FighterAction.RushCounterclockwise);
+
+    private static readonly FighterActionSet Launches = FighterActionSet.Of(FighterAction.LaunchUp, FighterAction.LaunchDown, FighterAction.LaunchForward);
 
     private Vector3 _firstSide;
     private float _time;
     private int _blows;
 
     public override FighterAction Action => rush;
+    public override bool IsChained => isChained;
 
     /// <summary>The rush has already hit: its next blows belong to the same attack.</summary>
     public bool HasLanded { get; private set; }
@@ -35,6 +38,10 @@ internal sealed class RushState(FighterAction rush) : CombatState
     }
 
     public override void Exit(FighterCombat fighter) => fighter.Publish(new AttackEnded(fighter.Time, fighter.Seat, rush, IsChained));
+
+    public override FighterActionSet Allowed(FighterCombat fighter) => fighter.Ki >= fighter.Settings.ActionKi ? Launches : default;
+
+    public override void Order(FighterCombat fighter, in FighterOrders orders) => fighter.TryStart(orders);
 
     public override void Update(FighterCombat fighter, float seconds)
     {

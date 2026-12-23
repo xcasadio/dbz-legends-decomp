@@ -10,6 +10,7 @@ internal sealed class BlowState : CombatState
     public enum Start
     {
         Free,
+        Chained,
     }
 
     private readonly FighterAction _attack;
@@ -22,6 +23,8 @@ internal sealed class BlowState : CombatState
     private float _end;
     private bool _isJoining;
     private bool _hasTouched;
+    private bool _hasLanded;
+    private bool _gaveChaseUp;
 
     public BlowState(FighterAction attack, Start start = Start.Free)
     {
@@ -30,6 +33,7 @@ internal sealed class BlowState : CombatState
     }
 
     public override FighterAction Action => _attack;
+    public override bool IsChained => _start == Start.Chained;
 
     /// <summary>The time before the blow can land, or null when it cannot any more.</summary>
     public float? SecondsBeforeHit => _hasTouched || _time >= _data.HitEndSeconds ? null : Math.Max(_data.HitStartSeconds - _time, 0);
@@ -56,17 +60,23 @@ internal sealed class BlowState : CombatState
         // Only a strike that staggers the opponent opens a rush.
         if (_attack == FighterAction.Strike)
             return fighter.Opponent.Seen.Status.Condition == FighterCondition.HitByStrike ? RushState.Rushes : default;
-        return default;
+        return CanChase(fighter) ? FighterActionSet.Of(FighterAction.Chase) : default;
     }
+
+    private bool CanChase(FighterCombat fighter) => _hasLanded && !_gaveChaseUp && fighter.Ki >= fighter.Settings.ActionKi;
 
     public override void Order(FighterCombat fighter, in FighterOrders orders)
     {
         bool isStarted = fighter.TryStart(orders);
+        // Another direction gives the chase up.
+        if (!isStarted && _hasLanded && (orders.Attack is not null || orders.Flight.ForwardPressed || orders.Flight.BackPressed || orders.Flight.Dash is not null))
+            _gaveChaseUp = true;
     }
 
     public override void Touch(bool hasLanded)
     {
         _hasTouched = true;
+        _hasLanded = hasLanded;
         if (_data.AfterHitSeconds is { } after)
             _end = Math.Max(_time, _data.HitStartSeconds) + after;
     }
