@@ -57,8 +57,8 @@ Commandes :
 
 ## 5. Dans le monde
 
-- [ ] ⚠️ 5.1 Brancher les règles sur les combattants : déplacement, balayage de forme, animations, événements. Validation : tests avec le vrai contrôleur ; scénarios des specs dans un monde.
-  - Bloquée par `add-battle-flight` 5.1, `add-character-flying-movement` et les trois changements de sprites du moteur.
+- [x] ✅ 5.1 Brancher les règles sur les combattants : déplacement, balayage de forme, animations, événements. Validation : tests avec le vrai contrôleur ; scénarios des specs dans un monde.
+  - Fait : vérifiée par la session : `BattleSpace` (corps des combattants), `FighterCombatAnimator` (phases d'attaque et réactions), membres de lecture sur `BattleFighters` ; coup léger, lourd vers le haut et rafale complète avec le vrai contrôleur à 30, 60 et 144 images par seconde ; 293 tests. Pas de balayage de forme : les volumes de la physique ne suivent les combattants qu'une fois par image, une requête dépendrait donc de la cadence ; le coup est comparé au volume à la place du pas courant.
 - [ ] ⚠️ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
   - Bloquée par `add-battle-flight` 5.2, `add-input-sequence-recognition` et `add-runtime-input-rebinding`.
 - [ ] ⚠️ 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.

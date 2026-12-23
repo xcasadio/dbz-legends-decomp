@@ -66,6 +66,7 @@ internal sealed class FighterCombat
     public BattleFlightSettings FlightSettings => _battle.FlightSettings;
     public IBattleSpace Space => _battle.Space;
     public float Time => _battle.Time;
+    public Random Random => _battle.Random;
     public FighterCombat Opponent => _battle.Fighter(Target);
     public Vector3 Facing => Flight.Facing;
     public float Ki => Flight.Energy.Ki;

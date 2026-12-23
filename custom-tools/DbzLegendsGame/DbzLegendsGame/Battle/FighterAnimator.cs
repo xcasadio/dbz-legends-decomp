@@ -20,7 +20,7 @@ public sealed class FighterAnimator
     public const string Exhausted = "exhausted";
 
     // Beyond this slope, up or down, the fighter has a picture of its own.
-    private static readonly float SteepSine = MathF.Sin(MathHelper.PiOver4);
+    internal static readonly float SteepSine = MathF.Sin(MathHelper.PiOver4);
 
     private readonly AnimatedSpriteComponent _sprite;
     private readonly string _code;
@@ -60,6 +60,22 @@ public sealed class FighterAnimator
         Play(start ?? loop);
     }
 
+    /// <summary>Shows something else than the flight.</summary>
+    /// <param name="next">What follows an animation that ends, or null to stay on its last picture.</param>
+    /// <param name="isNew">The fighter does it again: the animation starts again.</param>
+    public void Show(string animation, string? next = null, bool isNew = false)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(animation);
+        if (animation == _shown && !isNew)
+            return;
+        _shown = animation;
+        _next = next;
+        Play(animation);
+    }
+
+    /// <summary>The animation of a fighter that waits.</summary>
+    public static string Idle(bool isOnGround) => isOnGround ? IdleOnGround : IdleInAir;
+
     /// <summary>The animation of a state, and the one that leads to it.</summary>
     public static (string? Start, string Loop) Choose(FighterFlight flight, bool isOnGround) => flight.State switch
     {
@@ -70,7 +86,7 @@ public sealed class FighterAnimator
         FlightState.Dash => (null, Forward),
         FlightState.Charge => (ChargeStart, Charge),
         FlightState.Exhausted => (null, Exhausted),
-        _ => (null, isOnGround ? IdleOnGround : IdleInAir),
+        _ => (null, Idle(isOnGround)),
     };
 
     private void GoOn(object? sender, Animation2d animation)
