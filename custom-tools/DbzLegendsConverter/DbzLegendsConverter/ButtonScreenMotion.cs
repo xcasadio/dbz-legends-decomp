@@ -56,15 +56,17 @@ public sealed class ButtonScreenMotion
 
         int scaleStart = constants.Get("gamepad.scaleStart");
         int scaleStep = constants.Get("gamepad.scaleStep");
-        GrowFrames = (constants.Get("gamepad.scaleBelow") - scaleStart + scaleStep - 1) / scaleStep;
-        float scaleEnd = scaleStart + GrowFrames * scaleStep;
+        if (constants.Get("gamepad.scaleBelow") != FullScale)
+            throw new InvalidDataException("SELECT.EXE: the gamepad of the button screen does not grow to its size.");
         GamepadScaleStart = scaleStart / (float)FullScale;
-        GamepadScale = scaleEnd / FullScale;
-        GamepadScaleEnd = (scaleEnd + ExitFrames * constants.Get("buttonLeave.scaleStep")) / FullScale;
+        GrowFrames = (FullScale - scaleStart) / (float)scaleStep;
+
+        // The step of the game does not divide the distance: it stops at 4168, and the exit takes it back from there.
+        int gameScaleEnd = scaleStart + (int)MathF.Ceiling(GrowFrames) * scaleStep;
+        GamepadScaleEnd = (gameScaleEnd + ExitFrames * constants.Get("buttonLeave.scaleStep")) / (float)FullScale;
 
         // Twice the step an image: "sll v0,t0,1" @ 0x8002C704. The first image is at 0.
-        TurnFrames = EntranceFrames - 1;
-        float turn = 2 * TurnFrames * constants.Get("gamepad.turnStep") / TurnUnit;
+        float turn = 2 * (EntranceFrames - 1) * constants.Get("gamepad.turnStep") / TurnUnit;
         // 2^14 for each unit of the counter: "sll v0,s6,0xe" @ 0x8002CB94, four degrees.
         ExitTurnMiddle = moveFrom * (1 << 14) / TurnUnit;
         if (Math.Abs(turn - 360) > 0.5f || end * (1 << 14) / TurnUnit != 360)
@@ -82,7 +84,11 @@ public sealed class ButtonScreenMotion
 
     public float EntranceMoveStart { get; }
 
-    /// <summary>When everything is in place. The caption shows one image later and the lines two.</summary>
+    /// <summary>
+    /// When everything is in place, and the caption and the lines show. The gamepad does its whole turn until then. The game
+    /// starts the turn one image later and shows the caption one image later and the lines two: that is the order in which
+    /// its code waits and draws (0x8002C74C, 0x8002C780), not a part of the motion.
+    /// </summary>
     public int EntranceFrames { get; }
 
     public float ExitMoveStart { get; }
@@ -101,15 +107,12 @@ public sealed class ButtonScreenMotion
     /// <summary>The horizontal scale of the title and of the three other labels once they left the screen.</summary>
     public float LabelScale { get; }
 
-    public int GrowFrames { get; }
+    /// <summary>How long the gamepad takes to grow from <see cref="GamepadScaleStart"/> to its size, 1.</summary>
+    public float GrowFrames { get; }
     public float GamepadScaleStart { get; }
 
-    /// <summary>The scale in place: the last step goes a little past the size of the sprite, and the game leaves it there.</summary>
-    public float GamepadScale { get; }
+    /// <summary>The scale at the end of the exit, close to 0.</summary>
     public float GamepadScaleEnd { get; }
-
-    /// <summary>The gamepad does a whole turn, from the first image to the last.</summary>
-    public int TurnFrames { get; }
 
     /// <summary>The angle left when the rows are gone, in degrees: the exit turns back faster before than after.</summary>
     public float ExitTurnMiddle { get; }

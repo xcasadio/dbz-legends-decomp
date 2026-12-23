@@ -28,7 +28,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 2.3 Générer le fond, les libellés, les valeurs, les 11 actions, l'image de la manette et les messages. Validation : contrôles ; vérification visuelle notée contre le viewer.
   - Fait : 4 images et 48 sprites (`OptionsScreenSource`, `OptionsAssetWriter`), découpés et placés par les constantes de `SELECT.EXE`. `SELECT.EXE`, `SLPS_003.55` et `SUB/USAGI.B` deviennent des entrées obligatoires. Convertisseur : 287/287.
   - Contre le viewer : sur les 4 images, aucun texel visible ne diffère ; les texels transparents sont ceux que le viewer montre noirs. Les deux écrans et les messages, recomposés à 320x240 depuis les fichiers générés, sont lisibles, sans sprite coupé ni décalé. Pas de comparaison avec une capture du jeu.
-  - Bornes des sprites : un sprite sans échelle ni rotation est dessiné texel pour texel (`GsSortSprite`), donc en entier. Seule la manette, que le jeu laisse à l'échelle 4168/4096, perd une colonne et une ligne, comme les sprites de l'écran titre.
+  - Bornes des sprites : un sprite sans échelle ni rotation est dessiné texel pour texel (`GsSortSprite`), donc en entier. Seule la manette, que le jeu laisse à l'échelle 4168/4096, perdait une colonne et une ligne ; elle est entière depuis 6.4.
 
 - [x] ✅ 2.4 Générer le libellé 初期設定 (Q11) : 初期 en Yuji Boku, 設定 du jeu, licence jointe. Validation : contrôles ; image comparée à celle que l'auteur a approuvée.
   - Fait : `DefaultsLabel`, sprite `buttons-defaults` (80x16, cadre orange du libellé 操作設定 comme sur l'image approuvée), et `Licenses/YujiBoku-OFL.txt` dans le projet. Un test vérifie que le cadre et 設定 sont ceux du jeu, au pixel près. Convertisseur : 344/344.
@@ -79,7 +79,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ».
   - Fait : `ButtonScreenMotion` et `ButtonScreenUiWriter` écrivent `button_config_1p` et `button_config_2p`, sur les `input_binding_rows` du moteur. 24 constantes de plus lues dans `SELECT.EXE`. Convertisseur : 417/417.
   - Les tests comparent l'entrée et la sortie, image par image, à un relevé de PCSX-Redux du 2026-12-23 ; ils jouent l'échange, l'abandon, le retour aux défauts, l'indépendance des deux joueurs et la relecture après enregistrement.
-  - Dans CasaEngine.Launcher (écran 1P, au clavier) : entrée, traits, échange et sortie. À l'arrêt, contre une capture du jeu : aucun écart sur les lignes, l'en-tête et le logo ; la manette et le bout du trait sont à moins d'un pixel (échantillonnage de l'échelle 4168/4096). L'écran 2P demande une deuxième manette : pas vu en fenêtre.
+  - Dans CasaEngine.Launcher (écran 1P, au clavier) : entrée, traits, échange et sortie. À l'arrêt, contre une capture du jeu : aucun écart sur les lignes, l'en-tête et le logo ; la manette et le bout du trait sont à moins d'un pixel (échantillonnage de l'échelle 4168/4096, remplacée par 1 en 6.4). L'écran 2P demande une deuxième manette : pas vu en fenêtre.
   - Écarts voulus avec le jeu : design, décision 7.
 
 ## 6. Fin
@@ -89,6 +89,10 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : attend l'auteur.
 - [x] ✅ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite.
   - Fait : `UIGamePads` vaut `[1, 2]` dans le fichier de projet. Convertisseur : 417/417. L'effet avec deux vraies manettes reste à voir par l'auteur (6.2).
+- [x] ✅ 6.4 Corrections demandées par l'auteur (« OK audit », 2026-12-23) : manette à l'échelle 1, retards d'ordre d'exécution retirés, images entières. Validation : contrôles ; captures avant et après.
+  - Fait : design, décisions 7 et 15. Convertisseur : 421/421. Dans le Launcher : après, chaque texel de la manette tombe sur un pixel (sauf ceux que le trait couvre), et le logo ne gagne que les 3 pixels du bout du Z.
+  - Pas changé : le saut de deux lignes à la sortie d'Options (choix de l'auteur), et les deux écrans 1P et 2P séparés (un plan moteur pour les paramètres d'écran est à part).
+  - Constat laissé tel quel, hors des lignes citées par l'audit : le titre, les libellés et les lignes commencent à bouger 1,5 image après l'en-tête, et 0,5 image après le début de la sortie (`EntranceMoveStart`, `ExitMoveStart`) ; une partie vient aussi de l'ordre du code du jeu.
 
 ## Points ouverts
 

@@ -154,7 +154,7 @@ public sealed class OptionsScreenSource
             new Rectangle(Get("band.u"), 0, Get("band.width"), Get("menu.height")), OnScreen(Get("band.x"), -Get("menu.height") / 2)));
         int logoY = Get("logo.startY") + Get("logo.endX") - Get("logo.startX");
         _sprites.Add(new OptionsSprite("menu-logo", MenuImage,
-            new Rectangle(Get("logo.u"), Get("logo.v"), Get("logo.width") - 1, Get("logo.height") - 1),
+            new Rectangle(Get("logo.u"), Get("logo.v"), Get("logo.width"), Get("logo.height")),
             OnScreen(Get("logo.endX") - Get("logo.pivotX"), logoY - Get("logo.pivotY"))));
     }
 
@@ -228,7 +228,7 @@ public sealed class OptionsScreenSource
             OnScreen(Get("buttonRow.x") - Get("buttonRow.pivotX"), _constants.ButtonRowY(ActionNames.Count) - Get("buttonRow.pivotY"))));
 
         _sprites.Add(new OptionsSprite("buttons-gamepad", GamepadImage,
-            new Rectangle(0, 0, Get("gamepad.width") - 1, Get("gamepad.height") - 1),
+            new Rectangle(0, 0, Get("gamepad.width"), Get("gamepad.height")),
             OnScreen(Get("gamepad.x") - Get("gamepad.pivotX"), Get("gamepad.y") - Get("gamepad.pivotY"))));
     }
 

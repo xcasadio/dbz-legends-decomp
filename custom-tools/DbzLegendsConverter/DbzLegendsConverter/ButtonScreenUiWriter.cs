@@ -106,13 +106,9 @@ public static class ButtonScreenUiWriter
         back.AddChild(Named(OptionsScreenUiWriter.Image(source.Sprite("options-background")), BackgroundElement, isHidden: true));
         back.AddChild(OptionsScreenUiWriter.Image(source.Sprite("menu-band")));
 
-        // The console stretches the texels of the sprite, one less each way, over its whole size.
-        int padWidth = source.Constants.Get("gamepad.width");
-        int padHeight = source.Constants.Get("gamepad.height");
-        UIScreenNode gamepad = Named(OptionsScreenUiWriter.Image(source.Sprite("buttons-gamepad")), GamepadElement, isHidden: false);
-        gamepad.SetProperty("Width", OptionsScreenUiWriter.Text(padWidth));
-        gamepad.SetProperty("Height", OptionsScreenUiWriter.Text(padHeight));
-        string padOrigin = $"{Ratio(source.Constants.Get("gamepad.pivotX"), padWidth)},{Ratio(source.Constants.Get("gamepad.pivotY"), padHeight)}";
+        OptionsSprite pad = source.Sprite("buttons-gamepad");
+        UIScreenNode gamepad = Named(OptionsScreenUiWriter.Image(pad), GamepadElement, isHidden: false);
+        string padOrigin = $"{Ratio(source.Constants.Get("gamepad.pivotX"), pad.Source.Width)},{Ratio(source.Constants.Get("gamepad.pivotY"), pad.Source.Height)}";
         string scale = OptionsScreenUiWriter.Text(motion.GamepadScaleStart);
         OptionsScreenUiWriter.SetTransform(gamepad, $"Scale=\"{scale},{scale}\" Origin=\"{padOrigin}\"");
         back.AddChild(gamepad);
@@ -222,8 +218,8 @@ public static class ButtonScreenUiWriter
             => open.Actions.Add(Animate(element, property, from, to, start, frames));
 
         Add(BackgroundElement, Paths.Opacity, Value(0), Value(1), 0, motion.HideFrames);
-        Add(GamepadElement, Paths.RenderTransformScale, Value(motion.GamepadScaleStart, motion.GamepadScaleStart), Value(motion.GamepadScale, motion.GamepadScale), 0, motion.GrowFrames);
-        Add(GamepadElement, Paths.RenderTransformRotation, Value(0), Value(360), 1, motion.TurnFrames);
+        Add(GamepadElement, Paths.RenderTransformScale, Value(motion.GamepadScaleStart, motion.GamepadScaleStart), Value(1, 1), 0, motion.GrowFrames);
+        Add(GamepadElement, Paths.RenderTransformRotation, Value(0), Value(360), 0, motion.EntranceFrames);
         Add(HeaderElement, Paths.RenderTransformTranslation, Value(0, 0), Value(0, -motion.HeaderDistance), motion.HideFrames, motion.HeaderFrames);
         Add(RowsElement, Paths.RenderTransformScale, Value(0, 0), Value(1, 1), motion.EntranceMoveStart, motion.MoveFrames);
         foreach ((string element, float distance) in LeavingLabels(source, motion))
@@ -232,8 +228,8 @@ public static class ButtonScreenUiWriter
             Add(element, Paths.RenderTransformScale, Value(1, 1), Value(motion.LabelScale, 1), motion.EntranceMoveStart, motion.MoveFrames);
         }
 
-        Add(PlayerElement, Paths.Opacity, null, Value(1), motion.EntranceFrames + 1, 0);
-        Add(LinesElement, Paths.Opacity, null, Value(1), motion.EntranceFrames + 2, 0);
+        Add(PlayerElement, Paths.Opacity, null, Value(1), motion.EntranceFrames, 0);
+        Add(LinesElement, Paths.Opacity, null, Value(1), motion.EntranceFrames, 0);
         open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitAnimations });
         return open;
     }
@@ -254,7 +250,7 @@ public static class ButtonScreenUiWriter
             Add(element, Paths.RenderTransformScale, Value(motion.LabelScale, 1), Value(1, 1), motion.ExitMoveStart, motion.MoveFrames);
         }
 
-        Add(GamepadElement, Paths.RenderTransformScale, Value(motion.GamepadScale, motion.GamepadScale), Value(motion.GamepadScaleEnd, motion.GamepadScaleEnd), 0, motion.ExitFrames);
+        Add(GamepadElement, Paths.RenderTransformScale, Value(1, 1), Value(motion.GamepadScaleEnd, motion.GamepadScaleEnd), 0, motion.ExitFrames);
         leave.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.PlayAnimation, Target = TurnBackAnimation });
         Add(BackgroundElement, Paths.Opacity, Value(1), Value(0), motion.ExitMoveEnd, motion.HideFrames);
         leave.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitAnimations });

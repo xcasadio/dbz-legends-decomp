@@ -114,25 +114,26 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
         => (start + Element(name).RenderTransform.Translation.Y, Element(name).RenderTransform.Scale.X * 4096);
 
     // Images after Circle: the title, 音楽, 難易度, 操作設定, 設定, the first row, the last row, the scales of the title, of the rows and of
-    // the gamepad, and its angle.
+    // the gamepad, and its angle. The last two are not those of the game in every image: the gamepad ends at its size, not at
+    // 4168, and turns from the start to the end of the entrance.
     private static readonly double[][] GameEntrance =
     {
-        new double[] { 5, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 766, 43.7 },
-        new double[] { 20, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 2656, 207.3 },
-        new double[] { 22, -79, -51, -20, -2, 40, 4, 11, 4080, 163, 2908, 229.2 },
-        new double[] { 25, -25, -70, -47, -29, -1, -15, 32, 3984, 1146, 3286, 261.9 },
-        new double[] { 30, 64, -102, -92, -74, -71, -49, 66, 3824, 2785, 3916, 316.5 },
-        new double[] { 34, 136, -128, -128, -96, -128, -76, 94, 3696, 4096, 4168, 360.1 },
+        new double[] { 5, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 766, 52.9 },
+        new double[] { 20, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 2656, 211.8 },
+        new double[] { 22, -79, -51, -20, -2, 40, 4, 11, 4080, 163, 2908, 232.9 },
+        new double[] { 25, -25, -70, -47, -29, -1, -15, 32, 3984, 1146, 3286, 264.7 },
+        new double[] { 30, 64, -102, -92, -74, -71, -49, 66, 3824, 2785, 3916, 317.6 },
+        new double[] { 34, 136, -128, -128, -96, -128, -76, 94, 3696, 4096, 4096, 360 },
     };
 
     private static readonly double[][] GameExit =
     {
-        new double[] { 1, 127, -124, -123, -87, -120, -72, 90, 3712, 3932, 4042, 352 },
-        new double[] { 6, 37, -92, -79, -42, -50, -39, 56, 3872, 2293, 3412, 272 },
-        new double[] { 12, -70, -54, -25, 12, 33, 1, 14, 4064, 327, 2656, 176 },
-        new double[] { 13, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 2530, 160 },
-        new double[] { 20, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 1648, 104 },
-        new double[] { 32, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 136, 8 },
+        new double[] { 1, 127, -124, -123, -87, -120, -72, 90, 3712, 3932, 3972, 352 },
+        new double[] { 6, 37, -92, -79, -42, -50, -39, 56, 3872, 2293, 3353, 272 },
+        new double[] { 12, -70, -54, -25, 12, 33, 1, 14, 4064, 327, 2610, 176 },
+        new double[] { 13, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 2486, 160 },
+        new double[] { 20, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 1620, 104 },
+        new double[] { 32, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 134, 8 },
     };
 
     private void AssertPlaces(double[] game, string when)
@@ -172,10 +173,12 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
             frame = (int)game[0];
             AssertPlaces(game, "entrance");
             Assert.Equal(Math.Min(1, frame / 20.0), Element("background").Opacity, 0.01);
+            if (frame < 34)
+                Assert.Equal((0f, 0f), (Element("player").Opacity, Element("lines").Opacity));
         }
 
-        Assert.Equal((0f, 0f), (Element("player").Opacity, Element("lines").Opacity));
-        Wait(3);
+        // The caption and the lines show as soon as everything is in place.
+        _host.Step(GameFrame / 2);
         Assert.Equal((1f, 1f), (Element("player").Opacity, Element("lines").Opacity));
     }
 

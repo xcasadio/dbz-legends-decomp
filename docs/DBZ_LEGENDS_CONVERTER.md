@@ -84,9 +84,9 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 - Sprites (51): the background, the band and the logo of the mode menu (`menu-band`, `menu-logo`), the title, the labels (`options-label-*`), the values (`options-value-*`), the values
   once chosen (`options-choice-*`), the button screen (`buttons-*`, `button-action-*`) and the messages (`message-*`).
   `OptionsSprite.Position` is the place of each one on the 320x240 screen once the entrance is over.
-- A sprite here is its whole width by height: `GsSortSprite` draws a sprite without scale or rotation texel for texel.
-  Only `buttons-gamepad` and `menu-logo`, which the game leaves scaled (4168/4096 and 4078/4096), have one texel less
-  each way.
+- A sprite here is its whole width by height. The console does not draw the last column and row of `menu-logo` and
+  `buttons-gamepad`, which it leaves scaled; they are kept, because they belong to the picture (the end of the outline of
+  the Z) or are empty.
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
 
 ## Options screen
@@ -127,7 +127,9 @@ parameter. Both are written by the same code and open over the options.
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
   focused row stays blue and that of the taken row is yellow, the reverse of the game; both rows of an exchange slide to
-  the left; every UI gamepad acts, not only that of the player.
+  the left; every UI gamepad acts, not only that of the player; the gamepad ends at its size (4168/4096 in the game), turns
+  from the start of the entrance, and the caption and the lines show as soon as everything is in place (one, one and two
+  images later in the game, from the order of its code).
 
 ## Player settings and messages
 
