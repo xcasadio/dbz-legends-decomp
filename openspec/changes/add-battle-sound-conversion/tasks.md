@@ -28,7 +28,8 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 
 ## 2. Lecteurs dans PsxFormats
 
-- [ ] ⏳ 2.1 `VabLoader` : en-tête, programmes, tons, tailles, positions des échantillons.
+- [x] ✅ 2.1 `VabLoader` : en-tête, programmes, tons, tailles, positions des échantillons.
+  - Relevé en plus : le ton de six répliques (902 à 907) désigne un échantillon absent de leur banque. Le jeu ignore ce ton ; la lecture l'accepte.
   - Validation : build de l'analyseur ; `PsxFormats.Tests` sur une banque fabriquée, une banque tronquée, puis les nombres de banques et de tons des cinq fichiers du disque. Commit : `feat(psxformats): …`.
 - [ ] ⏳ 2.2 `AdpcmDecoder` : décodage, fin et début de boucle.
   - Validation : build ; `PsxFormats.Tests` sur les cinq filtres, une boucle, une fin anticipée ; sur le disque, moins de 10 points saturés dans `ABTL.B`, `ATB.B` et `CHSE.B`. Commit : `feat(psxformats): …`.
