@@ -68,4 +68,5 @@ Rien à migrer : aucun projet généré n'a encore de réglages. Le projet se r�
 
 ## Open Questions
 
-- Q11 (ligne « valeurs par défaut »), en tête de `proposal.md`.
+- Q13 (musique du menu), dans les points ouverts de `tasks.md`.
+- La police libre de la ligne 初期設定 (Q11, tranchée) reste à soumettre à l'auteur avant la tâche 5.2.

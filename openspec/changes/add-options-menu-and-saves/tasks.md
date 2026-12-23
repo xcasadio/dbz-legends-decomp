@@ -53,7 +53,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## 5. Écran des touches
 
 - [ ] ⚠️ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu. **Bloquée** : `add-runtime-input-rebinding` (CasaEngine, approuvé, pas encore livré).
-- [ ] ⚠️ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1, Q11.
+- [ ] ⚠️ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1, accord de l'auteur sur la police de 初期設定 (Q11).
 
 ## 6. Fin
 
@@ -64,6 +64,6 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## Points ouverts
 
 - Q13 (musique du menu), ouverte : aucun écran ne joue encore `menu-music`. `play_sound` ne sait pas arrêter une boucle, et le titre, qui n'a pas de musique, partage le monde d'Options. A (recommandée) : la musique ira dans le monde du menu de mode, avec le composant sonore du moteur, quand ce menu sera fait ; aucun changement moteur. B : ajouter au moteur des actions d'écran qui lancent et arrêtent une musique, pour l'entendre dès maintenant dans Options.
-- Q11 (texte et police de la ligne « valeurs par défaut ») : en tête de `proposal.md`. Ne bloque que 5.2.
+- Q11, tranchée par l'auteur le 2026-12-23 : 初期設定 avec une police libre. Il reste à proposer la police et sa licence à l'auteur, qui l'approuve avant tout usage. Ne bloque que 5.2.
 - Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Il ne reste pas de question, seulement ce changement à livrer (6.3).
 - Les changements CasaEngine dont dépendent les sections 4 à 6 sont approuvés par l'auteur (2026-12-23) et se réalisent dans la branche `xcasadio/options-engine-plans` de CasaEngine. Chaque tâche se débloque quand le sous-module contient le changement archivé.

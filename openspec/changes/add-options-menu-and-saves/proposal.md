@@ -20,14 +20,8 @@ L'auteur a répondu « OK partout » : l'option A est retenue pour les dix quest
 | Q8 | Langue | Les images japonaises du jeu. |
 | Q9 | Accès provisoire | La sortie de l'écran titre ouvre Options, et Croix ramène au titre, jusqu'au changement du menu de mode. |
 | Q10 | Mesures | Faites dans PCSX-Redux (étude, §1.4 et §1.6). |
+| Q11 | Texte de la ligne « valeurs par défaut » | 初期設定, écrit avec une police libre qui a les caractères japonais. La police et sa licence sont soumises à l'auteur avant d'être utilisées. |
 | Q12 | Manette 2 dans les menus | Les manettes 1 et 2 pilotent les menus. Le projet les déclare avec la clé `UIGamePads`, apportée par le changement CasaEngine `add-ui-input-for-every-gamepad` (approuvé, option A partout). D'ici là, la manette 1 seule. |
-
-## Questions pour l'auteur
-
-**Q11. Quel texte pour la ligne « valeurs par défaut » de l'écran des touches ?**
-Le jeu n'a ni la ligne, ni une image pour elle. Cela ne bloque que la tâche 5.2.
-- A (recommandée) : 初期設定, le terme courant en japonais, écrit avec une police libre qui a les caractères japonais, dans le style des autres lignes. La police est à valider par l'auteur, avec sa licence.
-- B : une image dessinée par l'auteur.
 
 ## Why
 
