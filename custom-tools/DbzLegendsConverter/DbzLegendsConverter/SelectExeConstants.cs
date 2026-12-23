@@ -331,11 +331,23 @@ public sealed class SelectExeConstants
         ButtonOrder = exe.Read(ButtonOrderAddress, ButtonRowCount).ToArray().Select(value => (int)value).ToArray();
         IReadOnlyList<int> ends = ReadHalfwords(exe, LeaderEndAddress, ButtonRowCount * 2);
         LeaderEnds = Enumerable.Range(0, ButtonRowCount).Select(row => (ends[row * 2], ends[row * 2 + 1])).ToArray();
-        ActionRowByMask = Enumerable.Range(0, ButtonRowCount)
-            .ToDictionary(row => Get($"actionMask.{row}"), row => row == 0 ? 0 : Get($"actionRow.{row}"));
+        var actions = new Dictionary<int, int>();
+        for (int i = 0; i < ButtonRowCount; i++)
+        {
+            int row = i == 0 ? 0 : Get($"actionRow.{i}");
+            if (row is < 0 or >= ButtonRowCount || !actions.TryAdd(Get($"actionMask.{i}"), row))
+                throw new InvalidDataException($"SELECT.EXE: the action {i} has the mask of another or no image (row {row}).");
+        }
+
+        ActionRowByMask = actions;
     }
 
     public int Get(string name) => _values[name];
+
+    /// <summary>A constant something is divided by.</summary>
+    /// <exception cref="InvalidDataException">It is 0.</exception>
+    public int GetStep(string name)
+        => Get(name) is var step && step != 0 ? step : throw new InvalidDataException($"SELECT.EXE: the step '{name}' is 0.");
 
     /// <summary>The table that describes SUB\USAGI.B.</summary>
     public IReadOnlyList<UsagiBLoadEntry> LoadTable { get; }
@@ -394,7 +406,7 @@ public sealed class SelectExeConstants
 
     private int StepsBelow(int limit)
     {
-        int step = Get("entrance.counterStep");
+        int step = GetStep("entrance.counterStep");
         return (limit + step - 1) / step;
     }
 

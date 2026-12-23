@@ -19,7 +19,8 @@ For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzL
 CasaEngine.Editor opens.
 
 Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
-unexpected layout, or title constants that do not make whole states (nothing written).
+unexpected layout, or constants the converter cannot use: title states that are not whole, a step of 0, a button that does
+not exist (nothing written).
 
 ## Code
 
@@ -57,7 +58,7 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
 - `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
-- `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
+- `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids for the assets whose type takes one (see "Limits").
 
 ## Title screen images and sprites
 
@@ -256,4 +257,5 @@ The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 
   2026-12-22: no CasaEngine change).
 
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that
-  name them change too. `SoundAsset` has the same limit. The PNGs are byte-identical from run to run.
+  name them change too. `SoundAsset`, the UI screens, the player settings and the two button mappings
+  have the same limit. The PNGs are byte-identical from run to run.

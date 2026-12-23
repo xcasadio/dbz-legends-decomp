@@ -71,7 +71,7 @@ public static class ButtonScreenUiWriter
         ArgumentNullException.ThrowIfNull(source);
 
         IReadOnlyList<(Buttons Button, string Action)> rows = GameInputWriter.ReadRows(source.Constants, defaults);
-        var motion = new ButtonScreenMotion(source.Constants);
+        ButtonScreenMotion motion = source.ButtonMotion;
         for (int player = 0; player < PlayerSettingsWriter.PlayerButtons.Count; player++)
         {
             string file = $"button_config_{player + 1}p";

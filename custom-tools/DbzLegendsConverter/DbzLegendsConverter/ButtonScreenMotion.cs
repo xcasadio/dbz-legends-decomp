@@ -23,10 +23,12 @@ public sealed class ButtonScreenMotion
         ArgumentNullException.ThrowIfNull(constants);
 
         int moveFrom = constants.Get("buttonBuild.moveFrom");
-        int step = constants.Get("buttonBuild.step");
+        int step = constants.GetStep("buttonBuild.step");
         int fast = step + constants.Get("buttonBuild.extraStep");
         int end = constants.Get("buttonBuild.end") - 1;
         int range = end - moveFrom;
+        if (fast <= 0 || step < 0 || range <= 0)
+            throw new InvalidDataException("SELECT.EXE: the labels of the button screen do not leave.");
 
         // The images the game shows after the first: the second of the move goes by the small step, the others by the fast one.
         int gameSteps = moveFrom / step + 1 + (range - step) / fast;
@@ -40,7 +42,7 @@ public sealed class ButtonScreenMotion
         }
 
         HeaderDistance = constants.LabelY[2] - constants.Get("buttonHeader.y");
-        HeaderFrames = HeaderDistance / (float)-constants.Get("buttonBuild.headerStep");
+        HeaderFrames = HeaderDistance / (float)-constants.GetStep("buttonBuild.headerStep");
         if (constants.Get("buttonLeave.headerStep") != -constants.Get("buttonBuild.headerStep"))
             throw new InvalidDataException("SELECT.EXE: the header of the button screen does not leave the way it comes.");
 
@@ -51,7 +53,7 @@ public sealed class ButtonScreenMotion
         LabelScale = 1 - 8 * range / (float)FullScale;
 
         int scaleStart = constants.Get("gamepad.scaleStart");
-        int scaleStep = constants.Get("gamepad.scaleStep");
+        int scaleStep = constants.GetStep("gamepad.scaleStep");
         if (constants.Get("gamepad.scaleBelow") != FullScale)
             throw new InvalidDataException("SELECT.EXE: the gamepad of the button screen does not grow to its size.");
         GamepadScaleStart = scaleStart / (float)FullScale;

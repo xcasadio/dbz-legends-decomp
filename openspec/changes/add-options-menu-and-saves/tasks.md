@@ -97,8 +97,15 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
   - Constat : le titre, les libellés et les lignes bougeaient encore 1,5 image après l'en-tête, et 0,5 image après le début de la sortie. Réglé en 6.5.
 - [x] ✅ 6.5 Retirer ces deux derniers décalages, s'ils viennent de l'ordre d'exécution. Validation : contrôles.
   - Fait : ils en viennent, preuve dans le design, décision 7. Les tests comparent toujours aux places relevées dans le jeu, à l'instant sans décalage. Convertisseur : 421/421.
+- [x] ✅ 6.6 Relecture indépendante (`openspec/config.yaml`) et corrections confirmées. Validation : contrôles.
+  - Corrigé : un `SELECT.EXE` ou un `SLPS_003.55` aux valeurs impossibles faisait planter le convertisseur, parfois après l'écriture de 86 à 94 fichiers. Tout est contrôlé avant d'écrire. Balayage ponctuel, chaque constante mise à 0, 1, 0x7FFF et 0xFFFF : 585 conversions complètes, 519 refus avec message, aucun plantage ; huit cas restent en test.
+  - Corrigé : deux phrases fausses, sur les bords de la manette et du logo, et sur les identifiants stables d'une conversion à l'autre.
+  - Tests ajoutés : durée de l'écran des touches à 30, 60 et 144 images/s, bout et couleur des traits, nom du fichier manquant, touches enregistrées par セーブ. Convertisseur : 432/432.
+  - Pas couvert par un test : une vraie manette, le journal quand le fichier de réglages est abîmé, et l'absence de coupure au passage en mono.
 
 ## Points ouverts
+
+- Q14, pour l'auteur : si une ligne est prise et que le joueur valide 初期設定, les touches reviennent aux défauts mais la ligne reste prise ; la validation suivante échange donc encore deux touches. Faut-il relâcher la ligne ? L'action `reset_setting` du moteur ne le fait pas : ce serait un petit changement dans CasaEngine, utile à tout jeu. Rien n'est changé en attendant.
 
 - Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Livré (6.3).
 - Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. `add-runtime-input-rebinding` et `add-ui-input-for-every-gamepad` y sont aussi depuis `814dc0800`.

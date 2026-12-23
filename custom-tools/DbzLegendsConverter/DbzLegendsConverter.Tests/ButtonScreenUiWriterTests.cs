@@ -27,6 +27,13 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
         Buttons.LeftShoulder, Buttons.LeftTrigger, Buttons.RightShoulder, Buttons.RightTrigger, Buttons.Back,
     };
 
+    // Where the line of each row ends, on the button (the table of FUN_80028B38, from the centre of the screen).
+    private static readonly Vector2[] LineEnds =
+    {
+        new(200, 140), new(200, 156), new(293, 150), new(262, 150), new(280, 140), new(278, 158),
+        new(200, 115), new(200, 110), new(280, 115), new(280, 110), new(228, 156),
+    };
+
     private readonly string _output = Path.Combine(Path.GetTempPath(), $"dbz-buttons-ui-{Guid.NewGuid():N}");
     private readonly string _previousProjectPath = EngineEnvironment.ProjectPath;
     private readonly ScreenHost _host;
@@ -209,6 +216,31 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
         Assert.Equal("rowButtons", FocusedName);
     }
 
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(144)]
+    public void The_entrance_and_the_exit_last_the_same_time_at_every_frame_rate(int framesPerSecond)
+    {
+        double step = 1.0 / framesPerSecond;
+        void AssertLasts(Func<bool> isRunning)
+        {
+            TimeSpan start = _host.Time;
+            while (isRunning())
+                _host.Step(step);
+            // The end is seen at the next image, and the wait takes one.
+            Assert.InRange((_host.Time - start).TotalSeconds, 32.5 * GameFrame - 0.001, 32.5 * GameFrame + 2 * step);
+        }
+
+        Confirm("ButtonConfig1P");
+        DataDrivenScreen screen = _host.Top;
+        AssertLasts(() => screen.IsCommandSuspended);
+        for (int i = 0; i < 3; i++)
+            _host.Step(step);
+        _host.Step(0.00002, Keys.Escape);
+        AssertLasts(() => _host.Top == screen);
+    }
+
     [Fact]
     public void Every_row_stands_where_the_game_draws_it_and_shows_the_action_of_its_button()
     {
@@ -234,6 +266,16 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
             int y = 52 + 17 * row;
             Assert.Equal(32, line.Left);
             Assert.True(line.Top == y || line.Bottom - 1 == y, $"line of row {row}: {line}");
+
+            // Blue for the row that has the focus, yellow for a taken one, to the same button.
+            var focused = (MGPolyline)Element(ButtonScreenUiWriter.LineElement(Rows[row]));
+            MGPolyline taken = Element(ButtonScreenUiWriter.HeldElement(Rows[row])).TraverseVisualTree().OfType<MGPolyline>().Single();
+            Assert.Equal((new Color(128, 128, 255), new Color(255, 255, 128)), (focused.Stroke, taken.Stroke));
+            foreach (MGPolyline drawn in new[] { focused, taken })
+            {
+                float top = drawn.Points.Min(point => point.Y);
+                Assert.Equal(LineEnds[row], new Vector2(line.Left, line.Top - top) + drawn.Points[^1]);
+            }
         }
 
         Assert.Equal(new Rectangle(32, 223, 80, 16), Element(ButtonScreenUiWriter.ResetElement).LayoutBounds);
@@ -372,7 +414,13 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     {
         OpenScreen();
         Exchange(Buttons.LeftShoulder, Buttons.RightTrigger);
-        _host.Settings.Save();
+        Press(Keys.Escape);
+        Wait(40);
+        Press(Keys.Down);
+        Assert.False(File.Exists(_host.SettingsFile));
+        Press(Keys.Enter);
+        Wait(40);
+        Assert.True(File.Exists(_host.SettingsFile));
 
         _host.StartSettings();
         Assert.Equal(Buttons.RightTrigger, ButtonOf(Player1, "character-next"));

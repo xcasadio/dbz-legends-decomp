@@ -54,6 +54,31 @@ public class ProgramTests : IDisposable
         Assert.False(Directory.Exists(output));
     }
 
+    // The instruction check only sees the upper half of an instruction and no table, so each of these passes it.
+    [Theory]
+    [InlineData("SELECT.EXE", 0x8002C6C4, 0x1001)] // the size the gamepad grows to
+    [InlineData("SELECT.EXE", 0x8002C750, 0)]      // a step of the button screen
+    [InlineData("SELECT.EXE", 0x8002C6DC, 0)]      // the step of the gamepad
+    [InlineData("SELECT.EXE", 0x8002062C, 0x20)]   // a row for a button that does not exist
+    [InlineData("SELECT.EXE", 0x8002062C, 0x07)]   // two rows for one button
+    [InlineData("SELECT.EXE", 0x800343A4, 0x04)]   // two actions with one mask
+    [InlineData("SELECT.EXE", 0x8002826C, 0x5000)] // the box behind the messages
+    [InlineData("SLPS_003.55", 0x8002166C, 0x21)]  // a mask that is no button
+    public void An_executable_with_impossible_values_is_refused_before_anything_is_written(string executable, uint address, int value)
+    {
+        string input = Path.Combine(_root, "data");
+        CopyInputs(input);
+        string path = Path.Combine(input, executable);
+        byte[] exe = File.ReadAllBytes(path);
+        int offset = (int)(address - BitConverter.ToUInt32(exe, 0x18)) + 0x800;
+        BitConverter.GetBytes((ushort)value).CopyTo(exe, offset);
+        File.WriteAllBytes(path, exe);
+
+        string output = Path.Combine(_root, "project");
+        Assert.Equal(Program.ExitInvalidInput, Program.Main(new[] { input, output }));
+        Assert.False(Directory.Exists(output));
+    }
+
     [Theory]
     [InlineData("SUB/USAGI.B")]
     [InlineData("SELECT.EXE")]
@@ -67,6 +92,8 @@ public class ProgramTests : IDisposable
         string output = Path.Combine(_root, "project");
         Assert.Equal(Program.ExitMissingInput, Program.Main(new[] { input, output }));
         Assert.False(Directory.Exists(output));
+        string message = Assert.Throws<FileNotFoundException>(() => ConverterInputs.Open(input)).Message;
+        Assert.Contains(Path.GetFileName(relativePath), message);
     }
 
     [Fact]

@@ -19,7 +19,8 @@ public sealed record OptionsSprite(string Name, string ImageName, Rectangle Sour
 /// <remarks>
 /// GsSortSprite draws a sprite with no scale and no rotation texel for texel, so a rectangle here is the whole
 /// width x height of the game. It is not the rule of the title screen, whose sprites are always quads.
-/// The gamepad and the logo are the exceptions: the game leaves them scaled, so each is a quad with one texel less each way.
+/// The gamepad and the logo, which the game leaves scaled, lose their last column and row there; they are whole here
+/// (design of add-options-menu-and-saves, decision 15).
 /// </remarks>
 public sealed class OptionsScreenSource
 {
@@ -60,6 +61,11 @@ public sealed class OptionsScreenSource
         ScreenSize = new Point(Get("display.width"), Get("display.height"));
         _center = new Point(ScreenSize.X / 2, ScreenSize.Y / 2);
         Motion = new OptionsScreenMotion(constants);
+        ButtonMotion = new ButtonScreenMotion(constants);
+        // Bit 30 of a GsBOXF attribute makes it semi-transparent, and bits 28 and 29 say how: 0 is half the box and half the screen.
+        MessageVeilOpacity = Get("message.veilAttributeHigh") == 0x4000
+            ? 0.5f
+            : throw new InvalidDataException("SELECT.EXE: the box behind a message is not half transparent.");
 
         int sheetWidth = PageSize;
         int messagesHeight = PageSize - constants.Get("message.vOffset");
@@ -104,14 +110,10 @@ public sealed class OptionsScreenSource
     /// <summary>The colour level, out of 255, of the label of a row the player is not on: 0x40 over the neutral 0x80.</summary>
     public int DimmedLabelLevel => (int)MathF.Round(255f * Get("label.dimmed") / Get("label.selected"));
 
-    /// <summary>
-    /// How much the box behind a message darkens the screen. Bit 30 of a GsBOXF attribute makes it semi-transparent, and
-    /// bits 28 and 29 say how: 0 is half the box and half the screen.
-    /// </summary>
-    /// <exception cref="InvalidDataException">The box mixes with the screen in another way.</exception>
-    public float MessageVeilOpacity => Get("message.veilAttributeHigh") == 0x4000
-        ? 0.5f
-        : throw new InvalidDataException("SELECT.EXE: the box behind a message is not half transparent.");
+    public ButtonScreenMotion ButtonMotion { get; }
+
+    /// <summary>How much the box behind a message darkens the screen.</summary>
+    public float MessageVeilOpacity { get; }
 
     public IReadOnlyList<OptionsImage> Images { get; }
 
@@ -299,5 +301,9 @@ public sealed class OptionsScreenSource
     private static PsxImageDecoder.PsxImageFormat Format(PsxImageDecoder.PsxPixelMode mode) => new(mode, HardwareTransparency: true);
 
     // Bits 24 and 25 of a GsSPRITE attribute: 0 is 4 bits a pixel, 1 is 8.
-    private PsxImageDecoder.PsxPixelMode PixelMode(string attributeHigh) => (PsxImageDecoder.PsxPixelMode)(Get(attributeHigh) >> 8 & 3);
+    private PsxImageDecoder.PsxPixelMode PixelMode(string attributeHigh)
+    {
+        var mode = (PsxImageDecoder.PsxPixelMode)(Get(attributeHigh) >> 8 & 3);
+        return Enum.IsDefined(mode) ? mode : throw new InvalidDataException($"SELECT.EXE: '{attributeHigh}' is not a mode of an image.");
+    }
 }

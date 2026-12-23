@@ -42,6 +42,8 @@ public static class Program
 
             defaults = BootExeConstants.Read(inputs.BootExePath);
             options = OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath));
+            // Checked here too: both executables together give the rows of the button screens.
+            GameInputWriter.ReadRows(options.Constants, defaults);
             menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
         }
         catch (InvalidDataException exception)

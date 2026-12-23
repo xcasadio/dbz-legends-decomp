@@ -51,14 +51,25 @@ public static class GameInputWriter
         var rows = new List<(Buttons Button, string Action)>();
         foreach (int place in screen.ButtonOrder)
         {
+            if (place < 0 || place >= defaults.ButtonMasks.Count)
+                throw new InvalidDataException($"SELECT.EXE puts the button {place} in a row, but there are {defaults.ButtonMasks.Count}.");
             int mask = defaults.ButtonMasks[place];
             if (!screen.ActionRowByMask.TryGetValue(mask, out int action))
                 throw new InvalidDataException($"SELECT.EXE has no action for the mask 0x{mask:X} that SLPS_003.55 gives to button {place}.");
-            rows.Add((PadButtons[mask], OptionsScreenSource.ActionNames[action]));
+            if (!PadButtons.TryGetValue(mask, out Buttons button))
+                throw new InvalidDataException($"The mask 0x{mask:X} of the button {place} is not a button of the gamepad.");
+            rows.Add((button, OptionsScreenSource.ActionNames[action]));
         }
 
         if (rows.Select(row => row.Action).Distinct().Count() != OptionsScreenSource.ActionNames.Count)
             throw new InvalidDataException("The rows of the button screen do not hold each action once.");
+
+        foreach ((string action, int mask) in FixedActions)
+        {
+            if (!defaults.ButtonMasks.Contains(mask))
+                throw new InvalidDataException($"SLPS_003.55 gives no button the mask 0x{mask:X} of '{action}'.");
+        }
+
         return rows;
     }
 
@@ -69,11 +80,7 @@ public static class GameInputWriter
             mapping.Buttons.Add(Entry(action, button));
 
         foreach ((string action, int mask) in FixedActions)
-        {
-            if (!defaults.ButtonMasks.Contains(mask))
-                throw new InvalidDataException($"SLPS_003.55 gives no button the mask 0x{mask:X} of '{action}'.");
             mapping.Buttons.Add(Entry(action, PadButtons[mask]));
-        }
 
         EditorAssetWriterService.SaveAsset(RelativePath, mapping);
         EditorAssetCatalogService.Add(mapping.Id, AssetName, RelativePath);

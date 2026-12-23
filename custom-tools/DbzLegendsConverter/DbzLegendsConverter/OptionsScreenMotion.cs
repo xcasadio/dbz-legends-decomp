@@ -29,13 +29,15 @@ public sealed class OptionsScreenMotion
         ArgumentNullException.ThrowIfNull(constants);
 
         RiseFrames = constants.RiseStepCount;
-        EntranceFrames = RiseFrames + constants.SlideDistance / constants.Get("entrance.slideStep");
+        EntranceFrames = RiseFrames + constants.SlideDistance / constants.GetStep("entrance.slideStep");
         _slideDistance = constants.SlideDistance;
         _slideStep = constants.Get("entrance.slideStep");
         _showFrom = constants.Get("entrance.showFrom");
 
         // n runs from 0, and the last image of the rise is in place at full size: the scale grows by this each frame.
         int scaleStart = constants.Get("entrance.scaleStart");
+        if (RiseFrames < 2)
+            throw new InvalidDataException("SELECT.EXE: the title and the labels of the options screen do not rise.");
         int scaleStep = (FullScale - scaleStart) / (RiseFrames - 1);
         if (scaleStart + scaleStep * (RiseFrames - 1) != FullScale || constants.Get("exit.scaleStart") != scaleStart)
             throw new InvalidDataException("SELECT.EXE: the title and the labels of the options screen do not grow to their full size.");
@@ -53,7 +55,7 @@ public sealed class OptionsScreenMotion
         RiseStartScale = (scaleStart - scaleStep) / (float)FullScale;
 
         // The counter goes down by 4 to 0; n is the counter over 4. The place where the elements stay is n = RiseFrames - 1.
-        int counterStep = -constants.Get("exit.counterStep");
+        int counterStep = -constants.GetStep("exit.counterStep");
         ExitFrames = constants.Get("exit.counterStart") / counterStep;
         int fallFrames = (constants.Get("exit.fallBelow") - 1) / counterStep;
         SlideOutFrames = ExitFrames - fallFrames;
@@ -84,6 +86,8 @@ public sealed class OptionsScreenMotion
         RepeatDelay = Seconds(constants.Get("input.repeatDelay"));
         // The compiler divides by k with a product by 2^33 / k.
         long divisor = (long)constants.Get("input.repeatDivisor.hi") << 16 | (uint)constants.Get("input.repeatDivisor.lo");
+        if (divisor == 0)
+            throw new InvalidDataException("SELECT.EXE: a held direction does not repeat.");
         RepeatInterval = Seconds((int)((1L << 33) / divisor + 1));
         SubmitButton = PadButton(constants, "input.submitMask");
         CancelButton = PadButton(constants, "input.cancelMask");
