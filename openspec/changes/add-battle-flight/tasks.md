@@ -87,7 +87,13 @@ Commandes :
 - [x] ✅ 3.2 Écrire le ki, l'aura, la charge et l'épuisement (specs du même nom). Validation : tests des durées et des coûts à 30, 60 et 144 images par seconde.
   - Fait : `FighterEnergy`, sans dépendance au moteur. L'instant où le ki atteint 400 est calculé dans la mise à jour : durées et coûts ne dépendent pas de la cadence. 13 tests réussis.
   - Le ki s'arrête à 400 quand l'aura le vide. Le jeu, par pas de 42, descend un peu plus bas (364 mesuré) avant de remonter à 400.
-- [ ] ⏳ 3.3 Écrire les états et la direction voulue : avancer, reculer, esquiver (design, décisions 3 et 4). Validation : tests contre les trajectoires mesurées du design, à 30, 60 et 144 images par seconde.
+- [x] ✅ 3.3 Écrire les états et la direction voulue : avancer, reculer, esquiver (design, décisions 3 et 4). Validation : tests contre les trajectoires mesurées du design, à 30, 60 et 144 images par seconde.
+  - Fait : `FighterFlight` reçoit les ordres et les positions, et rend une direction, une vitesse et une accélération (`FlightMotion`). Elle ne connaît pas le contrôleur. Elle utilise `FiniteStateMachine` du moteur. 75 tests réussis, à 30, 60 et 144 mises à jour par seconde.
+  - Les tests déplacent le combattant avec un corps d'essai, qui suit la règle d'accélération écrite dans `add-character-flying-movement`. Le vrai contrôleur sera testé à la tâche 5.1.
+  - Esquive à droite, comparée au relevé pas par pas : même distance finale à 1 % près, et toute la courbe à moins de 25 unités, soit un demi-pas du jeu. L'arrivée est environ 3° plus loin autour de l'adversaire.
+  - Avancer vise un point à 25 unités devant l'adversaire, à sa hauteur : c'est ce que donne l'arrêt mesuré en (280, 0, 283).
+  - Un recul arrêté par une limite ne reprend qu'après un nouvel appui sur Bas. Choix à confirmer par l'auteur à l'essai.
+  - Une esquive lancée pendant la charge allume l'aura, comme dans `DecodeCommandFlagsClear`.
 
 ## 4. Décor de combat
 
