@@ -1,0 +1,171 @@
+# Design
+
+## Context
+
+Les motifs, les preuves et les choix M1 à M12 sont dans `proposal.md`. Les comportements attendus sont dans les specs.
+
+État du dépôt au commit `d845392` :
+
+- `DbzLegendsGame` contient `FighterFlight`, `FighterEnergy` et `FlightOrders`. Ces classes n'ont pas d'affichage et se testent sans monde.
+- Le combattant posé dans un monde n'existe pas encore : il attend le moteur (`add-battle-flight`, tâche 5.1).
+- `PsxFormats` a `LzssDecompressor` et `PsxImageDecoder`. Le découpage de `FACE.B` et d'`OV_CHR_A.B` est seulement dans l'analyseur (`FACE_B_View.cs`, `OV_CHR_A_View.cs`).
+- Le sous-module du moteur n'a pas encore les changements nécessaires au combat.
+
+## Goals / Non-Goals
+
+**Goals**
+
+- Tester toutes les règles d'un combat sans monde, sans manette et sans les parties A, C, D et F.
+- Un seul endroit décide du déroulement : le `GameplayMode`.
+- Un affichage qui lit l'état du combat et ne décide de rien.
+
+**Non-Goals**
+
+- Un moteur de règles général pour d'autres jeux.
+- Une copie des tampons et des compteurs de la console.
+
+## Decisions
+
+### 1. Des règles pures, pilotées par un `GameplayMode`
+
+| Classe (`DbzLegendsGame.Battle`) | Rôle |
+|---|---|
+| `BattleRoster` | équipes, places, combattant actif, cibles, vaincus |
+| `PowerBalance` | valeur, multiplicateurs, gel, jauge pleine |
+| `BattleFlow` | phases et leurs durées, K.-O., victoire, départage |
+| `BattleGameplayMode : GameplayMode` | relie les trois au monde, aux manettes, à la caméra et au son |
+
+`BattleFlow` utilise `FiniteStateMachine` du moteur, comme `FighterFlight`. Ses phases sont `Opening`, `Entering`, `Fighting`, `KnockOut`, `SuperAttack` et `Finished`. La pause n'est pas une phase : c'est l'état `Paused` de `GameplayModeRunner`, qui n'appelle plus `Update`.
+
+`EvaluateResult()` reste à `Running` jusqu'à la fin, puis rend `Success`. Le gagnant est dans `BattleResult`, car `GameplayResult` ne connaît que réussite ou échec.
+
+*Écarté* : les règles dans un script posé sur une entité. Le moteur a un type prévu pour les règles d'un monde.
+
+Règle moderne : équivalent du `GameMode` d'Unreal.
+
+### 2. Le temps dans une mise à jour
+
+Une mise à jour peut contenir plusieurs instants utiles. Chaque événement porte donc son instant, et `BattleFlow` traite les événements dans l'ordre du temps. Les fins de phase sont calculées à leur instant exact, comme la fin du ki dans `FighterEnergy`. Le temps restant passe à la phase suivante.
+
+**K.-O. simultanés.** Le premier K.-O. ouvre une fenêtre de 0,05 s, pendant laquelle les combattants agissent encore. La suspension commence à la fin de cette fenêtre. Les 3,21 s comptent depuis le premier K.-O.
+
+*Écarté* : comparer les K.-O. d'une même mise à jour. À 30 images par seconde, deux coups à 20 ms d'écart seraient simultanés ; à 144, non.
+
+### 3. Équipes et joueurs
+
+- `BattleConfiguration` contient deux `TeamConfiguration` (trois numéros de personnage, et `Human` ou `Ai`) et l'arène. Les trois sortes de combat en découlent. Il n'y a pas de numéro de mode.
+- Un `PlayerController` par joueur humain possède le combattant actif. Un changement appelle `Possess` sur le nouveau combattant, puis donne l'ancien à un `AIController`.
+- `World.CreateLocalPlayerController` ne crée des manettes que pour un pion par défaut. `BattleGameplayMode` crée donc les siennes, avec `new PlayerInput(controller, inputComponent)` : c'est l'usage décrit par la documentation du moteur.
+
+**Touches.** Quatre actions s'ajoutent au `.buttonsMapping` du combat, avec une touche de clavier chacune :
+
+| Action | Bouton | Effet |
+|---|---|---|
+| `LeftTeamNext` | L1 | suivant dans l'équipe de gauche |
+| `LeftTeamPrevious` | L2 | précédent dans l'équipe de gauche |
+| `RightTeamNext` | R1 | suivant dans l'équipe de droite |
+| `RightTeamPrevious` | R2 | précédent dans l'équipe de droite |
+
+« Suivant » veut dire combattant actif dans sa propre équipe, et cible dans l'autre. Le même fichier sert aux deux joueurs, et chacun pourra changer ses boutons.
+
+*Écarté* : des actions `NextFighter` et `NextTarget` avec deux jeux de touches. `PlayerInputMapping` donne une copie du même fichier à chaque joueur.
+
+### 4. POWER BALANCE
+
+`Add(team, amount)` compte les combattants non vaincus des deux équipes, multiplie, ajoute et limite. Le calcul est en `float`. Le jeu tronque à l'entier à chaque pas ; cette perte n'est pas reprise.
+
+Le montant vient de A, qui lit la table 0x800835E4. E ne multiplie que selon le nombre de combattants.
+
+Quand la jauge est pleine, `PowerBalance` garde l'équipe gagnante. `BattleFlow` lance la super attaque dès que la phase est `Fighting`, donc après un K.-O. en cours.
+
+### 5. Contrats avec les autres parties
+
+E écrit les types de cette table dans `DbzLegendsGame.Battle`, sauf la source d'ordres. Les noms peuvent changer si la partie concernée a déjà un type équivalent : on garde alors un seul type.
+
+| Avec | Vers E | Depuis E |
+|---|---|---|
+| A | `FighterDefeated(slot, time)`, `GaugeContributed(slot, amount, time)`, `ComboChanged(slot, count, time)`, `FighterExpressionChanged(slot, Normal / Hurt / Attacking)`, santé et ki lisibles | `SetSuspended(slot, bool)`, `TargetChanged(slot, target)`, `ResetCombos()` |
+| C | une source d'ordres par combattant | quels combattants diriger, leur cible, la phase du combat |
+| D | `SuperAttackFinished()` ; dégâts déjà appliqués à la santé de A | `SuperAttackRequested(attacker, target)`, une fois, combattants suspendus |
+| F | `BattleConfiguration` avant le chargement du monde | `BattleResult(winner, configuration)` à la fin |
+
+- Les événements passent par `World.GameplayEvents`, le bus du moteur.
+- La source d'ordres appartient à A : elle prolonge `FlightOrders`. E choisit seulement laquelle est branchée.
+- `FighterDefeated` part quand la santé arrive à 0. A joue la chute. E gère la suspension, la disparition et le remplacement.
+- Sans D, `BattleGameplayMode` envoie lui-même `SuperAttackFinished` après une seconde. La tâche 6.1 retire ce remplaçant quand D existe.
+
+**Passage entre deux mondes.** `BattleSession`, dans la DLL, garde la configuration et le dernier résultat. C'est l'équivalent d'un `GameInstance` d'Unreal ou d'un objet gardé entre deux scènes dans Unity. Si rien n'y est posé, le monde de combat lit `Battle/default-battle.typeddata`. On peut donc l'ouvrir seul.
+
+La revanche recharge le monde avec `GameManager.SetWorldToLoad`. `GameplayModeRunner.Restart` ne remet pas les entités à leur place.
+
+### 6. Pause
+
+`BattleGameplayMode` met en pause en trois gestes, tous fournis par le moteur :
+
+1. `GameplayModeRunner.Pause()` ;
+2. `GameManager.TimeScale = 0` ;
+3. `AudioService.PauseAllExceptBus("Ui")`.
+
+L'interface reçoit le temps réel : le menu reste utilisable. `TimeScale` revient à 1 à la reprise et à la sortie du monde. Un test le contrôle, car cette valeur est globale.
+
+Le menu est un écran modal. Pendant qu'il est ouvert, le jeu ne lit que START.
+
+### 7. Affichage
+
+**Écrans.** `Screens/battle-hud`, `Screens/battle-pause` et `Screens/battle-result`, chacun avec son `.uiscreen` et son `.xaml`. Les trois dérivent de `XamlUIScreenBase` et reçoivent un modèle de vue, selon l'ADR-0038 du moteur. Un fichier de données d'aperçu permet de les voir dans l'éditeur.
+
+**Modèles de vue.** `BattleHudViewModel` contient six `FighterPanelViewModel`, la jauge et le bandeau. Ils lisent l'état du combat et ne notifient que les valeurs qui changent. Le suivi de la santé, l'ordre des panneaux et la durée des visages y sont calculés, avec des tests sans fenêtre.
+
+| Élément | Moyen du moteur |
+|---|---|
+| santé et ki | `MGProgressBar`, avec `IsReversed` pour l'équipe 2 |
+| portraits, lettres, chiffres | `Image` liée à un nom de sprite |
+| place, taille et retournement des panneaux | animations de `RenderTransform` |
+| jauge centrale | deux images dans deux cadres qui coupent ce qui dépasse ; la largeur suit la valeur |
+| éclair blanc du K.-O. | `ScreenEffectService.StartFade` |
+
+**Taille.** L'écran est écrit en pixels de 320×240 et prend toute la vue (`fill_view`), avec un facteur entier. Panneaux ancrés à gauche et à droite, jauge ancrée en bas au centre. Cela demande `add-bound-screen-design-scale`.
+
+*Écarté* : un écran sans modèle de vue. Il aurait la bonne taille, mais aucune valeur ne pourrait y être liée.
+*Écarté* : calculer l'échelle dans la DLL. Ce serait contourner le moteur.
+
+**Valeurs de l'affichage**, à 19,942 pas par seconde :
+
+| Valeur | Jeu | Projet |
+|---|---|---|
+| Place des panneaux, équipe 1 | (10, 50), (10, 90), (10, 130) ; cachés à x = −140 | identique |
+| Place des panneaux, équipe 2 | (310, 50), (310, 90), (310, 130) ; cachés à x = 460 | distance au bord droit identique |
+| Changement de place | 8 pas | 0,40 s |
+| Taille du panneau actif | 98×24 au lieu de 64×18, en 4 pas | 0,20 s |
+| Santé affichée | 20 par pas, puis 1 | 399 puis 20 par seconde |
+| Visage | 8 pas | 0,40 s |
+| Bandeau | 8, 64, puis 8 pas | 0,40 s, 3,21 s, 0,40 s |
+| Défilement de la jauge | 1 à 8 pixels par pas | 20 à 160 pixels par seconde |
+| Entrée et sortie de la jauge | 8 pixels par pas | 160 pixels par seconde |
+
+### 8. Lecture et conversion
+
+- `FaceLoader` et `BattleHudImageLoader` vont dans `PsxFormats`, sans dépendance à MonoGame (ADR-0001). Les deux vues de l'analyseur les utilisent, pour garder un seul découpage.
+- `BattleRulesConstants` lit et contrôle les valeurs de `VS.EXE`, dans son propre fichier, comme `BattleFlightConstants`.
+- `BattleHudWriter` écrit deux planches et leurs sprites. Chaque image est écrite une fois par palette utilisée : le panneau en bleu et en rouge, par exemple.
+- Trois documents `.typeddata` : `battle-rules`, `battle-hud-settings` et `default-battle`.
+
+Le dessin de tête suit le numéro du personnage, de 1 à 38. Le convertisseur contrôle ce lien avec 0x8005CBE0.
+
+### 9. Musique
+
+`BattleMusic` tire une séquence de 8 à 15 et la joue avec `MusicPlayer`. Les niveaux 0,18 et 0,42 sont appliqués à la piste par `FadeVolume`. Le bus `Music` reste au joueur, pour ses réglages.
+
+Au début d'une super attaque, la piste baisse, puis se met en pause. D joue la sienne. À `SuperAttackFinished`, la musique du combat reprend.
+
+La source de hasard est donnée à la construction, pour des tests reproductibles.
+
+## Risks / Trade-offs
+
+- **[Les parties A, C, D et F s'écrivent en même temps]** → contrats petits, écrits ici ; une seule tâche de branchement par partie.
+- **[Deux sessions modifient `BattleData.cs`, `Ids.cs`, `Program.cs` ou le mapping]** → ajouts dans de nouveaux fichiers, et une seule ligne dans les fichiers communs.
+- **[`TimeScale` à 0 laisse passer une mise à jour de durée nulle]** → test : aucun ordre, aucun événement et aucune division par zéro pendant la pause.
+- **[`PauseAllExceptBus` pourrait ne pas arrêter une musique en flux]** → test à la tâche 5.3 ; sinon, `MusicPlayer.Pause` sur la piste.
+- **[Le sens des deux visages est probable]** → contrôle dans l'émulateur à la tâche 1.2 ; l'inversion ne toucherait qu'une donnée.
+- **[L'attente de 0,05 s retarde la suspension]** → un coup de plus peut toucher après un K.-O. C'est voulu : ce sont les coups échangés.
+- **[Une jauge qui aide l'équipe la moins nombreuse peut surprendre]** → c'est la règle du jeu, relue dans Ghidra ; elle reste réglable dans les données.
