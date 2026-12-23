@@ -159,7 +159,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
 
         Step(GameFrame);
         Step(GameFrame);
-        Assert.Equal(new[] { "open:Title", "close" }, _host.Calls);
+        Assert.Equal(new[] { "open:ModeSelectReturn", "close" }, _host.Calls);
     }
 
     [Theory]
@@ -328,7 +328,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
         Press(Keys.Escape);
         for (int i = 0; i < 40; i++)
             Step(GameFrame);
-        Assert.Equal(new[] { "open:Title", "close" }, _host.Calls);
+        Assert.Equal(new[] { "open:ModeSelectReturn", "close" }, _host.Calls);
         Assert.False(File.Exists(_host.SettingsFile));
 
         (_screen, _window) = Open();

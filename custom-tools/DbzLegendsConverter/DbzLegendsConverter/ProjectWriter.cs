@@ -31,9 +31,9 @@ public static class ProjectWriter
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, OptionsScreenUiWriter.ScreenName, options.Motion);
             OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
-            OptionsScreenUiWriter.Write(options, TitleScreenUiWriter.ScreenName);
+            OptionsScreenUiWriter.Write(options, ModeSelectUiWriter.ReturnScreenName);
             OptionsMessages.WriteScreens(options);
-            ModeSelectUiWriter.Write(modeSelect);
+            ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
             MenuMusicWriter.Write(menuMusic);
             GameInputWriter.Write(options.Constants, defaults);
             PlayerSettingsWriter.Write(defaults);

@@ -291,6 +291,104 @@ public sealed class ModeSelectUiWriterTests : IDisposable
         Assert.NotEqual(row, LitRow);
     }
 
+    private void OpenOptions()
+    {
+        FinishEntrance();
+        while (LitRow != "options")
+            Press(Keys.Down);
+        Step(0.0001, Keys.Enter);
+        Assert.True(_screen.IsCommandSuspended);
+    }
+
+    // The top screen, once its entrance is over.
+    private void Finish(string screenName)
+    {
+        Step(40 * GameFrame);
+        Step(0.01);
+        Assert.Equal(screenName, _host.TopName);
+        Assert.False(_host.Top.IsCommandSuspended);
+        _screen = _host.Top;
+        _window = _host.Window(_screen);
+    }
+
+    // BuildOptionsScreen moves the menu away in 32 images: the title by 4 pixels up, the rows by 8 to the left, the panel by 4 to the right.
+    [Fact]
+    public void The_menu_makes_way_for_the_options_screen()
+    {
+        OpenOptions();
+        for (int image = 1; image < 32; image++)
+        {
+            Step(GameFrame);
+            Assert.Equal(-4 * image, Offset(ModeSelectUiWriter.TitleElement).Y, 0.1);
+            Assert.Equal(-8 * image, Offset(ModeSelectUiWriter.RowsElement).X, 0.1);
+            Assert.Equal(4 * image, Offset(ModeSelectUiWriter.PanelElement).X, 0.1);
+            Assert.Equal(1 - image / 32.0, Element(ModeSelectUiWriter.BallsElement).Opacity, 0.001);
+            Assert.True(IsShown(ModeSelectUiWriter.BandElement) && IsShown(ModeSelectUiWriter.LogoElement));
+            Assert.Equal(("options", "options"), (LitRow, Portrait));
+        }
+
+        Assert.Empty(_host.Calls);
+        Step(GameFrame);
+        Step(0.001);
+        Assert.Equal(new[] { "open:Options", "close" }, _host.Calls);
+        Finish(OptionsScreenUiWriter.ScreenName);
+    }
+
+    [Fact]
+    public void The_menu_comes_back_from_the_options_screen_on_their_row()
+    {
+        OpenOptions();
+        Step(33 * GameFrame);
+        Finish(OptionsScreenUiWriter.ScreenName);
+        Step(0.0001, Keys.Escape);
+        while (_host.TopName == OptionsScreenUiWriter.ScreenName)
+            Step(0.001);
+
+        _screen = _host.Top;
+        _window = _host.Window(_screen);
+        double start = _host.Time.TotalSeconds;
+        for (int image = 1; image < 32; image++)
+        {
+            Step(start + image * GameFrame - _host.Time.TotalSeconds);
+            Assert.Equal(-128 + 4 * image, Offset(ModeSelectUiWriter.TitleElement).Y, 0.1);
+            Assert.Equal(-256 + 8 * image, Offset(ModeSelectUiWriter.RowsElement).X, 0.1);
+            Assert.Equal(128 - 4 * image, Offset(ModeSelectUiWriter.PanelElement).X, 0.1);
+            Assert.True(IsShown(ModeSelectUiWriter.BandElement) && IsShown(ModeSelectUiWriter.LogoElement));
+            if (image > 2) // The focus comes on the first frames, while the rows and the panel are out of the screen.
+                Assert.Equal(("options", "options"), (LitRow, Portrait));
+            Assert.True(_screen.IsCommandSuspended);
+        }
+
+        Finish(ModeSelectUiWriter.ReturnScreenName);
+        Assert.Equal(("options", "options"), (LitRow, Portrait));
+        Vector2 ball = Offset(ModeSelectUiWriter.BallElement(1));
+        Step(1);
+        Assert.NotEqual(ball, Offset(ModeSelectUiWriter.BallElement(1)));
+        Press(Keys.Down);
+        Assert.Equal(("campaign", "campaign"), (LitRow, Portrait));
+    }
+
+    [Fact]
+    public void Going_and_coming_back_twice_leaves_one_screen_that_answers()
+    {
+        OpenOptions();
+        for (int i = 0; i < 2; i++)
+        {
+            Step(33 * GameFrame);
+            Finish(OptionsScreenUiWriter.ScreenName);
+            Press(Keys.Escape);
+            Step(33 * GameFrame);
+            Finish(ModeSelectUiWriter.ReturnScreenName);
+            Assert.Single(_host.Desktop.Windows);
+            if (i == 0)
+                Press(Keys.Enter);
+        }
+
+        Assert.Equal(new[] { "open:Options", "close", "open:ModeSelectReturn", "close", "open:Options", "close", "open:ModeSelectReturn", "close" }, _host.Calls);
+        Press(Keys.Up);
+        Assert.Equal("versus", LitRow);
+    }
+
     [Fact]
     public void The_images_stand_where_the_game_draws_them()
     {

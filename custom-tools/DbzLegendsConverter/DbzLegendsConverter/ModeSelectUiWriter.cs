@@ -13,7 +13,8 @@ using Newtonsoft.Json.Linq;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// Writes the mode select menu: its XAML and its <c>.uiscreen</c> envelope, with the engine's own serializers. The three rows
+/// Writes the mode select menu: its XAML and its <c>.uiscreen</c> envelope, with the engine's own serializers. It is two
+/// screens, the same menu with two entrances: the whole one, and the short one that comes back from the options. The three rows
 /// are buttons; the light image of a row and its portrait are the focus markers of the row. The entrance is that of
 /// BuildModeMenuScreen @ 0x8002EA8C, the balls are those of RunModeMenu @ 0x800283A0. Every duration is in seconds
 /// (<see cref="ModeSelectMotion"/>, <see cref="ModeSelectOrbit"/>).
@@ -21,7 +22,11 @@ namespace DbzLegendsConverter;
 public static class ModeSelectUiWriter
 {
     public const string ScreenName = "ModeSelect";
+
+    /// <summary>The menu the player comes back to from the options screen, on the row of the options.</summary>
+    public const string ReturnScreenName = "ModeSelectReturn";
     public const string OpenCommandName = "Open";
+    public const string OptionsCommandName = "Options";
     public const string BallsAnimationName = "Balls";
     public const string WallsAnimationName = "Walls";
 
@@ -40,9 +45,10 @@ public static class ModeSelectUiWriter
     public const string LogoCopiesElement = "logoCopies";
     public const string FlashElement = "flash";
 
-    private const string FileName = "mode_select";
-    public static readonly string ScreenRelativePath = Path.Combine(TitleScreenUiWriter.ScreensDirectory, FileName + ".uiscreen");
-    public static readonly string XamlRelativePath = Path.Combine(TitleScreenUiWriter.ScreensDirectory, FileName + ".xaml");
+    private const string OptionsRow = "options";
+
+    public static readonly string ScreenRelativePath = PathOf(ScreenName, ".uiscreen");
+    public static readonly string ReturnScreenRelativePath = PathOf(ReturnScreenName, ".uiscreen");
 
     public static string RowElement(string row) => row + "Row";
 
@@ -64,55 +70,77 @@ public static class ModeSelectUiWriter
 
     public static string FlashLevelElement(int level) => $"flash{level}";
 
-    public static void Write(ModeSelectSource source)
+    /// <param name="optionsTarget">The screen the row of the options opens.</param>
+    public static void Write(ModeSelectSource source, string optionsTarget)
     {
         ArgumentNullException.ThrowIfNull(source);
 
         Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, TitleScreenUiWriter.ScreensDirectory));
-        File.WriteAllText(Path.Combine(EngineEnvironment.ProjectPath, XamlRelativePath),
-            new UIScreenXamlSerializer().Serialize(BuildDocument(source)));
+        foreach (string name in new[] { ScreenName, ReturnScreenName })
+        {
+            File.WriteAllText(Path.Combine(EngineEnvironment.ProjectPath, PathOf(name, ".xaml")),
+                new UIScreenXamlSerializer().Serialize(BuildDocument(source, isReturn: name == ReturnScreenName)));
 
-        UIScreenAsset screen = BuildScreen(source);
-        EditorAssetWriterService.SaveAsset(ScreenRelativePath, screen);
-        EditorAssetCatalogService.Add(screen.Id, ScreenName, ScreenRelativePath);
+            UIScreenAsset screen = BuildScreen(source, name, optionsTarget);
+            EditorAssetWriterService.SaveAsset(PathOf(name, ".uiscreen"), screen);
+            EditorAssetCatalogService.Add(screen.Id, name, PathOf(name, ".uiscreen"));
+        }
     }
+
+    private static string PathOf(string screenName, string extension)
+        => Path.Combine(TitleScreenUiWriter.ScreensDirectory, (screenName == ScreenName ? "mode_select" : "mode_select_return") + extension);
 
     // From back to front, as the game sorts its sprites. A delayed animation writes nothing before its delay ends, so each
     // element is here where, and as, its entrance starts.
-    private static UIScreenDocument BuildDocument(ModeSelectSource source)
+    private static UIScreenDocument BuildDocument(ModeSelectSource source, bool isReturn)
     {
-        ModeSelectMotion motion = source.Motion;
         UIScreenNode window = TitleScreenUiWriter.Window(source.Options.ScreenSize);
         var panel = new UIScreenNode("OverlayPanel");
         window.AddChild(panel);
 
         panel.AddChild(Balls(source));
-        panel.AddChild(Walls(source));
-        UIScreenNode band = Hidden(TitleScreenUiWriter.Canvas(BandElement));
+        UIScreenNode band = TitleScreenUiWriter.Canvas(BandElement);
+        if (!isReturn)
+        {
+            panel.AddChild(Walls(source));
+            Hidden(band);
+        }
+
         band.AddChild(Image(source, "menu-band"));
         panel.AddChild(band);
-        panel.AddChild(Copies(source));
+        if (!isReturn)
+            panel.AddChild(Copies(source));
 
-        UIScreenNode marble = Moved(TitleScreenUiWriter.Canvas(PanelElement), PanelStart(source));
+        UIScreenNode marble = Moved(TitleScreenUiWriter.Canvas(PanelElement), isReturn ? PanelAway(source) : PanelStart(source));
         marble.AddChild(Image(source, "mode-panel"));
         foreach (string row in ModeSelectSource.Rows)
             marble.AddChild(Image(source, "mode-portrait-" + row, PortraitElement(row)));
         panel.AddChild(marble);
 
-        UIScreenNode rows = Moved(TitleScreenUiWriter.Canvas(RowsElement), RowStart(source));
+        UIScreenNode rows = Moved(TitleScreenUiWriter.Canvas(RowsElement), isReturn ? RowsAway(source) : RowStart(source));
         foreach (string row in ModeSelectSource.Rows)
-            rows.AddChild(RowButton(source, row));
+            rows.AddChild(RowButton(source, row, isLit: isReturn));
         panel.AddChild(rows);
 
-        UIScreenNode title = Moved(TitleScreenUiWriter.Canvas(TitleElement), TitleStart(source));
+        UIScreenNode title = Moved(TitleScreenUiWriter.Canvas(TitleElement), isReturn ? TitleAway(source) : TitleStart(source));
         title.AddChild(Image(source, "mode-title"));
         panel.AddChild(title);
 
         UIScreenNode logo = TitleScreenUiWriter.Canvas(LogoElement + "Layer");
-        logo.AddChild(Logo(source, LogoElement));
+        logo.AddChild(isReturn ? Image(source, "menu-logo", LogoElement) : Logo(source, LogoElement));
         panel.AddChild(logo);
+        if (!isReturn)
+            AddLogoCopiesAndFlash(source, panel);
+
+        var document = new UIScreenDocument();
+        document.SetRoot(window);
+        return document;
+    }
+
+    private static void AddLogoCopiesAndFlash(ModeSelectSource source, UIScreenNode panel)
+    {
         UIScreenNode logoCopies = TitleScreenUiWriter.Canvas(LogoCopiesElement);
-        for (int copy = 1; copy <= motion.LogoCopyCount; copy++)
+        for (int copy = 1; copy <= source.Motion.LogoCopyCount; copy++)
             logoCopies.AddChild(Logo(source, LogoCopyElement(copy)));
         panel.AddChild(logoCopies);
 
@@ -125,10 +153,6 @@ public static class ModeSelectUiWriter
         }
 
         panel.AddChild(flash);
-
-        var document = new UIScreenDocument();
-        document.SetRoot(window);
-        return document;
     }
 
     private static UIScreenNode Balls(ModeSelectSource source)
@@ -215,18 +239,22 @@ public static class ModeSelectUiWriter
         }
     }
 
-    private static UIScreenNode RowButton(ModeSelectSource source, string row)
+    private static UIScreenNode RowButton(ModeSelectSource source, string row, bool isLit)
     {
         OptionsSprite sprite = source.Sprite("mode-row-" + row);
         UIScreenNode button = OptionsScreenUiWriter.ImageButton(RowElement(row), sprite);
+        if (row == OptionsRow)
+            button.SetProperty("CommandName", OptionsCommandName);
         var images = new UIScreenNode("OverlayPanel");
         button.AddChild(images);
         UIScreenNode dimmed = OptionsScreenUiWriter.PlainImage(sprite);
         dimmed.SetProperty("TextureColor", Grey(source.DimmedRowLevel));
         images.AddChild(dimmed);
 
-        // Every row is dimmed until the menu takes the input.
-        UIScreenNode light = Hidden(OptionsScreenUiWriter.PlainImage(sprite));
+        // In the whole entrance every row is dimmed until the menu takes the input.
+        UIScreenNode light = OptionsScreenUiWriter.PlainImage(sprite);
+        if (!isLit)
+            Hidden(light);
         light.Name = LightElement(row);
         images.AddChild(light);
         return button;
@@ -272,16 +300,24 @@ public static class ModeSelectUiWriter
 
     private static Vector2 PanelStart(ModeSelectSource source) => new(0, source.Constants.Get("panel.startY") - source.Motion.PanelEnd);
 
-    private static UIScreenAsset BuildScreen(ModeSelectSource source)
+    // Where they go to make way for the options screen, and come back from.
+    private static Vector2 TitleAway(ModeSelectSource source) => new(0, source.Motion.TitleLeaveDistance);
+
+    private static Vector2 RowsAway(ModeSelectSource source) => new(source.Motion.RowLeaveDistance, 0);
+
+    private static Vector2 PanelAway(ModeSelectSource source) => new(source.Motion.PanelLeaveDistance, 0);
+
+    private static UIScreenAsset BuildScreen(ModeSelectSource source, string name, string optionsTarget)
     {
+        bool isReturn = name == ReturnScreenName;
         var screen = new UIScreenAsset
         {
-            Name = ScreenName,
-            SourceXamlFile = FileName + ".xaml",
+            Name = name,
+            SourceXamlFile = Path.GetFileName(PathOf(name, ".xaml")),
             PreviewResolution = source.Options.ScreenSize,
             IsModal = true,
             FillView = true,
-            DefaultFocus = RowElement(ModeSelectSource.Rows[0]),
+            DefaultFocus = RowElement(isReturn ? OptionsRow : ModeSelectSource.Rows[0]),
             FocusWrap = UIScreenFocusWrap.Vertical,
             NavigationDirections = UIScreenNavigationDirections.Vertical,
             OnOpenCommand = OpenCommandName,
@@ -292,8 +328,10 @@ public static class ModeSelectUiWriter
             screen.FocusMarkers.Add(new UIScreenFocusMarkerData { Element = RowElement(row), Marker = PortraitElement(row) });
         }
 
-        screen.UICommands.Add(BuildEntrance(source));
-        screen.UIAnimations.Add(new UIScreenAnimationData { Name = WallsAnimationName, Animation = BuildWalls(source.Motion) });
+        screen.UICommands.Add(isReturn ? BuildReturn(source) : BuildEntrance(source));
+        screen.UICommands.Add(BuildLeave(source, optionsTarget));
+        if (!isReturn)
+            screen.UIAnimations.Add(new UIScreenAnimationData { Name = WallsAnimationName, Animation = BuildWalls(source.Motion) });
         screen.UIAnimations.Add(new UIScreenAnimationData { Name = BallsAnimationName, Animation = BuildBalls(source) });
         return screen;
     }
@@ -370,6 +408,39 @@ public static class ModeSelectUiWriter
             open.Actions.Add(Animate(element, property, from, Vector2.Lerp(from, to, shown / (float)frames), start, shown));
         }
     }
+
+    // The band and the logo stay: the options screen shows them at the same place.
+    private static UIScreenCommandData BuildReturn(ModeSelectSource source)
+    {
+        var open = new UIScreenCommandData { Name = OpenCommandName };
+        foreach ((string element, Vector2 away) in MovedByOptions(source))
+            open.Actions.Add(Animate(element, UIBuiltInAnimationTargets.Paths.RenderTransformTranslation, away, Vector2.Zero, 0, source.Motion.ReturnFrames));
+        open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitAnimations });
+        open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.PlayAnimation, Target = BallsAnimationName });
+        return open;
+    }
+
+    // The game drives the balls away from the centre; an animation cannot start from where they are, so they fade out.
+    private static UIScreenCommandData BuildLeave(ModeSelectSource source, string optionsTarget)
+    {
+        int frames = source.Motion.LeaveFrames;
+        var leave = new UIScreenCommandData { Name = OptionsCommandName };
+        foreach ((string element, Vector2 away) in MovedByOptions(source))
+            leave.Actions.Add(Animate(element, UIBuiltInAnimationTargets.Paths.RenderTransformTranslation, Vector2.Zero, away, 0, frames));
+        leave.Actions.Add(OptionsScreenUiWriter.Animate(BallsElement, UIBuiltInAnimationTargets.Paths.Opacity,
+            new UIScreenAnimationValue(1f), new UIScreenAnimationValue(0f), 0, OptionsScreenMotion.Seconds(frames)));
+        leave.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitAnimations });
+        leave.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.OpenScreen, Target = optionsTarget });
+        leave.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.CloseScreen });
+        return leave;
+    }
+
+    private static IEnumerable<(string Element, Vector2 Away)> MovedByOptions(ModeSelectSource source) => new[]
+    {
+        (TitleElement, TitleAway(source)),
+        (RowsElement, RowsAway(source)),
+        (PanelElement, PanelAway(source)),
+    };
 
     private static UIScreenActionData Animate(string element, string property, Vector2 from, Vector2 to, int start, int frames)
         => OptionsScreenUiWriter.Animate(element, property, new UIScreenAnimationValue(new[] { from.X, from.Y }),
