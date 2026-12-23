@@ -20,7 +20,11 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 2.1 Déplacer la lecture de `USAGI.B` de `USAGI_B_View` vers `PsxFormats` (`UsagiBLoader`), avec sa table lue dans `SELECT.EXE` ; le viewer l'utilise. Validation : `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx`, tests de `PsxFormats.Tests`, images du viewer identiques à l'octet avant et après.
   - Fait : `UsagiBLoader`, `UsagiBImages` et `PsxExeFile` (lecture d'un exécutable par adresse) dans `PsxFormats`. Le viewer trouve `SELECT.EXE` à la racine du disque, au-dessus de `SUB`. Les 25 images et leurs libellés sont identiques avant et après (SHA-256 des pixels). La table lue vaut celle que le viewer portait à la main.
   - Changement voulu : un `USAGI.B` abîmé ou un `SELECT.EXE` absent donne une erreur, au lieu d'images manquantes sans message.
-- [ ] ⏳ 2.2 Lire dans `SELECT.EXE` et `SLPS_003.55` les positions, tailles, tables et défauts, avec contrôle d'instruction. Validation : contrôles ; un test par constante, et un test avec un octet modifié.
+- [x] ✅ 2.2 Lire dans `SELECT.EXE` et `SLPS_003.55` les positions, tailles, tables et défauts, avec contrôle d'instruction. Validation : contrôles ; un test par constante, et un test avec un octet modifié.
+  - Fait : `SelectExeConstants` (185 constantes, 5 tables) et `BootExeConstants` (14 masques, défauts de la difficulté et du son, contrôle des 30 écritures). Le contrôle d'instruction est partagé avec l'écran titre (`ExeConstant`).
+  - Double source : adresses lues dans le désassemblage, valeurs attendues prises dans le portage C# ; aucun écart. Chaque instruction modifiée est refusée, avec le nom de la constante. Convertisseur : 266/266.
+  - Messages lus : 1, 3, 4, 5 et 9, les seuls que les specs utilisent. Les messages propres à la carte mémoire (2, 6, 7, 8) et le 10, jamais affiché, ne le sont pas.
+  - Les courbes de sortie des deux écrans seront lues avec leur animation (3.1, 5.2).
 - [ ] ⏳ 2.3 Générer le fond, les libellés, les valeurs, les 11 actions, l'image de la manette et les messages. Validation : contrôles ; vérification visuelle notée contre le viewer.
 
 ## 3. Écran Options
