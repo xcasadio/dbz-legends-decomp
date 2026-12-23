@@ -45,14 +45,14 @@ Le combat SHALL annoncer : ordre demandé, attaque commencée et finie, tirs dem
 
 ### Requirement: Règle commune des coups
 
-Un projectile SHALL passer par la même règle de touche que les coups. Il SHALL faire reculer sa cible, sauf si elle a l'aura ou donne un coup léger.
+Un projectile SHALL passer par la même règle de touche que les coups. Il SHALL faire reculer sa cible. Si elle a l'aura ou donne un coup léger, il SHALL être dévié, sans effet ni apport à la jauge.
 
 Preuve : `FUN_8004ee48` 0x8004EE48, `FUN_8004d574` 0x8004D574. Niveau : CERTAIN.
 
 #### Scenario: Projectile contre l'aura
 
 - **WHEN** un projectile touche un combattant qui a l'aura
-- **THEN** le coup est annoncé et apporte à la jauge, et la cible continue son action
+- **THEN** il est dévié : aucun coup n'est annoncé, rien ne va à la jauge, et la cible continue son action
 
 ### Requirement: Santé et K.-O.
 

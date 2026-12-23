@@ -158,7 +158,7 @@ Le dessin de tête suit le numéro du personnage, de 1 à 38. Le convertisseur c
 
 ### 9. Musique
 
-`BattleMusic` tire une séquence de 8 à 15 et la joue avec `MusicPlayer`. Les niveaux 0,18 et 0,42 sont appliqués à la piste par `FadeVolume`. Le bus `Music` reste au joueur, pour ses réglages.
+`BattleMusic` tire une séquence de 8 à 15 et la joue avec `MusicPlayer`. Les fichiers ont déjà le volume du combat (82 sur 127). Les niveaux sont donc relatifs : 1 pendant le combat, (54 / 82)² = 0,43 pendant l'ouverture. Ils sont appliqués à la piste par `FadeVolume`. Le bus `Music` reste au joueur, pour ses réglages.
 
 Au début d'une super attaque, la piste baisse, puis se met en pause. D joue la sienne. À `SuperAttackFinished`, la musique du combat reprend.
 

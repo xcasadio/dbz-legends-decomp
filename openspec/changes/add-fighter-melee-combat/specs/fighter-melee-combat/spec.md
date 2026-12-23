@@ -22,7 +22,7 @@ Preuve : `DecodeCommandFlagsClear` 0x80049A24, flux 0x80102CB0 et 0x80102D8C, se
 
 ### Requirement: Attaques lourdes
 
-Les trois lourds SHALL s'approcher de l'adversaire, le rejoindre à la distance de frappe s'il est à 200 unités au plus, puis frapper : 0,30 s après pour le haut, 0,40 s pour le bas, 0,55 s pour le retrait. Plus loin, ils SHALL frapper dans le vide. Toucher un autre combattant ou le décor pendant l'approche SHALL faire tituber l'attaquant.
+Les trois lourds SHALL s'approcher de l'adversaire, le rejoindre à la distance de frappe s'il est à 200 unités au plus, puis frapper : 0,30 s après pour le haut, 0,40 s pour le bas, 0,55 s pour le retrait. Plus loin, ils SHALL frapper dans le vide. Toucher un autre combattant pendant l'approche SHALL faire tituber l'attaquant.
 
 Preuve : flux 0x80102E68, 0x801032C0 et 0x80103F90 ; mesuré depuis 150 unités. Niveau : CERTAIN.
 
@@ -92,7 +92,7 @@ Preuve : 0x8004DFC4, 0x8004E758, flux 0x801029E4. Niveau : CERTAIN.
 
 ### Requirement: Contre
 
-Contre un lourd de l'adversaire visé, un combattant qui a au moins 400 de ki et n'est pas étourdi SHALL pouvoir contrer : garde, puis direction de l'attaque, dans les 0,25 s avant l'impact. L'attaque SHALL être annulée, et la riposte SHALL partir aussitôt. Pour l'IA, la chance de base SHALL augmenter de 25, 35 ou 45 points, sans dépasser 100, quand un joueur enchaîne un de ses deux derniers lourds.
+Contre un lourd de l'adversaire visé, un combattant qui a au moins 400 de ki et n'est pas étourdi SHALL pouvoir contrer : direction de l'attaque puis garde, ou les deux ensemble, dans les 0,25 s avant l'impact. L'attaque SHALL être annulée, et la riposte SHALL partir aussitôt. Pour l'IA, la chance de base SHALL augmenter de 25, 35 ou 45 points, sans dépasser 100, quand un joueur enchaîne un de ses deux derniers lourds.
 
 Preuve : 0x8004D0FC, 0x8004DE90, 0x80025F38. Niveau : CERTAIN.
 
@@ -108,7 +108,7 @@ Preuve : 0x8004D0FC, 0x8004DE90, 0x80025F38. Niveau : CERTAIN.
 
 ### Requirement: Réactions
 
-Un coup SHALL faire tituber ou projeter sa cible selon sa sorte. Un lourd ou une rafale SHALL éteindre l'aura de la cible. Un combattant projeté SHALL être arrêté par le décor, ce qui ajoute 1,00 s d'étourdissement, et SHALL faire tituber un combattant qu'il heurte.
+Un coup SHALL faire tituber ou projeter sa cible selon sa sorte. Un lourd ou une rafale SHALL éteindre l'aura de la cible. Un combattant projeté SHALL être arrêté par les limites de l'arène, sans étourdissement, et SHALL faire tituber un combattant qu'il heurte.
 
 Preuve : 0x8004DFC4, 0x8004CB24, flux 0x80103AA0, 0x80103768, 0x8010382C, 0x80104560 et 0x80103D74 ; mesuré. Niveau : CERTAIN.
 
@@ -120,7 +120,18 @@ Preuve : 0x8004DFC4, 0x8004CB24, flux 0x80103AA0, 0x80103768, 0x8010382C, 0x8010
 #### Scenario: Contre le bord
 
 - **WHEN** la même projection rencontre le bord de l'arène
-- **THEN** il s'arrête au bord, puis reste étourdi 1,00 s
+- **THEN** il s'arrête au bord jusqu'à la fin de la projection, puis se relève en 0,50 s
+
+### Requirement: Projection vers le bas
+
+Un combattant projeté vers le bas SHALL tomber de plus en plus vite jusqu'au sol, quelle que soit la hauteur. Au sol, il SHALL rebondir deux fois, puis rester à terre 2,06 s avant de se relever.
+
+Preuve : flux 0x8010382C et 0x80104560 ; mesuré depuis 700 et 200 unités. Niveau : CERTAIN.
+
+#### Scenario: Depuis 700 unités
+
+- **WHEN** le lourd vers le bas touche un combattant à 700 unités de haut
+- **THEN** il atteint le sol en 0,33 s à une image près, rebondit, puis se relève
 
 ### Requirement: Fin d'une projection
 
@@ -135,7 +146,7 @@ Preuve : 0x8004CB24, 0x8004E758. Niveau : CERTAIN.
 
 ### Requirement: Échappée
 
-Un combattant projeté ou pris dans une rafale, avec au moins 400 de ki, SHALL pouvoir s'échapper par une esquive de 0,25 s, invulnérable. L'attaquant d'une rafale SHALL alors s'arrêter.
+Un combattant projeté ou pris dans une rafale, avec au moins 400 de ki, SHALL pouvoir s'échapper par une esquive de 0,30 s et 300 unités, invulnérable, qui allume son aura. L'attaquant d'une rafale SHALL alors s'arrêter.
 
 Preuve : 0x8004CB24, 0x8004CC64, 0x8004C7FC. Niveau : CERTAIN.
 

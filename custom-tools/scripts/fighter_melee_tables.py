@@ -89,6 +89,25 @@ class Archive:
         return [self.read(address + 2 + 14 * i, "7h") for i in range(count)]
 
 
+def branch(archive, operation, payload):
+    """Where a record branches to and whether it always does, or None and False."""
+    if operation == BRANCH_IF:
+        test = archive.read(payload, "B")[0] & 0xF
+        return (archive.read(payload + 8, "I")[0], test == 0) if test < 11 else (None, False)
+    if operation == BRANCH_ON_FRAME:
+        return archive.read(payload + 6, "I")[0], False
+    return None, False
+
+
+def last_step(archive, address):
+    """The step that ends a stream, from any of its records."""
+    while True:
+        first, last, length = archive.read(address, "HHB")
+        if first == 0xFFFF:
+            return last
+        address += 6 + length
+
+
 def decode(archive, start):
     """The variants of a state: a stream and the ones it branches to."""
     waiting, seen = [start], []
@@ -98,7 +117,7 @@ def decode(archive, start):
             continue
         variant = {"address": address, "sequences": [], "hits": [], "voices": [], "cues": []}
         seen.append(variant)
-        cursor, records = address, []
+        cursor, farthest, records = address, address, []
         while True:
             first, last = archive.read(cursor, "HH")
             if first == 0xFFFF:
@@ -106,7 +125,13 @@ def decode(archive, start):
                 break
             length, operation = archive.read(cursor + 4, "BB")
             records.append((first, last, operation, cursor + 6))
+            target, always = branch(archive, operation, cursor + 6)
+            farthest = max(farthest, target or 0)
             cursor += 6 + length
+            if always and cursor > farthest:
+                # Nothing leads to what follows: the variant goes on in the stream it joins.
+                variant["steps"], end = last_step(archive, target), cursor - 1
+                break
         for first, last, operation, payload in records:
             if operation == SELECT_FRAME:
                 flags, sequence = archive.read(payload + 1, "BB")
@@ -121,8 +146,8 @@ def decode(archive, start):
             elif operation == CUE:
                 variant["cues"].append((first, archive.read(payload, "B")[0]))
             elif operation in (BRANCH_IF, BRANCH_ON_FRAME):
-                target = archive.read(payload + (8 if operation == BRANCH_IF else 6), "I")[0]
-                if not address <= target <= end:
+                target, _ = branch(archive, operation, payload)
+                if target and not address <= target <= end:
                     waiting.append(target)
     return seen
 
