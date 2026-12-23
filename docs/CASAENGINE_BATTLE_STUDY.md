@@ -9,7 +9,7 @@ Date : 2026-12-23. Branche : `xcasadio/battle-study`. Étude seulement : aucun c
 - **Les combattants sont des sprites 2D placés dans un monde 3D**, pas des modèles 3D. Chaque pose existe en 5 angles de vue. Les modèles 3D ne servent qu'aux scènes de super attaque (fichiers CH_BIN).
 - **Le format des combattants est maintenant lisible.** Aucun lecteur n'existait. Cette étude l'a contrôlé sur les 36 archives du disque (§4.2).
 - **Premier morceau recommandé : l'arène vide, filmée par la caméra d'ouverture du jeu.** Il est petit et je ne lui connais pas de manque moteur bloquant.
-- **Deuxième morceau : un combattant animé dans cette arène.** Il attend deux ajouts au moteur : un sprite animé qui fait face à la caméra, et le choix de l'animation selon l'angle de vue (§6).
+- **Deuxième morceau : un combattant animé dans cette arène.** Il attend trois ajouts au moteur : un sprite animé qui fait face à la caméra, le choix de l'animation selon l'angle de vue, et un décalage de profondeur pour les sprites (§6).
 - **Les règles du combat sont bien connues, les déplacements beaucoup moins.** Il faudra mesurer les vitesses dans l'émulateur avant le troisième morceau.
 
 ## 2. Comment lire les preuves
@@ -89,7 +89,7 @@ Corrections apportées à la liste de départ :
 
 **Rôle.** Affiche les 38 personnages jouables et joue leurs animations.
 
-**Fonctions principales.** `LoadFighterArchivesByOrdinal` 0x80026AC0, `ActivateFighterInSlot` 0x80027340, `AnimStreamOp_SelectSpriteFrame` 0x800554E8, `AnimStreamOp_AdvanceSpriteFrame` 0x8005574C, `LookupSpriteCell` 0x80045B70, sélection de la vue 0x80055C6C, `UploadFighterTexture` 0x80047B10, `DrawFighterSprite` 0x800477EC, `DrawFighterShadow` 0x80047A24, `DrawSpriteGroup` 0x80052DB4.
+**Fonctions principales.** `LoadFighterArchivesByOrdinal` 0x80026AC0, `ActivateFighterInSlot` 0x80027340, `AnimStreamOp_SelectSpriteFrame` 0x800554E8, `AnimStreamOp_AdvanceSpriteFrame` 0x8005574C, `LookupSpriteCell` 0x80045B70, choix de la vue 0x80045AF0, appliqué par 0x80055C6C, `UploadFighterTexture` 0x80047B10, `DrawFighterSprite` 0x800477EC, `DrawFighterShadow` 0x80047A24, `DrawSpriteGroup` 0x80052DB4.
 
 **Fichiers.** `AT1/*.B` (19) et `AT2/*.B` (17). La table de VS.EXE a 38 entrées pour 36 fichiers : `VG.B` et `VGI.B` servent deux fois.
 
@@ -99,18 +99,20 @@ Corrections apportées à la liste de départ :
 |---|---|
 | 0 à 4 | Images compressées en LZSS, 4 bits par pixel, une table par angle de vue |
 | 5 | Groupes de sprite : taille, décalage, échelle, rotation |
-| 6 | Durées des images |
+| 6 | Durées des images : une seule table par personnage, valable pour les 5 angles |
 | 7 à 11 | Séquences, une table par angle de vue |
-| 12 | Table de cellules, dans VS.EXE ; rôle PROBABLE : points d'ancrage |
-| 13 | INCONNU |
+| 12 | Segments de coup, dans VS.EXE à 0x80101D8C (voir plus bas) |
+| 13 | Table commune, dans VS.EXE à 0x801019D8 ; rôle PROBABLE : conditions de choix d'état (voir plus bas) |
 | 14 | Flux d'animation, qui pilotent aussi les coups et les déplacements |
 | 15 | Palette de 32 couleurs |
 
-- Une séquence est un nombre d'images, puis trois numéros par image : groupe, image, cellule.
+- Une séquence est un nombre d'images, puis trois numéros par image : groupe, image, segment de coup. Le nombre d'images est sur un octet.
 - Une valeur supérieure ou égale à 0x80000000 est une adresse dans VS.EXE : beaucoup de séquences sont communes à tous les personnages. **Le convertisseur a donc besoin de VS.EXE en plus des archives.**
 - Une durée `d` tient l'image pendant `d + 1` pas.
 
-**Durées par angle.** Sur 936 suites comparées (26 par fichier), 934 ont les mêmes durées dans les 5 angles. Les deux autres sont dans `BU.B` (suites 8 et 9) : la première image y dure 0 dans deux angles.
+**Durées (CERTAIN).** Elles ne dépendent pas de l'angle. Le flux d'animation choisit une ligne de la table 6 en même temps que la séquence. 30 fichiers utilisent la table commune 0x80101A30 ; `GKN`, `GT`, `GX`, `PC`, `RC` et `VT` ont la leur, avec des lignes en plus.
+
+**Séquences 8 et 9 de `BU.B` (CERTAIN).** La première version de cette étude y voyait des durées différentes selon l'angle. C'était une erreur : c'est le troisième nombre, le segment de coup, qui diffère. Il vaut [5, 5] et [6, 6] dans les vues 0 à 2, [0, 5] et [0, 6] dans les vues 3 et 4. Ce sont les deux seules séquences sur 1066. Le morceau 4 devra en tenir compte.
 
 **Choix de l'angle** (0x80045AF0, table 0x80082E24) : secteurs de 45° centrés, 5 images et 3 en miroir, sans marge entre deux secteurs. Niveau : CERTAIN.
 
@@ -121,13 +123,24 @@ Corrections apportées à la liste de départ :
 - 17 images (BU et DB) sont plus grandes que le groupe qui les affiche ;
 - le dessin de `GKN.B` montre bien Goku, de dos (vue 0) à de face (vue 4).
 
-**Reste INCONNU.** Le nombre exact de séquences par personnage (les tables n'ont pas de compteur), le nom de chaque séquence, et l'usage des 16 couleurs restantes de la palette.
+**Compléments du 2026-12-23** (plan du morceau 2, lectures directes des 36 archives et des instructions de VS.EXE ; Ghidra ne répondait pas) :
+
+- **Nombre de séquences (CERTAIN)** : de 26 à 35 par fichier, 1066 au total. Les numéros de groupe et d'image les plus hauts tombent exactement sur la dernière entrée de leurs tables, ce qui confirme le compte. Les cinq vues ont toujours les mêmes nombres d'images et les mêmes numéros d'image.
+- **Les 17 images hors taille** (13 dans `BU.B`, 4 dans `DB.B`) appartiennent toutes à la séquence 7. Aucun flux décodé ne la lance : elles ne sont PROBABLEMENT jamais affichées. Deux chaînes de flux par archive n'ont pas été décodées jusqu'au bout.
+- **Palette (CERTAIN)** : les couleurs 16 à 31 sont les couleurs 0 à 15 avec le bit de semi-transparence, dans les 36 fichiers. Elles servent aux images rémanentes (`SpawnFighterAfterimage` 0x80026784, palette suivante à 0x8002685C).
+- **Entrée 12 (CERTAIN)** : 9 pointeurs vers des listes de segments de coup : un nombre, puis 7 valeurs de 16 bits par segment (ajout de la vitesse, position, longueur). `HitTestBoundNode` les lit à 0x80054570 et `HitTestProximityLists` à 0x800540CC. Ce ne sont pas des points d'ancrage.
+- **Entrée 13** : 7 pointeurs. Le premier mène à 31 lignes de 14 octets : trois couples minimum et maximum, puis un nombre qui ressemble à un numéro d'état. La structure est CERTAINE, le rôle PROBABLE. Aucune lecture n'a été trouvée dans VS.EXE. Elle n'a pas d'effet sur les images.
+- **Attente (CERTAIN)** : le flux 0, commun à tous (0x80102078), joue la séquence 0 au sol (2 images de 4 pas) et la séquence 1 en l'air (4 images de 2 pas). Le test de hauteur est à 0x801020A0.
+- **Échelle (CERTAIN)** : un pixel de sprite vaut 4681/4096 = 1,1428 unité (0x800478CC).
+
+**Reste INCONNU.** Le nom de chaque séquence, hors attente, et celui des personnages derrière les codes de fichier.
 
 **CasaEngine.**
 
 - Les animations se stockent en `.anim2d` ([M] `Assets/Animations/Animation2dData.cs`), avec des durées en secondes et des événements.
 - **Manque 1** : `AnimatedSpriteComponent` dessine à plat, avec X, Y et un ordre en Z ; il ignore l'orientation ([M] `Scene/Entities/Components/AnimatedSpriteComponent.cs:519-567`). Seul `StaticSpriteComponent` suit la transformation complète.
 - **Manque 2** : rien ne choisit une animation selon l'angle entre le personnage et la caméra.
+- **Manque 4** : les pieds d'un sprite face à la caméra passent sous le sol, qui les cache. Le jeu n'a pas ce problème, car la console n'a pas de test de profondeur. Il faut un décalage de profondeur propre au sprite (§6).
 
 ### 4.3 Déplacement et vol
 
@@ -341,6 +354,7 @@ Propositions génériques. Les deux premières sont rédigées dans CasaEngineMo
 |---|---|---|
 | `add-billboard-animated-sprites` | Un sprite animé suit la transformation 3D de son entité et peut faire face à la caméra, en entier ou autour de l'axe vertical, avec test de profondeur | Morceau 2 |
 | `add-directional-sprite-animations` | Un jeu d'animations déclare plusieurs angles ; le moteur choisit l'angle et le miroir selon la caméra, sans relancer l'animation | Morceau 2 |
+| `add-sprite-depth-offset` | Un sprite se rapproche de la caméra d'une distance réglable, pour le test de profondeur seulement ; son image à l'écran ne bouge pas. Mesures dans le design de `add-fighter-sprite-conversion`. Soumis à l'accord de l'auteur, pas encore rédigé | Morceau 2 |
 | `add-input-sequence-recognition` | Une action peut demander un double appui, une suite, une rotation ou un appui répété, dans un délai en secondes | Morceaux 4 et 7 |
 | `add-target-group-camera` (facultatif) | Une caméra cadre plusieurs cibles, avec distances limites et amortissement | Confort du morceau 3 |
 
@@ -353,7 +367,7 @@ Chaque ligne deviendrait un changement OpenSpec de ce dépôt.
 | # | Identifiant | À la fin, l'auteur peut… | Taille | Dépend de |
 |---|---|---|---|---|
 | 1 | `add-battle-arena-conversion` | voir les 8 arènes, filmées par la caméra d'ouverture | Petit | – |
-| 2 | `add-fighter-sprite-conversion` | voir un personnage au choix, animé, sous tous les angles | Moyen | 1, deux changements moteur |
+| 2 | `add-fighter-sprite-conversion` | voir un personnage au choix, animé, sous tous les angles | Moyen | 1, trois changements moteur |
 | 3 | `add-fighter-flight-control` | voler dans l'arène face à un adversaire immobile et charger son ki | Moyen | 2, mesures |
 | 4 | `add-fighter-melee-combat` | frapper, garder, enchaîner et mettre K.-O. un adversaire | Grand | 3, suites d'entrées |
 | 5 | `add-battle-hud` | lire santé, ki, portraits, enchaînement et POWER BALANCE | Moyen | 4 |
@@ -367,7 +381,7 @@ Chaque ligne deviendrait un changement OpenSpec de ce dépôt.
 ### Contenu et limites
 
 1. **Arène.** But : prouver la chaîne disque → convertisseur → monde 3D. Contenu : lecteur STG dans `PsxFormats`, sol, montagnes, couleur du ciel, éclaircissement au loin, caméra d'ouverture en secondes. Hors périmètre : nuages, objets cassables, combattants.
-2. **Combattant.** But : rendre les personnages convertibles. Contenu : lecteur AT, tables de VS.EXE, textures, sprites et `.anim2d`, ombre au sol, animation d'attente. Commencer par Goku (`GKN.B`), finir par les 38. Hors périmètre : commandes et coups.
+2. **Combattant.** But : rendre les personnages convertibles. Contenu : lecteur AT, tables de VS.EXE, textures, sprites et `.anim2d`, ombre au sol, animation d'attente. Commencer par Goku (`GKN.B`), finir par les 36 fichiers, qui servent aux 38 numéros. Hors périmètre : commandes et coups.
 3. **Vol.** But : retrouver la sensation de déplacement. Contenu : actions, états 2, 10, 0x1D et 0x1C, limites de l'arène, caméra de combat, nuages. Hors périmètre : attaques, changement de combattant.
 4. **Corps à corps.** But : le premier vrai échange de coups. Contenu : décodeur de flux, coups, garde, réactions, dégâts, enchaînements, K.-O. Hors périmètre : projectiles, équipes, IA.
 5. **Affichage.** But : rendre l'état du combat lisible. Contenu : écran `.uiscreen`, lecteurs de `FACE.B` et `OV_CHR_A.B`. Hors périmètre : effet de la jauge pleine.
@@ -416,7 +430,7 @@ L'auteur a répondu « OK partout ». Les recommandations suivantes sont accept�
 
 - Cadence réelle en combat chargé.
 - Sens des états 2 et 10 ; nature exacte de l'état 0x1C.
-- Nom et nombre des séquences de chaque personnage ; entrée 13 des archives AT.
+- Nom des séquences de chaque personnage ; lecture et rôle exact de l'entrée 13 des archives AT.
 - Dégâts, portée et réaction de chaque attaque ; projectile de chaque personnage.
 - Sens des modes de caméra et des colonnes des profils d'IA.
 - Rôle du champ +6 de SlotRecord (0 à 20000).
@@ -437,12 +451,13 @@ Rien n'a été modifié dans Ghidra.
 | 0x80047FB8 | `MatchUpTwice` | Le bit 0x1000 est la direction haut (PROBABLE) |
 | 0x8004808C | `MatchDownTwice` | Le bit 0x4000 est la direction bas (PROBABLE) |
 
-Entrées 0 à 4 d'une archive AT : `viewImageTable[5]`. Entrées 7 à 11 : `viewSequenceTable[5]`. Entrée 15 : `palette`.
+Entrées 0 à 4 d'une archive AT : `viewImageTable[5]`. Entrées 7 à 11 : `viewSequenceTable[5]`. Entrée 12 : `hitSegmentTable`. Entrée 15 : `palette`.
 
 ## 12. Reprise
 
 - **Fait** : lecture des documents et des branches, contrôle de `VSync(3)` et du format AT, vérification du moteur, fiches, découpage, décisions de l'auteur (§8).
 - **Rédigé, à relire** : le changement OpenSpec `add-battle-arena-conversion` (morceau 1), et les plans moteur `add-billboard-animated-sprites` puis `add-directional-sprite-animations` (morceau 2).
+- **Rédigé ensuite** : le changement `add-fighter-sprite-conversion` (morceau 2), à approuver par l'auteur.
 - **À relire dans Ghidra** : les noms et les fonctions de l'arène (tâche 1.1 du morceau 1), car le serveur ReVa ne répondait pas le 2026-12-23.
 - **Prochaine étape** : l'auteur relit ces plans ; aucun code avant son accord.
 - **Pour refaire le contrôle AT** : lire `u32` en tête de fichier, puis les 16 entrées de 4.2 ; décompresser avec `LzssDecompressor` ; comparer la taille à largeur × hauteur / 2.
