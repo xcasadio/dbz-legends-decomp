@@ -49,11 +49,11 @@ public static class BattleArenaWriter
         foreach (BattleArenaSource arena in arenas)
         {
             string ground = GroundName(arena.Number);
-            Guid groundMaterial = WriteMaterial(ground, arena.Ground);
+            Guid groundMaterial = WriteMaterial(ground, arena.Ground, disableFog: false);
             Guid groundModel = WriteModel(BattleArenaModels.Ground(constants, arena.Ground.Width, ground, groundMaterial));
 
             string backdrop = BackdropName(arena.Number);
-            Guid backdropMaterial = WriteMaterial(backdrop, BattleArenaImages.Backdrop(arena));
+            Guid backdropMaterial = WriteMaterial(backdrop, BattleArenaImages.Backdrop(arena), disableFog: true);
             Guid backdropModel = WriteModel(BattleArenaModels.Backdrop(constants, backdrop, backdropMaterial));
 
             string name = WorldName(arena.Number);
@@ -70,10 +70,12 @@ public static class BattleArenaWriter
     }
 
     /// <summary>The picture, its texture and an unlit material that repeats it without smoothing; returns the material id.</summary>
-    private static Guid WriteMaterial(string name, PsxImageDecoder.RgbaImage image)
+    private static Guid WriteMaterial(string name, PsxImageDecoder.RgbaImage image, bool disableFog)
     {
         var material = new MaterialAsset("unlit-texture") { Name = name, SamplerStateName = "PointWrap" };
         material.SetPropertyValue("base_color_texture", MaterialValue.FromTextureId(TitleScreenAssetWriter.WriteTexture(image, name)));
+        if (disableFog)
+            material.SetPropertyValue("disable_fog", MaterialValue.FromBoolean(true));
         Save(material, material.Id, name, MaterialPath(name));
         return material.Id;
     }

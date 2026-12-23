@@ -172,8 +172,9 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead. The last row of
   the picture is under the ground.
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
-- Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192. A linear fog of twice the mean
-  ground colour, which stays within 3 units of the ground, replaces it.
+- Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192, at most by 2. A linear
+  fog replaces it: the mean ground colour with an intensity of 8, from 0 to 8192 units, with a maximum opacity of 1/7.
+  The material of the backdrop ignores the fog (`disable_fog`), because the game brightens the ground only.
 - Window: each arena world declares `"virtual_resolution": { "mode": "Window" }`, so it uses the whole window at its real
   size. The vertical field of view keeps the framing of the game and a wider window shows more of the backdrop. The menus
   keep the 320x240 display of the project.
@@ -189,9 +190,9 @@ textures. Known differences:
 - the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
   pixels off in width (18 lines lower at the sides of a 16:9 window): the game draws a flat strip that always faces the camera. This is accepted for now and will be
   reviewed with the battle camera;
-- bright grounds are duller than in the game (43 levels of 255 at the foot of the backdrop on arena 4),
-  because a fog colour component cannot exceed 1. A CasaEngine change is being studied (task 4.2);
-- the fog is right for the height of the opening camera only.
+- the mean colour of the ground is within 7 levels of 255 of the game (arenas 1, 4 and 8, three angles, four distances);
+- the pattern of the ground has less contrast than in the game, even without fog (arena 1: 12.5 against 17.2). Open
+  question, not studied yet.
 
 ## Limits
 

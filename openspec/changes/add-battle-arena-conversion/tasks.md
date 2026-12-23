@@ -159,7 +159,7 @@ Commandes :
   - Après la correction du rayon (`d515675`), les 8 arènes ont été reconverties et réaffichées dans le lanceur, sans erreur
     ni avertissement. Le passage dans l'éditeur n'a pas été refait : seules les dimensions du cylindre ont changé.
   - Reste : l'auteur regarde les 8 arènes.
-- [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
+- [x] ✅ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
   - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
 
     | Point comparé | Jeu | CasaEngine | Écart |
@@ -179,7 +179,7 @@ Commandes :
     étape et compare les lignes d'écran.
   - Les 3 pixels à mi-hauteur viennent de la console, qui étire ses images sans correction de perspective : le calcul
     donne 2,9 lignes à mi-hauteur, 0 au pied et en haut. Ce défaut n'est pas recréé.
-  - Bloqué par la question 1. Les deux écarts trouvés :
+  - Les deux écarts trouvés :
     - **Question 1, sol trop terne.** Le jeu éclaircit le sol jusqu'au blanc ; une couleur de brouillard CasaEngine s'arrête
       à 1, donc les sols clairs (arènes 4 à 8 surtout) sont plus ternes. Recommandé : un petit changement OpenSpec dans
       CasaEngine, avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1,
@@ -187,11 +187,28 @@ Commandes :
       Autre choix : garder le rendu actuel.
       Réponse de l'auteur (2026-12-23) : « OK testes le rendu si c'est une feature moderne ». C'en est une : Godot a
       `Environment.fog_light_energy` et `BaseMaterial3D.disable_fog`. Le plan est le changement CasaEngine
-      `add-fog-color-intensity` ; un prototype jetable mesure le rendu. La tâche reste ⚠️ jusqu'à l'accord de l'auteur sur
-      ce plan, puis son implémentation dans CasaEngine.
+      `add-fog-color-intensity` ; un prototype jetable a mesuré le rendu.
       Mesuré avec le prototype (arènes 1, 4 et 8) : l'écart de couleur moyenne du sol va de 7 à 36 niveaux avant, et de
       5 à 7 après, avec une intensité de 8 et une fin de 57344. Le motif du sol reste moins contrasté que dans le jeu.
       Détail : design du changement CasaEngine, « Essai de rendu » (commit `41ff74cfa`, branche locale).
+      **Fait (2026-12-23)**, après la réponse de l'auteur « OK brouillard ». Le sous-module avance sur la branche locale
+      `xcasadio/fog-color-intensity` (à remplacer par le commit de `main` après la fusion). Les 8 arènes utilisent
+      `color_intensity` 8 et des montagnes en `disable_fog` (design, décision 5). Mesuré avec le vrai code, moyenne de
+      trois angles, écart au jeu de la composante la plus éloignée, sur 255 :
+
+      | Sol | Arène 1 | Arène 4 | Arène 8 |
+      |---|---|---|---|
+      | Lignes 170 à 173, pied des montagnes | 13 → 6 | 32 → 5 | 31 → 6 |
+      | Lignes 178 à 182 | 11 → 6 | 32 → 6 | 29 → 6 |
+      | Lignes 200 à 203 | 7 → 7 | 32 → 6 | 25 → 7 |
+      | Lignes 228 à 235, premier plan | 7 → 6 | 36 → 5 | 21 → 5 |
+
+      Captures des 8 arènes regardées, avant et après. Dans les arènes 2, 3, 5, 6 et 7, comparées pixel par pixel, le
+      décor et le ciel n'ont pas changé. `DbzLegendsConverter.Tests` : 230 sur 230.
+      Le sous-module contient un changement CasaEngine qui n'est pas encore archivé : la tâche est terminée sur demande
+      du coordinateur, et l'archivage reste à faire.
+    - **Question ouverte, contraste du sol.** Même sans brouillard, le motif du sol est moins contrasté que dans le jeu
+      (12,5 contre 17,2 dans l'arène 1). Non étudié, sur demande de l'auteur.
     - **Question 2, horizon courbé : répondue.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc
       l'horizon est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop
       bas près des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Réponse de l'auteur (2026-12-23) :

@@ -312,19 +312,13 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         Assert.Equal(new Color(164, 213, 255), LoadWorld(1).EnvironmentSettings.BackgroundColor);
     }
 
-    // The fog of the engine (Fog.fxh, linear mode with height attenuation), written again here.
-    private static float FogAmount(FogSettings fog, float eyeHeight, float pointHeight, float distance)
-    {
-        double k = fog.HeightFalloff, eye = eyeHeight - fog.Height, point = pointHeight - fog.Height;
-        // Mean of min(1, exp(-k y)) along the ray, by sampling: independent of the closed form of the converter.
-        double mean = Enumerable.Range(0, 20000)
-            .Average(i => Math.Min(1, Math.Exp(-k * (point + (eye - point) * (i + 0.5) / 20000))));
-        return (float)Math.Clamp((distance * mean - fog.Start) / (fog.End - fog.Start), 0, 1) * fog.MaxOpacity;
-    }
+    // The fog of the engine (Fog.fxh, linear mode without height attenuation), written again here.
+    private static float FogAmount(FogSettings fog, float distance)
+        => Math.Clamp((distance - fog.Start) / (fog.End - fog.Start), 0, 1) * fog.MaxOpacity;
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void The_fog_brightens_the_ground_like_the_game_and_leaves_the_mountains(int number)
+    public void The_fog_brightens_the_ground_like_the_game_at_any_camera_height(int number)
     {
         FogSettings fog = LoadWorld(number).EnvironmentSettings.Fog;
         byte[] ground = Png(BattleArenaWriter.GroundName(number)).Data;
@@ -334,29 +328,31 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             (float)Enumerable.Range(0, 64 * 64).Average(i => ground[i * 4 + 2])) / 255;
 
         Assert.Equal(FogMode.Linear, fog.Mode);
-        foreach (float distance in new[] { 1000f, 2000f, 3700f })
+        Assert.False(fog.HeightFalloffEnabled);
+        // 8192 and beyond: the game stops at twice the colour.
+        foreach (float distance in new[] { 0f, 1000f, 2000f, 3700f, 8192f, 20000f })
         {
-            Vector3 shown = Vector3.Lerp(mean, fog.Color, FogAmount(fog, 952.05f, 0, distance));
-            Vector3 game = Vector3.Min(mean * (1 + distance / 8192), Vector3.One);
-            for (int i = 0; i < 3; i++)
-            {
-                (float from, float actual, float expected) = i switch
-                {
-                    0 => (mean.X, shown.X, game.X),
-                    1 => (mean.Y, shown.Y, game.Y),
-                    _ => (mean.Z, shown.Z, game.Z),
-                };
-                // Exact while the doubled colour is a valid fog colour; a brighter component brightens less than in the game.
-                if (from <= 0.5f)
-                    Assert.Equal(expected, actual, 0.001f);
-                else
-                    Assert.InRange(actual, from, expected + 0.001f);
-            }
+            Vector3 shown = Vector3.Lerp(mean, fog.Color * fog.ColorIntensity, FogAmount(fog, distance));
+            Vector3 game = mean * Math.Min(1 + distance / 8192, 2);
+            Assert.Equal(game.X, shown.X, 0.001f);
+            Assert.Equal(game.Y, shown.Y, 0.001f);
+            Assert.Equal(game.Z, shown.Z, 0.001f);
         }
+    }
 
-        // The mountains, less than 4000 units away: almost no fog as soon as they leave the ground.
-        Assert.InRange(FogAmount(fog, 952.05f, 3, 4000), 0, 0.03f);
-        Assert.InRange(FogAmount(fog, 952.05f, 100, 4000), 0, 0.001f);
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Only_the_backdrop_ignores_the_fog(int number)
+    {
+        Assert.False(DisablesFog(BattleArenaWriter.GroundName(number)));
+        Assert.True(DisablesFog(BattleArenaWriter.BackdropName(number)));
+
+        bool DisablesFog(string name)
+        {
+            var material = new MaterialAsset();
+            material.Load(project.Json(BattleArenaWriter.MaterialPath(name)));
+            return material.TryGetPropertyValue("disable_fog", out MaterialValue value) && value.TryGetBoolean(out bool disabled) && disabled;
+        }
     }
 
     [Theory]

@@ -98,7 +98,7 @@ Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x8
 
 ### Requirement: Éclaircissement au loin
 
-Le sol SHALL s'éclaircir avec la distance à la caméra. Dans le jeu, sa couleur est multipliée par environ `1 + profondeur / 8192`, au plus par 2. Les montagnes SHALL garder leurs couleurs. Le monde SHALL obtenir cet effet avec le brouillard du moteur, sans changement du moteur.
+Le sol SHALL s'éclaircir avec la distance à la caméra. Dans le jeu, sa couleur est multipliée par environ `1 + profondeur / 8192`, au plus par 2. Les montagnes SHALL garder leurs couleurs. Le monde SHALL obtenir cet effet avec le brouillard du moteur, à toute hauteur de caméra.
 
 Preuve : sol, 0x80041888 à 0x80041998 ; montagnes, teinte neutre 0x80 posée une seule fois (0x80041AFC à 0x80041CE0). Niveau : CERTAIN pour le jeu. Le rendu par le brouillard est une approximation.
 
@@ -106,9 +106,11 @@ Preuve : sol, 0x80041888 à 0x80041998 ; montagnes, teinte neutre 0x80 posée un
 
 - **WHEN** on compare la couleur moyenne du sol au premier plan et au pied des montagnes
 - **THEN** le sol lointain est plus clair que le sol proche
+- **AND** sa couleur moyenne suit la formule du jeu, dans les 8 arènes, grâce à une couleur de brouillard plus claire que le sol (`color_intensity`)
 
 #### Scenario: Haut des montagnes
 
+- **GIVEN** le matériau des montagnes sans brouillard (`disable_fog`)
 - **WHEN** on regarde le haut des montagnes, peint de la couleur du ciel
 - **THEN** il a exactement la couleur de fond du monde, sauf dans l'arène 8, où les fichiers du jeu diffèrent d'un cran de bleu (31 contre 30 sur 31)
 

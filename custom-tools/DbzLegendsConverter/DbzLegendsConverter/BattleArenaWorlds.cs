@@ -17,10 +17,10 @@ public static class BattleArenaWorlds
     private const int ShadeDepthDivisor = 4;
 
     /// <summary>
-    /// How fast the fog thins out above the ground, per world unit: 3 units up, almost nothing is left, because
-    /// the game brightens the ground only.
+    /// How much brighter than the ground the fog is. The game multiplies the colour of each pixel; the brighter the fog,
+    /// the smaller the part of the ground it hides, so the picture of the ground keeps its contrast far away.
     /// </summary>
-    public const float FogHeightFalloff = 1f;
+    public const float FogColorIntensity = 8f;
 
     public static World Build(
         BattleArenaSource arena, VsExeConstants constants, string name, string relativePath)
@@ -50,8 +50,9 @@ public static class BattleArenaWorlds
     }
 
     /// <summary>
-    /// The game multiplies the ground colour c by 1 + depth / 8192, at most by 2. A linear fog of colour 2c which is
-    /// complete at 8192 gives the same result; c is the mean colour of the ground.
+    /// The game multiplies the ground colour c by 1 + depth / 8192, at most by 2. A linear fog of colour kc, with an
+    /// opacity of 1 / (k - 1) reached at 8192, gives the same result; c is the mean colour of the ground. The backdrop
+    /// has a material without fog, because the game brightens the ground only.
     /// </summary>
     private static void SetFog(FogSettings fog, VsExeConstants constants, PsxImageDecoder.RgbaImage ground)
     {
@@ -59,15 +60,11 @@ public static class BattleArenaWorlds
         float fullDepth = constants.GroundShadeDepthBase * ShadeDepthDivisor;
 
         fog.Mode = FogMode.Linear;
-        fog.Color = Vector3.Min(MeanColor(ground) * brightest, Vector3.One);
+        fog.Color = MeanColor(ground);
+        fog.ColorIntensity = FogColorIntensity;
         fog.Start = 0;
-        fog.HeightFalloffEnabled = true;
-        fog.Height = 0;
-        fog.HeightFalloff = FogHeightFalloff;
-        // The engine multiplies the distance by the mean attenuation along the view ray (Fog.fxh). It is the same for
-        // every ground point, and valid for the height of the opening camera only.
-        float falloff = FogHeightFalloff * BattleArenaCamera.EyeHeight(constants);
-        fog.End = fullDepth * (1 - MathF.Exp(-falloff)) / falloff;
+        fog.End = fullDepth;
+        fog.MaxOpacity = (brightest - 1) / (FogColorIntensity - 1);
     }
 
     private static Vector3 MeanColor(PsxImageDecoder.RgbaImage image)

@@ -107,15 +107,14 @@ Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-d
 
 ### 5. L'éclaircissement passe par le brouillard du monde
 
-Le jeu calcule `c × (1 + d / 8192)`. Le brouillard linéaire calcule `c + (F − c) × d / 8192` avec un début à 0 et une fin à 8192. Les deux sont égaux quand `F = 2c`. Le convertisseur prend donc pour `F` le double de la couleur moyenne du sol, borné à 1 par composante.
+Le jeu calcule `c × (1 + d / 8192)`, au plus `2c`. Le brouillard linéaire calcule `c + (F − c) × q`, où `q` est la quantité de brouillard. Les deux sont égaux avec `F = k × c` et `q = d / 8192 / (k − 1)`.
 
-- **Correction du 2026-12-23.** La première version de ce plan disait que les montagnes recevaient la lumière du sol. C'est faux : leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a exactement la couleur du ciel. Un brouillard uniforme les teinterait de 45 % vers la couleur du sol et montrerait une couture avec le ciel.
-- Le convertisseur utilise donc l'atténuation par la hauteur du brouillard (`height_falloff`, ADR-0321) : `height` 0 et `height_falloff` 1 par unité. Le brouillard reste au ras du sol : 3 unités plus haut, il n'en reste presque rien.
-- Avec cette atténuation, le moteur multiplie la distance par sa moyenne le long du regard. Depuis la caméra d'ouverture, à 952 unités de haut, cette moyenne vaut 1 / 952 pour tout point du sol. La fin du brouillard devient 8192 / 952 = 8,6, pour garder l'éclaircissement du jeu.
-- Limite : ce réglage est juste à la hauteur de la caméra d'ouverture. Le morceau 3, où la caméra change de hauteur, devra le revoir.
+- **Réglages** (réponse de l'auteur du 2026-12-23, « OK brouillard ») : `color` est la couleur moyenne du sol, `color_intensity` vaut 8, `start` 0, `end` 8192 et `max_opacity` 1/7. Au-delà de 8192 unités, le brouillard s'arrête au double de la couleur, comme le jeu.
+- **Pourquoi 8.** Plus l'intensité est forte, moins le brouillard cache le sol : `q` ne dépasse pas 1/7, donc le motif garde au moins six septièmes de son contraste. Le prototype a mesuré cette valeur (design du changement CasaEngine `add-fog-color-intensity`, « Essai de rendu »). Il finissait à 57344 = 7 × 8192 : même pente, mais sans le plafond du jeu.
+- **Montagnes.** Leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a la couleur du ciel. Leur matériau porte donc `disable_fog`.
 - Le ciel est la couleur de fond du monde, qui n'est pas un objet dessiné : il reste intact.
-- Écart accepté : les détails lointains perdent un peu de contraste.
-- **Écart mesuré le 2026-12-23.** Une couleur de brouillard ne dépasse pas 1. Une composante du sol au-dessus de 128 s'éclaircit donc moins que dans le jeu. Au pied des montagnes (3730 unités), l'écart de couleur moyenne, sur 255, est nul pour l'arène 3, de 18 au plus pour l'arène 1, de 22 pour l'arène 2, et de 36 à 38 pour les arènes 4 à 8. Les captures du jeu confirment cet écart : le sol de l'arène 4 est visiblement plus terne (tâche 4.2, question 1).
+- Le réglage ne dépend plus de la hauteur de la caméra. L'ancienne solution, un brouillard au ras du sol, était juste pour la caméra d'ouverture seulement, et sa couleur bornée à 1 rendait les sols clairs trop ternes (jusqu'à 43 niveaux sur 255 dans l'arène 4).
+- **Question ouverte.** Même sans brouillard, le motif du sol est moins contrasté que dans le jeu (12,5 contre 17,2 dans l'arène 1). La cause n'est pas étudiée ici.
 - Quelques pixels de nuage touchent le haut de l'image dans les arènes 6 et 7. Dans l'arène 8, le bleu du fond (30 sur 31) diffère d'un cran de celui du haut de l'image (31). Ces deux points viennent des fichiers du jeu : ils sont gardés.
 - Le jeu utilise la profondeur, le moteur la distance réelle : l'écart est faible sous cet angle de vue.
 
@@ -150,7 +149,7 @@ Aucune de ces décisions n'ajoute une architecture ou un format. Le lecteur suit
 
 - **Avancer le sous-module peut casser l'écran titre** → la tâche 1.3 est seule dans son commit et rejoue tous les tests du convertisseur.
 - **Conflit avec `add-casaengine-project-converter`**, qui attend aussi une version récente du moteur → exécuter les deux changements l'un après l'autre.
-- **Le brouillard est une approximation** → question 1 de la proposition, puis comparaison visuelle.
+- **Le brouillard est une approximation** (il ajoute la lumière de la couleur moyenne, le jeu multiplie chaque pixel) → question 1 de la proposition, puis comparaison visuelle.
 - **La vitesse de rotation suppose la cadence visée** → mesure dans l'émulateur (tâche 1.2).
 - **Bords de pixels visibles sur les montagnes** (répétition verticale de l'image) → test des coordonnées et contrôle visuel.
 
