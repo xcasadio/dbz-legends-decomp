@@ -223,8 +223,8 @@ level but more treble than the game: the console dulls a sound of 11025 Hz by 3 
 
 ## Limits
 
-- The engine only follows `loop_start_sample` for streamed sounds: until its change `add-resident-sound-loop-start` is in
-  the submodule, a looped sound effect starts again from the beginning of its file.
+- The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
+  repeats the whole file (CasaEngine ADR-0401).
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
   2026-12-22: no CasaEngine change).

@@ -78,8 +78,14 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
   - À ouvrir dans `projects/DbzLegends/DbzLegends.json`, dossier `Sounds/` : `Cues/battle-cue-01`, `Cues/battle-cue-11` (s'éteint seul), `Cues/battle-cue-18` (boucle), `FighterVoices/fighter-bank-01-tone-1`, `FighterVoices/fighter-bank-29-tone-7`, `SuperAttacks/scene-05-tone-1` (boucle à 8,0 s), `VoiceClips/voice-clip-0000`, `VoiceClips/voice-clip-1161` (49,6 s), `Music/sequence-02`, `Music/sequence-08` (boucle à 1 min 52), `Music/sequence-16`.
   - Fait (2026-12-23) : l'auteur a répondu « sons OK » après avoir ouvert les fichiers `.wav`. Cette écoute ne couvre pas les boucles des bruitages : voir 6.3.
   - Validation : accord de l'auteur. Commit : `docs(openspec): …`.
-- [ ] ⚠️ 6.3 Faire écouter à l'auteur les boucles des bruitages, dans l'éditeur : `Cues/battle-cue-18` et `SuperAttacks/scene-05-tone-1`.
-  - Bloquée : attend que le changement CasaEngine `add-resident-sound-loop-start` soit archivé et que le sous-module soit mis à jour. D'ici là, ces boucles repartent du début du fichier.
+- [ ] 🧪 6.3 Faire écouter à l'auteur les boucles des bruitages, dans l'éditeur : `Cues/battle-cue-18` et `SuperAttacks/scene-05-tone-1`.
+  - Moteur : le changement CasaEngine `add-resident-sound-loop-start` est fait, mais ni archivé, ni poussé, ni validé à l'oreille. Le sous-module pointe sur son commit local `e823e3449` (branche `xcasadio/sound-loop-start-plan`) : un clone neuf ne le trouvera pas avant qu'il soit poussé. Après l'archivage, avancer le sous-module sur le commit fusionné.
+  - Valeurs (2026-12-23) : le projet reconverti a 91 sons courts en boucle, 4 dans `Cues` et 87 dans `SuperAttacks`. Les 91 `loop_start_sample` sont justes, recalculés depuis les drapeaux de boucle des échantillons du disque. `battle-cue-18` : 112 (tour de 0,417 s). `scene-05-tone-1` : 88480 (attaque de 8,03 s, tour de 2,316 s). `battle-cue-11` boucle sur le disque mais s'éteint seul : il est joué une fois.
+  - Raccord, mesuré avec le mixeur logiciel du moteur sur au moins trois reprises : même signal que la boucle écrite à la main, à 4·10⁻⁶ du pic près, pour les 91 sons. Aucun trou ; le pas entre deux échantillons à la reprise reste sous le plus grand pas du reste de la boucle (0,006 contre 0,049 pour `battle-cue-18`, 0,016 contre 0,177 pour `scene-05-tone-1`). Contrôle négatif : avec une reprise au début du fichier, l'écart monte à 0,42 et 0,81.
+  - Écart connu du moteur, à la première entrée dans la boucle seulement : un échantillon ou deux sont interpolés avec la fin de la boucle, au plus 4 % du pic (0,3 % pour `battle-cue-18`, rien pour `scene-05-tone-1`).
+  - Écoute : depuis la racine de ce worktree, une commande par son, puis **Play** et **Stop** dans l'onglet du son :
+    - `custom-tools/CasaEngineMonogame/CasaEngine.Editor/bin/Debug/net9.0-windows/CasaEngine.Editor.exe --project "$PWD/projects/DbzLegends/DbzLegends.json" --open-asset Sounds/Cues/battle-cue-18.sound`
+    - la même, avec `--open-asset Sounds/SuperAttacks/scene-05-tone-1.sound`.
   - Validation : la boucle reprend après l'attaque, sans coupure audible ; accord de l'auteur. Commit : `docs(openspec): …`.
 - [x] ✅ 6.4 Relecture indépendante, puis correction de ce qui est confirmé.
   - Fait (2026-12-23) : deux défauts importants, confirmés puis corrigés.
