@@ -9,6 +9,9 @@ public sealed class ConverterInputs
     public static readonly string TitleB = Path.Combine("SUB", "TITLE.B");
     public static readonly string UsagiB = Path.Combine("SUB", "USAGI.B");
 
+    /// <summary>The pictures of the screen after a VS battle.</summary>
+    public static readonly string VsExtB = Path.Combine("SUB", "VSEXT.B");
+
     public const string VsExe = "VS.EXE";
 
     /// <summary>The picture that holds the shadow of the fighters.</summary>
@@ -17,7 +20,7 @@ public sealed class ConverterInputs
     /// <summary>Every file with a fixed name. The music of the menus and the fighter archives are found from others.</summary>
     public static readonly IReadOnlyList<string> RequiredFiles =
     [
-        TitleExe, TitleB, SelectExe, BootExe, UsagiB, VsExe, EffectPicture,
+        TitleExe, TitleB, SelectExe, BootExe, UsagiB, VsExtB, VsExe, EffectPicture,
         .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ArenaTextures),
         .. BattleSoundSource.RequiredFiles,
     ];
@@ -56,6 +59,8 @@ public sealed class ConverterInputs
     public string BootExePath => Path.Combine(InputDirectory, BootExe);
 
     public string UsagiBPath => Path.Combine(InputDirectory, UsagiB);
+
+    public string VsExtBPath => Path.Combine(InputDirectory, VsExtB);
 
     public string MenuMusicPath { get; }
 

@@ -85,12 +85,17 @@ public class ProgramTests : IDisposable
         AssertRefused(input);
     }
 
-    public static TheoryData<string> MenuFiles => new(ConverterInputs.UsagiB, ConverterInputs.SelectExe, ConverterInputs.BootExe);
+    public static TheoryData<string> MenuFiles => new(
+        ConverterInputs.UsagiB, ConverterInputs.SelectExe, ConverterInputs.BootExe, ConverterInputs.VsExtB);
 
     [Theory]
     [MemberData(nameof(MenuFiles))]
     public void A_missing_menu_file_is_named_and_nothing_is_written(string missing)
         => A_missing_arena_file_is_named_and_nothing_is_written(missing);
+
+    [Fact]
+    public void A_truncated_result_picture_is_named_and_nothing_is_written()
+        => A_truncated_arena_file_is_named_and_nothing_is_written(ConverterInputs.VsExtB);
 
     [Theory]
     [InlineData(ConverterInputs.MenuMusicSuffix)]

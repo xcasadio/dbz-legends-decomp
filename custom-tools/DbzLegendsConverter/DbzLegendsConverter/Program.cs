@@ -34,6 +34,7 @@ public static class Program
         MenuMusicSource resultMusic;
         ModeSelectSource modeSelect;
         VsSelectSource vsSelect;
+        VsResultSource vsResult;
         VsExeConstants battleConstants;
         BattleFlightSource flight;
         IReadOnlyList<BattleArenaSource> arenas;
@@ -56,6 +57,7 @@ public static class Program
             resultMusic = MenuMusicSource.Read(inputs.ResultMusicPath);
             modeSelect = ModeSelectSource.Read(inputs.UsagiBPath, options, ModeSelectConstants.Read(inputs.SelectExePath));
             vsSelect = VsSelectSource.Read(inputs.UsagiBPath, options, VsSelectConstants.Read(inputs.SelectExePath));
+            vsResult = VsResultSource.Read(inputs.VsExtBPath);
 
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
             flight = BattleFlightSource.Read(inputs);
@@ -84,11 +86,12 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {modeSelect.Images.Count} images, {modeSelect.Sprites.Count} sprites of the mode menu.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {vsSelect.Images.Count} images, {vsSelect.Sprites.Count} sprites of the VS menus, {vsSelect.Constants.Fighters.Count} fighters to choose.");
+        Console.WriteLine($"{ConverterInputs.VsExtB}: {vsResult.Images.Count} images, {vsResult.Sprites.Count} sprites of the result screen.");
         Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count + ModeSelectConstants.Table.Count + VsSelectConstants.Table.Count} constants checked.");
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, battleConstants, flight, sounds, vsSelect, resultMusic);
+            arenas, fighters, battleConstants, flight, sounds, vsSelect, resultMusic, vsResult);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

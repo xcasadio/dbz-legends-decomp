@@ -28,7 +28,7 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 ## Code
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
-  `SUB/USAGI.B`, the files of `tracks/` that end with ` (1).wav` and ` (3).wav`, one each, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
+  `SUB/USAGI.B`, `SUB/VSEXT.B`, the files of `tracks/` that end with ` (1).wav` and ` (3).wav`, one each, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
   `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
   `CR.B` and `BGM.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
@@ -72,6 +72,8 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
+- `DbzLegendsConverter/VsResultSource.cs` — the images and the sprites of the result screen, read by the shared
+  `ResultScreenLoader` (`PsxFormats`).
 - `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music and the music of the result screen.
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
@@ -219,6 +221,12 @@ are not generated yet (`openspec/changes/add-vs-character-select`).
 - 6 images and 47 sprites from `SUB/USAGI.B`: background, title, rows, panels, plates, cross, 設定終了, バトルスタート and one
   portrait for each of the 35 characters of the list.
 - The band and the logo of the mode menu (`menu-band`, `menu-logo`) stay visible on both screens.
+
+## Result screen
+
+Two images from `SUB/VSEXT.B`: `vs-result-background-sheet` (320x240) and `vs-result-letters-sheet` (256x96). Five sprites:
+`vs-result-background`, `vs-result-1p`, `vs-result-2p`, `vs-result-com` and `vs-result-win`. The screen itself is not generated
+yet.
 
 ## Menu music
 

@@ -129,7 +129,7 @@ public sealed class VsSelectSourceTests : IDisposable
         Directory.CreateDirectory(_output);
         EngineEnvironment.ProjectPath = _output;
         EditorAssetCatalogService.Clear();
-        OptionsAssetWriter.Write(_source);
+        OptionsAssetWriter.Write(_source.Images, _source.Sprites);
 
         var textureIds = new Dictionary<string, Guid>();
         foreach (OptionsImage image in _source.Images)
