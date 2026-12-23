@@ -11,6 +11,7 @@ This folder contains documentation for the DBZ Legends decompilation project.
 | [DECOMPILATION_NOTES.md](DECOMPILATION_NOTES.md) | Knowledge base with patterns, tips, and discoveries |
 | [decisions/](decisions/README.md) | Architecture Decision Records |
 | [DBZ_LEGENDS_CONVERTER.md](DBZ_LEGENDS_CONVERTER.md) | DBZ Legends to CasaEngine project converter |
+| [OPTIONS_AND_SAVE_STUDY.md](OPTIONS_AND_SAVE_STUDY.md) | Options menu and save data: proven behaviour and CasaEngine gaps |
 
 ## Quick Reference
 
