@@ -27,7 +27,8 @@ public static class PlayerSettingsWriter
 
         // UserSettingsAsset has no constructor taking its own id, so this id is a new Guid per run, like a texture's.
         var settings = new UserSettingsAsset { Name = AssetName };
-        settings.Add(UserSettingDefinition.Choice(AudioOutput, AudioOutputs, AudioOutputs[defaults.AudioOutput]));
+        settings.Add(UserSettingDefinition.Choice(AudioOutput, AudioOutputs, AudioOutputs[defaults.AudioOutput],
+            engineTarget: "audio.output_mode"));
         settings.Add(UserSettingDefinition.Choice(Difficulty, Difficulties, Difficulties[defaults.Difficulty]));
 
         EditorAssetWriterService.SaveAsset(RelativePath, settings);

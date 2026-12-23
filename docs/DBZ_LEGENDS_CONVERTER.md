@@ -107,6 +107,7 @@ limit, and Cancel goes back to the title: a temporary link, held by one `open_sc
 `player-settings.userSettings` declares `audio.output` (`stereo`, `mono`) and `game.difficulty` (`normal`, `super`,
 `potara`), with the defaults `SLPS_003.55` writes at boot. The engine reads the file of the player when the game starts,
 `%LOCALAPPDATA%/<ProjectName>/UserSettings/settings.json`; a missing or damaged one leaves the defaults.
+`audio.output` drives the output of the engine (`engine_target`): `mono` sends the same mix to both channels.
 
 - Confirming セーブ shows セーブ中 for 0.5 s, then writes the file. Confirming ロード shows ロード中 for 0.25 s, then reads it
   again. Both messages are layers of `options.xaml`.

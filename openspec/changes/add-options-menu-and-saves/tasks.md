@@ -63,7 +63,8 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris.
   - Fait : `OptionsMessages`. セーブ中 (0,5 s) et ロード中 (0,25 s) sont deux calques de l'écran Options ; les trois échecs sont des écrans modaux que seul Annuler ferme. Le fond est noirci de moitié, comme la boîte semi-transparente du jeu (`0x8002826C`). Convertisseur : 364/364.
   - Limite : le moteur donne le focus à un écran à sa troisième image. Une direction appuyée dans les deux premières images d'un message déplace encore la ligne d'Options en dessous.
-- [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, approuvé, pas encore livré), 4.1.
+- [x] ✅ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques.
+  - Fait : `audio.output` déclare la cible `audio.output_mode` du moteur, qui suit le réglage tout de suite et au lancement. Un test rend un son placé à gauche avec le vrai mixeur : deux canaux identiques en モノラル, après le changement comme après une relance. Convertisseur : 365/365.
 
 ## 5. Écran des touches
 

@@ -1,4 +1,5 @@
 using System.Reflection;
+using CasaEngine.Framework.Audio;
 using CasaEngine.Framework.Input;
 using CasaEngine.Framework.UI;
 using CasaEngine.Framework.UI.MGUI;
@@ -86,7 +87,8 @@ internal sealed class ScreenHost : IDisposable
     }
 
     /// <summary>What the engine does when a game starts: the defaults of the project, then the file of the player.</summary>
-    public void StartSettings()
+    /// <param name="audio">The sound of the game, which a setting may drive.</param>
+    public void StartSettings(AudioService? audio = null)
     {
         var declaration = new UserSettingsAsset();
         declaration.Load(Json(PlayerSettingsWriter.RelativePath));
@@ -94,7 +96,9 @@ internal sealed class ScreenHost : IDisposable
         object kind = EngineType("CasaEngine.Framework.SaveGames.UserFileKind").GetProperty("UserSettings")!.GetValue(null)!;
         object storage = Activator.CreateInstance(EngineType("CasaEngine.Framework.SaveGames.SaveGameFileStorage"),
             AnyInstance, null, new[] { Path.GetDirectoryName(SettingsFile)!, kind }, null)!;
-        typeof(UserSettingsService).GetMethod("Start", AnyInstance)!.Invoke(Settings, new[] { declaration, storage, null });
+        object targets = Activator.CreateInstance(
+            EngineType("CasaEngine.Framework.UserSettings.UserSettingTargets"), new object?[] { audio })!;
+        typeof(UserSettingsService).GetMethod("Start", AnyInstance)!.Invoke(Settings, new[] { declaration, storage, targets });
     }
 
     public DataDrivenScreen Open(string name)

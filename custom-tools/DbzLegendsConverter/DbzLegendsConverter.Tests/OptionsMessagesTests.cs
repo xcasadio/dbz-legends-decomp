@@ -1,5 +1,7 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
+using CasaEngine.Framework.Audio;
+using CasaEngine.Framework.Audio.Mixing;
 using DbzLegendsConverter;
 using MGUI.Core.UI;
 using Microsoft.Xna.Framework;
@@ -203,6 +205,44 @@ public sealed class OptionsMessagesTests : IDisposable
         Assert.Equal(expected, _host.Settings.GetValue(Difficulty));
         Assert.Equal("stereo", _host.Settings.GetValue("audio.output"));
         Assert.Equal(OptionsScreenUiWriter.ScreenName, _host.TopName);
+    }
+
+    // Rendered with the mixer of the engine, on a sound that is in the left channel only.
+    [Fact]
+    public void Mono_gives_two_identical_channels_at_once_and_after_the_next_launch()
+    {
+        var samples = new short[48000 * 2];
+        for (int i = 0; i < samples.Length; i += 2)
+            samples[i] = 16384;
+
+        (AudioService audio, OfflineSound output) = OfflineSound.Start();
+        using AudioService disposed = audio;
+        _host.StartSettings(audio);
+        audio.PlayClip(new PcmAudioClip(samples, 48000, 2), AudioBusNames.Music, AudioVoiceParameters.Default);
+
+        void AssertMono()
+        {
+            float[] block = output.Render(audio);
+            Assert.True(block[0] > 0.1f);
+            Assert.All(block.Chunk(2), frame => Assert.Equal(frame[0], frame[1]));
+        }
+
+        float[] stereo = output.Render(audio);
+        Assert.True(stereo[0] > 0.1f);
+        Assert.Equal(0, stereo[1]);
+
+        // From 設定 down to 音楽, then モノラル.
+        Press(Keys.Down);
+        Assert.Equal("rowMusic", FocusedName);
+        Press(Keys.Right);
+        AssertMono();
+
+        Press(Keys.Up);
+        Confirm(OptionsMessages.SavingElement);
+        audio.OutputMode = AudioOutputMode.Stereo;
+        Assert.Equal(0, output.Render(audio)[1]);
+        _host.StartSettings(audio);
+        AssertMono();
     }
 
     // The two layers of the messages are over the rows all the time, unseen.
