@@ -91,7 +91,29 @@ Commandes :
       ciel est très légèrement différente (un cran de bleu, dans les fichiers du jeu) ;
     - la vue d'édition s'ouvre près de l'origine, au ras du sol : il faut reculer la caméra ou lancer Play.
   - Reste : l'auteur regarde les 8 arènes.
-- [ ] ⏳ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
+- [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
+  - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
+
+    | Point comparé | Jeu | CasaEngine | Écart |
+    |---|---|---|---|
+    | Montagnes au centre | | | 2 pixels au plus |
+    | Montagnes aux bords (30 pixels du bord) | | | 7 à 12 en largeur, 3 à 6 en hauteur |
+    | Première ligne du sol, au centre | 164 ou 165 | 161 | 3 à 4 |
+    | Première ligne du sol, aux bords | 163 à 165 | 169 ou 170 | 4 à 6 |
+    | Couleur du ciel | 202, 202, 255 | 202, 201, 255 | 1 |
+    | Couleur du bas des montagnes | 207, 191, 162 | 205, 188, 158 | 4 |
+    | Couleur du sol (ligne 180) | 253, 234, 142 | 221, 206, 146 | 32 |
+
+  - Corrigé grâce à ces mesures : rayon 2520, pied des montagnes peint par-dessus le sol, brouillard au ras du sol.
+  - Bloqué : deux écarts dépassent la spec et demandent une décision de l'auteur.
+    - **Question 1, sol trop terne.** Dans le jeu, le sol dépasse la moitié de la luminosité maximale puis s'éclaircit
+      encore ; une couleur de brouillard CasaEngine s'arrête à 1. Recommandé : un petit changement OpenSpec dans CasaEngine,
+      avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1, et une case
+      « sans brouillard » par matériau. Le brouillard deviendrait simple et juste à toute hauteur de caméra. Autre choix :
+      garder le rendu actuel.
+    - **Question 2, horizon courbé.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc l'horizon
+      est droit. Un décor fixe qui entoure l'arène donne un horizon un peu courbé. Recommandé : l'accepter et écrire dans la
+      spec une tolérance de 6 pixels en hauteur, car le morceau 3 reprendra ce décor. Autre choix : le changer dès maintenant.
 
 ## 5. Documentation et fin
 

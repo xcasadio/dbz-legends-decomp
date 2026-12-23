@@ -22,11 +22,13 @@ public static class BattleArenaModels
     /// <see cref="VsExeConstants.BackdropScrollMask"/> + 1, a whole strip of 4 pairs: two strips per turn.
     /// </remarks>
     public static int BackdropPairsPerTurn(VsExeConstants constants)
-        => StripsPerTurn(constants) * constants.BackdropPanelCount / 2;
+        => VsExeConstants.AngleUnitsPerTurn / 2 / (constants.BackdropScrollMask + 1) * constants.BackdropPanelCount / 2;
 
-    /// <summary>The radius at which the pictures that pass in one turn keep the scale of the game's strip.</summary>
-    public static float BackdropRadius(VsExeConstants constants)
-        => StripsPerTurn(constants) * constants.BackdropPanelCount * constants.BackdropPanelWidth * BackdropScale(constants) / MathHelper.TwoPi;
+    /// <summary>
+    /// The distance of the game's strip beyond the middle of the arena, so that the foot of the backdrop is on the same
+    /// screen line as in the game, straight ahead of the opening camera. The pictures are 10 % wider than in the game.
+    /// </summary>
+    public static float BackdropRadius(VsExeConstants constants) => constants.BackdropDistance;
 
     // The game's y axis points down.
     public static float BackdropTop(VsExeConstants constants) => -constants.BackdropTop * BackdropScale(constants);
@@ -81,9 +83,6 @@ public static class BattleArenaModels
     }
 
     private static float BackdropScale(VsExeConstants constants) => constants.BackdropScale / 4096f;
-
-    private static int StripsPerTurn(VsExeConstants constants)
-        => VsExeConstants.AngleUnitsPerTurn / 2 / (constants.BackdropScrollMask + 1);
 
     private static StaticModel Model(string name, Guid materialId, VertexPositionNormalTexture[] vertices, uint[] indices)
     {

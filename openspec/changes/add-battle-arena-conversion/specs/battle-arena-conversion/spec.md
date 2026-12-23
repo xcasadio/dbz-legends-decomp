@@ -111,7 +111,7 @@ Preuve : cible 0x800278F8, inclinaison 0x8002790C, distance 0x8002791C. Niveau :
 
 La caméra SHALL tourner autour de sa cible à vitesse constante, environ 10,5° par seconde, à la fréquence de l'écran. Le monde généré ne SHALL contenir aucune action comptée en frames.
 
-Preuve : pas de 6/4096 de tour à 0x80027958, niveau CERTAIN. La vitesse suppose la cadence visée de 19,942 pas par seconde : PROBABLE en exécution réelle.
+Preuve : pas de 6/4096 de tour à 0x80027958, niveau CERTAIN. La cadence de 19,942 pas par seconde est mesurée dans PCSX-Redux le 2026-12-23 : un pas toutes les 3 images de l'écran.
 
 #### Scenario: Un tour
 

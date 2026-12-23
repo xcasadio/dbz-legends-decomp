@@ -186,7 +186,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         Assert.All(vertices, vertex =>
         {
             var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
-            Assert.Equal(2281.7f, flat.Length(), 0.1f);
+            Assert.Equal(2520f, flat.Length(), 0.1f);
             Assert.Equal(-1, Vector3.Dot(vertex.Normal, Vector3.Normalize(flat)), 1e-4f);
             Assert.Equal(vertex.Position.Y > 0 ? 0 : 1, vertex.TextureCoordinate.Y);
         });
@@ -205,7 +205,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
 
-        Assert.Equal(new Vector2(0, -2281.7f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.1f));
+        Assert.Equal(new Vector2(0, -2520f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.1f));
         foreach (VertexPositionNormalTexture[] triangle in Triangles(mesh))
         {
             // From the centre, looking outward, the viewer's right is forward x up.
@@ -251,6 +251,9 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             var component = Assert.IsType<StaticModelComponent>(EntityOf(number, entity).RootComponent);
             Assert.Equal(BattleArenaWriter.ModelPath(model), project.Files[component.StaticModelAssetId]);
             Assert.Equal(Vector3.Zero, component.LocalPosition);
+            // The foot of the backdrop is below the ground and must be drawn over it.
+            Assert.Equal(MeshRenderLayer.Background, component.RenderLayer);
+            Assert.Equal(entity == "ground" ? 0 : 1, component.BackgroundPriority);
         }
     }
 
@@ -319,9 +322,9 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             }
         }
 
-        // The mountains, about 3700 units away: almost no fog above the first ninth of their height.
-        Assert.InRange(FogAmount(fog, 952.05f, 100, 3700), 0, 0.08f);
-        Assert.InRange(FogAmount(fog, 952.05f, 868, 3700), 0, 0.001f);
+        // The mountains, about 4000 units away at most: almost no fog as soon as they leave the ground.
+        Assert.InRange(FogAmount(fog, 952.05f, 10, 4000), 0, 0.08f);
+        Assert.InRange(FogAmount(fog, 952.05f, 100, 4000), 0, 0.001f);
     }
 
     [Theory]
@@ -336,7 +339,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         // The game: x' = 160 + 512 x / z, y' = 239 + 512 y / z, with the eye 1568 behind the focus and 22.5 degrees down.
         Matrix view = Matrix.Invert(Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition));
         double pitch = Math.PI / 8, scale = 120 / Math.Tan(camera.FieldOfView / 2);
-        foreach (Vector3 point in new Vector3[] { new(0, 352, 0), new(0, 0, 0), new(300, 0, 400), new(-500, 200, -900), new(0, 868, -2281) })
+        foreach (Vector3 point in new Vector3[] { new(0, 352, 0), new(0, 0, 0), new(300, 0, 400), new(-500, 200, -900), new(0, 868, -2520) })
         {
             Vector3 seen = Vector3.Transform(point, view);
             double x = 160 + camera.PictureOffset.X * 320 + scale * seen.X / -seen.Z;

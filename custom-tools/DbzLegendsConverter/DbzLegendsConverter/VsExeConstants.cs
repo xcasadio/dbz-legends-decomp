@@ -44,6 +44,7 @@ public sealed class VsExeConstants
         new ExeConstant(nameof(BackdropPanelCount), 0x80041CCC, 0x2AA2, "slti v0,s5,0x8"),
         new ExeConstant(nameof(BackdropTop), 0x80041BD8, 0x2406, "addiu a2,zero,-0x7c"),
         new ExeConstant(nameof(BackdropBottom), 0x80041AD0, 0x341E, "ori s8,zero,0x4"),
+        new ExeConstant(nameof(BackdropDistance), 0x80041AC8, 0x3416, "ori s6,zero,0x9d8"),
         new ExeConstant(nameof(BackdropScale), 0x80041B18, 0x3402, "ori v0,zero,0x7000"),
         new ExeConstant(nameof(BackdropLastTexel), 0x80041CB4, 0x3402, "ori v0,zero,0x7f"),
         // The strip scrolls by one unit for two angle units, and wraps after this mask.
@@ -78,6 +79,7 @@ public sealed class VsExeConstants
     public int BackdropPanelCount => Value();
     public int BackdropTop => Value();
     public int BackdropBottom => Value();
+    public int BackdropDistance => Value();
     public int BackdropScale => Value();
     public int BackdropLastTexel => Value();
     public int BackdropScrollMask => Value();

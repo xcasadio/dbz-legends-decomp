@@ -30,6 +30,7 @@ public class VsExeConstantsTests
         { nameof(VsExeConstants.BackdropPanelCount), 8 },
         { nameof(VsExeConstants.BackdropTop), -124 },
         { nameof(VsExeConstants.BackdropBottom), 4 },
+        { nameof(VsExeConstants.BackdropDistance), 2520 },
         { nameof(VsExeConstants.BackdropScale), 0x7000 },
         { nameof(VsExeConstants.BackdropLastTexel), 127 },
         { nameof(VsExeConstants.BackdropScrollMask), 1023 },
