@@ -13,9 +13,9 @@ Preuve : `DrawStageTiledSpritesTask` 0x80040F78, table 0x80082750, images 0x8008
 
 ### Requirement: Visibilité des nuages
 
-Les nuages SHALL être visibles quand la cible de la caméra est sous le sol, et cachés sinon, avec un fondu de 0,25 seconde.
+Les nuages SHALL être visibles quand la hauteur du milieu des combattants est inférieure à 0,375 H + 0,86 V + N, et cachés sinon, avec un fondu de 0,25 seconde. H est leur écart horizontal, V leur écart de hauteur, N vaut (256 − distance) / 4 quand ils sont à moins de 256 unités, 0 sinon. Hors combat, les nuages SHALL être cachés.
 
-Preuve : test 0x80041090 ; captures de PCSX-Redux. Niveau : CERTAIN pour la règle. Le fondu est un ajout (question 6).
+Preuve : test 0x80041090 sur la cible de la caméra du jeu, calculée à 0x800289DC ; captures de PCSX-Redux. Niveau : CERTAIN pour la règle. Le fondu est un ajout (question 6).
 
 #### Scenario: Combattants au sol
 
@@ -42,7 +42,7 @@ Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x8
 
 #### Scenario: Place du décor
 
-- **WHEN** on compare le pied du décor à celui du jeu, au centre de l'image, depuis la caméra d'ouverture et les cadrages de combat mesurés
+- **WHEN** on compare le pied du décor à celui du jeu, au centre de l'image, avec la caméra placée comme celle du jeu, à l'ouverture et dans les cadrages de combat mesurés
 - **THEN** l'écart est de 3 lignes au plus, dans une image de 240 lignes
 
 #### Scenario: Horizon droit

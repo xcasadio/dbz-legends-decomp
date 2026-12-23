@@ -14,6 +14,8 @@ Les durées sont en secondes, jamais en nombre d'images.
 
 Réponse de l'auteur le 2026-12-23 : option A pour les 7 questions. Le plan est écrit avec ces options.
 
+Le même jour, l'auteur a précisé les questions 2 et 3 dans les plans du moteur. Vol : l'esquive du moteur garde une direction fixe, et l'esquive de côté passe par l'intention de vol. Caméra : elle cadre par la taille à l'écran, pas avec la formule du jeu.
+
 1. **Où vit le code du jeu ?** Le projet généré n'a pas encore de DLL de jeu, et le vol en demande une.
    - A (recommandée) : un projet C# dans ce dépôt, `custom-tools/DbzLegendsGame/`. Le convertisseur copie sa DLL dans le projet généré. Les menus restent sans code de jeu, comme décidé.
    - B : un autre emplacement ou un autre nom, à indiquer.
@@ -90,8 +92,8 @@ Vérifié dans le moteur, sans build ni lancement (`855a49aae`, plus la document
 | `add-fog-color-intensity` | Brouillard qui éclaircit, matériaux sans brouillard | Plan en cours d'écriture |
 | `add-runtime-input-rebinding` | Actions propres à chaque joueur | En cours |
 | `add-input-sequence-recognition` | Double appui | Plan écrit, à approuver |
-| `add-character-flying-movement` | Mode de vol | Accordé, plan en cours d'écriture |
-| `add-target-group-camera` | Caméra de groupe | Accordé, plan en cours d'écriture |
+| `add-character-flying-movement` | Mode de vol | Plan approuvé le 2026-12-23 |
+| `add-target-group-camera` | Caméra de groupe | Plan approuvé le 2026-12-23 |
 
 Les tâches concernées restent ⚠️ tant que ces changements ne sont pas archivés. Les deux manques sont décrits dans le design (décisions 3 et 6), sans plan.
 

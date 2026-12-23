@@ -65,7 +65,7 @@ Commandes :
   - Le passage après START est lancé en forçant l'état du combat, pas avec le bouton.
   - **Deux corrections de la spec**, relevées image par image : le recul montre la séquence 6 dès le départ, sauf en sortie d'esquive, de charge ou d'épuisement ; la charge ne montre jamais la séquence 15.
 - [ ] ⚠️ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit qui contient les changements moteur, puis recontrôler les API du design. Vérifier que le brouillard agit dans la couche `Background` et que la couleur d'un sprite animé peut doubler. Validation : builds et tests passent ; écran titre, arènes et personnages se chargent comme avant.
-  - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations`, `add-sprite-depth-offset`, `add-fog-color-intensity`, `add-runtime-input-rebinding`, `add-input-sequence-recognition`, `add-character-flying-movement` et `add-target-group-camera`. Les plans des deux derniers sont en cours d'écriture.
+  - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations`, `add-sprite-depth-offset`, `add-fog-color-intensity`, `add-runtime-input-rebinding`, `add-input-sequence-recognition`, `add-character-flying-movement` et `add-target-group-camera`. Les plans des deux derniers sont approuvés depuis le 2026-12-23.
 
 ## 2. Données et images
 
@@ -95,7 +95,7 @@ Commandes :
   - Bloquée par la tâche 1.3.
 - [ ] ⚠️ 5.2 Écrire les actions du joueur et les doubles appuis (design, décision 5). Validation : tests des appuis simulés, dont deux appuis trop espacés et l'esquive sans aura.
   - Bloquée par la tâche 1.3.
-- [ ] ⚠️ 5.3 Écrire la caméra de combat et le passage après START (design, décision 6). Validation : tests des cinq cadrages mesurés, et de la présence des deux combattants dans l'image pour une grille de positions, en 4:3 et 16:9.
+- [ ] ⚠️ 5.3 Écrire la caméra de combat et le passage après START (design, décision 6). Validation : tests des cinq distances du réglage, et, pour une grille de positions en 4:3 et 16:9, des deux combattants dans l'image et du décor qui la couvre.
   - Bloquée par les tâches 1.2 et 1.3.
 - [ ] ⚠️ 5.4 Écrire le monde d'essai (question 7). Validation : test du monde relu, références résolues ; le projet démarre sur l'écran titre.
   - Bloquée par les tâches 4.1 à 5.3.

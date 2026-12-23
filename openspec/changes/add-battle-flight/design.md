@@ -71,15 +71,14 @@ Règle moderne : données de jeu séparées du code, en unités de temps réel.
 
 **`CharacterControllerComponent` ne convient pas tel quel.** Son intention (`SetMoveIntent(Vector2)`) et son esquive (`RequestDash(Vector2)`) sont horizontales. Il n'a pas d'état de vol. La gravité peut être nulle et `Move(Vector3)` respecte les collisions, mais le jeu devrait gérer la vitesse et l'esquive.
 
-**Manque générique, `add-character-flying-movement` :** un mode de déplacement « vol » du contrôleur.
+**`add-character-flying-movement`, approuvé par l'auteur le 2026-12-23**, ajoute un mode de vol : intention, vitesse et accélération en trois dimensions, esquive à **direction fixe**, collisions avec glissement, normale du contact. Unreal a ce mode (« Flying »).
 
-- Une intention, une vitesse maximale et une accélération en trois dimensions, sans gravité ni accroche au sol.
-- Une esquive en trois dimensions, avec vitesse et durée, dont la direction peut changer pendant le mouvement.
-- Un arrêt immédiat ou freiné, au choix.
-- Les mêmes collisions et le même glissement que les autres modes.
-- Un état lisible par les animations.
+Ce que le jeu en fait :
 
-Il servirait à tout jeu avec vol, nage ou apesanteur. Unreal a ce mode (« Flying »).
+- **Avancer et reculer** : intention de vol, vitesse du personnage, 0,23 s d'accélération.
+- **Esquives haute et basse** : `RequestDash(Vector3)`. Leur direction ne change pas.
+- **Esquive de côté** : une courbe, donc pas une esquive du moteur (choix de l'auteur, option B). Pendant 0,752 s, le jeu monte la vitesse maximale à 997,1 et l'accélération, et tourne l'intention à chaque pas.
+- **Pas fixe** : `CharacterMotionSystem.FixedTimeStep` à 1/60 s, ordres donnés dans `BeforeStep`, affichage interpolé. Sans lui, la courbe dépendrait de la fréquence de l'écran.
 
 Le jeu garde les règles : où aller, à quelle vitesse, quand s'arrêter. Avancer vise un point à 25 unités de l'adversaire.
 
@@ -93,6 +92,8 @@ Le jeu garde les règles : où aller, à quelle vitesse, quand s'arrêter. Avanc
 | 800 | 864 | 864 | 800 |
 
 Les distances de 400 et 800 supposent une arène sans limite.
+
+**Retard recalé pour le pas fixe.** Une direction donnée au début d'un pas sert pendant tout le pas, ce qui ajoute un demi-pas de retard : 360 au lieu de 347, à 1/60 s. Le jeu vise donc l'adversaire depuis la place occupée 75 ms avant le **milieu** du pas, soit exactement 4 pas de 1/60 s avant son début. Calculé : 325, 345, 516 et 864 pour les quatre distances, et les mêmes valeurs à 1/30 et 1/144 s.
 
 Règle moderne : le moteur déplace, le jeu décide. Aucun contournement dans la DLL.
 
@@ -119,18 +120,28 @@ Règle moderne : aucune lecture directe de la manette dans la DLL.
 
 **Aucune caméra du moteur ne cadre plusieurs cibles.** `OrbitCameraComponent` a une seule cible et ne bouge pas seule. `Follow2dCameraComponent` suit une cible, en 2D.
 
-**Manque générique, `add-target-group-camera` :** un composant qui place une caméra 3D selon un groupe d'entités.
+**`add-target-group-camera`, approuvé par l'auteur le 2026-12-23 (option A)**, cadre un groupe selon sa **taille à l'écran**, comme Cinemachine. Il ne copie pas la formule du jeu.
 
-- Une liste de cibles, modifiable en jeu.
-- Une distance = base + poids horizontal × écart horizontal + poids vertical × écart vertical, avec un minimum et un maximum.
-- Un décalage de la cible, proportionnel aux mêmes écarts, et un décalage de près.
-- Un angle et une inclinaison fixes ou réglables.
-- Un amortissement en secondes, séparé pour la cible et pour la distance.
-- Une entrée en douceur depuis la pose d'une autre caméra.
+Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, centre à 0,012 sous le milieu, décalage de 93,4 vers le haut, distance de 728 à 3840. Le champ (26,4°) et le décalage d'image (0 ; 0,4958) sont ceux de l'arène. Demi-vie de la cible : 0,05 s, comme le jeu.
 
-Cinemachine (Unity) a une caméra de groupe de ce genre. Le détail appartient au plan du moteur.
+| H, V | Distance du jeu | Nouvelle distance |
+|---|---|---|
+| 100, 0 | 692 | 738 |
+| 400, 0 | 1142 | 1138 |
+| 800, 0 | 1742 | 1946 |
+| 100, 300 | 1901 | 2128 |
+| 400, 768 | 3840 | 3840 |
 
-Valeurs du jeu : base 544, poids 1,5 et 4,03, maximum 3840. L'amortissement de la cible a une demi-vie de 0,05 s. La distance n'en a pas. Le champ (26,4°) et le décalage d'image (0 ; 0,4958) sont ceux de l'arène.
+**Écart connu et accepté par l'auteur** : 17 % en moyenne quadratique sur la distance, 48 % au pire.
+
+**Couverture recalculée** le 2026-12-23, sur toutes les paires d'une grille de 125 places :
+
+| Image | Sol utile, sur 3072 | Panneau utile, sur 3584 | Combattants, de 0 à 1 dans l'image |
+|---|---|---|---|
+| 4:3 | 2669 | 1886 | 0,19 à 0,73 en hauteur |
+| 16:9 | 2898 | 2515 | 0,19 à 0,73 en hauteur |
+
+Le sol et le panneau couvrent toujours l'image.
 
 **Passage au combat.** Après START, le jeu fait par seconde : hauteur −179 jusqu'à −192, inclinaison −1,75° jusqu'à 18,28°, distance −80, angle +56,1° jusqu'à 180°. Le plan reprend ces vitesses, puis laisse la caméra de groupe finir en douceur. Le jeu attend au moins 4,01 s, puis passe d'un coup au cadrage de combat (mesuré).
 
@@ -140,9 +151,9 @@ Règle moderne : composant générique, réglé par des données.
 
 ### 7. Des murs invisibles pour les limites
 
-Cinq volumes de collision fixes : quatre côtés et un plafond. Le sol a aussi son volume. Le contrôleur glisse contre eux. Les volumes sont placés pour que l'origine du combattant s'arrête exactement à 480 et 768, avec un corps de ±25 et 50 de haut (0x80101BA4). Les combattants ne se bloquent pas entre eux : leurs contacts appartiennent au morceau 4.
+Cinq volumes de collision fixes : quatre côtés et un plafond. Le sol a aussi son volume. Le contrôleur glisse contre eux. Le corps fait ±25 et 50 de haut (0x80101BA4). En vol, le contrôleur s'arrête à `SkinWidth` du contact. Chaque volume est donc reculé du corps et de `SkinWidth`, pour que l'origine du combattant s'arrête à 480 et 768. Les combattants ne se bloquent pas entre eux : leurs contacts appartiennent au morceau 4.
 
-L'état « recul » se termine contre un mur. Une esquive se termine dès qu'elle est bloquée.
+L'état « recul » se termine contre un mur. Une esquive se termine dès qu'elle est bloquée : contact, et presque plus de vitesse dans la direction voulue.
 
 Alternative écartée : borner la position dans le code. Le moteur sait déjà le faire avec des collisions.
 
@@ -187,7 +198,7 @@ Règle moderne : réglages courants, présents dans Godot.
 
 80 `StaticSpriteComponent` en mode `FaceCamera`, échelle 5, mélange additif, aux places de la table 0x80082750. La hauteur vaut 500 moins la valeur de la table. Dans l'arène normale, le jeu ne les déplace jamais : sa répétition tous les 2000 ne sert qu'à la grande arène.
 
-Un script du jeu règle leur opacité, avec un fondu de 0,25 s, selon la hauteur de la cible de la caméra (question 6).
+Un script du jeu règle leur opacité, avec un fondu de 0,25 s, selon la règle du jeu (question 6). Cette règle porte sur la cible de la caméra du jeu, que la nouvelle caméra n'a plus. Le script la recalcule depuis les combattants : hauteur du milieu inférieure à 0,375 H + 0,86 V, plus (256 − distance) / 4 sous 256 unités.
 
 Règle moderne : de simples images du monde. Seule la règle de visibilité vient du jeu.
 
@@ -199,11 +210,11 @@ Règle moderne : de simples images du monde. Seule la règle de visibilité vien
 
 ## Risks / Trade-offs
 
-- **Quatre changements moteur ne sont pas prêts, dont deux à créer** → les tâches 1, 2 et 3 avancent sans eux ; les autres restent ⚠️.
+- **Plusieurs changements moteur ne sont pas prêts** → les tâches 1, 2 et 3 avancent sans eux ; les autres restent ⚠️.
 - **Le ressenti peut différer** : le jeu avance par pas de 0,05 s → tests contre les trajectoires mesurées, puis essai par l'auteur.
 - **Le ki n'est pas visible** avant le morceau 5 → la charge et l'épuisement se voient par la pose ; les valeurs sont testées.
 - **Fond et brouillard** : la couche `Background` n'a pas été vérifiée avec le brouillard → tâche 1.3.
-- **Bords en 16:9** : le jeu était en 4:3. Le panneau et le sol sont assez larges par calcul (3005 unités utiles au plus, pour 3072 de sol) → la marge est faible, test dédié.
+- **Bords en 16:9** : le jeu était en 4:3. Le panneau et le sol sont assez larges par calcul (2898 unités de sol utiles au plus, sur 3072 ; 2515 de panneau, sur 3584) → la marge du sol est faible, test dédié.
 - **Exigences de l'arène modifiées avant son archivage** → `openspec` refuse d'archiver ce changement tant que la spec de l'arène n'existe pas : archiver l'arène d'abord.
 
 ## Migration Plan

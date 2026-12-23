@@ -75,9 +75,9 @@ Preuve : `MatchRepeatedFaceButton` 0x80048C20, `EnterFighterState1C` 0x8004AA9C,
 
 ### Requirement: Direction de l'esquive
 
-Droite et Gauche SHALL partir de côté, Haut à la verticale, Bas en arrière et vers le haut, à 45°. De côté, la direction SHALL suivre l'adversaire avec 75 millisecondes de retard.
+Droite et Gauche SHALL partir de côté, Haut à la verticale, Bas en arrière et vers le haut, à 45°. De côté, la direction SHALL suivre l'adversaire avec un léger retard, qui redonne la trajectoire du jeu à toute fréquence d'écran.
 
-Preuve : `UpdateFighterState1C` 0x8004AD80 ; mesuré, le jeu utilise la position du pas précédent. Niveau : CERTAIN. Le retard de 75 millisecondes est l'équivalent continu, calculé.
+Preuve : `UpdateFighterState1C` 0x8004AD80 ; mesuré, le jeu utilise la position du pas précédent. Niveau : CERTAIN. Le retard, 75 millisecondes comptées au milieu du pas de calcul, est l'équivalent calculé.
 
 #### Scenario: Esquive verticale
 
@@ -162,30 +162,35 @@ Preuve : `DrawFighterShadow` 0x80047A24. Niveau : CERTAIN.
 
 ### Requirement: Caméra de combat
 
-En combat, la caméra SHALL cadrer les deux combattants, avec un angle fixe de 180° et une inclinaison de 16,875°. Sa distance SHALL être 544 + 1,5 H + 4,03 V, au plus 3840, avec H l'écart horizontal et V l'écart de hauteur.
+En combat, la caméra SHALL cadrer les deux combattants selon leur taille à l'écran, avec un angle fixe de 180° et une inclinaison de 16,875°. Sa distance SHALL rester entre 728 et 3840 unités. Les deux combattants SHALL rester dans l'image, en 4:3 et en 16:9.
 
-Preuve : `RunBattleCameraTask` 0x80027670 ; mesuré. Niveau : CERTAIN.
-
-#### Scenario: Distances mesurées
-
-- **WHEN** les combattants sont immobiles à (H, V) = (100, 0), (400, 0), (800, 0), (100, 300) et (400, 768)
-- **THEN** la distance vaut 692, 1142, 1742, 1901 et 3840, à 1 % près
+Preuve : angle, inclinaison et maximum lus dans `RunBattleCameraTask` 0x80027670, et mesurés. Niveau : CERTAIN. Le cadrage à l'écran est un écart voulu par l'auteur (2026-12-23).
 
 #### Scenario: Combattants visibles
 
-- **WHEN** un combattant va n'importe où dans l'arène
-- **THEN** les deux combattants restent dans l'image, en 4:3 et en 16:9 ; seule la tête peut dépasser le haut, de 8 lignes sur 240 au plus, quand ils sont aux deux coins opposés et à l'écart de hauteur maximal, comme avec la règle du jeu
+- **WHEN** les combattants vont n'importe où dans l'arène
+- **THEN** leurs pieds et un point à 100 unités au-dessus restent dans l'image, en 4:3 et en 16:9
 
-### Requirement: Cible de la caméra de combat
+#### Scenario: Distances du réglage
 
-La caméra SHALL viser le milieu des combattants, abaissé de 0,375 H + 0,86 V, puis de (256 − écart) / 4 s'ils sont à moins de 256 unités. La cible SHALL rattraper la moitié de son retard toutes les 0,05 seconde, à toute fréquence d'écran.
+- **WHEN** les combattants sont immobiles, écartés en largeur, à (H, V) = (100, 0), (400, 0), (800, 0), (100, 300) et (400, 768), en 4:3
+- **THEN** la distance vaut 738, 1138, 1946, 2128 et 3840, à 1 % près
 
-Preuve : `RunBattleCameraTask` 0x80027670 ; mesuré. Niveau : CERTAIN.
+#### Scenario: Décor autour des combattants
 
-#### Scenario: Hauteurs mesurées
+- **WHEN** les combattants vont n'importe où dans l'arène
+- **THEN** le sol et le décor lointain couvrent toute la largeur de l'image, en 4:3 et en 16:9
 
-- **WHEN** les combattants sont immobiles au sol à 400 puis 800 unités, ou l'un au sol et l'autre à 768 avec H = 400
-- **THEN** la cible se stabilise à −148, −298 et −424 unités de haut, à 5 unités près
+### Requirement: Amortissement de la caméra de combat
+
+La cible de la caméra SHALL rattraper la moitié de son retard toutes les 0,05 seconde, à toute fréquence d'écran.
+
+Preuve : 0x80028DD8, la moitié de l'écart à chaque pas ; mesuré. Niveau : CERTAIN.
+
+#### Scenario: Départ d'un combattant
+
+- **WHEN** un combattant s'éloigne à vitesse constante
+- **THEN** la caméra suit avec le même retard à 30, 60 et 144 images par seconde, à 1 unité près
 
 ### Requirement: Passage au combat
 
