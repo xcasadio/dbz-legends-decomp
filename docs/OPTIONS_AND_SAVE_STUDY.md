@@ -187,7 +187,7 @@ Aucune confirmation avant d'écraser, aucun message de réussite. **CERTAIN** (t
 
 ## 5. Changements CasaEngine proposés
 
-Rédigés le 2026-12-23 dans la branche `xcasadio/options-engine-plans` de CasaEngine ; ils attendent l'accord de l'auteur. Un besoin reste sans changement : lire la manette 2 dans les menus (Q12 de `proposal.md`).
+Rédigés le 2026-12-23 dans la branche `xcasadio/options-engine-plans` de CasaEngine ; l'auteur les a approuvés le même jour. Un cinquième, `add-ui-input-for-every-gamepad`, laisse les manettes 1 et 2 piloter les menus (Q12 de `proposal.md`).
 
 | Identifiant | Résumé |
 |---|---|

@@ -39,23 +39,24 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 4. Réglages et sauvegarde
 
-- [ ] ⚠️ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`. **Bloquée** : `add-user-settings` (CasaEngine, proposé).
-- [ ] ⚠️ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ». **Bloquée** : `add-ui-screen-settings-binding` (CasaEngine, proposé), 3.1, 4.1.
+- [ ] ⚠️ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`. **Bloquée** : `add-user-settings` (CasaEngine, approuvé, pas encore livré).
+- [ ] ⚠️ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ». **Bloquée** : `add-ui-screen-settings-binding` (CasaEngine, approuvé, pas encore livré), 3.1, 4.1.
 - [ ] ⚠️ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris. **Bloquée** : `add-ui-screen-settings-binding`, 4.1.
-- [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, proposé), 4.1.
+- [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, approuvé, pas encore livré), 4.1.
 
 ## 5. Écran des touches
 
-- [ ] ⚠️ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu. **Bloquée** : `add-runtime-input-rebinding` (CasaEngine, proposé).
+- [ ] ⚠️ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu. **Bloquée** : `add-runtime-input-rebinding` (CasaEngine, approuvé, pas encore livré).
 - [ ] ⚠️ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1, Q11.
 
 ## 6. Fin
 
 - [ ] ⚠️ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code. **Bloquée** : sections 3 à 5.
-- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : 6.1, Q12.
+- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : 6.1, 6.3.
+- [ ] ⚠️ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite. **Bloquée** : `add-ui-input-for-every-gamepad` (CasaEngine, approuvé, pas encore réalisé).
 
 ## Points ouverts
 
 - Q11 (texte et police de la ligne « valeurs par défaut ») : en tête de `proposal.md`. Ne bloque que 5.2.
-- Q12 (manette 2 dans les menus) : en tête de `proposal.md`. Tant qu'elle est ouverte, les écrans se pilotent à la manette 1, et la recette 6.2 ne peut pas valider la manette 2.
-- Les quatre changements CasaEngine sont rédigés dans la branche `xcasadio/options-engine-plans` de CasaEngine ; ils attendent l'accord de l'auteur, puis leur réalisation.
+- Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Il ne reste pas de question, seulement ce changement à livrer (6.3).
+- Les changements CasaEngine dont dépendent les sections 4 à 6 sont approuvés par l'auteur (2026-12-23) et se réalisent dans la branche `xcasadio/options-engine-plans` de CasaEngine. Chaque tâche se débloque quand le sous-module contient le changement archivé.

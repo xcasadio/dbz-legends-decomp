@@ -68,4 +68,4 @@ Rien à migrer : aucun projet généré n'a encore de réglages. Le projet se r�
 
 ## Open Questions
 
-- Q11 (ligne « valeurs par défaut ») et Q12 (manette 2 dans les menus), en tête de `proposal.md`.
+- Q11 (ligne « valeurs par défaut »), en tête de `proposal.md`.
