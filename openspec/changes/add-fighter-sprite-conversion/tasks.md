@@ -110,5 +110,9 @@ Commandes, reprises de `add-battle-arena-conversion` :
 
 ## 5. Documentation et fin
 
-- [ ] ⏳ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, sorties, mondes d'aperçu) et enregistrer la décision 11 du design en ADR (skill `adr`). Validation : liens vérifiés, index à jour.
-- [ ] ⏳ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+- [ ] ⚠️ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, sorties, mondes d'aperçu) et enregistrer la décision 11 du design en ADR (skill `adr`). Validation : liens vérifiés, index à jour.
+  - Fait en partie (2026-12-23) : ADR-0005, indexé ; `docs/DBZ_LEGENDS_CONVERTER.md` décrit les entrées, les planches, les
+    sprites et les animations d'attente. Liens vérifiés.
+  - Bloquée par les tâches 3.3 et 3.4 : restent les jeux directionnels, l'ombre et les mondes d'aperçu.
+- [ ] ⚠️ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+  - Bloquée par la tâche 4.1.

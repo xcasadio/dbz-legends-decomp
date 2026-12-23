@@ -1,7 +1,9 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen and the 8 battle arenas; the author's visual checks are open in
-`openspec/changes/add-casaengine-project-converter` and `openspec/changes/add-battle-arena-conversion`).
+Status: Partial (the animated title screen, the 8 battle arenas, and the sprites and idle animations of the fighters; the
+author's visual checks are open in `openspec/changes/add-casaengine-project-converter` and
+`openspec/changes/add-battle-arena-conversion`; the fighters are not placed in a world yet, see
+`openspec/changes/add-fighter-sprite-conversion`).
 
 ## Summary
 
@@ -18,12 +20,13 @@ For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzL
 CasaEngine.Editor opens.
 
 Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
-unexpected layout, title constants that do not make whole states, or battle sizes that cannot be used (nothing written).
+unexpected layout, title constants that do not make whole states, battle sizes that cannot be used, or an idle state that is
+not the expected one (nothing written).
 
 ## Code
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `VS.EXE`,
-  `STG/STG1TX.B` to `STG/STG8TX.B`).
+  `STG/STG1TX.B` to `STG/STG8TX.B`, `CHR_DATA/EFF_AUTO.B`, and the 36 archives of `AT1` and `AT2` that `VS.EXE` names).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
   every sprite inside a decoded image.
@@ -41,8 +44,9 @@ unexpected layout, title constants that do not make whole states, or battle size
   checked instruction by instruction.
 - `DbzLegendsConverter/PsxExecutable.cs` — reads values by address in a PSX executable and refuses it when an
   instruction is not the expected one. Shared by the `*ExeConstants` classes.
-- `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera and frame rate values of `VS.EXE`.
+- `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
+- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
 
 ## Title screen images and sprites
@@ -185,6 +189,24 @@ textures. Known differences, waiting for the author's decision (task 4.2 of the 
 - bright grounds are duller than in the game (43 levels of 255 at the foot of the backdrop on arena 4),
   because a fog colour component cannot exceed 1;
 - the fog is right for the height of the opening camera only.
+
+## Fighters
+
+Each of the 36 archives ([format](AT_FILE_FORMAT.md)) gives a folder `Fighters/<code>/`, named with its file code in lower
+case: the names of the fighters are not known. See [ADR-0005](decisions/0005-fighters-are-directional-sprites.md).
+
+- `<code>.png` and its `.texture`: 15 pictures, one column per view from the back (0) to the front (4), without the last row
+  and column, which the console never draws.
+- `<code>-view<v>-image<i>-group<g>.sprite`: 25 sprites, numbered as in the archive. The origin is the ground point under
+  the fighter. In the air one picture moves up and down: several sprites share its pixels.
+- `<code>-idle-ground-view<v>.anim2d` and `<code>-idle-air-view<v>.anim2d`: the two idle animations, looping in 0.4012
+  second, with 2 and 4 pictures.
+
+Durations: a picture stays for its delay + 1 steps, at 59.826 / 3 steps per second. Measured in PCSX-Redux on 2026-12-23:
+24 vertical blanks per loop, on the ground and in the air, in a calm scene. A busy fight is not measured.
+
+The converter checks the start of the animation stream 0 at 0x80102078, byte by byte: it chooses the sequences and the
+delay rows of the idle state.
 
 ## Limits
 
