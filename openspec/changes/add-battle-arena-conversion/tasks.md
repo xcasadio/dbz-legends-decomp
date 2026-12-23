@@ -50,8 +50,9 @@ Commandes :
   - Fonctions de bibliothèque, reconnues à leurs instructions : 0x800780CC construit une rotation à partir de trois
     angles ; 0x80077C48 charge la rotation dans le GTE (registres 0 à 4) et 0x80077CD8 la translation (5 à 7) ;
     0x80077D7C transforme un point (MVMVA) ; 0x80077344 projette quatre points (RTPT en tête).
-  - L'arène est tirée au hasard : `main` appelle 0x80079B4C, le `rand` du BIOS (table A0, fonction 0x2F), puis garde
-    3 bits (`andi a0,v0,0x7` en 0x800623F8). Niveau : CERTAIN pour le tirage parmi 8.
+  - Choix de l'arène : `main` appelle 0x80079B4C, le `rand` du BIOS (table A0, fonction 0x2F), puis garde 3 bits
+    (`andi a0,v0,0x7` en 0x800623F8). Niveau : CERTAIN. Le tirage part d'un `srand` sans source de hasard visible
+    (étude du combat) : le jeu retombe PROBABLEMENT toujours sur la même arène.
   - Reste : comparer ces noms à ceux de Ghidra, quand le serveur ReVa tourne.
 - [x] ✅ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
   - quatre captures à des angles connus, pour comparer le cadrage ;
@@ -66,8 +67,9 @@ Commandes :
     - captures aux angles 642, 1140, 1638 et 2142, puis à trois angles figés (642, 1638, 3000) pour écarter le retard
       d'affichage. Elles sont hors de git ;
     - sens de rotation : celui du design. À angle figé, le décor de CasaEngine tombe au même endroit (tâche 4.2) ;
-    - arène : les deux sauvegardes donnent l'arène 4. Trois lancements depuis les menus n'ont pas été faits : le code
-      montre un tirage au hasard (tâche 1.1), ce qui répond à la question.
+    - arène : les deux sauvegardes donnent l'arène 4. Cela va dans le sens de l'étude : toujours la même
+      arène. Trois lancements depuis les menus n'ont pas été faits. L'arène choisie par le joueur ou au hasard reste une
+      question ouverte, hors de ce changement.
 - [x] ✅ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit de `origin/main` qui contient les ADR-0321 et 0387 (`5ad7c518a` au moins), avec ses propres sous-modules. Vérifier d'abord si `add-casaengine-project-converter` l'a déjà fait. Validation : les deux builds et tous les tests passent ; l'écran titre généré se charge comme avant.
   - Fait (2026-12-23) :
     - le sous-module est déjà sur `b903bb613`, avancé par la branche du convertisseur ; il contient les ADR-0321 et 0387. Ses sous-modules et `PsxSdkMonogame` sont initialisés ;
@@ -161,5 +163,8 @@ Commandes :
 
 ## 5. Documentation et fin
 
-- [ ] ⏳ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, sorties, mondes d'arène, façon de les ouvrir), écrire la description du format `STGxTX.B` dans `docs/`, l'indexer dans `docs/README.md`, et enregistrer l'échelle du monde en ADR (skill `adr`). Validation : liens vérifiés, index à jour.
+- [x] ✅ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, sorties, mondes d'arène, façon de les ouvrir), écrire la description du format `STGxTX.B` dans `docs/`, l'indexer dans `docs/README.md`, et enregistrer l'échelle du monde en ADR (skill `adr`). Validation : liens vérifiés, index à jour.
+  - Fait (2026-12-23) : `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, code, arènes, façon de les ouvrir, écarts mesurés),
+    `docs/STG_TX_FILE_FORMAT.md` (écrit et indexé à la tâche 2.1), ADR-0004 sur l'échelle du monde. Le numéro 0003 est
+    pris par la branche `xcasadio/options-menu-saves`. Liens des cinq fichiers vérifiés par un script ciblé.
 - [ ] ⏳ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.

@@ -252,7 +252,7 @@ Corrections apportées à la liste de départ :
 |---|---|---|
 | Fichiers | `STG1TX.B` à `STG8TX.B` | CERTAIN |
 | Choix | `rand() & 7` au démarrage (0x800623F4) | CERTAIN |
-| Même arène à chaque lancement | `srand` est appelé une fois (0x800621AC), sans argument fixé par `main` et sans source de hasard visible ; `rand` est ensuite appelé pour l'arène (0x800623EC) | PROBABLE |
+| Même arène à chaque lancement | `srand` est appelé une fois (0x800621AC), sans argument fixé par `main` et sans source de hasard visible ; `rand` est ensuite appelé pour l'arène (0x800623EC). Deux sauvegardes prises juste avant un combat donnent l'arène 4 (2026-12-23) | PROBABLE |
 | Numéro de cette arène | À mesurer dans l'émulateur | INCONNU |
 | Sol | 23 × 23 cases de 256 unités, qui se répètent sous la caméra. L'image de 64×64 pixels couvre 512 unités | CERTAIN |
 | Lumière du sol | Le sol **s'éclaircit** avec la distance, comme une brume : couleur × (1 + profondeur / 8192) environ, au plus × 2 (0x80041888 à 0x80041990) | CERTAIN |
