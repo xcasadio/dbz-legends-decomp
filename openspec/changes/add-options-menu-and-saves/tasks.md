@@ -53,10 +53,11 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 4. Réglages et sauvegarde
 
-- [ ] 🧪 4.0 Avancer le sous-module CasaEngine jusqu'à `814dc0800` : sortie mono, réglages du joueur, leur liaison aux écrans, reconfiguration des touches et manettes de l'interface. Validation : builds, tests du convertisseur et de CasaEngine, titre et Options dans CasaEngine.Launcher.
+- [ ] 🧪 4.0 Avancer le sous-module CasaEngine jusqu'à `061506512` : sortie mono, réglages du joueur, leur liaison aux écrans, reconfiguration des touches et manettes de l'interface. Validation : builds, tests du convertisseur et de CasaEngine, titre et Options dans CasaEngine.Launcher.
   - **Ce commit n'est pas poussé** : il est seulement dans la branche locale `xcasadio/input-rebinding` de `D:/development/repo/CasaEngineMonogame`. Un clone neuf ne peut pas récupérer le sous-module avant que l'auteur pousse cette branche.
   - Fait : solution du convertisseur, `CasaEngine.Launcher` et `CasaEngine.Tests` compilés sans erreur. Convertisseur : 344/344. Dans le Launcher, le titre ouvre Options, et l'écran à l'arrêt est identique au pixel près à celui d'avant.
   - `89079c703` d'abord, puis `814dc0800`, qui le contient : le démarrage des réglages prend un paramètre de plus, et seul `ScreenHost` (tests) a dû suivre. Convertisseur : 365/365.
+  - Puis `061506512`, quatre corrections de relecture sans changement d'API ni de format : les trois projets compilent, convertisseur 417/417.
   - Reste : les tests de CasaEngine, par groupes, en fin de lot.
 - [x] ✅ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`.
   - Fait : `PlayerSettingsWriter` écrit `player-settings.userSettings` (`audio.output`, `game.difficulty`), nommé par la clé `UserSettings` du projet. Convertisseur : 348/348.
