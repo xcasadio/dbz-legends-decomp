@@ -2,7 +2,11 @@ using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Engine.Primitives.ThreeD;
 using CasaEngine.Framework.Materials.Runtime;
+using CasaEngine.Framework.Rendering.Environment;
 using CasaEngine.Framework.Rendering.Models;
+using CasaEngine.Framework.Scene.Entities;
+using CasaEngine.Framework.Scene.Entities.Components;
+using CasaEngine.Framework.Scene.World;
 using DbzLegendsConverter;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -212,6 +216,118 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
                 Assert.True(u == 0 ? MathF.Abs(moved) < 0.01f : MathF.Sign(u) == MathF.Sign(moved));
             }
         }
+    }
+
+    private World LoadWorld(int number)
+    {
+        var world = new World();
+        world.Load(project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(number))));
+        return world;
+    }
+
+    private Entity EntityOf(int number, string name)
+    {
+        JToken[] references = project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(number)))["entity_references"]!.ToArray();
+        return references.Select(node =>
+        {
+            // Written inline, without an entity asset.
+            Assert.Equal(Guid.Empty, Guid.Parse((string)node["asset_id"]!));
+            var entity = new Entity();
+            entity.Load((JObject)node["entity"]!);
+            return entity;
+        }).Single(entity => entity.Name == name);
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Each_world_shows_its_own_models_which_the_catalog_resolves(int number)
+    {
+        World world = LoadWorld(number);
+        Assert.Equal(BattleArenaWriter.WorldPath(world.Name), project.Files[world.Id]);
+
+        foreach ((string entity, string model) in new[] { ("ground", BattleArenaWriter.GroundName(number)), ("backdrop", BattleArenaWriter.BackdropName(number)) })
+        {
+            var component = Assert.IsType<StaticModelComponent>(EntityOf(number, entity).RootComponent);
+            Assert.Equal(BattleArenaWriter.ModelPath(model), project.Files[component.StaticModelAssetId]);
+            Assert.Equal(Vector3.Zero, component.LocalPosition);
+        }
+    }
+
+    // Some pixels of the top row are clouds in arenas 6 and 7, so the colour compared is the most common one.
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void The_sky_has_the_colour_of_the_top_of_the_backdrop(int number)
+    {
+        ImageResult backdrop = Png(BattleArenaWriter.BackdropName(number));
+        IGrouping<Color, int> top = Enumerable.Range(0, backdrop.Width)
+            .GroupBy(x => new Color(backdrop.Data[x * 4], backdrop.Data[x * 4 + 1], backdrop.Data[x * 4 + 2]))
+            .MaxBy(group => group.Count())!;
+
+        Assert.True(top.Count() > backdrop.Width * 9 / 10);
+        // The files of arena 8 themselves differ, by one step of the 5-bit blue: 31 in the picture, 30 in the colour table.
+        Color sky = LoadWorld(number).EnvironmentSettings.BackgroundColor;
+        Assert.Equal(number == 8 ? new Color(sky.R, sky.G, (byte)255) : sky, top.Key);
+    }
+
+    [Fact]
+    public void The_sky_of_arena_1_is_the_stored_colour_widened_from_5_bits()
+    {
+        Assert.Equal(new Color(164, 213, 255), LoadWorld(1).EnvironmentSettings.BackgroundColor);
+    }
+
+    // The fog of the engine (Fog.fxh, linear mode with height attenuation), written again here.
+    private static float FogAmount(FogSettings fog, float eyeHeight, float pointHeight, float distance)
+    {
+        double k = fog.HeightFalloff, eye = eyeHeight - fog.Height, point = pointHeight - fog.Height;
+        // Mean of min(1, exp(-k y)) along the ray, by sampling: independent of the closed form of the converter.
+        double mean = Enumerable.Range(0, 20000)
+            .Average(i => Math.Min(1, Math.Exp(-k * (point + (eye - point) * (i + 0.5) / 20000))));
+        return (float)Math.Clamp((distance * mean - fog.Start) / (fog.End - fog.Start), 0, 1) * fog.MaxOpacity;
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void The_fog_brightens_the_ground_like_the_game_and_leaves_the_mountains(int number)
+    {
+        FogSettings fog = LoadWorld(number).EnvironmentSettings.Fog;
+        byte[] ground = Png(BattleArenaWriter.GroundName(number)).Data;
+        Vector3 mean = new Vector3(
+            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4]),
+            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4 + 1]),
+            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4 + 2])) / 255;
+
+        Assert.Equal(FogMode.Linear, fog.Mode);
+        foreach (float distance in new[] { 1000f, 2000f, 3700f })
+        {
+            Vector3 shown = Vector3.Lerp(mean, fog.Color, FogAmount(fog, 952.05f, 0, distance));
+            Vector3 game = Vector3.Min(mean * (1 + distance / 8192), Vector3.One);
+            for (int i = 0; i < 3; i++)
+            {
+                (float from, float actual, float expected) = i switch
+                {
+                    0 => (mean.X, shown.X, game.X),
+                    1 => (mean.Y, shown.Y, game.Y),
+                    _ => (mean.Z, shown.Z, game.Z),
+                };
+                // Exact while the doubled colour is a valid fog colour; a brighter component brightens less than in the game.
+                if (from <= 0.5f)
+                    Assert.Equal(expected, actual, 0.001f);
+                else
+                    Assert.InRange(actual, from, expected + 0.001f);
+            }
+        }
+
+        // The mountains, about 3700 units away: almost no fog above the first ninth of their height.
+        Assert.InRange(FogAmount(fog, 952.05f, 100, 3700), 0, 0.08f);
+        Assert.InRange(FogAmount(fog, 952.05f, 868, 3700), 0, 0.001f);
+    }
+
+    [Fact]
+    public void The_project_still_starts_on_the_title_screen()
+    {
+        JObject settings = project.Json(ProjectWriter.ProjectFileName);
+        Assert.Contains($"\"{ProjectWriter.WorldRelativePath}\"", settings.ToString());
+        Assert.DoesNotContain("arena", settings.ToString());
     }
 
     private sealed class Near(float tolerance) : IEqualityComparer<Vector2>

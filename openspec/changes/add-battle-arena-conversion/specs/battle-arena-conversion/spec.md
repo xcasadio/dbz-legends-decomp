@@ -94,7 +94,7 @@ Preuve : sol, 0x80041888 à 0x80041998 ; montagnes, teinte neutre 0x80 posée un
 #### Scenario: Haut des montagnes
 
 - **WHEN** on regarde le haut des montagnes, peint de la couleur du ciel
-- **THEN** il se confond avec la couleur de fond du monde, à 2 niveaux près sur 255 par composante
+- **THEN** il a exactement la couleur de fond du monde, sauf dans l'arène 8, où les fichiers du jeu diffèrent d'un cran de bleu (31 contre 30 sur 31)
 
 ### Requirement: Cadrage de la caméra d'ouverture
 

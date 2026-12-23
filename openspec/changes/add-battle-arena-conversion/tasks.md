@@ -61,7 +61,13 @@ Commandes :
     tests les relisent avec le chargeur du moteur : dimensions, répétition tous les 512 unités, 8 paires de vues par tour,
     couture fermée, sens des faces (le plan du moteur sert de référence), vues non inversées. `DbzLegendsConverter.Tests` :
     155 tests verts. Contrôle négatif : faces retournées et image inversée, les tests concernés échouent.
-- [ ] ⏳ 3.3 Générer les 8 mondes avec le sol, les montagnes, la couleur de fond et le brouillard (design, décision 5). Validation : tests des mondes relus (références d'assets résolues, couleur, valeurs du brouillard) ; le projet démarre toujours sur l'écran titre.
+- [x] ✅ 3.3 Générer les 8 mondes avec le sol, les montagnes, la couleur de fond et le brouillard (design, décision 5). Validation : tests des mondes relus (références d'assets résolues, couleur, valeurs du brouillard) ; le projet démarre toujours sur l'écran titre.
+  - Fait (2026-12-23) : `BattleArenaWorlds` construit les mondes `Arenas/arena-1.world` à `arena-8.world`. Tests sur les
+    mondes relus : chaque modèle est résolu par le catalogue, la couleur de fond est celle du haut des montagnes, le
+    brouillard suit la formule du jeu et disparaît au-dessus du pied des montagnes, le projet démarre sur l'écran titre.
+    `DbzLegendsConverter.Tests` : 181 tests verts.
+  - Constats notés dans la spec et le design : l'arène 8 a un cran de bleu d'écart entre ses propres fichiers ; les
+    composantes claires du sol s'éclaircissent moins que dans le jeu (38 niveaux sur 255 au plus).
 - [ ] ⏳ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.
 
 ## 4. Vérification

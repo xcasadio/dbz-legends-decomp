@@ -101,6 +101,8 @@ Le jeu calcule `c × (1 + d / 8192)`. Le brouillard linéaire calcule `c + (F �
 - Limite : ce réglage est juste à la hauteur de la caméra d'ouverture. Le morceau 3, où la caméra change de hauteur, devra le revoir.
 - Le ciel est la couleur de fond du monde, qui n'est pas un objet dessiné : il reste intact.
 - Écart accepté : les détails lointains perdent un peu de contraste.
+- **Écart mesuré le 2026-12-23.** Une couleur de brouillard ne dépasse pas 1. Une composante du sol au-dessus de 128 s'éclaircit donc moins que dans le jeu. Au pied des montagnes (3730 unités), l'écart de couleur moyenne, sur 255, est nul pour l'arène 3, de 18 au plus pour l'arène 1, de 22 pour l'arène 2, et de 36 à 38 pour les arènes 4 à 8. La tâche 4.2 et l'auteur jugent à l'écran si c'est acceptable.
+- Quelques pixels de nuage touchent le haut de l'image dans les arènes 6 et 7. Dans l'arène 8, le bleu du fond (30 sur 31) diffère d'un cran de celui du haut de l'image (31). Ces deux points viennent des fichiers du jeu : ils sont gardés.
 - Le jeu utilise la profondeur, le moteur la distance réelle : l'écart est faible sous cet angle de vue.
 
 Alternative écartée : un nouveau réglage du moteur qui multiplie la lumière. Ce serait une exception pour un seul jeu.

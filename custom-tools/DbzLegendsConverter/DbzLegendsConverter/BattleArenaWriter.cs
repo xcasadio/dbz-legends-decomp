@@ -2,6 +2,7 @@ using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Materials.Runtime;
 using CasaEngine.Framework.Rendering.Models;
+using CasaEngine.Framework.Scene.World;
 using PsxTools;
 
 namespace DbzLegendsConverter;
@@ -18,6 +19,10 @@ public static class BattleArenaWriter
 
     public static string BackdropName(int arena) => $"arena-{arena}-backdrop";
 
+    public static string WorldName(int arena) => $"arena-{arena}";
+
+    public static string WorldPath(string name) => Path.Combine(Directory, name + ".world");
+
     public static string MaterialPath(string name) => Path.Combine(Directory, name + ".material");
 
     public static string ModelPath(string name) => Path.Combine(Directory, name + ".staticModel");
@@ -33,13 +38,23 @@ public static class BattleArenaWriter
         foreach (BattleArenaSource arena in arenas)
         {
             string ground = GroundName(arena.Number);
-            Guid groundMaterial = WriteMaterial(ground, BattleArenaImages.ShownGround(arena, constants));
+            PsxImageDecoder.RgbaImage shownGround = BattleArenaImages.ShownGround(arena, constants);
+            Guid groundMaterial = WriteMaterial(ground, shownGround);
             int cells = arena.Ground.Width / (constants.GroundCellLastTexel + 1);
-            WriteModel(BattleArenaModels.Ground(constants, cells, ground, groundMaterial));
+            Guid groundModel = WriteModel(BattleArenaModels.Ground(constants, cells, ground, groundMaterial));
 
             string backdrop = BackdropName(arena.Number);
             Guid backdropMaterial = WriteMaterial(backdrop, BattleArenaImages.ShownBackdrop(arena, constants));
-            WriteModel(BattleArenaModels.Backdrop(constants, backdrop, backdropMaterial));
+            Guid backdropModel = WriteModel(BattleArenaModels.Backdrop(constants, backdrop, backdropMaterial));
+
+            string name = WorldName(arena.Number);
+            World world = BattleArenaWorlds.Build(arena, constants, shownGround, name, WorldPath(name));
+            EditorWorldWriter.SaveWorld(world,
+            [
+                BattleArenaWorlds.ModelEntity(name, "ground", groundModel),
+                BattleArenaWorlds.ModelEntity(name, "backdrop", backdropModel),
+            ]);
+            EditorAssetCatalogService.Add(world.Id, name, world.FileName);
         }
     }
 
