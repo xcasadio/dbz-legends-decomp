@@ -16,6 +16,8 @@ Commandes (`-m:4`, machine partagée) :
 - `dotnet test custom-tools/DbzLegendsConverter/DbzLegendsConverter.Tests/DbzLegendsConverter.Tests.csproj -m:4`
 - `dotnet test custom-tools/DbzLegendsGame/DbzLegendsGame.Tests/DbzLegendsGame.Tests.csproj -m:4`
 
+Si `dotnet test` reste figé au lancement, passer par `dotnet vstest <dll des tests>`.
+
 Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-legends-decomp/data`. Lancer d'abord les tests ciblés avec `--filter`.
 
 ## 1. Preuves et lecture
@@ -45,9 +47,13 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
   - Relevé fait le 2026-12-23, dépouillement à faire. Huit scènes ont été jouées jusqu'à la fin à un contre un : `CH_01`, `CH_03`, `CH_06`, `CH_07`, `CH_16`, `CH_23`, `CH_25`, `CH_32_2`. Chaque pas contient l'état de la scène (0x801F2000, 0x8C48 octets), la caméra et les combattants.
   - `CH_01` : 276 pas en 827 images à 60 par seconde, soit 3 images par pas (19,94 pas par seconde). `CH_03` : 465 pas en 1394 images.
   - `CH_03` a été relevée avec l'archive du personnage 1 comme attaquant ; les six scènes suivantes, avec celle de leur personnage.
-  - Fichiers hors de Git : `%TEMP%/vs-super-study/emu/out/`, lus par `%TEMP%/vs-super-study/rd.py`.
-- [ ] ⏳ 1.3 Passer `ChBinLoader` dans `PsxFormats`, sans limite de lecture, et ajouter `SceneCommandReader`. Validation : builds de l'analyseur et du convertisseur ; tests : 50 scènes lues, comptes égaux à ceux du décodeur Python ; `CH_BIN_View` montre les mêmes maillages.
-  - Commencé, non terminé : `ChBinLoader` est dans `PsxFormats`, `SceneCommandReader` et ses tests sont écrits. Le lancement des tests ne finit pas et testhost monte à 2,6 Go : cause à trouver avant tout. La solution de l'analyseur ne se construit pas dans ce worktree, faute des sous-modules `CasaEngineMonogame` et `PsxSdkMonogame`.
+  - Fichiers hors de Git : `D:/development/dbz-super-scene-captures/emu/out/`, lus par `D:/development/dbz-super-scene-captures/rd.py`.
+- [x] ✅ 1.3 Passer `ChBinLoader` dans `PsxFormats`, sans limite de lecture, et ajouter `SceneCommandReader`. Validation : builds de l'analyseur et du convertisseur ; tests : 50 scènes lues, comptes égaux à ceux du décodeur Python ; `CH_BIN_View` montre les mêmes maillages.
+  - Fait le 2026-12-23. Builds de `DbzLegendsAnalyser.csproj`, `PsxFormats.Tests` et `DbzLegendsConverter.slnx` : 0 erreur. `PsxFormats.Tests` : 207 réussis sur 207, dont les 50 scènes comparées aux comptes du décodeur Python ; `DbzLegendsConverter.Tests` : 1194 sur 1194.
+  - Ancien et nouveau chargeurs comparés sur les 50 scènes : 37228 valeurs communes, toutes égales. Une liste est plus longue ; 1502 sont plus courtes, parce que l'ancien lisait jusqu'à 12 cellules sans tenir compte du nombre de primitives, et le nouveau s'arrête quand elles sont couvertes. `CH_BIN_View` s'arrête au même nombre : ses maillages sont donc les mêmes. C'est déduit de cette comparaison et du code, pas regardé à l'écran.
+  - Deux entrées n'ont de coordonnées de texture que pour leur première primitive : `CH_03` entrée 21 (1 sur 6) et `CH_32_1` entrée 8 (1 sur 4). Le deuxième pointeur du fichier vaut 0x10000, hors du fichier.
+  - Le lancement « sans fin à 2,6 Go » était une mauvaise lecture : `testhost.exe` restait figé au lancement, avec 2,6 Mo et aucun temps processeur. `dotnet vstest <dll>` passe.
+  - La solution de l'analyseur ne se construit pas dans un worktree sans `data/` : `DbzLegendsRemaster` copie des fichiers de ce dossier (MSB3030). Le projet `DbzLegendsAnalyser.csproj` se construit seul.
 
 ## 2. Évaluation des scènes
 

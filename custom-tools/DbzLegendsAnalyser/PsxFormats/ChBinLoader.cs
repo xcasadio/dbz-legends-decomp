@@ -246,11 +246,9 @@ public static class ChBinLoader
         int? uvTableFileOffset = GetFileOffsetOrNull(ptrUvTable, data.Length);
         int? colorTableFileOffset = GetFileOffsetOrNull(ptrColorTable, data.Length);
 
-
         if (primitiveIndicesFileOffset is null
             || uvTableFileOffset is null
-            || colorTableFileOffset is null
-           )
+            || colorTableFileOffset is null)
         {
             return false;
         }
