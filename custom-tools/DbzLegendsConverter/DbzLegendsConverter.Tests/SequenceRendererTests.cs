@@ -71,7 +71,8 @@ public class SequenceRendererTests
         RenderedMusic left = Render(bank, null, 480, new SeqEvent(0, SeqEventKind.Control, 0, 10, 0), On(0, 60), Off(480, 60));
         Assert.Equal(0, Peak(Side(left, 1, 0, 0.4)));
         int full = Peak(Side(left, 0, 0, 0.4));
-        Assert.InRange(full, 1000, 16384);
+        // A wave of 16384 at the volume of the battle music: (82 / 127) squared.
+        Assert.Equal(16384 * Math.Pow(82 / 127.0, 2), full, 16384 * 0.01);
 
         // Half the volume of the channel in the middle of the note: a quarter of the loudness.
         RenderedMusic lower = Render(bank, null, 480, new SeqEvent(0, SeqEventKind.Control, 0, 10, 0), On(0, 60), new SeqEvent(240, SeqEventKind.Control, 0, 7, 64), Off(480, 60));
@@ -122,6 +123,34 @@ public class SequenceRendererTests
         SeqEvent[] chord = [.. Enumerable.Range(0, 12).Select(_ => On(0, 60)), Off(480, 60)];
 
         Assert.Contains("over the limit", Assert.Throws<InvalidDataException>(() => Render(bank, null, 480, chord)).Message);
+    }
+
+    // The notes started together count as the loudest: they take the voices of the ends of older notes, not their own.
+    [Fact]
+    public void New_notes_take_the_voices_of_older_ones_not_of_each_other()
+    {
+        // 12 quiet notes that take seconds to die, then 8 notes at once, for 17 voices.
+        VabBank bank = Bank(Plain with { MaxNote = 59, Adsr2 = 0x5FD2, Volume = 20 }, Plain with { MinNote = 60, Volume = 30 });
+        SeqEvent[] old = [.. Enumerable.Range(40, 12).Select(note => On(0, note))], oldEnds = [.. Enumerable.Range(40, 12).Select(note => Off(480, note))];
+        SeqEvent[] chord = [.. Enumerable.Range(60, 8).Select(note => On(490, note))], chordEnds = [.. Enumerable.Range(60, 8).Select(note => Off(1440, note))];
+
+        short[] sound = Side(Render(bank, null, 1440, [.. old, .. oldEnds, .. chord, .. chordEnds]), 0, 0.6, 1.4);
+
+        foreach (int note in Enumerable.Range(60, 8))
+            Assert.InRange(Strength(sound, 787.5 * Math.Pow(2, (note - 60) / 12.0)), 100, 1000);
+
+        static double Strength(short[] points, double frequency)
+        {
+            double cos = 0, sin = 0;
+            for (int i = 0; i < points.Length; i++)
+            {
+                double angle = 2 * Math.PI * frequency * i / Rate;
+                cos += points[i] * Math.Cos(angle);
+                sin += points[i] * Math.Sin(angle);
+            }
+
+            return 2 * Math.Sqrt(cos * cos + sin * sin) / points.Length;
+        }
     }
 
     [Fact]

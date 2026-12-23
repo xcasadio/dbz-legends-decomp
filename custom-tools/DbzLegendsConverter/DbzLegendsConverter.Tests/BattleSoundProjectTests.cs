@@ -173,7 +173,11 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
         if (isLooped)
             Assert.InRange((frames - asset.LoopStartSample) / 44100.0, seconds * 0.99, seconds * 1.01);
         else
-            Assert.InRange(frames / 44100.0, seconds * 0.8, seconds + 5);
+        {
+            // The last sound dies on its own: the file neither cuts it nor adds seconds of silence.
+            Assert.InRange(frames / 44100.0, seconds, seconds + 2);
+            Assert.InRange(audio.Samples.TakeLast(2 * 441).Max(sample => Math.Abs((int)sample)), 1, 100);
+        }
     }
 
     [Fact]
@@ -181,7 +185,7 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
     {
         for (int number = 0; number < 16; number++)
         {
-            SoundAsset asset = project.Sound(BattleSoundSource.MusicDirectory, BattleMusicSource.Name(number));
+            SoundAsset asset = project.Sound(BattleSoundSource.MusicDirectory, BattleSoundSource.MusicName(number));
             short[] samples = project.Audio(asset).Samples;
             int start = (int)asset.LoopStartSample * 2;
             for (int side = 0; side < 2; side++)
@@ -192,6 +196,28 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
                 Assert.True(step <= largest, $"sequence {number}, side {side}: a step of {step} at the loop, {largest} around.");
             }
         }
+    }
+
+    // The notes the game plays, not the lowest ones of the tones, which differ from the fourth tone on.
+    [Theory]
+    [InlineData("fighter-bank-01-tone-1", 11025)]
+    [InlineData("fighter-bank-01-tone-4", 11671)]
+    public void A_fighter_voice_is_written_at_the_rate_of_the_game(string name, int rate)
+        => Assert.Equal(rate, project.Audio(project.Sound(BattleSoundSource.FighterVoiceDirectory, name)).SampleRate);
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(17)]
+    public void A_sequence_rendered_alone_is_the_one_of_its_number(int number)
+    {
+        ReadOnlyMemory<byte> file = File.ReadAllBytes(GameData.File(BattleSoundSource.MusicFile));
+        BattleSoundConstants constants = BattleSoundConstants.Read(GameData.File(ConverterInputs.VsExe));
+        VabBank bank = VabLoader.Read(file, 0xA0 * 2048, 0, "BGM.B");
+        int start = constants.Sequences[number].Offset + (number < 8 ? 0xA6 * 2048 : 0);
+
+        RenderedMusic alone = SequenceRenderer.Render(SeqLoader.Read(file[start..], "alone"), bank, constants, "alone");
+
+        Assert.Equal(alone.Samples, project.Audio(project.Sound(BattleSoundSource.MusicDirectory, $"sequence-{number:D2}")).Samples);
     }
 
     [Fact]
@@ -224,7 +250,7 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
         try
         {
             EditorAssetCatalogService.Clear();
-            BattleSoundWriter.Write(new BattleSoundSource(project.Source.Sounds.Take(40).ToArray(), project.Source.Music with { Sequences = project.Source.Music.Sequences.Take(1).ToArray() }));
+            BattleSoundWriter.Write(new BattleSoundSource(project.Source.Sounds.Take(40).ToArray(), project.Source.Music.Take(1).ToArray()));
             string[] files = Directory.GetFiles(second, "*", SearchOption.AllDirectories);
             Assert.Equal(82, files.Length);
             Assert.All(files, file => Assert.Equal(File.ReadAllBytes(file), File.ReadAllBytes(Path.Combine(project.Output, Path.GetRelativePath(second, file)))));

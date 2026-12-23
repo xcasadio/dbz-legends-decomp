@@ -20,18 +20,10 @@ public sealed record BattleSound(
         : ShortSound.FromSample(Sample.Span, Rate);
 }
 
-/// <summary>The music of the battle and of its super attacks: the sequences, by the game's number, and their instruments.</summary>
-public sealed record BattleMusicSource(IReadOnlyList<SeqFile> Sequences, VabBank Bank, BattleSoundConstants Constants)
-{
-    public static string Name(int number) => $"sequence-{number:D2}";
-
-    /// <exception cref="InvalidDataException">The sequence cannot be played; the message names it.</exception>
-    public RenderedMusic Render(int number) => SequenceRenderer.Render(Sequences[number], Bank, Constants, $"{BattleSoundSource.MusicFile}, sequence {number}");
-}
-
 /// <summary>The sounds of the battle, read from the sound banks of the disc (docs/BATTLE_SOUND_STUDY.md).</summary>
 /// <param name="Sounds">The sound effects and the voices.</param>
-public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, BattleMusicSource Music)
+/// <param name="Music">The music of the battles and of the super attacks, by the game's number, already rendered.</param>
+public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, IReadOnlyList<RenderedMusic> Music)
 {
     public const int FighterBankCount = 29;
     public const int SuperAttackBankCount = 63;
@@ -64,6 +56,9 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, Battle
     private const int SuperAttackBankSectors = 62;
     private const int VoiceClipSlotSectors = 34;
 
+    public static string MusicName(int number) => $"sequence-{number:D2}";
+
+    /// <summary>Reads and checks everything, music included: what is written afterwards cannot be refused.</summary>
     /// <exception cref="InvalidDataException">VS.EXE or a sound file is not the expected one; the message names it.</exception>
     public static BattleSoundSource Read(ConverterInputs inputs)
     {
@@ -81,9 +76,6 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, Battle
             .. ReadVoiceClips(ReadFile(inputs, VoiceClipFile), constants),
         ];
 
-        // Refused here, before anything is written.
-        foreach ((ushort adsr1, ushort adsr2) in sounds.Select(sound => sound.Envelope).OfType<(ushort, ushort)>())
-            AdsrEnvelope.For(adsr1, adsr2);
         return new BattleSoundSource(sounds, ReadMusic(ReadFile(inputs, MusicFile), constants));
     }
 
@@ -118,7 +110,7 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, Battle
     }
 
     // The samples of the instruments come first in the file, then their header, then the sequences.
-    private static BattleMusicSource ReadMusic(byte[] file, BattleSoundConstants constants)
+    private static RenderedMusic[] ReadMusic(byte[] file, BattleSoundConstants constants)
     {
         int header = constants.MusicBankHeaderSector * SectorSize;
         VabBank bank = VabLoader.Read(file, header, 0, MusicFile);
@@ -131,7 +123,18 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, Battle
             sequences[i] = SeqLoader.Read(file.AsMemory(Math.Min(start, file.Length)), $"{MusicFile}, sequence {i}");
         }
 
-        return new BattleMusicSource(sequences, bank, constants);
+        try
+        {
+            // Each sequence has its own renderer.
+            return Enumerable.Range(0, sequences.Length)
+                .AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Min(4, Environment.ProcessorCount))
+                .Select(number => SequenceRenderer.Render(sequences[number], bank, constants, $"{MusicFile}, sequence {number}"))
+                .ToArray();
+        }
+        catch (AggregateException exception) when (exception.Flatten().InnerExceptions.OfType<InvalidDataException>().FirstOrDefault() is { } refusal)
+        {
+            throw new InvalidDataException(refusal.Message, exception);
+        }
     }
 
     // One sample per clip. Each clip starts on a slot; seven of them take more than one, which the game's own position
@@ -159,10 +162,21 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, Battle
     private static BattleSound Make(
         string directory, string name, VabBank bank, VabTone tone, int note, BattleSoundConstants constants, float volume, string busName)
     {
-        int pitch = PsxPitch.For(constants.PitchTable, note, tone.CenterNote, tone.FineTune);
         ReadOnlyMemory<byte> sample = bank.SampleOf(tone);
         if (sample.IsEmpty)
             throw new InvalidDataException($"{bank.Name}: the sample {tone.Sample} is empty.");
+        int pitch;
+        try
+        {
+            pitch = PsxPitch.For(constants.PitchTable, note, tone.CenterNote, tone.FineTune);
+            // Refused here if it never settles, not when the sound is written.
+            AdsrEnvelope.For(tone.Adsr1, tone.Adsr2);
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new InvalidDataException($"{bank.Name}: {exception.Message}", exception);
+        }
+
         return new BattleSound(directory, name, sample, PsxPitch.Rate(pitch), AdsrEnvelope.HeldPart(tone.Adsr1, tone.Adsr2), volume, busName);
     }
 

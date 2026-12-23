@@ -33,6 +33,9 @@ public sealed class SequenceRenderer
 
     // The held notes of the disc die within a few seconds after the last event.
     private const int MaxTailSeconds = 30;
+
+    // The longest part of the disc lasts 73 seconds.
+    private const int MaxPartSeconds = 600;
     private const int TailBlockFrames = 2048;
 
     // The whole numbers of the reverb never come back to 0: a few units out of 32768 stay for ever, which nobody hears.
@@ -59,7 +62,7 @@ public sealed class SequenceRenderer
         public int Channel, Note, Velocity;
         public VabProgram Program;
         public VabTone? Tone;
-        public long Order;
+        public long Order, StartFrame;
     }
 
     private SequenceRenderer(VabBank bank, BattleSoundConstants constants)
@@ -80,7 +83,7 @@ public sealed class SequenceRenderer
         }
 
         if (address > constants.ReverbWorkAreaStart * 8)
-            throw new InvalidDataException($"{bank.Name}: 0x{address:X} bytes of samples go over the reverb area of the sound memory.");
+            throw new InvalidDataException($"0x{address:X} bytes of samples go over the reverb area of the sound memory.");
 
         for (int i = 0; i < constants.ReverbRegisters.Count; i++)
             _spu.SetReverbRegister(i, constants.ReverbRegisters[i]);
@@ -99,6 +102,18 @@ public sealed class SequenceRenderer
         ArgumentNullException.ThrowIfNull(bank);
         ArgumentNullException.ThrowIfNull(constants);
 
+        try
+        {
+            return Render(sequence, bank, constants);
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new InvalidDataException($"{name}: {exception.Message}", exception);
+        }
+    }
+
+    private static RenderedMusic Render(SeqFile sequence, VabBank bank, BattleSoundConstants constants)
+    {
         var renderer = new SequenceRenderer(bank, constants);
         long? loopStart = null;
         int tempo = sequence.Tempo;
@@ -112,14 +127,14 @@ public sealed class SequenceRenderer
         else
         {
             renderer.Play(sequence, 0, sequence.Events.Count, 0, sequence.EndTick, ref tempo);
-            renderer.PlayTail(name);
+            renderer.PlayTail();
         }
 
         short[] samples = [.. renderer._output];
         // The sound unit cuts what is over 16 bits: a point at the limit means a distorted music.
         int loudest = samples.Length == 0 ? 0 : samples.Max(sample => Math.Abs((int)sample));
         if (loudest >= short.MaxValue)
-            throw new InvalidDataException($"{name}: its {samples.Count(sample => Math.Abs((int)sample) >= short.MaxValue)} loudest points are over the limit of the file.");
+            throw new InvalidDataException($"its {samples.Count(sample => Math.Abs((int)sample) >= short.MaxValue)} loudest points are over the limit of the file.");
         return new RenderedMusic(samples, loopStart);
     }
 
@@ -183,18 +198,20 @@ public sealed class SequenceRenderer
         {
             seconds += (target - tick) * (microsecondsPerQuarter / 1e6) / sequence.TicksPerQuarter;
             tick = target;
+            if (seconds > MaxPartSeconds)
+                throw new InvalidDataException($"it lasts more than {MaxPartSeconds} seconds.");
             RenderFrames((int)(startFrame + (long)Math.Round(seconds * RenderedMusic.SampleRate) - FrameCount));
         }
     }
 
     // After the last event: until the last sound is silent.
-    private void PlayTail(string name)
+    private void PlayTail()
     {
         long limit = FrameCount + MaxTailSeconds * RenderedMusic.SampleRate;
         do
         {
             if (FrameCount > limit)
-                throw new InvalidDataException($"{name}: it still sounds {MaxTailSeconds} seconds after its end.");
+                throw new InvalidDataException($"it still sounds {MaxTailSeconds} seconds after its end.");
             RenderFrames(TailBlockFrames);
         }
         while (_output.TakeLast(TailBlockFrames * RenderedMusic.ChannelCount).Any(IsHeard));
@@ -259,17 +276,18 @@ public sealed class SequenceRenderer
     {
         int programNumber = _channels[channelNumber].Program;
         VabProgram program = _bank.Programs.FirstOrDefault(candidate => candidate.Number == programNumber)
-            ?? throw new InvalidDataException($"{_bank.Name}: a sequence plays the program {programNumber}, which the bank does not have.");
+            ?? throw new InvalidDataException($"it plays the program {programNumber}, which {_bank.Name} does not have.");
         foreach (VabTone tone in program.Tones)
         {
             if (note < tone.MinNote || note > tone.MaxNote || _bank.SampleOf(tone).IsEmpty)
                 continue;
 
-            int i = ChooseVoice();
+            if (ChooseVoice(tone.Priority) is not { } i)
+                continue;
             uint mask = 1u << i;
             _voices[i] = new Voice
             {
-                IsHeld = true, Channel = channelNumber, Note = note, Velocity = velocity, Program = program, Tone = tone, Order = _startedNotes++,
+                IsHeld = true, Channel = channelNumber, Note = note, Velocity = velocity, Program = program, Tone = tone, Order = _startedNotes++, StartFrame = FrameCount,
             };
             _reverbVoices = (tone.Mode & ReverbMode) != 0 ? _reverbVoices | mask : _reverbVoices & ~mask;
             _spu.SetReverbVoices(_reverbVoices);
@@ -293,21 +311,25 @@ public sealed class SequenceRenderer
         }
     }
 
-    // A free voice, or the least important one: lowest priority, then quietest, then oldest.
-    private int ChooseVoice()
+    // A free voice, or the least important one: lowest priority, then quietest, then oldest. A voice more important than
+    // the new note is never taken (VS.EXE @ 0x80067320).
+    private int? ChooseVoice(int priority)
     {
-        int chosen = 0;
+        int? chosen = null;
         for (int i = 0; i < _voices.Length; i++)
         {
             if (!_voices[i].IsHeld && _spu.GetEnvx(i) == 0)
                 return i;
-            if (Rank(i).CompareTo(Rank(chosen)) < 0)
+            if (_voices[i].Tone!.Priority <= priority && (chosen is not { } best || Rank(i).CompareTo(Rank(best)) < 0))
                 chosen = i;
         }
 
         return chosen;
 
-        (int, int, long) Rank(int i) => (_voices[i].Tone?.Priority ?? 0, _spu.GetEnvx(i), _voices[i].Order);
+        (int, int, long) Rank(int i) => (_voices[i].Tone!.Priority, Level(i), _voices[i].Order);
+
+        // The sound unit still says 0 for a note that starts now; the game counts it as the loudest (0x80067AE8).
+        int Level(int i) => _voices[i].StartFrame == FrameCount ? AdsrEnvelope.FullLevel : _spu.GetEnvx(i);
     }
 
     private bool IsSounding(int i, int channel)

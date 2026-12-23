@@ -46,6 +46,7 @@ public sealed record VabBank(
 /// </summary>
 public static class VabLoader
 {
+    private const int Version = 6;
     private const int ProgramCount = 128;
     private const int TonesPerProgram = 16;
     private const int MaxSamples = 254;
@@ -67,8 +68,8 @@ public static class VabLoader
             throw new InvalidDataException($"{bankName}: its header at 0x{headerOffset:X} is outside the file (0x{file.Length:X} bytes).");
 
         ReadOnlySpan<byte> header = file.Span[headerOffset..];
-        if (!header[..4].SequenceEqual("pBAV"u8))
-            throw new InvalidDataException($"{bankName}: no VAB bank at 0x{headerOffset:X}.");
+        if (!header[..4].SequenceEqual("pBAV"u8) || BinaryPrimitives.ReadInt32LittleEndian(header[4..]) != Version)
+            throw new InvalidDataException($"{bankName}: no VAB bank of version {Version} at 0x{headerOffset:X}.");
 
         int programCount = BinaryPrimitives.ReadUInt16LittleEndian(header[0x12..]);
         int toneCount = BinaryPrimitives.ReadUInt16LittleEndian(header[0x14..]);
@@ -86,6 +87,8 @@ public static class VabLoader
             int size = BinaryPrimitives.ReadUInt16LittleEndian(header[(sizeTable + (i + 1) * sizeof(ushort))..]) * SizeUnit;
             if (position < 0 || position + size > file.Length)
                 throw new InvalidDataException($"{bankName}: sample {i + 1} (0x{size:X} bytes at 0x{position:X}) is outside the file (0x{file.Length:X} bytes).");
+            if (size % AdpcmDecoder.BlockSize != 0)
+                throw new InvalidDataException($"{bankName}: sample {i + 1} (0x{size:X} bytes) is not made of whole ADPCM blocks.");
             samples[i] = file.Slice((int)position, size);
             position += size;
         }

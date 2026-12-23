@@ -81,3 +81,12 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 - [ ] ⚠️ 6.3 Faire écouter à l'auteur les boucles des bruitages, dans l'éditeur : `Cues/battle-cue-18` et `SuperAttacks/scene-05-tone-1`.
   - Bloquée : attend que le changement CasaEngine `add-resident-sound-loop-start` soit archivé et que le sous-module soit mis à jour. D'ici là, ces boucles repartent du début du fichier.
   - Validation : la boucle reprend après l'attaque, sans coupure audible ; accord de l'auteur. Commit : `docs(openspec): …`.
+- [x] ✅ 6.4 Relecture indépendante, puis correction de ce qui est confirmé.
+  - Fait (2026-12-23) : deux défauts importants, confirmés puis corrigés.
+  - Musique : quand les 17 voix étaient prises, une note qui démarrait pouvait perdre sa voix au profit d'une autre note du même instant. Le jeu compte une note neuve comme la plus forte (0x80067AE8, lu par 0x80067320) ; le rendu fait maintenant de même. Les musiques 2, 3, 5, 8, 9, 10, 13 et 15 changent, avec la même durée. La capture de la tâche 4.3 couvre le début de la musique 8, avant la première note perdue (37,8 s) : elle donne les mêmes écarts qu'avant et ne contrôle pas cette correction.
+  - Refus : un fichier de sons abîmé pouvait arrêter le convertisseur après l'écriture d'une partie du projet. Les blocs sont maintenant contrôlés à la lecture et la musique est rendue avant la première écriture. Le message nomme le fichier et la banque ou la séquence.
+  - Tests ajoutés ou resserrés : voix toutes prises (échoue sans la correction), fichiers abîmés, fréquence des voix de coups dans le projet, volume de la musique, fin des musiques sans boucle, numéro de chaque séquence.
+  - Validation : 305 tests du convertisseur et 63 de `PsxFormats`, réussis. Commit : `fix(converter): …`.
+- [ ] 🧪 6.5 Réécoute par l'auteur des musiques changées par la tâche 6.4 : `Music/sequence-08` (après 37 s), `Music/sequence-02` et `Music/sequence-15`, la plus changée.
+  - Son accord du 2026-12-23 portait sur les fichiers d'avant la correction.
+  - Validation : accord de l'auteur. Commit : `docs(openspec): …`.

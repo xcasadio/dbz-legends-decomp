@@ -44,17 +44,12 @@ public static class BattleSoundWriter
         }
     }
 
-    private static void WriteMusic(BattleMusicSource music)
+    private static void WriteMusic(IReadOnlyList<RenderedMusic> music)
     {
-        // Each sequence is rendered on its own; they are written in order, so that the catalog stays the same.
-        IEnumerable<RenderedMusic> rendered = Enumerable.Range(0, music.Sequences.Count)
-            .AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Min(4, Environment.ProcessorCount))
-            .WithMergeOptions(ParallelMergeOptions.NotBuffered)
-            .Select(music.Render);
-        int number = 0;
-        foreach (RenderedMusic sound in rendered)
+        for (int number = 0; number < music.Count; number++)
         {
-            string name = BattleMusicSource.Name(number++);
+            RenderedMusic sound = music[number];
+            string name = BattleSoundSource.MusicName(number);
             WriteSound(BattleSoundSource.MusicDirectory, new SoundAsset
             {
                 Name = name,

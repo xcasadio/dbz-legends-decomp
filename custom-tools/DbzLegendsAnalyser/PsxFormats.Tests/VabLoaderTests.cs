@@ -44,6 +44,14 @@ public class VabLoaderTests
         Assert.Contains("X.B, bank 7", Refusal(bank[..0x100], samples));
         Assert.Contains("no VAB bank", Refusal(new byte[0x2000], samples));
 
+        byte[] otherVersion = (byte[])bank.Clone();
+        otherVersion[4] = 5;
+        Assert.Contains("version 6", Refusal(otherVersion, samples));
+
+        byte[] halfBlock = (byte[])bank.Clone();
+        halfBlock[samples - 512 + 2] += 1;
+        Assert.Contains("X.B, bank 7: sample 1 (0x28 bytes) is not made of whole", Refusal(halfBlock, samples));
+
         byte[] otherProgram = (byte[])bank.Clone();
         otherProgram[0x820 + 0x14] = 4;
         Assert.Contains("belongs to program 4", Refusal(otherProgram, samples));
