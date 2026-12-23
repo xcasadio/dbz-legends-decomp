@@ -25,6 +25,8 @@ public sealed class VsExeConstants
         new ExeConstant(nameof(ProjectionCenterY), 0x800621EC, 0x3405, "ori a1,zero,0xef"),
         new ExeConstant(nameof(ProjectionDistance), 0x800621F0, 0x3406, "ori a2,zero,0x200"),
         new ExeConstant(nameof(DisplayHeight), 0x8006229C, 0x3414, "ori s4,zero,0xf0"),
+        // The size given to 0x8007EC90, which prepares the draw environments.
+        new ExeConstant(nameof(DisplayWidth), 0x80062488, 0x3407, "ori a3,zero,0x140"),
         // The opening shot.
         new ExeConstant(nameof(CameraTargetHeight), 0x800278F8, 0x3402, "ori v0,zero,0x160"),
         new ExeConstant(nameof(CameraPitch), 0x8002790C, 0x3402, "ori v0,zero,0x100"),
@@ -61,6 +63,7 @@ public sealed class VsExeConstants
     public int ProjectionCenterX => Value();
     public int ProjectionCenterY => Value();
     public int ProjectionDistance => Value();
+    public int DisplayWidth => Value();
     public int DisplayHeight => Value();
     public int CameraTargetHeight => Value();
     public int CameraPitch => Value();

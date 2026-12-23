@@ -15,6 +15,7 @@ public class VsExeConstantsTests
         { nameof(VsExeConstants.ProjectionCenterX), 160 },
         { nameof(VsExeConstants.ProjectionCenterY), 239 },
         { nameof(VsExeConstants.ProjectionDistance), 512 },
+        { nameof(VsExeConstants.DisplayWidth), 320 },
         { nameof(VsExeConstants.DisplayHeight), 240 },
         { nameof(VsExeConstants.CameraTargetHeight), 352 },
         { nameof(VsExeConstants.CameraPitch), 256 },

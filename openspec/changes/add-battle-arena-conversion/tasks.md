@@ -68,7 +68,14 @@ Commandes :
     `DbzLegendsConverter.Tests` : 181 tests verts.
   - Constats notés dans la spec et le design : l'arène 8 a un cran de bleu d'écart entre ses propres fichiers ; les
     composantes claires du sol s'éclaircissent moins que dans le jeu (38 niveaux sur 255 au plus).
-- [ ] ⏳ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.
+- [x] ✅ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.
+  - Fait (2026-12-23) : `BattleArenaCamera` écrit la caméra de chaque monde et une seule cinématique partagée,
+    `Arenas/arena-opening-camera.cutscene` : un `CameraShot` en orbite dans un `Repeat` sans fin. Un test projette cinq
+    points avec la formule du jeu et avec la caméra générée : même pixel à 0,01 près. Un tour dure 34,2 s, chaque reprise
+    couvre 100 tours entiers, aucune action n'est en frames, le moteur valide la cinématique. `VsExeConstants` lit aussi
+    la largeur d'image (320, 0x80062488). `DbzLegendsConverter.Tests` : 199 tests verts. Contrôle négatif : décalage
+    d'image inversé et durée faussée, les tests concernés échouent.
+  - Le sens de rotation est calculé (design, décision 6) ; la tâche 1.2 le confirme à l'écran.
 
 ## 4. Vérification
 

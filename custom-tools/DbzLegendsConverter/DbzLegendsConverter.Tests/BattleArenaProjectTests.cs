@@ -1,6 +1,7 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Engine.Primitives.ThreeD;
+using CasaEngine.Framework.Cutscenes;
 using CasaEngine.Framework.Materials.Runtime;
 using CasaEngine.Framework.Rendering.Environment;
 using CasaEngine.Framework.Rendering.Models;
@@ -320,6 +321,64 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         // The mountains, about 3700 units away: almost no fog above the first ninth of their height.
         Assert.InRange(FogAmount(fog, 952.05f, 100, 3700), 0, 0.08f);
         Assert.InRange(FogAmount(fog, 952.05f, 868, 3700), 0, 0.001f);
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void The_camera_frames_the_arena_like_the_game(int number)
+    {
+        var camera = Assert.IsType<PerspectiveCameraComponent>(EntityOf(number, "camera").RootComponent);
+
+        Assert.Equal(2 * Math.Atan(120.0 / 512), camera.FieldOfView, 1e-5);
+        Assert.True(camera.FarPlane > 5000);
+
+        // The game: x' = 160 + 512 x / z, y' = 239 + 512 y / z, with the eye 1568 behind the focus and 22.5 degrees down.
+        Matrix view = Matrix.Invert(Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition));
+        double pitch = Math.PI / 8, scale = 120 / Math.Tan(camera.FieldOfView / 2);
+        foreach (Vector3 point in new Vector3[] { new(0, 352, 0), new(0, 0, 0), new(300, 0, 400), new(-500, 200, -900), new(0, 868, -2281) })
+        {
+            Vector3 seen = Vector3.Transform(point, view);
+            double x = 160 + camera.PictureOffset.X * 320 + scale * seen.X / -seen.Z;
+            double y = 120 + camera.PictureOffset.Y * 240 - scale * seen.Y / -seen.Z;
+
+            double gameY = -(point.Y - 352), gameZ = -point.Z;
+            double depth = 1568 + gameZ * Math.Cos(pitch) + gameY * Math.Sin(pitch);
+            double down = gameY * Math.Cos(pitch) - gameZ * Math.Sin(pitch);
+            Assert.Equal(160 + 512 * point.X / depth, x, 0.01);
+            Assert.Equal(239 + 512 * down / depth, y, 0.01);
+        }
+    }
+
+    [Fact]
+    public void The_camera_makes_one_turn_in_34_2_seconds_without_end()
+    {
+        var cutscene = new CutsceneAsset();
+        cutscene.Load(project.Json(BattleArenaWriter.OpeningPath));
+        Assert.True(cutscene.Validate().IsValid);
+
+        var repeat = Assert.IsType<RepeatCutsceneActionData>(cutscene.RootAction);
+        Assert.Equal(0, repeat.Count);
+        var shot = Assert.IsType<CameraShotCutsceneActionData>(Assert.Single(repeat.Actions));
+        Assert.Equal(new Vector3(0, 352, 0), shot.Focus.Position);
+        Assert.Equal(CameraShotRelativePoint.Focus, shot.Eye.RelativeTo);
+
+        CameraShotOrbitData orbit = shot.Eye.Orbit;
+        Assert.Equal(1568, Math.Sqrt(orbit.Radius * orbit.Radius + orbit.Height * orbit.Height), 0.01);
+        Assert.Equal(22.5, Math.Atan2(orbit.Height, orbit.Radius) * 180 / Math.PI, 0.001);
+        Assert.Equal(34.2, 360 / orbit.DegreesPerSecond, 0.1);
+        // Whole turns: the repetition does not jump.
+        double turns = (double)orbit.DegreesPerSecond * orbit.Seconds / 360;
+        Assert.Equal(Math.Round(turns), turns, 1e-4);
+        Assert.DoesNotContain("frames", project.Json(BattleArenaWriter.OpeningPath).ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Each_world_starts_with_the_camera_cutscene_from_its_first_position(int number)
+    {
+        Assert.Equal(BattleArenaWriter.OpeningPath, project.Files[LoadWorld(number).StartupCutsceneAssetId]);
+        SceneComponent camera = EntityOf(number, "camera").RootComponent;
+        Assert.Equal(0, Vector3.Distance(new Vector3(0, 952.05f, 1448.64f), camera.LocalPosition), 0.01f);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
+using CasaEngine.Framework.Cutscenes;
 using CasaEngine.Framework.Materials.Runtime;
 using CasaEngine.Framework.Rendering.Models;
 using CasaEngine.Framework.Scene.World;
@@ -14,6 +15,11 @@ namespace DbzLegendsConverter;
 public static class BattleArenaWriter
 {
     public const string Directory = "Arenas";
+
+    /// <summary>The cutscene every arena world starts with.</summary>
+    public const string OpeningName = "arena-opening-camera";
+
+    public static readonly string OpeningPath = Path.Combine(Directory, OpeningName + ".cutscene");
 
     public static string GroundName(int arena) => $"arena-{arena}-ground";
 
@@ -31,9 +37,14 @@ public static class BattleArenaWriter
     {
         ArgumentNullException.ThrowIfNull(arenas);
         ArgumentNullException.ThrowIfNull(constants);
+        if (arenas.Count == 0)
+            return;
 
         foreach (string directory in new[] { TitleScreenAssetWriter.ImagesDirectory, Directory })
             System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, directory));
+
+        CutsceneAsset opening = BattleArenaCamera.BuildCutscene(OpeningName, constants);
+        Save(opening, opening.Id, OpeningName, OpeningPath);
 
         foreach (BattleArenaSource arena in arenas)
         {
@@ -49,8 +60,10 @@ public static class BattleArenaWriter
 
             string name = WorldName(arena.Number);
             World world = BattleArenaWorlds.Build(arena, constants, shownGround, name, WorldPath(name));
+            world.StartupCutsceneAssetId = opening.Id;
             EditorWorldWriter.SaveWorld(world,
             [
+                BattleArenaCamera.BuildEntity(name, constants),
                 BattleArenaWorlds.ModelEntity(name, "ground", groundModel),
                 BattleArenaWorlds.ModelEntity(name, "backdrop", backdropModel),
             ]);
