@@ -32,7 +32,7 @@ public static class ProjectWriter
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants);
             WriteEmptyWorld();
             BattleArenaWriter.Write(arenas, battleConstants);
-            FighterWriter.Write(fighters);
+            FighterWriter.Write(fighters, battleConstants);
             EditorAssetCatalogService.Save();
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);

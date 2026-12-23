@@ -1,3 +1,4 @@
+using CasaEngine.Framework.Assets.Animations;
 using CasaEngine.Framework.Assets.Sprites;
 using DbzLegendsConverter;
 using Microsoft.Xna.Framework;
@@ -83,9 +84,48 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
         }
     }
 
-    [Fact]
-    public void The_fighters_have_36_sheets_and_900_sprites()
+    // 59.826 / 3 steps per second: 4 steps for a picture on the ground, 2 in the air.
+    [Theory]
+    [MemberData(nameof(Codes))]
+    public void Each_idle_animation_plays_its_pictures_in_seconds_and_starts_again(string code)
     {
+        foreach (FighterAnimation source in Fighter(code).Animations)
+        {
+            double expected = source.Name == FighterSource.IdleOnGround ? 0.2006 : 0.1003;
+            for (int view = 0; view < source.Views.Count; view++)
+            {
+                var data = new Animation2dData();
+                data.Load(project.Json(FighterWriter.PathOf(code, FighterWriter.AnimationName(code, source.Name, view) + ".anim2d")));
+
+                Assert.Equal(AnimationType.Loop, data.AnimationType);
+                Assert.Equal(0.4012, data.GetDurationSeconds(), 0.0001);
+                Animation2dPartData part = Assert.Single(data.Parts);
+                List<Animation2dGuidKeyframeData> keys = Assert.Single(data.Tracks).SpriteKeyframes;
+                Assert.Equal(source.Views[view].Count + 1, keys.Count);
+                Assert.Equal(keys[^2].Value, keys[^1].Value);
+
+                // The engine's own player, over two loops: each picture is seen in the middle of its time.
+                var player = new Animation2dCompositionSampler(Animation2dCompositionAdapter.Create(data));
+                player.Update((float)(expected / 2));
+                for (int i = 0; i < source.Views[view].Count * 2; i++)
+                {
+                    FighterPicture picture = source.Views[view][i % source.Views[view].Count];
+                    Assert.True(player.RuntimeState.TryGetPart(part.Id, out Animation2dPartRuntimeState shown));
+                    Assert.Equal(Sprite(code, picture).Id, shown.SpriteId);
+                    if (i < source.Views[view].Count)
+                        Assert.Equal(expected, keys[i + 1].TimeSeconds - keys[i].TimeSeconds, 0.0001);
+                    player.Update((float)expected);
+                }
+
+                Assert.False(player.IsFinished);
+            }
+        }
+    }
+
+    [Fact]
+    public void The_fighters_have_36_sheets_900_sprites_and_360_animations()
+    {
+        Assert.Equal(360, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
         Assert.Equal(36, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
         Assert.Equal(900, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
     }

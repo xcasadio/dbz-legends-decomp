@@ -74,7 +74,10 @@ Commandes, reprises de `add-battle-arena-conversion` :
     changeront pas quand le morceau 4 ajoutera des séquences.
     - Tests ciblés : 73 sur 73. Chaque pixel est relu dans la planche et comparé à l'archive ; images séparées, toutes
       différentes, transparentes autour ; références résolues par le catalogue.
-- [ ] ⏳ 3.2 Écrire les 360 `.anim2d` (design, décision 3). Validation : tests des durées en secondes, de la boucle et du repère final, relus par le chargeur du moteur.
+- [x] ✅ 3.2 Écrire les 360 `.anim2d` (design, décision 3). Validation : tests des durées en secondes, de la boucle et du repère final, relus par le chargeur du moteur.
+  - Fait (2026-12-23) : 360 `.anim2d` en boucle, avec un repère final qui répète la dernière image. Tests ciblés : 109 sur
+    109. Le lecteur d'animations du moteur les joue pendant deux boucles : chaque image vient au bon moment, 0,2006 s au
+    sol et 0,1003 s en l'air, à 0,0001 s près.
 - [ ] ⚠️ 3.3 Écrire les 72 `.directionalAnim2d` (design, décision 4). Validation : test des 8 directions contre la table 0x80082E24 ; un test place la caméra à 16 angles et compare la vue choisie par le moteur à celle du jeu.
   - Bloquée par la tâche 1.3.
 - [ ] ⚠️ 3.4 Écrire l'ombre partagée et les 36 mondes d'aperçu, avec le décalage de profondeur (design, décisions 5 à 8). Validation : tests des mondes relus (références résolues, échelle, mode d'orientation, décalage, ombre au sol) ; un test calcule que les pixels sous l'origine passent devant le sol sur un tour de caméra ; la cinématique passe `CutsceneValidator` ; le projet démarre sur l'écran titre.

@@ -1,5 +1,6 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
+using CasaEngine.Framework.Assets.Animations;
 using CasaEngine.Framework.Assets.Sprites;
 using Microsoft.Xna.Framework;
 using PsxTools;
@@ -21,13 +22,21 @@ public static class FighterWriter
     public static string SpriteName(string code, FighterPicture picture)
         => $"{code}-view{picture.View}-image{picture.Frame.Image}-group{picture.Frame.Group}";
 
-    public static void Write(IReadOnlyList<FighterSource> fighters)
+    public static string AnimationName(string code, string animation, int view) => $"{code}-{animation}-view{view}";
+
+    public static void Write(IReadOnlyList<FighterSource> fighters, VsExeConstants constants)
     {
         ArgumentNullException.ThrowIfNull(fighters);
+        ArgumentNullException.ThrowIfNull(constants);
         foreach (FighterSource fighter in fighters)
         {
             System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, Directory, fighter.Code));
-            WriteSprites(fighter);
+            IReadOnlyDictionary<string, Guid> sprites = WriteSprites(fighter);
+            foreach (FighterAnimation animation in fighter.Animations)
+            {
+                for (int view = 0; view < animation.Views.Count; view++)
+                    WriteAnimation(fighter.Code, animation, view, sprites, constants.FramesPerSecond);
+            }
         }
     }
 
@@ -58,6 +67,37 @@ public static class FighterWriter
         }
 
         return sprites;
+    }
+
+    /// <summary>One view of an animation: a looping track of pictures, dated in seconds.</summary>
+    private static void WriteAnimation(
+        string code, FighterAnimation animation, int view, IReadOnlyDictionary<string, Guid> sprites, double stepsPerSecond)
+    {
+        const string body = "body";
+        IReadOnlyList<FighterPicture> pictures = animation.Views[view];
+        var track = new Animation2dTrackData
+        {
+            LaneId = body,
+            Name = body,
+            TargetPartId = body,
+            Property = Animation2dTrackProperty.Sprite,
+        };
+        int steps = 0;
+        foreach (FighterPicture picture in pictures)
+        {
+            track.SpriteKeyframes.Add(new Animation2dGuidKeyframeData((float)(steps / stepsPerSecond), sprites[SpriteName(code, picture)]));
+            steps += picture.Steps;
+        }
+
+        // The engine takes the time of the last key as the length: without this key the last picture would not stay.
+        track.SpriteKeyframes.Add(new Animation2dGuidKeyframeData((float)(steps / stepsPerSecond), track.SpriteKeyframes[^1].Value));
+
+        string name = AnimationName(code, animation.Name, view);
+        string path = PathOf(code, name + ".anim2d");
+        var data = new Animation2dData(Ids.For("anim2d:" + path)) { Name = name, AnimationType = AnimationType.Loop };
+        data.Parts.Add(new Animation2dPartData { Id = body, Name = body, DefaultSpriteId = track.SpriteKeyframes[0].Value });
+        data.Tracks.Add(track);
+        Save(data, data.Id, name, path);
     }
 
     private static void Save(object asset, Guid id, string name, string relativePath)
