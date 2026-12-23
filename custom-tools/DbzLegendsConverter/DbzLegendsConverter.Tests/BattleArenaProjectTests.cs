@@ -9,6 +9,7 @@ using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsConverter;
+using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Newtonsoft.Json.Linq;
@@ -31,12 +32,13 @@ public sealed class ConvertedProject : IDisposable
         Arenas = BattleArenaSource.ReadAll(inputs);
         Fighters = FighterSource.ReadAll(inputs, Constants);
         Flight = BattleFlightSource.Read(inputs);
+        Hud = BattleHudSource.Read(inputs);
         KiAttacks = KiAttackSource.Read(inputs, Constants);
         ModeSelectSource modeSelect = ModeSelectSourceTests.Read();
         ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath),
             MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, FighterSource.ReadShadow(inputs, Constants), Constants, Flight, KiAttacks,
-            FighterAiConstants.Read(inputs.VsExePath));
+            FighterAiConstants.Read(inputs.VsExePath), hud: Hud);
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }
@@ -47,6 +49,7 @@ public sealed class ConvertedProject : IDisposable
     public IReadOnlyList<FighterSource> Fighters { get; }
     public BattleFlightSource Flight { get; }
     public KiAttackSource KiAttacks { get; }
+    public BattleHudSource Hud { get; }
 
     /// <summary>The catalog: file by asset id.</summary>
     public IReadOnlyDictionary<Guid, string> Files { get; }
@@ -267,13 +270,13 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     private World LoadWorld(int number)
     {
         var world = new World();
-        world.Load(project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(number))));
+        world.Load(project.Json(BattleArenas.WorldPath(number)));
         return world;
     }
 
     private Entity EntityOf(int number, string name)
     {
-        JToken[] references = project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(number)))["entity_references"]!.ToArray();
+        JToken[] references = project.Json(BattleArenas.WorldPath(number))["entity_references"]!.ToArray();
         return references.Select(node =>
         {
             // Written inline, without an entity asset.
@@ -289,7 +292,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     public void Each_world_shows_its_own_models_which_the_catalog_resolves(int number)
     {
         World world = LoadWorld(number);
-        Assert.Equal(BattleArenaWriter.WorldPath(world.Name), project.Files[world.Id]);
+        Assert.Equal(BattleArenas.WorldPath(number), project.Files[world.Id]);
 
         foreach ((string entity, string model) in new[] { ("ground", BattleArenaWriter.GroundName(number)), ("backdrop", BattleArenaWriter.BackdropName(number)) })
         {
@@ -438,7 +441,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     [MemberData(nameof(ArenaNumbers))]
     public void Each_arena_uses_the_whole_window_and_the_menus_keep_the_project_display(int number)
     {
-        JToken declared = project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(number)))["virtual_resolution"]!;
+        JToken declared = project.Json(BattleArenas.WorldPath(number))["virtual_resolution"]!;
         Assert.Equal("""{"mode":"Window"}""", declared.ToString(Newtonsoft.Json.Formatting.None));
         Assert.True(LoadWorld(number).UsesWindowResolution);
 

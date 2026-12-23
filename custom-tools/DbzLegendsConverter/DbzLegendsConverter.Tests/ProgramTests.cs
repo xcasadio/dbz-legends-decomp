@@ -165,9 +165,10 @@ public class ProgramTests : IDisposable
         Assert.False(Directory.Exists(output));
     }
 
-    // One archive of each folder, and the picture of the shadow.
+    // One archive of each folder, the picture of the shadow, the heads and the display.
     public static TheoryData<string> FighterFiles => new(
-        Path.Combine("AT1", "GKN.B"), Path.Combine("AT2", "VGI.B"), ConverterInputs.EffectPicture);
+        Path.Combine("AT1", "GKN.B"), Path.Combine("AT2", "VGI.B"), ConverterInputs.EffectPicture,
+        ConverterInputs.FacePicture, ConverterInputs.BattleHudPicture);
 
     [Theory]
     [MemberData(nameof(FighterFiles))]

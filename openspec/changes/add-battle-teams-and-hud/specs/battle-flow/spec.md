@@ -99,7 +99,7 @@ Preuve : résultat rendu à 0x800578E0. Niveau : CERTAIN.
 
 ### Requirement: Musique du combat
 
-Chaque combat SHALL jouer en boucle une musique tirée au hasard parmi les séquences 8 à 15. Son volume SHALL être de 0,18 pendant l'ouverture et de 0,42 pendant le combat. Pendant une super attaque, elle SHALL laisser la place à la scène, puis reprendre.
+Chaque combat SHALL jouer en boucle une musique tirée au hasard parmi les séquences 8 à 15. Les fichiers ont déjà le volume du combat : le niveau SHALL être de 1 pendant le combat et de 0,43 pendant l'ouverture. Pendant une super attaque, elle SHALL laisser la place à la scène, puis reprendre.
 
 Preuve : 0x8005D6EC ; volumes 54 et 82 sur 127. Niveau : CERTAIN pour le tirage et les volumes.
 
@@ -117,7 +117,7 @@ Preuve : rampes de 16 et 40 pas, 0x8005E1EC ; mesurées dans le jeu. Niveau : CE
 #### Scenario: Lancement
 
 - **WHEN** un joueur lance le combat
-- **THEN** le volume passe de 0,18 à 0,42 en 0,80 seconde
+- **THEN** le niveau passe de 0,43 à 1 en 0,80 seconde
 
 ### Requirement: Même combat à toute cadence
 

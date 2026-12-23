@@ -29,7 +29,7 @@ Preuve : 0x80083E1C, 0x80058120. Niveau : CERTAIN.
 
 La barre de santé SHALL rejoindre la vraie santé : à 399 unités par seconde tant que l'écart atteint 20 unités, puis à 20 unités par seconde. À 0, elle SHALL se vider aussitôt. La barre de ki SHALL montrer la valeur réelle sans délai.
 
-Preuve : 0x80058120 (20 puis 1 par pas), 0x8005A688 (santé à 0). Niveau : CERTAIN.
+Preuve : 0x8005B1BC (20 puis 1 par pas), 0x8005A688 (santé à 0). Niveau : CERTAIN.
 
 #### Scenario: Gros coup
 

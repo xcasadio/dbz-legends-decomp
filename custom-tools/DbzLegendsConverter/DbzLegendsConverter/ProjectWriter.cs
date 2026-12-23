@@ -24,13 +24,15 @@ public static class ProjectWriter
     /// <param name="vsSelect">The images of the VS menus; null leaves them out.</param>
     /// <param name="resultMusic">The music of the result screen; null leaves it out.</param>
     /// <param name="vsResult">The images of the result screen; null leaves them out.</param>
+    /// <param name="hud">The teams and the display of the battles; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters,
         PsxImageDecoder.RgbaImage? fighterShadow, VsExeConstants battleConstants,
         BattleFlightSource flight, KiAttackSource kiAttacks, FighterAiConstants ai,
         BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null,
-        VsSelectSource? vsSelect = null, MenuMusicSource? resultMusic = null, VsResultSource? vsResult = null)
+        VsSelectSource? vsSelect = null, MenuMusicSource? resultMusic = null, VsResultSource? vsResult = null,
+        BattleHudSource? hud = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -68,6 +70,8 @@ public static class ProjectWriter
                 BattleSoundWriter.Write(sounds);
             if (superScenes is not null)
                 SuperSceneDataWriter.Write(superScenes);
+            if (hud is not null)
+                BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
             EditorAssetCatalogService.Save();
 
             GameplayAssembly.CopyTo(fullOutput);

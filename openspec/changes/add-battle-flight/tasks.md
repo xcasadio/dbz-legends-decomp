@@ -121,10 +121,11 @@ Commandes :
 
 ## 5. Vol dans l'arène
 
-- [ ] ⚠️ 5.1 Écrire le combattant : contrôleur en mode vol, animations, ombre et limites (design, décisions 3, 7 et 11). Validation : tests dans un monde sans affichage, trajectoires et limites comprises.
-  - Bloquée par la tâche 1.3.
+- [ ] ⏳ 5.1 Écrire le combattant : contrôleur en mode vol, animations, ombre et limites (design, décisions 3, 7 et 11). Validation : tests dans un monde sans affichage, trajectoires et limites comprises.
+  - Le moteur commun est là (fusion de `0de9936`). DLL de jeu écrite : `FighterBody`, `BattleSteps`, `FighterAnimator`, `FlightTrialMode`. 129 tests réussis dans `DbzLegendsGame.Tests`, trajectoires et limites comprises, à 30, 60 et 144 images par seconde. Reste le monde écrit par le convertisseur (5.4).
 - [ ] ⚠️ 5.2 Écrire les actions du joueur et les doubles appuis, sans mémoire des appuis (design, décision 5). Validation : tests des appuis simulés, dont deux appuis trop espacés et l'esquive sans aura.
-  - Bloquée par la tâche 1.3.
+  - Fait : `PlayerOrderSource` produit les ordres du contrat commun pour avancer, reculer, charger, garder et tirer.
+  - Bloquée pour les quatre esquives : le moteur commun n'a pas encore les suites de touches (`add-input-sequence-recognition`).
 - [ ] ⚠️ 5.3 Écrire la caméra de combat et le mouvement adouci de 4 s après START (design, décision 6). Validation : tests des cinq distances du réglage, et, pour une grille de positions en 4:3 et 16:9, des deux combattants dans l'image et du décor qui la couvre.
   - Bloquée par les tâches 1.2 et 1.3.
 - [ ] ⚠️ 5.4 Écrire le monde d'essai (question 7). Validation : test du monde relu, références résolues ; le projet démarre sur l'écran titre.

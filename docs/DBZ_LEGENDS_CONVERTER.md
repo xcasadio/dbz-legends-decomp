@@ -29,7 +29,7 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
   `SUB/USAGI.B`, `SUB/VSEXT.B`, the files of `tracks/` that end with ` (1).wav` and ` (3).wav`, one each, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
-  `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
+  `CHR_DATA/EFF_AUTO.B`, `FACE.B` and `OV_CHR_A.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
   `CR.B` and `BGM.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
@@ -467,6 +467,27 @@ the project yet: to hear one, double-click its `.sound` in the content browser o
 Measured against two PCSX-Redux captures (2026-12-23): the battle music is 0.17 % faster than in the game (56.10 s per loop
 against 56.20) and within 0.5 dB up to 5000 Hz, then up to 1.6 dB brighter. The sound effects and the voices have the right
 level but more treble than the game: the console dulls a sound of 11025 Hz by 3 dB at 2500 Hz and 10 dB at 4750 Hz.
+
+## Battle teams and display
+
+No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.EXE`, checked instruction by instruction),
+`BattleRulesDataWriter.cs`, `BattleHudSource.cs`, `SpriteSheet.cs`.
+
+| Asset | Content | Source |
+|---|---|---|
+| `Images/battle-portraits` | `face-01-normal`, `face-01-hurt`, `face-01-attacking`, up to `face-38`: 114 sprites of 48x48 | `FACE.B` |
+| `Images/battle-hud` | 28 sprites `hud-*`: panel and "CONNECT" of each team, two bars, seven letters, ten digits, "PAUSE", the two halves of the frame of the gauge, its two colours | `OV_CHR_A.B`; the colours of the gauge are in `VS.EXE` |
+| `Battle/battle-rules.typeddata` | places, health, POWER BALANCE, K.-O., music levels | `VS.EXE` |
+| `Battle/battle-hud-settings.typeddata` | speeds of the bars and of the gauge, durations of the faces and of the banner | `VS.EXE` |
+| `Battle/default-battle.typeddata` | characters 1, 2, 3 for player 1 against 4, 5, 6 for the AI, arena 4 | a choice of the project |
+
+- The number in the name of a portrait is the number of the character, from 1 (0x8005CBE0).
+- A picture that both teams use is written once per team, with its own palette: team 1 is blue, team 2 is red.
+- `hud-gauge-team1` and `hud-gauge-team2` hold one period of 128 pixels: the screen repeats them to scroll.
+- The volumes of the music are relative to its files, which already have the volume of the fight.
+- Two values are choices of the project: the 0.05 second of a double K.-O., and the default battle.
+- The game asks for the world of an arena with `BattleArenas.WorldPath(number)`: the catalogue compares the text of the
+  paths, which have a `\` on Windows.
 
 ## Limits
 
