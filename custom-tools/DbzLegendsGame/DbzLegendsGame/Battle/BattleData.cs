@@ -12,6 +12,7 @@ public static class BattleData
     public const string FighterAiProfilesSchema = "dbz-legends.fighter-ai-profiles";
     public const string FighterAiVariantsSchema = "dbz-legends.fighter-ai-variants";
     public const string FighterAiSettingsSchema = "dbz-legends.fighter-ai-settings";
+    public const string SuperScenesSchema = "dbz-legends.super-scenes";
     public const int Version = 1;
 
     /// <summary>To call once per content manager, before it loads a document of the battle.</summary>
@@ -25,5 +26,6 @@ public static class BattleData
         schemas.Register<FighterAiProfileTable>(FighterAiProfilesSchema, Version);
         schemas.Register<FighterAiVariants>(FighterAiVariantsSchema, Version);
         schemas.Register<FighterAiSettings>(FighterAiSettingsSchema, Version);
+        schemas.Register<SuperSceneTable>(SuperScenesSchema, Version);
     }
 }
