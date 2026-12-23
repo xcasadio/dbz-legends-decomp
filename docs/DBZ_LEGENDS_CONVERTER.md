@@ -46,6 +46,8 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   screens.
 - `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
   Yuji Boku drawn over a label of the game. The license of the font is written to `Licenses/` of the project.
+- `DbzLegendsConverter/PlayerSettingsWriter.cs` — the settings of the player (`player-settings.userSettings`): the audio
+  output and the difficulty, with the defaults of `SLPS_003.55`.
 - `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).

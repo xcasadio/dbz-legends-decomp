@@ -33,6 +33,7 @@ public static class ProjectWriter
             OptionsAssetWriter.Write(options);
             OptionsScreenUiWriter.Write(options, defaults, TitleScreenUiWriter.ScreenName);
             MenuMusicWriter.Write(menuMusic);
+            PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
             EditorAssetCatalogService.Save();
 
@@ -44,6 +45,7 @@ public static class ProjectWriter
                 FirstWorldLoaded = WorldRelativePath,
                 FirstScreenName = TitleScreenUiWriter.ScreenName,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,
+                UserSettings = PlayerSettingsWriter.AssetName,
                 AllowUserResizing = true,
                 IsFixedTimeStep = false,
                 IsMouseVisible = true,
