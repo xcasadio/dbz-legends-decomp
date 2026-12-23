@@ -71,12 +71,17 @@ Toute durée ou tout pas exprimé par frame dans le jeu d'origine SHALL être co
 
 ### Requirement: Écran titre animé
 
-L'écran d'interface généré SHALL rejouer la suite de l'écran titre d'origine : fondu d'entrée, glissements d'entrée, clignotement de PRESS START, sortie sur appui de Start ou à la fin du délai d'inactivité, fondu de sortie. Il SHALL n'utiliser que des features du moteur : `ui_animations`, `play_animation`, `input_commands`, `fade_screen` et `wait_fade` (changement CasaEngine `add-ui-screen-animations`). Le délai d'inactivité SHALL être la fin d'une animation, jamais un minuteur.
+L'écran d'interface généré SHALL rejouer la suite de l'écran titre d'origine : fondu d'entrée, glissements d'entrée, clignotement de PRESS START, sortie sur appui de Start ou à la fin du délai d'inactivité, fondu de sortie. Il SHALL n'utiliser que des features du moteur : `animate` et `wait_animations` (ADR-0334 de CasaEngine) pour l'entrée, `ui_animations`, `play_animation` et `input_commands` (changement CasaEngine `add-ui-screen-animations`) pour le clignotement et la sortie, `fade_screen`, `wait_fade` et `close_screen`. Comme dans le jeu, Start SHALL n'agir qu'une fois l'entrée finie (décision de l'auteur du 2026-12-23, option B). Le délai d'inactivité SHALL être la fin d'une animation, jamais un minuteur.
 
 #### Scenario: Délai d'inactivité
 
 - **WHEN** l'écran titre généré tourne sans aucune entrée
 - **THEN** le fondu de sortie commence après la durée d'inactivité convertie depuis l'exécutable
+
+#### Scenario: Start pendant l'entrée
+
+- **WHEN** le joueur appuie sur Start pendant le fondu d'entrée ou les glissements
+- **THEN** l'écran ne sort pas, et l'entrée continue jusqu'au clignotement
 
 #### Scenario: Appui sur Start
 
