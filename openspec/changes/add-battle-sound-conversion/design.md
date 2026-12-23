@@ -71,6 +71,8 @@ Aujourd'hui le moteur ignore `loop_start_sample` pour un son court : la boucle r
 
 ### 4. Musique : rendu à la conversion
 
+Décision enregistrée : ADR-0010.
+
 Le convertisseur joue la séquence une fois, hors temps réel, et enregistre le résultat. Il utilise :
 
 - un petit séquenceur, dans le convertisseur : notes, programme, volume, position, variation de hauteur, tempo et boucle ;
@@ -130,4 +132,4 @@ Aucune migration : le projet généré est refait à chaque conversion. Pour rev
 
 ## Open Questions
 
-Les trois questions pour l'auteur sont dans la proposition. Les réponses recommandées sont celles que ce design décrit.
+Une seule : la question 4 de la proposition (aigus des bruitages et des voix), ajoutée après la comparaison au jeu. Les trois premières ont leur réponse.

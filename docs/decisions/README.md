@@ -17,3 +17,4 @@ This folder records the architecture decisions of this repository: architecture,
 | ADR-0001 | Split a MonoGame-free PsxFormats library out of PsxTools | Accepted | 2026-12-22 |
 | ADR-0002 | Rebuild the menus as data-driven UI screens, not worlds with cutscenes | Accepted | 2026-12-22 |
 | [ADR-0004](0004-one-game-unit-is-one-world-unit.md) | One game unit is one CasaEngine world unit in battles | Accepted | 2026-12-23 |
+| [ADR-0010](0010-battle-music-is-rendered-to-audio-files.md) | Battle music is rendered to audio files at conversion time | Accepted | 2026-12-23 |
