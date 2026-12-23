@@ -22,7 +22,8 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
   - Fait (2026-12-23) : le tableau du design est complet. Les contrôles 15 et 16 sont sans effet : `ContDataEntry` 0x8007003C sort avant de les appliquer (0x8007010C à 0x80070144). Les quatre états sauvegardés le confirment : la réverbération reste celle de l'initialisation (type 2, profondeur 5) alors que la séquence 8 demande 30.
   - Trouvé en plus dans ces états : les registres sonores donnent la hauteur, le volume et l'enveloppe de chaque voix. Ils servent de référence aux tests.
   - Validation : le tableau du design est complet, et chaque valeur a une seule adresse. Commit : `docs(openspec): …`.
-- [ ] ⏳ 1.2 Ajouter les valeurs du son à `VsExeConstants`, avec le contrôle des instructions.
+- [x] ✅ 1.2 Ajouter les valeurs du son à `VsExeConstants`, avec le contrôle des instructions.
+  - Fait (2026-12-23) dans un fichier à part, `BattleSoundConstants.cs` : d'autres sessions modifient `VsExeConstants.cs`.
   - Validation : build du convertisseur ; `DbzLegendsConverter.Tests` avec le vrai `VS.EXE` et avec une instruction modifiée. Commit : `feat(converter): …`.
 
 ## 2. Lecteurs dans PsxFormats
