@@ -13,6 +13,7 @@ This folder contains documentation for the DBZ Legends decompilation project.
 | [DBZ_LEGENDS_CONVERTER.md](DBZ_LEGENDS_CONVERTER.md) | DBZ Legends to CasaEngine project converter |
 | [STG_TX_FILE_FORMAT.md](STG_TX_FILE_FORMAT.md) | Battle arena image files `STGxTX.B` |
 | [CASAENGINE_BATTLE_STUDY.md](CASAENGINE_BATTLE_STUDY.md) | Battle (VS.EXE) study and proposed slicing for CasaEngine |
+| [BATTLE_SOUND_STUDY.md](BATTLE_SOUND_STUDY.md) | Battle sounds (VS.EXE): banks, playback rates, music, engine mapping |
 
 ## Quick Reference
 

@@ -275,7 +275,7 @@ Corrections apportées à la liste de départ :
 **Fichiers.** `SOUND/BGM.B`, `ATB.B`, `ABTL.B`, `CHSE.B`, `CR.B` (115 Mo, voix), et les pistes audio du CD.
 
 - **CERTAIN** : les fichiers et les fonctions qui les lisent.
-- **INCONNU** : quelle musique joue pendant un combat (piste CD ou séquence), et le numéro de chaque bruitage. Aucun lecteur n'existe.
+- **CERTAIN** : la musique de combat est une séquence de `BGM.B`, pas une piste CD. Formats, fréquences et choix des sons : [`BATTLE_SOUND_STUDY.md`](BATTLE_SOUND_STUDY.md).
 
 **CasaEngine.** `AudioService.PlaySound` et `MusicPlayer`, avec des `.wav` ([M] `Audio/AudioService.cs:663`). Le moteur ne lit pas les séquences musicales PSX. Je propose que le convertisseur produise des `.wav`, sans rien demander au moteur.
 
