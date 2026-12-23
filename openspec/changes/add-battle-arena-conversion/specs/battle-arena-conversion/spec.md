@@ -80,6 +80,12 @@ Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x8
 - **WHEN** on regarde le centre de l'image depuis la caméra d'ouverture
 - **THEN** le pied et le haut du décor sont sur les mêmes lignes que la bande du jeu, placée à 2385 unités du centre, de 28 unités sous le sol à 868 au-dessus
 
+#### Scenario: Horizon courbé, limite provisoire
+
+- **WHEN** on regarde les bords d'une image de 320×240 depuis la caméra d'ouverture
+- **THEN** l'horizon est courbé : le pied du décor est au plus 10 lignes plus bas que dans le jeu, et les montagnes sont décalées de 9 pixels au plus en largeur
+- **AND** cet écart est accepté pour ce morceau seulement ; il est à revoir avec la caméra de combat (morceau 3)
+
 #### Scenario: Tour complet
 
 - **WHEN** la caméra fait un tour complet autour du centre
@@ -110,7 +116,7 @@ Preuve : cible 0x800278F8, inclinaison 0x8002790C, distance 0x8002791C. Niveau :
 #### Scenario: Cadrage
 
 - **WHEN** on compare une image du monde généré à une capture du plan d'ouverture du jeu, au même angle
-- **THEN** l'horizon, le bas des montagnes et l'échelle du sol sont à la même place, à 2 pixels près dans une image de 320×240
+- **THEN** au centre de l'image, l'horizon, le bas des montagnes et l'échelle du sol sont à la même place, à 3 pixels près dans une image de 320×240
 
 ### Requirement: Rotation de la caméra en temps
 

@@ -178,12 +178,13 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
 half a pixel, the backdrop is within 2 pixels in width and its foot within 3 lines at the centre of the picture.
 Halfway up, the backdrop is 3 lines lower than in the game, because the console does not correct the perspective of its
-textures. Known differences, waiting for the author's decision (task 4.2 of the change):
+textures. Known differences:
 
 - the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
-  pixels off in width: the game draws a flat strip that always faces the camera;
+  pixels off in width: the game draws a flat strip that always faces the camera. This is accepted for now and will be
+  reviewed with the battle camera;
 - bright grounds are duller than in the game (43 levels of 255 at the foot of the backdrop on arena 4),
-  because a fog colour component cannot exceed 1;
+  because a fog colour component cannot exceed 1. A CasaEngine change is being studied (task 4.2);
 - the fog is right for the height of the opening camera only.
 
 ## Limits

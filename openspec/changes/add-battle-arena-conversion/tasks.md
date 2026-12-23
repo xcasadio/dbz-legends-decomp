@@ -179,16 +179,21 @@ Commandes :
     étape et compare les lignes d'écran.
   - Les 3 pixels à mi-hauteur viennent de la console, qui étire ses images sans correction de perspective : le calcul
     donne 2,9 lignes à mi-hauteur, 0 au pied et en haut. Ce défaut n'est pas recréé.
-  - Bloqué : deux écarts dépassent la spec et demandent une décision de l'auteur.
+  - Bloqué par la question 1. Les deux écarts trouvés :
     - **Question 1, sol trop terne.** Le jeu éclaircit le sol jusqu'au blanc ; une couleur de brouillard CasaEngine s'arrête
       à 1, donc les sols clairs (arènes 4 à 8 surtout) sont plus ternes. Recommandé : un petit changement OpenSpec dans
       CasaEngine, avec deux réglages courants, présents dans Godot : une intensité de couleur du brouillard au-dessus de 1,
       et une case « sans brouillard » par matériau. Le brouillard deviendrait simple et juste à toute hauteur de caméra.
       Autre choix : garder le rendu actuel.
-    - **Question 2, horizon courbé.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc l'horizon
-      est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop bas près
-      des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Recommandé : l'accepter et l'écrire dans la spec, car le morceau 3 reprendra ce décor. Autre choix :
-      changer de décor dès maintenant.
+      Réponse de l'auteur (2026-12-23) : « OK testes le rendu si c'est une feature moderne ». C'en est une : Godot a
+      `Environment.fog_light_energy` et `BaseMaterial3D.disable_fog`. Le plan est le changement CasaEngine
+      `add-fog-color-intensity` ; un prototype jetable mesure le rendu. La tâche reste ⚠️ jusqu'à l'accord de l'auteur sur
+      ce plan, puis son implémentation dans CasaEngine.
+    - **Question 2, horizon courbé : répondue.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc
+      l'horizon est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop
+      bas près des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Réponse de l'auteur (2026-12-23) :
+      « ok pour l'instant on verra plus tard ». L'écart est écrit dans la spec comme limite provisoire, à revoir avec la
+      caméra de combat (morceau 3).
 
 ## 5. Documentation et fin
 
