@@ -1,0 +1,50 @@
+# Tasks
+
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
+Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt). Branche : `xcasadio/battle-study`.
+
+**Plan approuvé par l'auteur le 2026-12-23**, avec les options recommandées pour ses deux questions.
+
+Commandes :
+
+- `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx`
+- `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx`
+- `dotnet test` sur `DbzLegendsConverter.Tests` et `PsxFormats.Tests`
+
+## 1. Preuves et socle
+
+- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
+- [ ] ⏳ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
+  - quatre captures à des angles connus, pour comparer le cadrage ;
+  - le sens de rotation à l'écran ;
+  - la durée réelle d'un tour ;
+  - le numéro de l'arène choisie, sur trois lancements.
+
+  Garder les captures hors de git. Validation : valeurs notées ici et sens reporté dans le design (décisions 2 et 6). Cette tâche peut se faire pendant la session prévue avant le morceau 3 ; elle ne bloque que la tâche 4.2 et le sens définitif de la tâche 3.4.
+- [ ] ⏳ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit de `origin/main` qui contient les ADR-0321 et 0387 (`5ad7c518a` au moins), avec ses propres sous-modules. Vérifier d'abord si `add-casaengine-project-converter` l'a déjà fait. Validation : les deux builds et tous les tests passent ; l'écran titre généré se charge comme avant.
+
+## 2. Lecture du disque
+
+- [ ] ⏳ 2.1 Écrire `StgTxLoader` dans `PsxFormats` et retirer `PsxTools/StgTxDecoder.cs` (design, décision 1). Validation : tests sur les 8 fichiers (présence et taille des quatre enregistrements utiles, empreinte des images du sol et des montagnes), tests d'un fichier tronqué et d'un type inconnu ; build de `DbzLegendsAnalyser.slnx`.
+- [ ] ⏳ 2.2 Écrire `VsExeConstants` en partageant le contrôle d'instruction de `TitleExeConstants` (design, décision 7). Validation : tests des valeurs du design, d'une instruction modifiée et d'une couleur hors bornes ; tests de `TitleExeConstants` inchangés et verts.
+- [ ] ⏳ 2.3 Ajouter `VS.EXE` et les 8 fichiers `STG/STGxTX.B` aux entrées obligatoires (`ConverterInputs`). Validation : un test par fichier manquant (code de sortie, message, aucun projet partiel).
+
+## 3. Génération
+
+- [ ] ⏳ 3.1 Écrire pour chaque arène l'image du sol, l'image des montagnes en 254×127, leurs `.texture` et leurs matériaux `PointWrap`. Validation : tests des pixels relus, des dimensions et du matériau rechargé par le moteur.
+- [ ] ⏳ 3.2 Générer les `.staticModel` du sol et du cylindre (design, décisions 3 et 4). Validation : tests des dimensions, de la répétition des images, du sens des faces (dessus du sol, intérieur du cylindre) et de l'absence d'image inversée ; relecture par le chargeur du moteur.
+- [ ] ⏳ 3.3 Générer les 8 mondes avec le sol, les montagnes, la couleur de fond et le brouillard (design, décision 5). Validation : tests des mondes relus (références d'assets résolues, couleur, valeurs du brouillard) ; le projet démarre toujours sur l'écran titre.
+- [ ] ⏳ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.
+
+## 4. Vérification
+
+- [ ] ⏳ 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
+- [ ] ⏳ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
+
+## 5. Documentation et fin
+
+- [ ] ⏳ 5.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, sorties, mondes d'arène, façon de les ouvrir), écrire la description du format `STGxTX.B` dans `docs/`, l'indexer dans `docs/README.md`, et enregistrer l'échelle du monde en ADR (skill `adr`). Validation : liens vérifiés, index à jour.
+- [ ] ⏳ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.

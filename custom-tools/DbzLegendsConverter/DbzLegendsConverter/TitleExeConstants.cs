@@ -1,5 +1,3 @@
-using PsxTools;
-
 namespace DbzLegendsConverter;
 
 /// <summary>
@@ -119,5 +117,5 @@ public sealed class TitleExeConstants
     /// <exception cref="InvalidDataException">The file is not a PS-X EXE, an address is outside its text, or an
     /// instruction differs; the message names the constant, its address, the expected and the found bytes.</exception>
     public static TitleExeConstants Read(string titleExePath)
-        => new(ExeConstant.ReadAll(PsxExeFile.Open(titleExePath), titleExePath, Table));
+        => new(PsxExecutable.Open(titleExePath).ReadConstants(Table));
 }

@@ -41,7 +41,7 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 - `DbzLegendsConverter/TitleExeConstants.cs` — the title screen's animation values, read from `TITLE.EXE` and
   checked instruction by instruction.
 - `DbzLegendsConverter/SelectExeConstants.cs`, `BootExeConstants.cs` — the options menu's places, sizes and tables, and
-  the default options, with the same instruction check (`ExeConstant.cs`).
+  the default options, with the same instruction check (`PsxExecutable.cs`).
 - `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
   screens.
 - `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in

@@ -64,8 +64,9 @@ public sealed class BootExeConstants
     /// the value and its address.</exception>
     public static BootExeConstants Read(string bootExePath)
     {
-        PsxExeFile exe = PsxExeFile.Open(bootExePath);
-        IReadOnlyDictionary<string, int> values = ExeConstant.ReadAll(exe, bootExePath, Table);
+        byte[] file = File.ReadAllBytes(bootExePath);
+        IReadOnlyDictionary<string, int> values = PsxExecutable.FromBytes(file, bootExePath).ReadConstants(Table);
+        var exe = new PsxExeFile(file, bootExePath);
 
         CheckStore(exe, bootExePath, "difficulty", DifficultyStoreAddress, register: 0, DifficultyOffset);
         CheckStore(exe, bootExePath, "audio output", AudioStoreAddress, register: 0, AudioOffset);

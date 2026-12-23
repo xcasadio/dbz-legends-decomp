@@ -262,7 +262,7 @@ public class SelectExeConstantsTests
             file[(int)(constant.Address - 0x80020000) + 0x800 + 3] ^= 0x80;
 
             var exception = Assert.Throws<InvalidDataException>(
-                () => ExeConstant.ReadAll(new PsxExeFile(file, "SELECT.EXE"), "SELECT.EXE", new[] { constant }));
+                () => PsxExecutable.FromBytes(file, "SELECT.EXE").ReadConstants(new[] { constant }));
             Assert.Contains($"'{constant.Name}' at 0x{constant.Address:X8}", exception.Message);
         }
     }

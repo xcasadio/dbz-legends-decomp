@@ -338,8 +338,9 @@ public sealed class SelectExeConstants
     /// instruction or a table differs; the message names it.</exception>
     public static SelectExeConstants Read(string selectExePath)
     {
-        PsxExeFile exe = PsxExeFile.Open(selectExePath);
-        return new SelectExeConstants(ExeConstant.ReadAll(exe, selectExePath, Table), exe);
+        byte[] file = File.ReadAllBytes(selectExePath);
+        return new SelectExeConstants(
+            PsxExecutable.FromBytes(file, selectExePath).ReadConstants(Table), new PsxExeFile(file, selectExePath));
     }
 
     private int StepsBelow(int limit)
