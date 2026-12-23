@@ -8,23 +8,26 @@ namespace DbzLegendsGame.Battle;
 /// The fighters of a battle and their rules, without anything to show. Each update reads the orders of everyone, then lets the
 /// time pass, then applies the blows of this moment together.
 /// </summary>
-public sealed class BattleFighters
+public sealed class BattleFighters : IBattleFighters
 {
     private readonly SortedList<int, FighterCombat> _fighters = [];
     private readonly GameplayEventBus _events;
+    private readonly Random _random;
     private readonly List<(CombatState State, HitRequest Hit)> _blows = [];
     private readonly List<(int Fighter, int Other, Vector3 Step)> _crashes = [];
 
-    public BattleFighters(BattleFlightSettings flight, BattleMeleeSettings melee, IBattleSpace space, GameplayEventBus events)
+    public BattleFighters(BattleFlightSettings flight, BattleMeleeSettings melee, IBattleSpace space, GameplayEventBus events, Random random)
     {
         ArgumentNullException.ThrowIfNull(flight);
         ArgumentNullException.ThrowIfNull(melee);
         ArgumentNullException.ThrowIfNull(space);
         ArgumentNullException.ThrowIfNull(events);
+        ArgumentNullException.ThrowIfNull(random);
         FlightSettings = flight;
         Settings = melee;
         Space = space;
         _events = events;
+        _random = random;
         Hits = new HitResolver(this);
     }
 
@@ -60,11 +63,56 @@ public sealed class BattleFighters
     /// <summary>The horizontal direction a fighter looks to.</summary>
     public Vector3 FacingOf(int seat) => Fighter(seat).Facing;
 
+    public FighterHealth HealthOf(int seat) => Fighter(seat).Health;
+
+    public void SetOrderSource(int seat, IFighterOrderSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Fighter(seat).Orders = source;
+    }
+
+    public void SetSuspended(int seat, bool isSuspended) => Fighter(seat).IsSuspended = isSuspended;
+
+    public bool CanChangeTarget(int seat) => Fighter(seat).CanChangeTarget;
+
+    public void SetTarget(int seat, int target)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(target, seat);
+        Fighter(target);
+        Fighter(seat).Target = target;
+    }
+
+    public bool Assist(int seat, int target)
+    {
+        FighterCombat fighter = Fighter(seat), opponent = Fighter(target);
+        if (fighter.IsSuspended || !fighter.State.Allowed(fighter).Contains(FighterAction.LaunchForward) || fighter.State is not FreeState
+            || opponent.Health.IsKnockedOut)
+        {
+            return false;
+        }
+
+        SetTarget(seat, target);
+        FighterAction launch = _random.Next(2) == 0 ? FighterAction.LaunchForward
+            : opponent.Body.IsOnGround ? FighterAction.LaunchUp : FighterAction.LaunchDown;
+        fighter.StartAttack(launch, BlowState.Start.Assist);
+        return true;
+    }
+
+    public void ResetCombos()
+    {
+        foreach (FighterCombat fighter in All)
+            fighter.SetCombo(0);
+    }
+
+    public void RefillKi(int seat) => EnergyOf(seat).SetKi(FlightSettings.MaximumKi);
+
+    public void Place(int seat, Vector3 position) => Fighter(seat).Place(position);
+
     /// <summary>Lets the battle go on for <paramref name="seconds"/>, and asks each body for its movement.</summary>
     public void Update(float seconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
-        FighterCombat[] active = [.. All];
+        FighterCombat[] active = [.. All.Where(fighter => !fighter.IsSuspended)];
         if (active.Length == 0)
             return;
 
@@ -110,7 +158,7 @@ public sealed class BattleFighters
     {
         Vector3 push = Vector3.Normalize(step) * Settings.Reactions.StaggerPushSpeed;
         fighter.Stagger(FighterCondition.HitByStrike, Vector3.Zero, 0);
-        if (other.State is not (KnockedOutState or EscapeState or ReactionState { IsProtected: true }))
+        if (!other.IsSuspended && other.State is not (KnockedOutState or EscapeState or ReactionState { IsProtected: true }))
             other.Stagger(FighterCondition.HitByStrike, push, Settings.Reactions.StaggerPushSeconds);
     }
 }

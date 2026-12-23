@@ -160,11 +160,14 @@ public sealed class MeleeReactionsTests
     {
         MeleeArena arena = new(60, 60);
         arena.Add(1, new Vector3(500, 0, 0), Rival);
+        arena.Fighters.SetTarget(Rival, 1);
         arena.Hold(Rival, new FighterOrders { Guard = true });
         arena.Run(0.1);
 
         arena.Attack(Player, FighterAction.Strike);
         arena.Update();
+
+        Assert.Single(arena.Of<HitLanded>());
     }
 
     [Fact]

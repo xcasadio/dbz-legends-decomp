@@ -17,4 +17,5 @@ public sealed record FighterSetup
 
     /// <summary>The horizontal direction the fighter first looks to.</summary>
     public required Vector3 Facing { get; init; }
+    public IKiBlastVolley? Volley { get; init; }
 }

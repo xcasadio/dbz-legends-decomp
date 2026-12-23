@@ -11,6 +11,8 @@ internal sealed class BlowState : CombatState
     {
         Free,
         Chained,
+        Counter,
+        Assist,
     }
 
     private readonly FighterAction _attack;
@@ -35,6 +37,8 @@ internal sealed class BlowState : CombatState
     public override FighterAction Action => _attack;
     public override bool IsChained => _start == Start.Chained;
 
+    public bool IsCounter => _start == Start.Counter;
+
     /// <summary>The time before the blow can land, or null when it cannot any more.</summary>
     public float? SecondsBeforeHit => _hasTouched || _time >= _data.HitEndSeconds ? null : Math.Max(_data.HitStartSeconds - _time, 0);
 
@@ -45,6 +49,7 @@ internal sealed class BlowState : CombatState
         _time = _start switch
         {
             Start.Free => -_data.WindupSeconds - _data.ApproachSeconds,
+            Start.Counter => -fighter.Settings.CounterApproachSeconds,
             _ => 0,
         };
         _isJoining = _start is not Start.Free;

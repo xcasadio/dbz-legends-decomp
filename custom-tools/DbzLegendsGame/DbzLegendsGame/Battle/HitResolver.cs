@@ -65,7 +65,9 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
 
     /// <summary>No blow reaches the fighter at all.</summary>
     private static bool IsOut(FighterCombat fighter, CombatState state)
-        => state is KnockedOutState or EscapeState;
+        => state is KnockedOutState or EscapeState
+           || fighter.State is KnockedOutState
+           || fighter.IsSuspended;
 
     private static bool Reaches(in HitRequest hit, ReactionState reaction)
         => (reaction.Condition == FighterCondition.HitByRush && IsRush(hit.Attack))

@@ -20,9 +20,12 @@ internal abstract class ReactionState : CombatState
 
     public override FighterActionSet Allowed(FighterCombat fighter)
     {
-        if (Condition is not (FighterCondition.HitByLaunch or FighterCondition.HitByRush))
-            return default;
-        return fighter.Ki >= fighter.Settings.ActionKi ? FighterActionSet.Of(FighterAction.Escape) : default;
+        bool canEscape = Condition is FighterCondition.HitByLaunch or FighterCondition.HitByRush;
+        if (!canEscape)
+            return Condition == FighterCondition.Dizzy ? FighterActionSet.Of(FighterAction.CallAssist) : default;
+        return fighter.Ki >= fighter.Settings.ActionKi
+            ? FighterActionSet.Of(FighterAction.CallAssist, FighterAction.Escape)
+            : FighterActionSet.Of(FighterAction.CallAssist);
     }
 
     public override void Order(FighterCombat fighter, in FighterOrders orders) => fighter.TryStart(orders);

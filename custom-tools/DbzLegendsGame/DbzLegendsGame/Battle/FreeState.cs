@@ -30,8 +30,9 @@ internal sealed class FreeState : CombatState
             FighterAction.Stay, FighterAction.Forward, FighterAction.Back, FighterAction.Charge, FighterAction.Dash,
             FighterAction.Strike, FighterAction.LaunchUp, FighterAction.LaunchDown, FighterAction.LaunchForward,
             FighterAction.Guard,
+            FighterAction.Shoot,
         ];
-        return FighterActionSet.Of(all);
+        return FighterActionSet.Of(fighter.HasVolley ? all : all[..^1]);
     }
 
     public override FighterActionSet Allowed(FighterCombat fighter)

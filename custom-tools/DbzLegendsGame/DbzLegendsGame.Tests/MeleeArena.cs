@@ -18,21 +18,21 @@ internal sealed class MeleeArena : IBattleSpace, IGameplayEventListener
     private readonly Dictionary<int, ArenaBody> _bodies = [];
     private readonly Dictionary<int, Script> _scripts = [];
 
-    public MeleeArena(int rate, float distance, float height = 0, float rivalHeight = 0, bool hasLimits = false)
+    public MeleeArena(int rate, float distance, float height = 0, float rivalHeight = 0, bool hasLimits = false, FakeVolley? volley = null)
     {
         _seconds = 1f / rate;
         _hasLimits = hasLimits;
         GameplayEventBus events = new();
         events.Register(this);
-        Fighters = new BattleFighters(FlightValues.Settings, MeleeValues.Settings, this, events);
-        Add(Player, new Vector3(0, height, 0), Rival);
+        Fighters = new BattleFighters(FlightValues.Settings, MeleeValues.Settings, this, events, new Random(1));
+        Add(Player, new Vector3(0, height, 0), Rival, volley);
         Add(Rival, new Vector3(distance, rivalHeight, 0), Player);
     }
 
     public BattleFighters Fighters { get; }
     public List<IBattleEvent> Events { get; } = [];
 
-    public void Add(int seat, Vector3 position, int target)
+    public void Add(int seat, Vector3 position, int target, IKiBlastVolley? volley = null)
     {
         ArenaBody body = _bodies[seat] = new ArenaBody(position, _hasLimits);
         Script script = _scripts[seat] = new Script();
@@ -40,6 +40,7 @@ internal sealed class MeleeArena : IBattleSpace, IGameplayEventListener
         {
             Flight = FlightValues.First, Melee = MeleeValues.First, Body = body, Orders = script, Target = target, Health = 1600,
             Facing = seat == Player ? Vector3.UnitX : -Vector3.UnitX,
+            Volley = volley,
         });
     }
 
@@ -129,4 +130,31 @@ internal sealed class MeleeArena : IBattleSpace, IGameplayEventListener
             return orders;
         }
     }
+}
+
+/// <summary>A volley that loads in one second and leaves in half a second.</summary>
+internal sealed class FakeVolley : IKiBlastVolley
+{
+    private float _left = 0.5f;
+
+    public float Charge { get; private set; }
+    public int Shots { get; private set; }
+    public bool IsFinished => Shots > 0 && _left <= 0.0001f;
+    public bool IsCancelled { get; private set; }
+
+    public void Start() => (Charge, Shots, _left, IsCancelled) = (0, 0, 0.5f, false);
+
+    public void Update(bool isHeld, float seconds)
+    {
+        if (isHeld)
+        {
+            Charge = Math.Min(Charge + seconds, 1);
+            return;
+        }
+
+        Shots = 5;
+        _left -= seconds;
+    }
+
+    public void Cancel() => IsCancelled = true;
 }

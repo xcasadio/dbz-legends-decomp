@@ -38,7 +38,8 @@ Commandes :
   - Fait : poursuite, chaînes, compteur et étourdissement ; 203 tests réussis, vérifié par la session.
 - [x] ✅ 2.7 Écrire le contre. Validation : tests des trois ripostes et de la fenêtre de 0,25 s. La chance de l'IA et son bonus sont dans `add-fighter-ai`.
   - Fait : trois ripostes ; 221 tests réussis, vérifié par la session.
-- [ ] ⏳ 2.8 Réunir vol, ki, corps à corps et santé dans un combattant, avec la suspension et l'attaque d'assistance. Validation : un combat scripté donne la même liste d'événements aux trois cadences ; les tests du vol passent toujours.
+- [x] ✅ 2.8 Réunir vol, ki, corps à corps et santé dans un combattant, avec la suspension et l'attaque d'assistance. Validation : un combat scripté donne la même liste d'événements aux trois cadences ; les tests du vol passent toujours.
+  - Fait : `BattleFighters` réunit tout, avec suspension, assistance et tirs ; 236 tests réussis, vérifié par la session.
 
 ## 3. Conversion des attaques
 

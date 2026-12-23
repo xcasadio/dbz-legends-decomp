@@ -20,6 +20,9 @@ internal sealed class FighterCombat
     private float _dizziness;
     private float _targetLockLeft;
     private float _comboLeft;
+    private FighterAction? _counter;
+    private float _counterLeft;
+    private bool _isShotHeld;
 
     public FighterCombat(BattleFighters battle, int seat, FighterSetup setup)
     {
@@ -30,7 +33,9 @@ internal sealed class FighterCombat
         Orders = setup.Orders;
         Stats = setup.Melee;
         Flight = new FighterFlight(battle.FlightSettings, setup.Flight, setup.Facing);
+        Volley = setup.Volley;
         Health = new FighterHealth(setup.Health);
+        Health.KnockedOut += Fall;
         _states = new FiniteStateMachine<FighterCombat>(this) { CurrentState = new FreeState() };
         Seen = Snapshot();
     }
@@ -42,6 +47,8 @@ internal sealed class FighterCombat
     public FighterMeleeStats Stats { get; }
     public FighterFlight Flight { get; }
     public FighterHealth Health { get; }
+    public IKiBlastVolley? Volley { get; }
+    public bool IsSuspended { get; set; }
     public int Combo { get; private set; }
 
     public CombatState State => (CombatState)_states.CurrentState;
@@ -63,6 +70,8 @@ internal sealed class FighterCombat
     public Vector3 Facing => Flight.Facing;
     public float Ki => Flight.Energy.Ki;
     public bool IsChained => State.IsChained;
+    public bool HasVolley => Volley is not null;
+    public bool CanChangeTarget => _targetLockLeft <= 0;
 
     /// <summary>The stage stopped the movement that the current action asked for.</summary>
     public bool IsBlocked => _mover == State && Body.IsBlocked;
@@ -90,7 +99,7 @@ internal sealed class FighterCombat
     {
         NoteChange();
         Seen = Snapshot();
-        HoldsOpponent = IsChained;
+        HoldsOpponent = IsChained || State is BlowState { IsCounter: true };
     }
 
     public FighterView View() => new()
@@ -109,17 +118,38 @@ internal sealed class FighterCombat
             if (other.Target != Seat || other == this || other.State is not BlowState blow || blow.SecondsBeforeHit is not { } seconds)
                 continue;
             if (next is null || seconds < next.Value.SecondsBeforeHit)
-                next = new IncomingAttack(other.Seat, blow.Action, seconds, CanCounter: false);
+            {
+                bool canCounter = seconds <= Settings.CounterSeconds && CanCounter(this, State, other, blow.Action);
+                next = new IncomingAttack(other.Seat, blow.Action, seconds, canCounter);
+            }
         }
 
         return next;
     }
 
+    /// <summary>Whether a fighter that does this can counter an attack, when it asks for it in time.</summary>
+    public static bool CanCounter(FighterCombat fighter, CombatState state, FighterCombat attacker, FighterAction attack)
+        => attack is FighterAction.LaunchUp or FighterAction.LaunchDown or FighterAction.LaunchForward
+           && fighter.Target == attacker.Seat
+           && fighter.Ki >= fighter.Settings.ActionKi
+           && state.Condition is not (FighterCondition.Dizzy or FighterCondition.Exhausted or FighterCondition.Defeated)
+           && state is not EscapeState;
+
+    /// <summary>The fighter asked in time for the counter of this attack.</summary>
+    public bool AskedToCounter(FighterAction attack) => _counter == attack && _counterLeft > -CombatState.Rounding;
+
     public void Order(in FighterOrders orders)
     {
+        if (orders.Counter is { } counter)
+        {
+            _counter = counter;
+            _counterLeft = Settings.CounterSeconds;
+        }
+
         State.Order(this, orders);
         // A held order is announced once.
         _isGuardHeld = orders.Guard;
+        _isShotHeld = orders.Shoot;
     }
 
     public void Update(float seconds)
@@ -135,6 +165,7 @@ internal sealed class FighterCombat
     private void FightTime(float seconds)
     {
         _targetLockLeft -= seconds;
+        _counterLeft -= seconds;
         if (IsChained)
         {
             _comboLeft = Settings.Combo.Seconds;
@@ -160,6 +191,8 @@ internal sealed class FighterCombat
             return true;
         }
 
+        if (orders.CallAssist && Accepts(allowed, FighterAction.CallAssist))
+            Publish(new AssistRequested(Time, Seat));
         // The flight starts the dash itself.
         if (orders.Flight.Dash is not null && allowed.Contains(FighterAction.Dash) && (Flight.Energy.HasAura || orders.Flight.Power))
         {
@@ -173,6 +206,12 @@ internal sealed class FighterCombat
         if (orders.Attack is { } attack && Accepts(allowed, attack))
         {
             StartAttack(attack, State is RushState ? BlowState.Start.Chained : BlowState.Start.Free);
+            return true;
+        }
+
+        if (orders.Shoot && Accepts(allowed, FighterAction.Shoot, isNew: !_isShotHeld) && Volley is { } volley)
+        {
+            Start(new ShootState(volley));
             return true;
         }
 
@@ -207,7 +246,12 @@ internal sealed class FighterCombat
             return;
         }
 
-        Spend(Stats.Ki.Of(attack));
+        Spend(start switch
+        {
+            BlowState.Start.Counter => Stats.CounterKi,
+            BlowState.Start.Assist => Stats.AssistKi,
+            _ => Stats.Ki.Of(attack),
+        });
         Start(new BlowState(attack, start));
     }
 
@@ -317,5 +361,23 @@ internal sealed class FighterCombat
             return;
         Combo = combo;
         Publish(new ComboChanged(Time, Seat, combo));
+    }
+
+    /// <summary>Puts the fighter somewhere, free of what it was doing.</summary>
+    public void Place(Vector3 position)
+    {
+        Body.Teleport(position);
+        Motion = FlightMotion.Stop;
+        _dizziness = 0;
+        if (State is not KnockedOutState)
+            BecomeFree();
+    }
+
+    private void Fall()
+    {
+        Flight.Energy.SetAura(false);
+        Flight.Energy.SetKi(0);
+        Publish(new FighterKnockedOut(Time, Seat));
+        React(new KnockedOutState());
     }
 }
