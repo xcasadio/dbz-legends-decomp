@@ -18,7 +18,22 @@ Commandes :
 
 ## 1. Preuves
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, ce que les specs citent d'après la transcription seule : 0x8005CBE0, 0x800596E4, 0x80058120, 0x80058338, 0x8005C048, 0x8005C6E4, 0x8005CF78, 0x800578E0, 0x8005EE5C et les éclairs de 0x80042054. Validation : tableau « adresse, attendu, trouvé » sous cette tâche ; un écart corrige la spec dans le même commit.
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, ce que les specs citent d'après la transcription seule : 0x8005CBE0, 0x800596E4, 0x80058120, 0x80058338, 0x8005C048, 0x8005C6E4, 0x8005CF78, 0x800578E0, 0x8005EE5C et les éclairs de 0x80042054. Validation : tableau « adresse, attendu, trouvé » sous cette tâche ; un écart corrige la spec dans le même commit.
+
+  Relecture du 2026-12-23, dans Ghidra et par désassemblage de `VS.EXE` :
+
+  | Adresse | Attendu | Trouvé |
+  |---|---|---|
+  | 0x8005CBE0 | équipes serrées ; tête n = personnage n | confirmé : la tête du personnage n est à (n − 1) × 0x1000 de `FACE.B`. Les cinq blocs d'`OV_CHR_A.B` (+0x300, +0x2300, +0x4600, +0x6400 et les palettes) ont les tailles utilisées par l'analyseur |
+  | 0x800596E4 | cible = même place ; sinon premier présent (PROBABLE) | place vide : première place adverse, toujours occupée car les équipes sont serrées. **Passe à CERTAIN** |
+  | 0x80058120 | santé 20 puis 1 par pas ; ki direct ; panneaux en 8 et 4 pas | confirmé. **Deux ajouts** : une santé à 0 vide la barre aussitôt ; après une baisse, la barre attend 30 pas avant de remonter |
+  | 0x80058338 | compteur à partir de 2, retournement en 8 pas | confirmé ; le contenu change au 4e pas |
+  | 0x8005C048 | bandeau 8, 64, 8 pas ; places 0 à 6 contre l'IA | confirmé ; il sort plus tôt si une super attaque ou START arrive |
+  | 0x8005C6E4 | limite des couleurs, défilement de 1 à 8 pixels, sortie de 8 pixels par pas | confirmé. **Précision** : pleine, la jauge clignote en entier, une fois par pas |
+  | 0x8005CF78 | gagnant de la jauge = combattant actif de l'équipe favorisée | confirmé : équipe 1 si la valeur est 30000, sinon équipe 2 |
+  | 0x800578E0 | résultat 3, 4 ou 5 | confirmé : équipe 1 → 3 (modes 0 et 1) ou 5 ; équipe 2 → 4 (mode 0) ou 5 |
+  | 0x8005EE5C, 0x8005E1EC | volumes 82 et 54 ; durée en 3e argument (PROBABLE) | volumes confirmés. L'argument est le nombre de mises à jour d'une rampe linéaire : 16 au lancement, 40 jusqu'à 0 au départ d'une super attaque. **Passe à CERTAIN**, sauf la durée d'une mise à jour du son |
+  | 0x80042054, 0x800424B0 | éclair blanc du K.-O. | montée additive de 16 sur 255 par pas, de 2,51 à 3,01 s, jusqu'à 160 ; puis descente en trois pas environ |
 - [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : durée d'un K.-O., visage montré quand on frappe et quand on est touché, cible d'une super attaque. Validation : valeurs notées ici, captures hors de git.
 - [ ] ⏳ 1.3 Corriger `docs/CASAENGINE_BATTLE_STUDY.md` : durée du K.-O., équipe aidée par le multiplicateur, boutons du joueur 2. Validation : relecture ; chaque correction cite son adresse.
 

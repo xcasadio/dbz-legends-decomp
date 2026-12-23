@@ -55,9 +55,9 @@ Preuve : drapeaux 0x88000008 à 0x80062B5C. Niveau : CERTAIN, sauf la fin, choix
 
 ### Requirement: Déroulement d'un K.-O.
 
-Quand la santé d'un combattant arrive à 0, tous les combattants SHALL être suspendus pendant 3,21 secondes. Le vaincu SHALL clignoter de 2,06 à 2,96 secondes, s'éclaircir à partir de 2,41 secondes, puis disparaître. Le combat SHALL ensuite reprendre s'il reste un combattant dans chaque équipe.
+Quand la santé d'un combattant arrive à 0, tous les combattants SHALL être suspendus pendant 3,21 secondes. Le vaincu SHALL clignoter de 2,06 à 2,96 secondes, s'éclaircir à partir de 2,41 secondes, puis disparaître. Un éclair blanc SHALL monter de 2,51 à 3,01 secondes. Le combat SHALL ensuite reprendre s'il reste un combattant dans chaque équipe.
 
-Preuve : 0x8005A688, 0x80056C64 (64 pas ; clignotement de 23 à 5, éclaircissement sous 17). Niveau : CERTAIN.
+Preuve : 0x8005A688, 0x80056C64 (64 pas ; clignotement de 23 à 5, éclaircissement sous 17), 0x80042054 (éclair). Niveau : CERTAIN.
 
 #### Scenario: Même durée à toute cadence
 
@@ -107,6 +107,17 @@ Preuve : 0x8005D6EC ; volumes 54 et 82 sur 127. Niveau : CERTAIN pour le tirage 
 
 - **WHEN** on lance de nombreux combats
 - **THEN** les huit musiques sont jouées, et aucune autre
+
+### Requirement: Changements de volume
+
+Le volume de la musique SHALL monter en 0,80 seconde au lancement, et descendre à 0 en 2 secondes au départ d'une super attaque.
+
+Preuve : rampes de 16 et 40 mises à jour, 0x8005E1EC. Niveau : CERTAIN pour les rampes, PROBABLE pour leur durée en secondes.
+
+#### Scenario: Lancement
+
+- **WHEN** un joueur lance le combat
+- **THEN** le volume passe de 0,18 à 0,42 en 0,80 seconde
 
 ### Requirement: Même combat à toute cadence
 

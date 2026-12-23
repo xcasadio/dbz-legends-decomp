@@ -18,18 +18,23 @@ Preuve : 0x80083E1C, 0x80058120. Niveau : CERTAIN.
 #### Scenario: Combattant vaincu
 
 - **WHEN** un combattant est vaincu
-- **THEN** son panneau sort par le bord de son côté, et ceux du dessous remontent
+- **THEN** son panneau reste pendant le K.-O., puis sort par le bord de son côté, et ceux du dessous remontent
 
 ### Requirement: Santé affichée
 
-La barre de santé SHALL rejoindre la vraie santé : à 399 unités par seconde tant que l'écart atteint 20 unités, puis à 20 unités par seconde. La barre de ki SHALL montrer la valeur réelle sans délai.
+La barre de santé SHALL rejoindre la vraie santé : à 399 unités par seconde tant que l'écart atteint 20 unités, puis à 20 unités par seconde. À 0, elle SHALL se vider aussitôt. La barre de ki SHALL montrer la valeur réelle sans délai.
 
-Preuve : 0x80058120 (20 puis 1 par pas). Niveau : CERTAIN.
+Preuve : 0x80058120 (20 puis 1 par pas), 0x8005A688 (santé à 0). Niveau : CERTAIN.
 
 #### Scenario: Gros coup
 
 - **WHEN** la santé passe de 1600 à 1200
 - **THEN** la barre met environ 1,95 seconde à rejoindre 1200, à 30, 60 et 144 images par seconde
+
+#### Scenario: Combattant vaincu
+
+- **WHEN** la santé tombe de 600 à 0
+- **THEN** la barre est vide aussitôt
 
 ### Requirement: Expression des portraits
 

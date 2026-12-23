@@ -66,7 +66,7 @@ Preuve : 0x80057064. Niveau : CERTAIN.
 
 Chaque combattant SHALL garder sa propre cible, même quand il n'est plus actif. Au départ, il SHALL viser le combattant de même place. Si cette place est vide, il SHALL viser le premier adversaire présent. Contre l'IA, chaque combattant de l'équipe 2 SHALL viser celui de même place, ou le combattant actif adverse si cette place est vide ou vaincue.
 
-Preuve : 0x800596E4, 0x80059758, 0x80055F94, 0x8005769C. Niveau : CERTAIN, sauf le choix du premier adversaire présent au départ (PROBABLE).
+Preuve : 0x800596E4, 0x80059758, 0x80055F94, 0x8005769C. Niveau : CERTAIN.
 
 #### Scenario: Cible gardée
 

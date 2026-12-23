@@ -43,7 +43,7 @@ Adresses de `VS.EXE`. « Ghidra » : décompilation relue en lecture seule le 20
 ## Points non prouvés
 
 - **PROBABLE** : le deuxième dessin de `FACE.B` est celui du combattant touché, le troisième celui de l'attaque. Les bits 0x7F00 et 0x200FF choisissent le dessin (0x80055F94). Le second groupe contient les bits lus pour l'apport d'une attaque (0x8004E108).
-- **PROBABLE** : le troisième argument de `FUN_8005ee5c` est la durée du changement de volume, 16 pas au lancement et 40 au départ d'une super attaque.
+- **PROBABLE** : la rampe de volume avance d'un cran par pas du jeu. Elle compte 16 crans au lancement et 40 au départ d'une super attaque (0x8005E1EC).
 - **INCONNU** : la troisième valeur de départ (10000 sur 20000). Elle n'est ni convertie ni affichée.
 - **INCONNU** : l'usage des dessins « OVER » et « CHAIN ». Ils ne sont pas utilisés.
 - **Aucune annonce trouvée** : ni voix d'arbitre, ni texte de victoire, ni revanche dans le code lu de `VS.EXE`.
