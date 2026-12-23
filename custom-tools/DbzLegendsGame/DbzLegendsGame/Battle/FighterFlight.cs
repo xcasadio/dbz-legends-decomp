@@ -60,6 +60,9 @@ public sealed class FighterFlight
     /// <summary>The state before this one: some animations depend on it.</summary>
     public FlightState PreviousState { get; private set; }
 
+    /// <summary>A dash is not over.</summary>
+    public bool IsDashing => State == FlightState.Dash && !_dash.IsOver;
+
     /// <summary>The horizontal direction of the opponent.</summary>
     public Vector3 Facing { get; private set; }
 
@@ -72,8 +75,7 @@ public sealed class FighterFlight
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
         _situation = situation;
-        if (TryHorizontal(situation.OpponentPosition - situation.Position, out Vector3 facing))
-            Facing = facing;
+        Face(situation.OpponentPosition - situation.Position);
 
         FlightState next = Decide(orders);
         // A dash can follow another one.
@@ -88,6 +90,23 @@ public sealed class FighterFlight
         return Motion;
     }
 
+    /// <summary>Turns the fighter to a direction, unless it is just above or below.</summary>
+    public void Face(Vector3 way)
+    {
+        if (TryHorizontal(way, out Vector3 facing))
+            Facing = facing;
+    }
+
+    /// <summary>Another action takes the place of the flight: a dash does not go on after it.</summary>
+    public void Interrupt()
+    {
+        if (State == FlightState.Idle)
+            return;
+        PreviousState = State;
+        _states.Transition(_all[(int)FlightState.Idle]);
+        Motion = FlightMotion.Stop;
+    }
+
     private FlightState Decide(in FlightOrders orders)
     {
         if (!orders.Back || orders.BackPressed)
@@ -96,7 +115,7 @@ public sealed class FighterFlight
             return FlightState.Exhausted;
 
         bool hadAura = Energy.HasAura;
-        bool isDashing = State == FlightState.Dash && !_dash.IsOver;
+        bool isDashing = IsDashing;
         SwitchAura(orders);
         if (isDashing && !_situation.IsBlocked && (Energy.HasAura || !hadAura))
             return FlightState.Dash;

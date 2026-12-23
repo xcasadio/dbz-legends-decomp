@@ -19,6 +19,8 @@ public static class BattleData
     public const string RulesSchema = "dbz-legends.battle-rules";
     public const string HudSettingsSchema = "dbz-legends.battle-hud-settings";
     public const string ConfigurationSchema = "dbz-legends.battle-configuration";
+    public const string MeleeSettingsSchema = "dbz-legends.battle-melee-settings";
+    public const string FighterMeleeSchema = "dbz-legends.fighter-melee";
     public const string StageSettingsSchema = "dbz-legends.battle-stage-settings";
     public const int Version = 1;
 
@@ -26,6 +28,8 @@ public static class BattleData
     public const string FlightSettingsName = "flight-settings";
     public const string FighterFlightName = "fighter-flight";
     public const string StageSettingsName = "stage-settings";
+    public const string MeleeSettingsName = "melee-settings";
+    public const string FighterMeleeName = "fighter-melee";
 
     private static readonly ConditionalWeakTable<TypedDataSchemaRegistry, object> Registered = new();
 
@@ -46,6 +50,8 @@ public static class BattleData
         schemas.Register<BattleRules>(RulesSchema, Version);
         schemas.Register<BattleHudSettings>(HudSettingsSchema, Version);
         schemas.Register<BattleConfiguration>(ConfigurationSchema, Version);
+        schemas.Register<BattleMeleeSettings>(MeleeSettingsSchema, Version);
+        schemas.Register<FighterMeleeTable>(FighterMeleeSchema, Version);
         schemas.Register<BattleStageSettings>(StageSettingsSchema, Version);
     }
 
