@@ -159,7 +159,7 @@ Commandes :
   - Après la correction du rayon (`d515675`), les 8 arènes ont été reconverties et réaffichées dans le lanceur, sans erreur
     ni avertissement. Le passage dans l'éditeur n'a pas été refait : seules les dimensions du cylindre ont changé.
   - Reste : l'auteur regarde les 8 arènes.
-- [x] ✅ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
+- [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
   - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
 
     | Point comparé | Jeu | CasaEngine | Écart |
@@ -205,8 +205,9 @@ Commandes :
 
       Captures des 8 arènes regardées, avant et après. Dans les arènes 2, 3, 5, 6 et 7, comparées pixel par pixel, le
       décor et le ciel n'ont pas changé. `DbzLegendsConverter.Tests` : 230 sur 230.
-      Le sous-module contient un changement CasaEngine qui n'est pas encore archivé : la tâche est terminée sur demande
-      du coordinateur, et l'archivage reste à faire.
+      **Travail fait** : `8a74bd2` (réglages des arènes), `0092e28` (test de la part de sol cachée) et `c23c0fb`
+      (sous-module). La tâche n'attend plus que l'archivage du changement CasaEngine `add-fog-color-intensity`, puis
+      l'avancée du sous-module sur le commit de `main` qui le contient.
     - **Question ouverte, contraste du sol.** Même sans brouillard, le motif du sol est moins contrasté que dans le jeu
       (12,5 contre 17,2 dans l'arène 1). Non étudié, sur demande de l'auteur.
     - **Question 2, horizon courbé : répondue.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc
