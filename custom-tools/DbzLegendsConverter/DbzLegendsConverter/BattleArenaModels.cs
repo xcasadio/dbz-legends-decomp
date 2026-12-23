@@ -13,8 +13,9 @@ public static class BattleArenaModels
     // 8 segments per view: the radius varies by less than 0.05 % between two vertices.
     private const int SegmentsPerView = 8;
 
-    /// <summary>World units covered by the ground picture: its two cells.</summary>
-    public static float GroundPictureSize(VsExeConstants constants, int cells) => constants.GroundCellSize * cells;
+    /// <summary>World units covered by the ground picture. The game stretches texels 0 to 31 over a cell of 256 units.</summary>
+    public static float GroundPictureSize(VsExeConstants constants, int texels)
+        => (float)constants.GroundCellSize / constants.GroundCellLastTexel * texels;
 
     /// <summary>Times the pair of views goes around the arena.</summary>
     /// <remarks>
@@ -49,10 +50,10 @@ public static class BattleArenaModels
     }
 
     /// <summary>A square at height 0, centred on the arena, which repeats the picture from the origin.</summary>
-    public static StaticModel Ground(VsExeConstants constants, int pictureCells, string name, Guid materialId)
+    public static StaticModel Ground(VsExeConstants constants, int pictureTexels, string name, Guid materialId)
     {
         float edge = MathF.Abs(constants.GroundEdge);
-        float pictureSize = GroundPictureSize(constants, pictureCells);
+        float pictureSize = GroundPictureSize(constants, pictureTexels);
         VertexPositionNormalTexture Vertex(float x, float z)
             => new(new Vector3(x, 0, z), Vector3.UnitY, new Vector2(x, -z) / pictureSize);
 
@@ -65,11 +66,16 @@ public static class BattleArenaModels
     /// A cylinder around the arena, seen from the inside. The first view starts straight ahead of a camera that looks
     /// down -Z and goes to its right.
     /// </summary>
+    /// <remarks>
+    /// The game stretches the rows 0 to 126 between the foot and the top. The last row, which it never draws, is added
+    /// under the ground: the others stay where they are.
+    /// </remarks>
     public static StaticModel Backdrop(VsExeConstants constants, string name, Guid materialId)
     {
         int pairs = BackdropPairsPerTurn(constants);
         int segments = pairs * 2 * SegmentsPerView;
         (float radius, float top) = BackdropPlacement(constants);
+        float bottom = -top / constants.BackdropLastTexel;
 
         var vertices = new VertexPositionNormalTexture[(segments + 1) * 2];
         var indices = new uint[segments * 6];
@@ -80,7 +86,7 @@ public static class BattleArenaModels
             var outward = new Vector3(sin, 0, -cos);
             float u = (float)pairs * i / segments;
             vertices[i * 2] = new(outward * radius + Vector3.UnitY * top, -outward, new Vector2(u, 0));
-            vertices[i * 2 + 1] = new(outward * radius, -outward, new Vector2(u, 1));
+            vertices[i * 2 + 1] = new(outward * radius + Vector3.UnitY * bottom, -outward, new Vector2(u, 1));
         }
 
         for (uint i = 0; i < segments; i++)

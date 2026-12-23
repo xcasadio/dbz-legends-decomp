@@ -31,7 +31,10 @@ public sealed class ConvertedProject : IDisposable
         Arenas = BattleArenaSource.ReadAll(inputs);
         Fighters = FighterSource.ReadAll(inputs, Constants);
         Flight = BattleFlightSource.Read(inputs);
-        ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath), Arenas, Fighters, Constants, Flight, FighterAiConstants.Read(inputs.VsExePath));
+        ModeSelectSource modeSelect = ModeSelectSourceTests.Read();
+        ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
+            modeSelect.Options, BootExeConstants.Read(inputs.BootExePath),
+            MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, Constants, Flight, FighterAiConstants.Read(inputs.VsExePath));
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }
@@ -72,18 +75,52 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void The_ground_picture_only_misses_rows_and_columns_31_and_63(int number)
+    public void The_ground_picture_is_the_whole_stored_picture(int number)
     {
-        PsxImageDecoder.RgbaImage stored = Arena(number).Ground;
         ImageResult png = Png(BattleArenaWriter.GroundName(number));
 
-        int[] kept = Enumerable.Range(0, 64).Where(i => i is not (31 or 63)).ToArray();
-        Assert.Equal((62, 62), (png.Width, png.Height));
-        for (int y = 0; y < 62; y++)
+        Assert.Equal((64, 64), (png.Width, png.Height));
+        Assert.Equal(Arena(number).Ground.Rgba, png.Data);
+    }
+
+    // Why the last row and column are kept: they continue the drawing. Joining two neighbours of a removed line leaves a
+    // bigger step, over the 8 arenas, than the steps on both sides of the kept line.
+    [Fact]
+    public void Removing_the_last_row_or_column_breaks_the_drawing()
+    {
+        double kept = 0, removed = 0;
+        foreach (BattleArenaSource arena in project.Arenas)
         {
-            for (int x = 0; x < 62; x++)
-                Assert.Equal(Pixel(stored.Rgba, 64, kept[x], kept[y]), Pixel(png.Data, 62, x, y));
+            byte[] ground = arena.Ground.Rgba, backdrop = arena.Backdrop.Rgba;
+            for (int i = 0; i < 64; i++)
+            {
+                foreach (int last in new[] { 31, 63 })
+                {
+                    Add(ground, 64, (last - 1, i), (last, i), ((last + 1) % 64, i));
+                    Add(ground, 64, (i, last - 1), (i, last), (i, (last + 1) % 64));
+                }
+            }
+
+            for (int y = 0; y < 128; y++)
+            {
+                Add(backdrop, 128, (126, y), (127, y), (0, y + 128));
+                Add(backdrop, 128, (126, y + 128), (127, y + 128), (0, y));
+            }
         }
+
+        Assert.InRange(kept / 2, 0, removed * 0.8);
+
+        void Add(byte[] rgba, int width, (int X, int Y) before, (int X, int Y) last, (int X, int Y) next)
+        {
+            kept += Step(rgba, width, before, last) + Step(rgba, width, last, next);
+            removed += Step(rgba, width, before, next);
+        }
+    }
+
+    private static int Step(byte[] rgba, int width, (int X, int Y) a, (int X, int Y) b)
+    {
+        byte[] first = Pixel(rgba, width, a.X, a.Y), second = Pixel(rgba, width, b.X, b.Y);
+        return Enumerable.Range(0, 3).Sum(i => Math.Abs(first[i] - second[i]));
     }
 
     [Theory]
@@ -93,13 +130,13 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         PsxImageDecoder.RgbaImage stored = Arena(number).Backdrop;
         ImageResult png = Png(BattleArenaWriter.BackdropName(number));
 
-        Assert.Equal((254, 127), (png.Width, png.Height));
-        for (int y = 0; y < 127; y++)
+        Assert.Equal((256, 128), (png.Width, png.Height));
+        for (int y = 0; y < 128; y++)
         {
-            for (int x = 0; x < 127; x++)
+            for (int x = 0; x < 128; x++)
             {
-                Assert.Equal(Pixel(stored.Rgba, 128, x, y), Pixel(png.Data, 254, x, y));
-                Assert.Equal(Pixel(stored.Rgba, 128, x, y + 128), Pixel(png.Data, 254, x + 127, y));
+                Assert.Equal(Pixel(stored.Rgba, 128, x, y), Pixel(png.Data, 256, x, y));
+                Assert.Equal(Pixel(stored.Rgba, 128, x, y + 128), Pixel(png.Data, 256, x + 128, y));
             }
         }
     }
@@ -161,7 +198,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void The_ground_is_a_square_at_height_0_that_repeats_its_picture_every_512_units(int number)
+    public void The_ground_is_a_square_at_height_0_that_repeats_its_picture_from_the_middle(int number)
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.GroundName(number));
 
@@ -171,11 +208,11 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         {
             Assert.Equal(Vector3.UnitY, vertex.Normal);
             // The game's z is -z here: u follows x and v follows the game's z, from the origin.
-            Assert.Equal(new Vector2(vertex.Position.X, -vertex.Position.Z) / 512, vertex.TextureCoordinate);
+            // A pixel keeps its size in the game: 31 over a cell of 256 units.
+            Vector2 pixels = vertex.TextureCoordinate * Png(BattleArenaWriter.GroundName(number)).Width;
+            Assert.Equal(new Vector2(vertex.Position.X, -vertex.Position.Z) * 31 / 256, pixels, new Near(0.01f));
         });
         Assert.All(Triangles(mesh), triangle => Assert.True(FacesItsNormal(triangle)));
-        // 62 shown pixels over 512 units: 31 pixels over 256.
-        Assert.Equal(62, Png(BattleArenaWriter.GroundName(number)).Width);
     }
 
     [Theory]
@@ -185,8 +222,9 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
         IReadOnlyList<VertexPositionNormalTexture> vertices = mesh.GetVertices();
 
-        Assert.Equal(0, mesh.Min.Y);
+        // The 127 rows that the game draws stand on the ground; the last one is under it.
         Assert.Equal(870.4f, mesh.Max.Y, 0.1f);
+        Assert.Equal(-870.4f / 127, mesh.Min.Y, 0.01f);
         Assert.All(vertices, vertex =>
         {
             var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
@@ -281,51 +319,50 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         Assert.Equal(new Color(164, 213, 255), LoadWorld(1).EnvironmentSettings.BackgroundColor);
     }
 
-    // The fog of the engine (Fog.fxh, linear mode with height attenuation), written again here.
-    private static float FogAmount(FogSettings fog, float eyeHeight, float pointHeight, float distance)
-    {
-        double k = fog.HeightFalloff, eye = eyeHeight - fog.Height, point = pointHeight - fog.Height;
-        // Mean of min(1, exp(-k y)) along the ray, by sampling: independent of the closed form of the converter.
-        double mean = Enumerable.Range(0, 20000)
-            .Average(i => Math.Min(1, Math.Exp(-k * (point + (eye - point) * (i + 0.5) / 20000))));
-        return (float)Math.Clamp((distance * mean - fog.Start) / (fog.End - fog.Start), 0, 1) * fog.MaxOpacity;
-    }
+    // The fog of the engine (Fog.fxh, linear mode without height attenuation), written again here.
+    private static float FogAmount(FogSettings fog, float distance)
+        => Math.Clamp((distance - fog.Start) / (fog.End - fog.Start), 0, 1) * fog.MaxOpacity;
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void The_fog_brightens_the_ground_like_the_game_and_leaves_the_mountains(int number)
+    public void The_fog_brightens_the_ground_like_the_game_at_any_camera_height(int number)
     {
         FogSettings fog = LoadWorld(number).EnvironmentSettings.Fog;
         byte[] ground = Png(BattleArenaWriter.GroundName(number)).Data;
         Vector3 mean = new Vector3(
-            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4]),
-            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4 + 1]),
-            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4 + 2])) / 255;
+            (float)Enumerable.Range(0, 64 * 64).Average(i => ground[i * 4]),
+            (float)Enumerable.Range(0, 64 * 64).Average(i => ground[i * 4 + 1]),
+            (float)Enumerable.Range(0, 64 * 64).Average(i => ground[i * 4 + 2])) / 255;
 
         Assert.Equal(FogMode.Linear, fog.Mode);
-        foreach (float distance in new[] { 1000f, 2000f, 3700f })
+        Assert.False(fog.HeightFalloffEnabled);
+        // 8192 and beyond: the game stops at twice the colour.
+        foreach (float distance in new[] { 0f, 1000f, 2000f, 3700f, 8192f, 20000f })
         {
-            Vector3 shown = Vector3.Lerp(mean, fog.Color, FogAmount(fog, 952.05f, 0, distance));
-            Vector3 game = Vector3.Min(mean * (1 + distance / 8192), Vector3.One);
-            for (int i = 0; i < 3; i++)
-            {
-                (float from, float actual, float expected) = i switch
-                {
-                    0 => (mean.X, shown.X, game.X),
-                    1 => (mean.Y, shown.Y, game.Y),
-                    _ => (mean.Z, shown.Z, game.Z),
-                };
-                // Exact while the doubled colour is a valid fog colour; a brighter component brightens less than in the game.
-                if (from <= 0.5f)
-                    Assert.Equal(expected, actual, 0.001f);
-                else
-                    Assert.InRange(actual, from, expected + 0.001f);
-            }
+            Vector3 shown = Vector3.Lerp(mean, fog.Color * fog.ColorIntensity, FogAmount(fog, distance));
+            Vector3 game = mean * Math.Min(1 + distance / 8192, 2);
+            Assert.Equal(game.X, shown.X, 0.001f);
+            Assert.Equal(game.Y, shown.Y, 0.001f);
+            Assert.Equal(game.Z, shown.Z, 0.001f);
         }
 
-        // The mountains, less than 4000 units away: almost no fog as soon as they leave the ground.
-        Assert.InRange(FogAmount(fog, 952.05f, 3, 4000), 0, 0.03f);
-        Assert.InRange(FogAmount(fog, 952.05f, 100, 4000), 0, 0.001f);
+        // The fog hides a small part of the picture only, so the pattern of the ground stays visible far away.
+        Assert.InRange(FogAmount(fog, 20000), 0, 0.15f);
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Only_the_backdrop_ignores_the_fog(int number)
+    {
+        Assert.False(DisablesFog(BattleArenaWriter.GroundName(number)));
+        Assert.True(DisablesFog(BattleArenaWriter.BackdropName(number)));
+
+        bool DisablesFog(string name)
+        {
+            var material = new MaterialAsset();
+            material.Load(project.Json(BattleArenaWriter.MaterialPath(name)));
+            return material.TryGetPropertyValue("disable_fog", out MaterialValue value) && value.TryGetBoolean(out bool disabled) && disabled;
+        }
     }
 
     [Theory]
@@ -394,6 +431,58 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         Assert.DoesNotContain("arena", settings.ToString());
     }
 
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void Each_arena_uses_the_whole_window_and_the_menus_keep_the_project_display(int number)
+    {
+        JToken declared = project.Json(BattleArenaWriter.WorldPath(BattleArenaWriter.WorldName(number)))["virtual_resolution"]!;
+        Assert.Equal("""{"mode":"Window"}""", declared.ToString(Newtonsoft.Json.Formatting.None));
+        Assert.True(LoadWorld(number).UsesWindowResolution);
+
+        Assert.Null(project.Json(ProjectWriter.WorldRelativePath)["virtual_resolution"]);
+        JToken display = project.Json(ProjectWriter.ProjectFileName)["VirtualResolution"]!;
+        Assert.Equal((320, 240, "IntegerFit"), ((int)display["Width"]!, (int)display["Height"]!, (string)display["Mode"]!));
+    }
+
+    // The camera has a vertical field of view: the height of the picture never changes, a wider window adds the sides.
+    [Theory]
+    [InlineData(960, 720)]
+    [InlineData(1280, 720)]
+    [InlineData(2560, 1080)]
+    public void The_backdrop_and_the_ground_cover_the_width_of_the_window(int width, int height)
+    {
+        var camera = (PerspectiveCameraComponent)EntityOf(1, "camera").RootComponent;
+        double tangent = Math.Tan(camera.FieldOfView / 2), aspect = (double)width / height;
+        Matrix pose = Matrix.CreateFromQuaternion(camera.LocalOrientation) * Matrix.CreateTranslation(camera.LocalPosition);
+        float radius = Mesh(BattleArenaWriter.BackdropName(1)).GetVertices()[0].Position.Length();
+        float top = Mesh(BattleArenaWriter.BackdropName(1)).Max.Y, edge = Mesh(BattleArenaWriter.GroundName(1)).Max.X;
+        radius = MathF.Sqrt(radius * radius - top * top);
+
+        foreach (double x in new[] { -1.0, -0.5, 0, 0.5, 1 })
+        {
+            // From the bottom of the window to its top, the ray meets the ground, then the backdrop, then the sky above it.
+            var seen = Enumerable.Range(0, 101).Select(i =>
+            {
+                double y = -1 + i / 50.0 + 2 * camera.PictureOffset.Y;
+                Vector3 ray = Vector3.TransformNormal(new Vector3((float)(x * tangent * aspect), (float)(y * tangent), -1), pose);
+                Vector3 eye = camera.LocalPosition;
+                float a = ray.X * ray.X + ray.Z * ray.Z, b = eye.X * ray.X + eye.Z * ray.Z, c = eye.X * eye.X + eye.Z * eye.Z - radius * radius;
+                float wall = (-b + MathF.Sqrt(b * b - a * c)) / a;
+                float altitude = eye.Y + ray.Y * wall;
+                if (altitude > top)
+                    return 2;
+                if (altitude >= 0)
+                    return 1;
+                Vector3 ground = eye + ray * (-eye.Y / ray.Y);
+                Assert.InRange(MathF.Max(MathF.Abs(ground.X), MathF.Abs(ground.Z)), 0, edge);
+                Assert.InRange(wall * ray.Length(), 0, camera.FarPlane);
+                return 0;
+            }).ToArray();
+            Assert.Equal(seen.Order(), seen);
+            Assert.Equal([0, 1, 2], seen.Distinct());
+        }
+    }
+
     // The game's own steps, in its axes (y down, z away), for the opening camera at yaw 0.
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
@@ -426,7 +515,10 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         // The first two vertices are straight ahead. The captures of PCSX-Redux show the foot on line 164 or 165.
         Assert.Equal(165.6, StripLine(4), 0.1);
         Assert.Equal(StripLine(-124), CasaLine(mesh.GetVertices()[0].Position), 0.05);
-        Assert.Equal(StripLine(4), CasaLine(mesh.GetVertices()[1].Position), 0.05);
+        VertexPositionNormalTexture[] ahead = [mesh.GetVertices()[0], mesh.GetVertices()[1]];
+        Vector3 foot = Vector3.Lerp(ahead[0].Position, ahead[1].Position, 127f / 128);
+        Assert.Equal(0, foot.Y, 0.01f);
+        Assert.Equal(StripLine(4), CasaLine(foot), 0.05);
     }
 
     private sealed class Near(float tolerance) : IEqualityComparer<Vector2>

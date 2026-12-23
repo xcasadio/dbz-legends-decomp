@@ -63,7 +63,7 @@ Aucune. La capacité `casaengine-project-converter` est encore dans un changemen
 - **Code** : `custom-tools/DbzLegendsAnalyser/PsxFormats/`, `custom-tools/DbzLegendsAnalyser/PsxTools/StgTxDecoder.cs` (retiré), `custom-tools/DbzLegendsConverter/`, et leurs tests.
 - **Entrées du convertisseur** : `VS.EXE` et les 8 fichiers `STG/STGxTX.B` deviennent obligatoires.
 - **Changement de ce dépôt** : s'appuie sur `add-casaengine-project-converter`, encore ouvert. Ses tâches faites suffisent. Les deux changements touchent `Program.cs`, `ConverterInputs.cs`, `ProjectWriter.cs` et le sous-module : ne pas les exécuter en même temps.
-- **CasaEngine** : aucun changement moteur à attendre. Tout ce qui est utilisé est déjà sur `origin/main` (`5ad7c518a`).
+- **CasaEngine** : le changement `add-fog-color-intensity` (branche locale `xcasadio/fog-color-intensity`), ajouté le 2026-12-23 pour l'éclaircissement du sol. Le reste est déjà sur `origin/main` (`5ad7c518a`).
 - **Git** : aucune ressource du jeu n'est commitée. Le projet généré reste ignoré.
 
 ## Questions pour l'auteur

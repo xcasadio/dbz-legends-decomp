@@ -28,11 +28,16 @@ public static class Program
 
         TitleScreenSource titleScreen;
         TitleExeConstants titleConstants;
+        BootExeConstants defaults;
+        OptionsScreenSource options;
+        MenuMusicSource menuMusic;
+        ModeSelectSource modeSelect;
         VsExeConstants battleConstants;
         BattleFlightSource flight;
         FighterAiConstants ai;
         IReadOnlyList<BattleArenaSource> arenas;
         IReadOnlyList<FighterSource> fighters;
+        BattleSoundSource sounds;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -41,6 +46,14 @@ public static class Program
             // checked here so that nothing is written on refusal.
             TitleScreenTimeline.From(titleConstants);
             TitleScreenUiWriter.StartButton(titleConstants);
+
+            defaults = BootExeConstants.Read(inputs.BootExePath);
+            options = OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath));
+            // Checked here too: both executables together give the rows of the button screens.
+            GameInputWriter.ReadRows(options.Constants, defaults);
+            menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
+            modeSelect = ModeSelectSource.Read(inputs.UsagiBPath, options, ModeSelectConstants.Read(inputs.SelectExePath));
+
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
             flight = BattleFlightSource.Read(inputs);
             ai = FighterAiConstants.Read(inputs.VsExePath);
@@ -49,6 +62,7 @@ public static class Program
             fighters = FighterSource.ReadAll(inputs, battleConstants);
             // Written with the preview worlds (add-fighter-sprite-conversion, task 3.4); a bad file is refused already.
             FighterSource.ReadShadow(inputs, battleConstants);
+            sounds = BattleSoundSource.Read(inputs);
         }
         catch (FileNotFoundException exception)
         {
@@ -64,8 +78,14 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.TitleB}: {titleScreen.LoadEntries.Count} load-script entries, {titleScreen.Groups.Count} sprite groups.");
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count + FighterAiConstants.Table.Count} battle constants checked, {flight.Constants.Fighters.Count} fighter speeds and {ai.Profiles.Count} AI profiles read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
+        Console.WriteLine($"{ConverterInputs.VsExe}: {BattleSoundConstants.Table.Count} battle sound constants checked; {sounds.Sounds.Count} sounds and {sounds.Music.Count} sequences read.");
+        Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
+        Console.WriteLine($"{ConverterInputs.UsagiB}: {modeSelect.Images.Count} images, {modeSelect.Sprites.Count} sprites of the mode menu.");
+        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count + ModeSelectConstants.Table.Count} constants checked.");
+        Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, arenas, fighters, battleConstants, flight, ai);
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
+            arenas, fighters, battleConstants, flight, ai, sounds);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

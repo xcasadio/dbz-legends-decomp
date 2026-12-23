@@ -1,0 +1,75 @@
+# Proposal
+
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
+## Décisions de l'auteur (2026-12-23)
+
+L'auteur a répondu « OK partout » : l'option A est retenue pour les dix questions.
+
+| N° | Sujet | Décision |
+|---|---|---|
+| Q1 | Ligne 設定 | Elle reste. セーブ écrit, ロード revient à ce qui est enregistré, et les réglages sont relus au démarrage. |
+| Q2 | Déblocages et progression | Séparés des réglages. Ils iront dans une sauvegarde de partie, avec un autre changement. ロード ne rend donc plus les déblocages. |
+| Q3 | Logique des réglages | Dans CasaEngine, par des features génériques. Le projet généré reste sans DLL de jeu. |
+| Q4 | Écran des touches | La manette seulement : les 11 boutons du jeu, l'échange, et une ligne « valeurs par défaut » ajoutée. Le clavier reste fixe. |
+| Q5 | モノラル | Passe vraiment le son en mono, tout de suite, par un réglage du mixeur du moteur. |
+| Q6 | Test sonore | Dans un changement à part. D'ici là, Rond sur 音楽 ne fait rien. |
+| Q7 | Messages | セーブ中 (0,5 s), ロード中 (0,25 s), pas de fichier, échec de sauvegarde, échec de chargement (ロードに失敗しました). Ni confirmation avant d'écraser, ni message de réussite. |
+| Q8 | Langue | Les images japonaises du jeu. |
+| Q9 | Accès provisoire | La sortie de l'écran titre ouvre Options, et Croix ramène au titre, jusqu'au changement du menu de mode. |
+| Q10 | Mesures | Faites dans PCSX-Redux (étude, §1.4 et §1.6). |
+| Q11 | Texte de la ligne « valeurs par défaut » | 初期設定 : 初期 en Yuji Boku (police libre, SIL OFL 1.1), 設定 et le cadre pris au libellé 操作設定 du jeu. Variante approuvée sur image le 2026-12-23. |
+| Q12 | Manette 2 dans les menus | Les manettes 1 et 2 pilotent les menus. Le projet les déclare avec la clé `UIGamePads`, apportée par le changement CasaEngine `add-ui-input-for-every-gamepad` (approuvé, option A partout). D'ici là, la manette 1 seule. |
+| Q13 | Musique du menu | Jouée plus tard, dans le menu de choix du mode. Aucun ajout au moteur. |
+| Q14 | Sortie d'Options | Le petit saut des deux dernières lignes reste, comme dans le jeu. |
+
+## Why
+
+Le projet CasaEngine généré n'a aujourd'hui que l'écran titre. Le menu Options est l'écran suivant le plus simple à isoler, et il apporte deux bases dont le reste du jeu a besoin : des réglages que le joueur retrouve, et des touches qu'il choisit.
+
+## What Changes
+
+**Périmètre**
+- Le convertisseur génère l'écran Options : quatre lignes, images japonaises, animations d'entrée et de sortie, musique en boucle.
+- Le convertisseur génère l'écran de réglage des touches, pour les joueurs 1 et 2, avec une ligne « valeurs par défaut » que le jeu n'a pas.
+- Le projet déclare ses réglages (son, difficulté, touches) avec les valeurs par défaut du jeu. Le joueur peut les enregistrer et les recharger ; ils sont relus au démarrage.
+- Les messages de sauvegarde et de chargement reprennent les images du jeu.
+- Le lecteur de `SUB/USAGI.B` passe du viewer à `PsxFormats`, sans être copié.
+
+**Hors périmètre**
+- Les autres écrans du menu principal, sauf un lien provisoire pour entrer dans Options (Q9).
+- Le combat : la difficulté et les touches sont enregistrées et lisibles, mais rien ne les lit encore.
+- La progression des modes histoire et SP (Q2) et le test sonore (Q6).
+- La carte mémoire PSX : ni son format, ni ses blocs, ni son formatage, ni l'import de fichiers existants.
+
+**Faits et hypothèses**
+- Les faits sont dans [`docs/OPTIONS_AND_SAVE_STUDY.md`](../../../docs/OPTIONS_AND_SAVE_STUDY.md), avec preuve et niveau.
+- La cadence des écrans et la piste de musique sont mesurées (tâche 1.2). Aucune hypothèse ne reste pour ce changement.
+
+## Capabilities
+
+### New Capabilities
+
+- `options-menu` : l'écran Options et l'écran des touches générés dans le projet CasaEngine.
+- `player-settings-save` : les réglages du joueur, leurs défauts, leur enregistrement et leur chargement.
+
+### Modified Capabilities
+
+Aucune.
+
+## Impact
+
+- **Convertisseur** : `custom-tools/DbzLegendsConverter` et ses tests, `docs/DBZ_LEGENDS_CONVERTER.md`.
+- **Lecteurs** : `custom-tools/DbzLegendsAnalyser/PsxFormats` et le viewer `USAGI_B_View.cs`.
+- **Entrées du convertisseur** : `SELECT.EXE`, `SLPS_003.55`, `SUB/USAGI.B` et une piste de `tracks/` s'ajoutent. Rien de `data/` n'est commité ; le projet généré reste ignoré par git.
+- **Dépendance dans ce dépôt** : tâche 4.3 de `add-casaengine-project-converter` (écran titre animé).
+- **Dépendances CasaEngine** : `add-ui-animation-document-writer` (archivé), et quatre changements **rédigés, en attente de l'accord de l'auteur** (branche `xcasadio/options-engine-plans` de CasaEngine). La tâche qui en dépend reste ⚠️ jusqu'à leur archivage.
+
+| Changement CasaEngine | Résumé |
+|---|---|
+| `add-user-settings` | Réglages du joueur déclarés par le projet, avec défaut et valeurs permises, enregistrés à part des parties. |
+| `add-ui-screen-settings-binding` | Sélecteur lié à un réglage, options et commandes sous condition (manette branchée), actions « enregistrer » et « recharger » avec une commande par résultat ; dernière ligne choisie retrouvée pendant la session. |
+| `add-runtime-input-rebinding` | Touches du joueur au-dessus d'un `.buttonsMapping`, par joueur, avec échange et retour aux défauts ; écran de touches décrit en données. |
+| `add-audio-mono-output` | Repli de la sortie audio en mono, par un réglage du mixeur. |

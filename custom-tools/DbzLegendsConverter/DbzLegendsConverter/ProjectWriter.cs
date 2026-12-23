@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework;
 
 namespace DbzLegendsConverter;
 
-/// <summary>Writes the whole CasaEngine project: the title screen, the empty world it opens over, the battle arenas, the fighters, the gameplay assembly, the catalog and the project file.</summary>
+/// <summary>Writes the whole CasaEngine project: the title screen, the empty world it opens over, the battle arenas, the fighters, the battle sounds, the gameplay assembly, the catalog and the project file.</summary>
 public static class ProjectWriter
 {
     public const string ProjectName = "DbzLegends";
@@ -17,9 +17,11 @@ public static class ProjectWriter
     public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
+    /// <param name="sounds">The battle sounds; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
+        OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
-        BattleFlightSource flight, FighterAiConstants ai)
+        BattleFlightSource flight, FighterAiConstants ai, BattleSoundSource? sounds = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -30,12 +32,22 @@ public static class ProjectWriter
         try
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
-            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants);
+            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, MainMenuWriter.WorldRelativePath, options.Motion);
+            OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
+            OptionsScreenUiWriter.Write(options, ModeSelectUiWriter.ReturnScreenName);
+            OptionsMessages.WriteScreens(options);
+            ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
+            MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, MenuMusicWriter.Write(menuMusic));
+            ButtonScreenUiWriter.Write(options, defaults);
+            GameInputWriter.Write(options.Constants, defaults);
+            PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
             BattleArenaWriter.Write(arenas, battleConstants);
             FighterWriter.Write(fighters, battleConstants);
             BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
             FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
+            if (sounds is not null)
+                BattleSoundWriter.Write(sounds);
             EditorAssetCatalogService.Save();
 
             GameplayAssembly.CopyTo(fullOutput);
@@ -49,6 +61,10 @@ public static class ProjectWriter
                 FirstWorldLoaded = WorldRelativePath,
                 FirstScreenName = TitleScreenUiWriter.ScreenName,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,
+                // Both players choose in the menus (author, 2026-12-23).
+                UIGamePads = UIGamePadSelection.Of(PlayerIndex.One, PlayerIndex.Two),
+                PlayerInputMapping = GameInputWriter.AssetName,
+                UserSettings = PlayerSettingsWriter.AssetName,
                 AllowUserResizing = true,
                 IsFixedTimeStep = false,
                 IsMouseVisible = true,

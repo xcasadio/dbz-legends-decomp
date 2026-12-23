@@ -23,6 +23,6 @@ Le reste de l'écran :
 セーブ中 (sēbu-chū) — « Sauvegarde en cours », l'overlay de votre capture. Le suffixe 中 marque l'action en cours
 ロード中 (rōdo-chū) — « Chargement en cours », son pendant
 
-Et pour situer, les trois entrées du menu précédent : モードセレクト « Mode Select », Zキャンペーン « Campagne Z », VSバトル « Combat VS ».
+Et pour situer, le menu précédent a pour titre モードセレクト « Mode Select », et pour entrées Zキャンペーン « Campagne Z », VSバトル « Combat VS » et オプション « Options ».
 
 Une remarque de méthode : la ligne 1 étant Difficulté avec trois valeurs, ça recoupe indépendamment ce que le code disait — DAT_801ff01c cycle sur 0..2, et les trois boîtes ont des largeurs différentes (w = {64, 56, 56}), ce qui colle à ノーマル plus large que スーパー et ポタラ.
