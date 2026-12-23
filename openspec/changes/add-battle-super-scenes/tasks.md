@@ -1,0 +1,71 @@
+# Tasks
+
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
+Une tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. Icônes : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (raison écrite sous la tâche).
+
+**Aucun code avant le feu vert du coordinateur.** Peuvent alors commencer sans attendre : 1.1 à 1.3, 2.1 à 2.4, 3.1 et 3.2.
+
+Commandes (`-m:4`, machine partagée) :
+
+- `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx -m:4`
+- `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx -m:4`
+- `dotnet test custom-tools/DbzLegendsAnalyser/PsxFormats.Tests/PsxFormats.Tests.csproj -m:4`
+- `dotnet test custom-tools/DbzLegendsConverter/DbzLegendsConverter.Tests/DbzLegendsConverter.Tests.csproj -m:4`
+- `dotnet test custom-tools/DbzLegendsGame/DbzLegendsGame.Tests/DbzLegendsGame.Tests.csproj -m:4`
+
+Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-legends-decomp/data`. Lancer d'abord les tests ciblés avec `--filter`.
+
+## 1. Preuves et lecture
+
+- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et tables citées par les specs. Validation : tableau « adresse, attendu, trouvé » ici ; un écart passe la tâche en ⚠️.
+- [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock`, sans point de sauvegarde : cadence et durée de `CH_01`, puis caméra et combattants à chaque pas pour `CH_01`, `CH_03`, `CH_07` et `CH_32_2` ; décor visible ; effet du champ +0x162. Validation : résumé noté ici, relevés et captures hors de Git.
+- [ ] ⏳ 1.3 Passer `ChBinLoader` dans `PsxFormats`, sans limite de lecture, et ajouter `SceneCommandReader`. Validation : builds de l'analyseur et du convertisseur ; tests : 50 scènes lues, comptes égaux à ceux du décodeur Python ; `CH_BIN_View` montre les mêmes maillages.
+
+## 2. Évaluation des scènes
+
+- [ ] ⏳ 2.1 Ajouter à `VsExeConstants` les tables de scènes, de dégâts, de musique et de places, avec le contrôle des instructions, puis écrire `Battle/super-scenes.typeddata`. Validation : tests sur les personnages 1, 2 et 36, et refus d'un exécutable modifié.
+- [ ] ⏳ 2.2 Écrire `SceneEvaluator` pour les 30 commandes de `CH_01`. Validation : `CH_01` et `CH_25` vont au bout avec 0, 1 et 2 coéquipiers ; caméra et combattants de `CH_01` égaux au relevé de 1.2, dans la tolérance.
+- [ ] ⏳ 2.3 Ajouter les 16 autres commandes, dans l'ordre `CH_03`, `CH_07`, `CH_06`, `CH_16`, `CH_23`, `CH_32_2`. Validation : les 50 scènes se terminent ; comparaison au relevé pour `CH_03`, `CH_07` et `CH_32_2` ; liste des séquences d'images pour A et des effets pour B, notée ici.
+- [ ] ⏳ 2.4 Simplifier les relevés en clés, et compter ce qui ne se réduit pas à une couleur ou à une échelle par élément. Validation : test des tolérances sur les 50 scènes ; tableau des clés, éléments et tailles ; conclusion écrite sur le manque 5.
+- [ ] ⏳ 2.5 Écrire l'ADR « Super attack scenes are baked to timelines at conversion time », avec le skill `adr` et le premier numéro libre sur toutes les branches. Validation : index à jour.
+
+## 3. Première scène complète : CH_01
+
+- [ ] ⏳ 3.1 Écrire `SuperSceneSelector` et `SuperSceneOutcome`. Validation : tests du tour de rôle, du personnage 36, des dégâts, du coup fatal, du ki et des places.
+- [ ] ⏳ 3.2 Écrire les modèles et les planches de `CH_01`, avec leurs modes de transparence. Validation : test de conversion ; modèles et textures ouverts dans l'éditeur.
+- [ ] ⚠️ 3.3 Écrire la cinématique, la caméra et les effets de `CH_01`. Validation : validateur du moteur sans message ; test des assets cités ; scène vue dans l'éditeur.
+  - Attend `add-cutscene-sprite-animations`, `add-cutscene-transform-tracks` et `add-effect-mesh-uv-tracks` dans le moteur. Aucun n'existe encore.
+- [ ] ⚠️ 3.4 Écrire `SuperScenePlayer` et le monde d'essai : fondus, figurants, passage par START, scène absente. Validation : tests du résultat appliqué une seule fois, scène vue, passée et absente ; durée et état final égaux à 30, 60 et 144 images par seconde ; temps d'image mesuré.
+  - Attend 3.3.
+- [ ] ⚠️ 3.5 Ajouter les sons, les répliques et la musique de `CH_01`. Validation : test des sons cités ; écoute ; plus aucun son après le passage.
+  - Attend la fusion de `add-battle-sound-conversion`.
+- [ ] ⚠️ 3.6 Faire la planche de comparaison de `CH_01` : huit images du jeu et de CasaEngine. Validation : planche hors de Git, écarts notés ici et corrigés ou justifiés.
+  - Attend 3.4.
+
+## 4. Les 49 autres scènes
+
+Chaque groupe suit la même validation : contrôle automatique de la décision 8, planche par scène, écarts notés ici.
+
+- [ ] ⚠️ 4.1 Scènes à coéquipiers déplacés : `CH_03`, `CH_11`, `CH_18`, `CH_28`, `CH_32_2`, `CH_32_3`, `CH_37`, `CH_45`.
+  - Attend la fin du groupe 3, et `add-cutscene-sound-fades` pour les volumes.
+- [ ] ⚠️ 4.2 Scènes à sommets déplacés qui restent : `CH_04`, `CH_06`, `CH_10`, `CH_26`, `CH_29`, `CH_31`, `CH_36`, `CH_38`, `CH_44`, `CH_49`.
+  - Attend 4.1, et `add-effect-mesh-vertex-tracks` si la tâche 2.4 le confirme.
+- [ ] ⚠️ 4.3 Autres scènes de `CH_BIN1`.
+  - Attend 4.1.
+- [ ] ⚠️ 4.4 Autres scènes de `CH_BIN2`.
+  - Attend 4.1.
+- [ ] ⚠️ 4.5 Remplacer les effets sautés par ceux de B dans les 26 scènes concernées. Validation : plus aucun avertissement d'effet absent.
+  - Attend `add-fighter-ki-attacks`.
+- [ ] ⚠️ 4.6 Brancher les séquences d'images hors vol. Validation : aucune séquence demandée n'est absente, pour les 36 archives.
+  - Attend `add-fighter-melee-combat`.
+
+## 5. Dans le combat
+
+- [ ] ⚠️ 5.1 Relier `SuperScenePlayer` à la demande et à la fin de scène de E, et supprimer la pause d'une seconde qui le remplaçait. Validation : test d'un combat complet, avec et sans K.-O. de la cible, scène vue et passée, pour les deux équipes.
+  - Attend `add-battle-teams-and-hud`. Correspond à sa tâche 6.1 : une seule des deux est à faire.
+- [ ] ⏳ 5.2 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`, `docs/structure-ch-bin-files.md` et la fiche 4.12 de l'étude. Validation : relecture.
+- [ ] ⚠️ 5.3 Conversion complète, puis essai de l'auteur : les 38 personnages, et le passage par START (M2). Validation : avis de l'auteur noté ici.
+  - Attend tout ce qui précède.
