@@ -79,7 +79,7 @@ public sealed class FighterWorldTests(ConvertedProject project) : IClassFixture<
 
     [Fact]
     public void Each_animation_has_one_set_of_directions()
-        => Assert.Equal(36 * 10, project.Files.Values.Count(file => file.EndsWith(".directionalAnim2d")));
+        => Assert.Equal(36 * 24, project.Files.Values.Count(file => file.EndsWith(".directionalAnim2d")));
 
     [Theory]
     [MemberData(nameof(Worlds))]

@@ -34,7 +34,8 @@ public sealed class ConvertedProject : IDisposable
         ModeSelectSource modeSelect = ModeSelectSourceTests.Read();
         ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath),
-            MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, FighterSource.ReadShadow(inputs, Constants), Constants, Flight);
+            MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, FighterSource.ReadShadow(inputs, Constants), Constants, Flight,
+            melee: BattleMeleeSource.Read(inputs.VsExePath, Constants.FramesPerSecond));
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }

@@ -41,10 +41,19 @@ public sealed record FighterMeleeStats : IJsonOnDeserialized
     public required float CounterGauge { get; init; }
     public required float AuraCounterGauge { get; init; }
 
+    /// <summary>The bank of the voices of the fighter, from 1, or 0 when it has none. See <see cref="VoiceSoundName"/>.</summary>
+    public int VoiceBank { get; init; }
+
+    /// <summary>The name of the sound of a shout, or null without a bank.</summary>
+    /// <param name="number">The number in the event of the animation (<see cref="Contracts.FighterAnimationEvents.VoiceNumber"/>).</param>
+    public string? VoiceSoundName(int number) => VoiceBank > 0 ? $"fighter-bank-{VoiceBank:D2}-tone-{number + 1}" : null;
+
     void IJsonOnDeserialized.OnDeserialized()
     {
         if (Number <= 0)
             throw new JsonException($"{Number} is not the number of a fighter.");
+        if (VoiceBank < 0)
+            throw new JsonException($"The fighter {Number} has the voice bank {VoiceBank}.");
         if (!Ki.AreAll(IsValid) || !Gauge.AreAll(IsValid) || !AuraGauge.AreAll(IsValid)
             || !IsValid(CounterKi) || !IsValid(EscapeKi) || !IsValid(AssistKi) || !IsValid(CounterGauge) || !IsValid(AuraCounterGauge))
         {

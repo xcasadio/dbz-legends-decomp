@@ -68,7 +68,7 @@ public static class BattleFlightDataWriter
         Save(schemas, FightersPath, BattleData.FighterFlightSchema, Fighters(constants, stepsPerSecond), stepsPerSecond);
     }
 
-    private static void Save<T>(TypedDataSchemaRegistry schemas, string path, string schema, T data, double stepsPerSecond) where T : class
+    internal static void Save<T>(TypedDataSchemaRegistry schemas, string path, string schema, T data, double stepsPerSecond) where T : class
     {
         var provenance = new JObject { ["source"] = ConverterInputs.VsExe, ["steps_per_second"] = stepsPerSecond };
         TypedDataAsset asset = TypedDataAssetSerializer.Create(schemas, Ids.For("data:" + path), schema, BattleData.Version, data, provenance);

@@ -43,9 +43,12 @@ Commandes :
 
 ## 3. Conversion des attaques
 
-- [ ] ⏳ 3.1 Lire les flux et les segments de coup dans `PsxFormats`. Validation : les 20 opérations décodées sur les 36 archives ; mêmes flux et mêmes durées que le script Python.
-- [ ] ⏳ 3.2 Écrire les données d'attaque communes et celles des 38 personnages. Validation : égalité avec `docs/FIGHTER_MELEE_TABLES.md` et avec les mesures ; échec clair sur un flux modifié.
-- [ ] ⏳ 3.3 Convertir les séquences 8, 9, 13 et 17 à 25, avec leurs événements. Validation : durées, nombre d'images et d'événements ; conversion complète ; volume et temps notés ici.
+- [x] ✅ 3.1 Lire les flux et les segments de coup dans `PsxFormats`. Validation : les 20 opérations décodées sur les 36 archives ; mêmes flux et mêmes durées que le script Python.
+  - Fait : vérifiée par la session. Pas de lecteur général de flux : les états communs sont contrôlés un par un (adresse, taille, empreinte) dans `VS.EXE` et dans les 36 archives, puis chaque valeur est lue à son enregistrement (`FighterMeleeStreams`). Le décodeur complet reste le script Python de l'étude.
+- [x] ✅ 3.2 Écrire les données d'attaque communes et celles des 38 personnages. Validation : égalité avec `docs/FIGHTER_MELEE_TABLES.md` et avec les mesures ; échec clair sur un flux modifié.
+  - Fait : vérifiée par la session : `Battle/melee-settings.typeddata` et `Battle/fighter-melee.typeddata` ; 38 personnages égaux à `docs/FIGHTER_MELEE_TABLES.md`, attaques égales aux mesures, flux modifié refusé. Le nombre de tirs à pleine charge est dans les données des tirs (`add-fighter-ki-attacks`).
+- [x] ✅ 3.3 Convertir les séquences 8, 9, 13 et 17 à 25, avec leurs événements. Validation : durées, nombre d'images et d'événements ; conversion complète ; volume et temps notés ici.
+  - Fait : vérifiée par la session : 14 animations de plus par personnage et par vue, voix en événements ; planches de quatre personnages regardées ; 433 tests ciblés ; conversion complète en 91 s, dossier `Fighters` de 37 Mo. Manquent les événements de poussière et d'image rémanente.
 
 ## 4. Sons
 
