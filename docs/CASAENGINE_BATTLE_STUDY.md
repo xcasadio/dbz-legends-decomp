@@ -110,6 +110,10 @@ Corrections apportées à la liste de départ :
 - Une valeur supérieure ou égale à 0x80000000 est une adresse dans VS.EXE : beaucoup de séquences sont communes à tous les personnages. **Le convertisseur a donc besoin de VS.EXE en plus des archives.**
 - Une durée `d` tient l'image pendant `d + 1` pas.
 
+**Durées par angle.** Sur 936 suites comparées (26 par fichier), 934 ont les mêmes durées dans les 5 angles. Les deux autres sont dans `BU.B` (suites 8 et 9) : la première image y dure 0 dans deux angles.
+
+**Choix de l'angle** (0x80045AF0, table 0x80082E24) : secteurs de 45° centrés, 5 images et 3 en miroir, sans marge entre deux secteurs. Niveau : CERTAIN.
+
 **Contrôle fait pour cette étude.** Un script jetable, hors dépôt, a lu les 26 premières séquences des 5 vues dans les 36 fichiers :
 
 - 8 679 couples groupe et image distincts, aucune erreur de lecture ;
@@ -250,12 +254,17 @@ Corrections apportées à la liste de départ :
 | Choix | `rand() & 7` au démarrage (0x800623F4) | CERTAIN |
 | Même arène à chaque lancement | `srand` est appelé une fois (0x800621AC), sans argument fixé par `main` et sans source de hasard visible ; `rand` est ensuite appelé pour l'arène (0x800623EC) | PROBABLE |
 | Numéro de cette arène | À mesurer dans l'émulateur | INCONNU |
-| Sol | 23 × 23 cases de 256 unités, qui se répètent sous la caméra et s'assombrissent avec la distance | CERTAIN |
-| Montagnes | 8 images en bande, qui défilent avec l'angle de la caméra | CERTAIN |
+| Sol | 23 × 23 cases de 256 unités, qui se répètent sous la caméra. L'image de 64×64 pixels couvre 512 unités | CERTAIN |
+| Lumière du sol | Le sol **s'éclaircit** avec la distance, comme une brume : couleur × (1 + profondeur / 8192) environ, au plus × 2 (0x80041888 à 0x80041990) | CERTAIN |
+| Montagnes | 2 images de 128×128 qui alternent sur 8 panneaux, agrandies 7 fois en largeur et en hauteur, à 2520 unités. La bande défile avec l'angle de la caméra : 8 répétitions de la paire par tour. Elles prennent la lumière du sol le plus lointain | CERTAIN |
+| Ciel | Une couleur unie par arène (table 0x80082C30) ; les nuages lointains sont peints dans l'image des montagnes | CERTAIN |
+| Caméra d'ouverture | Vise un point à 352 unités du sol, à 1568 unités, inclinée de 22,5° ; un tour en 34,2 s (0x800278F8 à 0x80027964) | CERTAIN pour les valeurs, PROBABLE pour la durée du tour (cadence visée) |
 | Nuages | 80 images. Le test à 0x80041090 est non signé : elles sont dessinées si la hauteur de caméra vaut 1000 ou plus, **ou est négative**. Elles sont donc absentes du plan d'ouverture (hauteur 0x160) | CERTAIN |
 | Objets cassables (`STGxMD.B`) | Aucun appel connu dans VS.EXE ; ils servent dans GAME.EXE | PROBABLE |
 
-**CasaEngine.** Sol en `.staticModel` avec un matériau, assombrissement par le brouillard du monde (`docs/engine/fog.md`), montagnes en maillage de fond. Les nuages n'apparaissent pas dans le plan d'ouverture : ils peuvent attendre la caméra de combat (morceau 3).
+**CasaEngine.** Sol en `.staticModel` avec un matériau, éclaircissement au loin par le brouillard du monde (`docs/engine/fog.md`), montagnes en cylindre fixe autour de l'arène. Les nuages n'apparaissent pas dans le plan d'ouverture : ils peuvent attendre la caméra de combat (morceau 3).
+
+**Relecture du 2026-12-23.** Ghidra ne répondait pas. Les valeurs de cette fiche ont été relues dans les instructions de `VS.EXE`, et les 8 fichiers `STGxTX.B` ont été décodés : sol et montagnes sont corrects. Deux erreurs de la première version sont corrigées : le sol ne s'assombrit pas, et les montagnes ne sont pas 8 images différentes. Dans `STG3TX.B`, `STG4TX.B` et `STG6TX.B`, une image au moins, qui n'est ni le sol ni les montagnes, n'a pas la taille annoncée : cause INCONNUE.
 
 ### 4.11 Sons et musique
 
@@ -302,7 +311,7 @@ Le convertisseur ne produit aujourd'hui que l'écran titre (`docs/DBZ_LEGENDS_CO
 | Données | Lecteur | À faire |
 |---|---|---|
 | Compression LZSS, images PSX | `PsxFormats` | Rien |
-| `STGxTX.B` | `PsxTools/StgTxDecoder.cs` | Le passer dans `PsxFormats` (ADR-0001) et lire les couleurs par palette |
+| `STGxTX.B` | `PsxTools/StgTxDecoder.cs`, qui ne suit pas le format lu par le jeu (0x80061BD8) | Écrire un lecteur dans `PsxFormats` (ADR-0001) d'après le chargeur du jeu |
 | `STGxMD.B` | `PsxTools/StgMdLoader.cs` | Inutile pour le mode VS |
 | `CH_BIN` | `PsxTools/ChBinLoader.cs` | Le passer dans `PsxFormats`, ajouter le décodage des commandes |
 | `FACE.B`, `OV_CHR_A.B`, `EFF_AUTO.B` | Code dans les écrans de l'analyseur | Extraire un lecteur dans `PsxFormats` |
@@ -357,7 +366,7 @@ Chaque ligne deviendrait un changement OpenSpec de ce dépôt.
 
 ### Contenu et limites
 
-1. **Arène.** But : prouver la chaîne disque → convertisseur → monde 3D. Contenu : lecteur STG dans `PsxFormats`, sol, montagnes, couleur du ciel, assombrissement au loin, caméra d'ouverture en secondes. Hors périmètre : nuages, objets cassables, combattants.
+1. **Arène.** But : prouver la chaîne disque → convertisseur → monde 3D. Contenu : lecteur STG dans `PsxFormats`, sol, montagnes, couleur du ciel, éclaircissement au loin, caméra d'ouverture en secondes. Hors périmètre : nuages, objets cassables, combattants.
 2. **Combattant.** But : rendre les personnages convertibles. Contenu : lecteur AT, tables de VS.EXE, textures, sprites et `.anim2d`, ombre au sol, animation d'attente. Commencer par Goku (`GKN.B`), finir par les 38. Hors périmètre : commandes et coups.
 3. **Vol.** But : retrouver la sensation de déplacement. Contenu : actions, états 2, 10, 0x1D et 0x1C, limites de l'arène, caméra de combat, nuages. Hors périmètre : attaques, changement de combattant.
 4. **Corps à corps.** But : le premier vrai échange de coups. Contenu : décodeur de flux, coups, garde, réactions, dégâts, enchaînements, K.-O. Hors périmètre : projectiles, équipes, IA.
