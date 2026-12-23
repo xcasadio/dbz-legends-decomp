@@ -128,7 +128,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Éditeur (Play, `casa-editor call play.start` puis `capture.viewport`) : l'entrée se termine, PRESS START clignote (visible puis caché sur deux captures successives), et après environ 22 s le fondu de sortie sur délai donne un écran noir.
   - **Non confirmé : la sortie par Start.** Entrée envoyée à la fenêtre de l'éditeur (WScript `SendKeys`, puis `keybd_event` après `SetForegroundWindow`, touche tenue 150 ms) : les captures 0,3 s et 1,8 s après sont identiques à celle d'avant (moyenne RVB 86,4 / 73,2 / 72,2). Le contrôle à distance n'a aucune commande d'entrée (`casa-editor commands` : seulement `play.status`, `play.start`, `play.stop`). Cause non établie ; à vérifier à la main par l'auteur (Entrée ou Start de la manette en Play).
   - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : les deux cinématiques et leur mapping sont retirés. Leur chronologie (`TitleScreenTimeline`, durées en secondes, 25 tours de clignotement) est reprise telle quelle.
-- [ ] ⚠️ 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
+- [ ] ⏳ 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
   - monter le sous-module `custom-tools/CasaEngineMonogame` sur le commit qui contient `add-ui-screen-animations` archivé ;
   - écrire `Screens/title.xaml` par `UIScreenXamlSerializer` : une `Image` par sprite (positions finales en coordonnées de l'écran 320×240), les deux bandes en `BlendType="Subtractive"`, PRESS START à `Opacity` 0 ;
   - écrire `Screens/title.uiscreen` par `EditorAssetJsonSerializer`, avec :
@@ -165,7 +165,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 - **Reproductibilité (tâche 2.2) :** `Texture`, `World`, `CutsceneAsset` et `StaticSpriteComponent` n'ont pas de constructeur qui prend leur id. Décision de l'auteur (2026-12-22) : pas de changement CasaEngine ; les ids de ces assets changent d'un lancement à l'autre, seuls les PNG et les ids des sprites sont stables. Depuis la 4.1, les entités et leurs `StaticSpriteComponent` ont aussi des ids stables (`Entity(Guid)`, et l'`id` passé à `Load`) ; restent variables les ids des textures, du monde et du composant de la caméra.
 
 - **4.2, constat (pas une question) :** l'état 3 bascule le clignotement toutes les 8 frames (compteur 8, 16, …, 400) et passe au fondu de sortie à la frame 401, soit 25 tours. En 4.3, cela devient une `Sequence` imbriquée de `repeatCount` 24, dont la fin lance la sortie.
-- **4.3, bloquée :** attend l'archivage du changement CasaEngine `add-ui-screen-animations`.
+- **4.3, débloquée (2026-12-23) :** le changement CasaEngine `add-ui-screen-animations` est fusionné sur main et archivé (`2a872be57`, `openspec/changes/archive/2026-12-23-add-ui-screen-animations`). Son ADR est ADR-0345 ; main a aussi reçu `animate` et `wait_animations` (ADR-0334), qui bloquent les entrées pendant l'attente : l'écran titre utilise les animations nommées.
 
 ## Workflow follow-up
 
