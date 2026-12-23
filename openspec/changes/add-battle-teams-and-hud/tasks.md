@@ -58,7 +58,8 @@ Commandes :
 
 ## 3. Règles sans affichage
 
-- [ ] ⏳ 3.1 Écrire `BattleConfiguration`, `BattleResult`, `BattleSession` et les événements du design (décision 5). Validation : tests d'une équipe vide, d'une équipe à trous et de la configuration par défaut.
+- [x] ✅ 3.1 Écrire les types du contrat commun : `BattleConfiguration`, `BattleTeam`, `BattleResult`, `GameSession`, `SuperAttackRequested` et `SuperAttackFinished`. Aligner ce plan sur le contrat. Validation : tests d'une équipe vide, d'un doublon, de l'égalité et de la configuration par défaut.
+  - Fait : 89 tests de `DbzLegendsGame.Tests` passent. `dotnet test` reste bloqué au lancement de `testhost.exe` sur cette machine, dans toutes les sessions. Les tests sont donc lancés avec le lanceur officiel `xunit.runner.utility`, dans un seul processus.
 - [ ] ⏳ 3.2 Écrire `BattleRoster` : combattant actif, cibles, vaincus et remplacement. Validation : tests de chaque scénario de `battle-teams`, sauf les ordres.
 - [ ] ⏳ 3.3 Écrire `PowerBalance`. Validation : tests des scénarios de `power-balance` et des trois multiplicateurs, dans les deux sens.
 - [ ] ⏳ 3.4 Écrire `BattleFlow` : ouverture, combat, K.-O. et K.-O. simultanés. Validation : tests des durées et de deux K.-O. à 0,03 s et 0,08 s d'écart, aux trois cadences.
@@ -75,7 +76,7 @@ Commandes :
   - Attend 4.1 et `add-bound-screen-design-scale`, à créer dans CasaEngine.
 - [ ] ⚠️ 4.3 Ajouter le compteur d'enchaînement, le bandeau et les animations des panneaux. Validation : captures aux instants 0, 0,20 et 0,40 s ; aucun travail de mise en page répété quand rien ne change.
   - Attend 4.2.
-- [ ] ⚠️ 4.4 Écrire les écrans de pause et de fin. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
+- [ ] ⚠️ 4.4 Écrire l'écran de pause. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
   - Attend 4.2.
 
 ## 5. Combat dans le monde
@@ -88,20 +89,19 @@ Commandes :
   - Attend 4.4 et 5.1.
 - [ ] ⚠️ 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
   - Attend 5.1.
-- [ ] ⚠️ 5.5 Ajouter la fin, la revanche et le retour. Validation : test d'une revanche complète ; aucune entité ni aucun son du combat précédent ne reste.
-  - Attend 4.4 et 5.1. Le retour va à l'écran titre jusqu'à la tâche 6.4.
+- [ ] ⚠️ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
+  - Attend 5.1.
 - [ ] ⚠️ 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
   - Attend 5.1 et la fusion de `add-battle-sound-conversion`.
 
 ## 6. Branchement des autres parties
 
-- [ ] ⚠️ 6.1 Brancher les super attaques de D et retirer la pause d'une seconde. Validation : test d'une scène complète, avec et sans K.-O. de la cible.
-  - Attend `add-battle-super-scenes`.
+- [ ] ⚠️ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
 - [ ] ⚠️ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
   - Attend `add-fighter-melee-combat`.
 - [ ] ⚠️ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
   - Attend `add-fighter-ai` et 6.2.
-- [ ] ⚠️ 6.4 Brancher la configuration et le retour de F. Validation : du menu au combat, revanche, puis retour au choix des combattants.
+- [ ] ⚠️ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.
   - Attend `add-vs-character-select`.
 
 ## 7. Contrôles finaux
@@ -113,5 +113,5 @@ Commandes :
 
 ## Workflow follow-up
 
-- Essai par l'auteur : lisibilité des panneaux, changement de combattant, pause et panneau de fin.
+- Essai par l'auteur : lisibilité des panneaux, changement de combattant et pause.
 - Archivage du changement après cet essai.

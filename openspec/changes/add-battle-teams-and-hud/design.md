@@ -53,7 +53,9 @@ Une mise à jour peut contenir plusieurs instants utiles. Chaque événement por
 
 ### 3. Équipes et joueurs
 
-- `BattleConfiguration` contient deux `TeamConfiguration` (trois numéros de personnage, et `Human` ou `Ai`) et l'arène. Les trois sortes de combat en découlent. Il n'y a pas de numéro de mode.
+- `BattleConfiguration` contient deux `BattleTeam` (un à trois numéros de personnage, et `Player1`, `Player2` ou `Ai`), l'arène et la difficulté. Les trois sortes de combat en découlent. Il n'y a pas de numéro de mode. Contrat commun avec C et F, fixé par le coordinateur le 2026-12-23.
+- `BattleConfiguration.Create` contrôle les valeurs : pas d'équipe vide, pas de personnage en double, arène existante.
+- Un combattant est désigné par sa place, de 0 à 5 : 0 à 2 pour l'équipe 1, 3 à 5 pour l'équipe 2.
 - Un `PlayerController` par joueur humain possède le combattant actif. Un changement appelle `Possess` sur le nouveau combattant, puis donne l'ancien à un `AIController`.
 - `World.CreateLocalPlayerController` ne crée des manettes que pour un pion par défaut. `BattleGameplayMode` crée donc les siennes, avec `new PlayerInput(controller, inputComponent)` : c'est l'usage décrit par la documentation du moteur.
 
@@ -80,23 +82,25 @@ Quand la jauge est pleine, `PowerBalance` garde l'équipe gagnante. `BattleFlow`
 
 ### 5. Contrats avec les autres parties
 
-E écrit les types de cette table dans `DbzLegendsGame.Battle`, sauf la source d'ordres. Les noms peuvent changer si la partie concernée a déjà un type équivalent : on garde alors un seul type.
+Contrat commun du coordinateur, 2026-12-23. A écrit les événements du combat, dans `DbzLegendsGame/Battle/Contracts/`. E écrit la configuration, le résultat, `GameSession` et les deux événements de la super attaque. Chaque type existe une seule fois.
 
 | Avec | Vers E | Depuis E |
 |---|---|---|
-| A | `FighterDefeated(slot, time)`, `GaugeContributed(slot, amount, time)`, `ComboChanged(slot, count, time)`, `FighterExpressionChanged(slot, Normal / Hurt / Attacking)`, santé et ki lisibles | `SetSuspended(slot, bool)`, `TargetChanged(slot, target)`, `ResetCombos()` |
-| C | une source d'ordres par combattant | quels combattants diriger, leur cible, la phase du combat |
-| D | `SuperAttackFinished()` ; dégâts déjà appliqués à la santé de A | `SuperAttackRequested(attacker, target)`, une fois, combattants suspendus |
+| A | `FighterKnockedOut`, `GaugeContributed`, `ComboChanged`, `AttackStarted` et `AttackEnded`, `ReactionStarted` et `ReactionEnded`, `AssistRequested`, santé et ki lisibles | appels à `SetSuspended` et `ResetCombos` ; cible de chaque combattant ; choix du coéquipier d'assistance |
+| C | une source d'ordres par combattant ; la cible qu'elle souhaite | quels combattants diriger, leur cible. L'IA n'est pas appelée quand le combat est suspendu |
+| D | `SuperAttackFinished(time)` ; dégâts déjà appliqués à la santé de A | `SuperAttackRequested(attacker, target, time)`, une fois, combattants suspendus |
 | F | `BattleConfiguration` avant le chargement du monde | `BattleResult(winner, configuration)` à la fin |
 
 - Les événements passent par `World.GameplayEvents`, le bus du moteur.
-- La source d'ordres appartient à A : elle prolonge `FlightOrders`. E choisit seulement laquelle est branchée.
-- `FighterDefeated` part quand la santé arrive à 0. A joue la chute. E gère la suspension, la disparition et le remplacement.
-- Sans D, `BattleGameplayMode` envoie lui-même `SuperAttackFinished` après une seconde. La tâche 6.1 retire ce remplaçant quand D existe.
+- `FighterOrders`, écrit par A, est le seul type d'ordre. E choisit seulement quelle source est branchée.
+- E déduit le visage des débuts et fins d'attaque et de réaction.
+- D applique une seule fois les dégâts, le ki et les places de fin avant `SuperAttackFinished`. Le K.-O. qui peut suivre est à E. D lit START pendant sa scène.
+- `FighterKnockedOut` part quand la santé arrive à 0. A joue la chute. E gère la suspension, la disparition et le remplacement.
+- Sans D, `BattleGameplayMode` envoie lui-même `SuperAttackFinished` après une seconde. La tâche 5.1 de D retire ce remplaçant.
 
-**Passage entre deux mondes.** `BattleSession`, dans la DLL, garde la configuration et le dernier résultat. C'est l'équivalent d'un `GameInstance` d'Unreal ou d'un objet gardé entre deux scènes dans Unity. Si rien n'y est posé, le monde de combat lit `Battle/default-battle.typeddata`. On peut donc l'ouvrir seul.
+**Passage entre deux mondes.** `GameSession`, dans la DLL, garde la configuration et le dernier résultat. E écrit cette classe ; F y ajoute les passages entre les mondes. C'est l'équivalent d'un `GameInstance` d'Unreal ou d'un objet gardé entre deux scènes dans Unity. Si rien n'y est posé, le monde de combat lit `Battle/default-battle.typeddata`. On peut donc l'ouvrir seul.
 
-La revanche recharge le monde avec `GameManager.SetWorldToLoad`. `GameplayModeRunner.Restart` ne remet pas les entités à leur place.
+Le menu de pause appellera la revanche et les retours de `GameSession`. `GameplayModeRunner.Restart` ne remet pas les entités à leur place.
 
 ### 6. Pause
 
@@ -112,7 +116,7 @@ Le menu est un écran modal. Pendant qu'il est ouvert, le jeu ne lit que START.
 
 ### 7. Affichage
 
-**Écrans.** `Screens/battle-hud`, `Screens/battle-pause` et `Screens/battle-result`, chacun avec son `.uiscreen` et son `.xaml`. Les trois dérivent de `XamlUIScreenBase` et reçoivent un modèle de vue, selon l'ADR-0038 du moteur. Un fichier de données d'aperçu permet de les voir dans l'éditeur.
+**Écrans.** `Screens/battle-hud` et `Screens/battle-pause`, chacun avec son `.uiscreen` et son `.xaml`. Les deux dérivent de `XamlUIScreenBase` et reçoivent un modèle de vue, selon l'ADR-0038 du moteur. Un fichier de données d'aperçu permet de les voir dans l'éditeur.
 
 **Modèles de vue.** `BattleHudViewModel` contient six `FighterPanelViewModel`, la jauge et le bandeau. Ils lisent l'état du combat et ne notifient que les valeurs qui changent. Le suivi de la santé, l'ordre des panneaux et la durée des visages y sont calculés, avec des tests sans fenêtre.
 

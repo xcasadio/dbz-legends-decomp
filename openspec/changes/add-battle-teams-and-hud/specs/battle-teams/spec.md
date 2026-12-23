@@ -6,7 +6,7 @@ Décrit les deux équipes d'un combat VS : leur composition, le combattant que c
 
 ### Requirement: Composition des équipes
 
-Un combat SHALL opposer deux équipes de un à trois combattants. Tous les combattants présents SHALL entrer ensemble, à leur place de départ, avec 1600 de santé et 16000 de ki. Une place vide SHALL être sautée : les combattants suivants avancent d'une place.
+Un combat SHALL opposer deux équipes de un à trois combattants. Tous les combattants présents SHALL entrer ensemble, à leur place de départ, avec 1600 de santé et 16000 de ki. Une équipe SHALL être une liste sans place vide, et un personnage ne SHALL être présent qu'une fois dans le combat.
 
 Preuve : 0x8005CBE0, 0x800511A8, 0x80026D98, 0x80083D72, 0x80083DBA. Niveau : CERTAIN.
 
@@ -17,13 +17,18 @@ Preuve : 0x8005CBE0, 0x800511A8, 0x80026D98, 0x80083D72, 0x80083DBA. Niveau : CE
 
 #### Scenario: Équipe incomplète
 
-- **WHEN** l'équipe 1 n'a que sa deuxième et sa troisième place remplies
-- **THEN** ces deux combattants occupent les deux premières places
+- **WHEN** l'équipe 1 a deux combattants
+- **THEN** ils occupent les deux premières places, et la troisième n'existe pas
 
 #### Scenario: Équipe vide
 
 - **WHEN** une équipe n'a aucun combattant
 - **THEN** le combat refuse de démarrer, avec un message qui nomme l'équipe
+
+#### Scenario: Personnage en double
+
+- **WHEN** le même personnage est dans les deux équipes
+- **THEN** la configuration est refusée, avec un message qui nomme le personnage
 
 ### Requirement: Qui dirige chaque combattant
 

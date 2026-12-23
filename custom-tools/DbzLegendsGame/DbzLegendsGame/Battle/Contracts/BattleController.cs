@@ -1,0 +1,9 @@
+namespace DbzLegendsGame.Battle;
+
+/// <summary>Who directs the active fighter of a team. The AI directs all the other fighters.</summary>
+public enum BattleController
+{
+    Player1,
+    Player2,
+    Ai,
+}

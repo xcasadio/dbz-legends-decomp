@@ -88,14 +88,14 @@ Preuve : fin à 0x8005A5B0 ; départage : choix du projet. Niveau : CERTAIN pour
 
 ### Requirement: Fin du combat
 
-Après le dernier K.-O., l'écran SHALL annoncer l'équipe gagnante et proposer une revanche ou le retour au choix des combattants. La revanche SHALL relancer un combat neuf avec la même configuration. Le retour SHALL transmettre le gagnant et la configuration.
+Après le dernier K.-O., le combat SHALL s'arrêter et transmettre, une seule fois, l'équipe gagnante et la configuration. L'écran de fin et la revanche appartiennent à la partie F.
 
-Preuve : résultat rendu à 0x800578E0 ; panneau et revanche : choix du projet.
+Preuve : résultat rendu à 0x800578E0. Niveau : CERTAIN.
 
-#### Scenario: Revanche
+#### Scenario: Dernier K.-O.
 
-- **WHEN** un joueur choisit la revanche
-- **THEN** les mêmes équipes reviennent dans la même arène, avec santé et ki de départ et une jauge à 0
+- **WHEN** le dernier combattant de l'équipe 1 a disparu
+- **THEN** le résultat nomme l'équipe 2, et aucun ordre ni aucun apport n'est plus pris en compte
 
 ### Requirement: Musique du combat
 

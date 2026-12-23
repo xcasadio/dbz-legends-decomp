@@ -46,7 +46,7 @@ Adresses de `VS.EXE`. « Ghidra » : décompilation relue en lecture seule le 20
 
 - **INCONNU** : la troisième valeur de départ (10000 sur 20000). Elle n'est ni convertie ni affichée.
 - **INCONNU** : l'usage des dessins « OVER » et « CHAIN ». Ils ne sont pas utilisés.
-- **Aucune annonce trouvée** : ni voix d'arbitre, ni texte de victoire, ni revanche dans le code lu de `VS.EXE`.
+- **Aucune annonce trouvée** dans le code lu de `VS.EXE` : ni voix d'arbitre, ni texte de victoire, ni revanche. L'écran de fin est ailleurs : la partie F le convertit.
 
 ## Décisions prises sous le mandat
 
@@ -58,7 +58,7 @@ Adresses de `VS.EXE`. « Ghidra » : décompilation relue en lecture seule le 20
 | M4 | Si les deux équipes tombent ensemble, celle que POWER BALANCE favorise gagne. À zéro exact, l'équipe 1 gagne | Le jeu donne la victoire à l'équipe 1, par l'ordre de lecture des places. La jauge est une règle visible ; il n'existe pas de résultat nul |
 | M5 | Après une super attaque, les deux équipes repartent ensemble | Le jeu libère l'équipe 2 0,75 s plus tard, seulement à cause du compteur de la scène |
 | M6 | La musique est tirée au hasard de 8 à 15 à chaque combat | C'est ce que le code veut faire. La 8 revient toujours faute de vraie source de hasard |
-| M7 | Un panneau de fin montre l'équipe gagnante et propose « REMATCH » et « FIGHTER SELECT » | Le jeu quitte sans rien annoncer. Un jeu de combat moderne propose la revanche |
+| M7 | Retirée le 2026-12-23. E s'arrête au signal de fin, avec le gagnant. F montre l'écran WIN du jeu, puis propose la revanche | Le jeu a son propre écran de fin (`VSEXT.B`), hors de `VS.EXE` |
 | M8 | La pause ouvre un petit menu : « RESUME », « REMATCH », « FIGHTER SELECT » | Le jeu n'affiche que « PAUSE ». Le dessin est gardé |
 | M9 | Aucune voix d'annonce n'est ajoutée | Aucune n'est prouvée ; en choisir une serait inventer |
 | M10 | Le meilleur enchaînement compte les équipes jouées par un humain, ou les deux si l'IA joue seule | Contre l'IA, le jeu compte aussi un seul adversaire, la place 6, ce qui ressemble à une erreur de borne |
@@ -71,8 +71,8 @@ Aucune question ne reste pour l'auteur.
 
 - **Convertisseur** : lecteurs de `FACE.B` et d'`OV_CHR_A.B` dans `PsxFormats`, images et sprites de l'affichage, données des règles, écrans et monde de combat.
 - **Règles** : équipes, combattant actif, cible, POWER BALANCE, K.-O., victoire et départage, dans des classes sans affichage pilotées par un `GameplayMode`.
-- **Déroulement** : ouverture, combat, pause, super attaque, fin, revanche ou retour.
-- **Affichage** : panneaux, jauge centrale, compteur et meilleur enchaînement, pause et fin, en écrans `.uiscreen` liés aux données.
+- **Déroulement** : ouverture, combat, pause, super attaque et fin.
+- **Affichage** : panneaux, jauge centrale, compteur et meilleur enchaînement, et pause, en écrans `.uiscreen` liés aux données.
 - **Musique** : tirage, volume selon la phase, retour après une super attaque.
 - **Trois sortes de combat** : deux joueurs, un joueur contre l'IA, IA contre IA.
 
@@ -86,7 +86,7 @@ Aucune question ne reste pour l'auteur.
 | A `add-fighter-melee-combat` | santé, dégâts, enchaînement, montant de chaque apport, source d'ordres | événements simulés dans les tests |
 | C `add-fighter-ai` | ordres des combattants sans joueur | combattants immobiles |
 | D `add-battle-super-scenes` | scène, puis signal de fin | courte pause, puis jauge à zéro, sans dégâts |
-| F `add-vs-character-select` | configuration du combat, retour au menu | configuration par défaut en données |
+| F `add-vs-character-select` | configuration du combat, écran de fin, revanche et retours | configuration par défaut en données |
 | `add-battle-sound-conversion` | musiques et bruitages convertis | combat muet |
 
 La partie B n'est pas nécessaire. Ses attaques passent par les événements de A.
@@ -127,6 +127,6 @@ Aucune.
 ### Hors périmètre
 
 - Coups, garde, dégâts et enchaînements (A), boules d'énergie et effets (B), décisions de l'IA (C), scènes de super attaque et leurs dégâts (D).
-- Choix du mode, des combattants et de l'arène, menus (F).
+- Choix du mode, des combattants et de l'arène, menus, écran de fin (F).
 - Réserves et équipes de plus de trois, qui appartiennent au mode histoire.
 - Jeu en réseau, statistiques, relecture d'un combat.
