@@ -98,7 +98,7 @@ internal sealed class ScreenHost : IDisposable
             AnyInstance, null, new[] { Path.GetDirectoryName(SettingsFile)!, kind }, null)!;
         object targets = Activator.CreateInstance(
             EngineType("CasaEngine.Framework.UserSettings.UserSettingTargets"), new object?[] { audio })!;
-        typeof(UserSettingsService).GetMethod("Start", AnyInstance)!.Invoke(Settings, new[] { declaration, storage, targets });
+        typeof(UserSettingsService).GetMethod("Start", AnyInstance)!.Invoke(Settings, new[] { declaration, storage, targets, null });
     }
 
     public DataDrivenScreen Open(string name)
