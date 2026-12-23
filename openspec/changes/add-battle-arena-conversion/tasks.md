@@ -81,7 +81,16 @@ Commandes :
 
 ## 4. Vérification
 
-- [ ] ⏳ 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
+- [ ] 🧪 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
+  - Fait par l'agent (2026-12-23) : conversion complète en 4 s ; `git status` ne montre aucun fichier généré. Sur des
+    copies temporaires du projet :
+    - lanceur : les 8 arènes s'affichent, sans erreur ni avertissement dans le journal. Pour l'arène 1, l'image à 37,2 s
+      retombe sur celle à 3,1 s, donc un tour dure bien 34,2 s ;
+    - éditeur : les 8 mondes s'ouvrent, puis Play et Stop marchent pour chacun. Le journal n'a ni erreur ni avertissement ;
+    - constat par arène : ciel sans coupure avec le haut des montagnes et aucune couture, sauf l'arène 8, où une bande de
+      ciel est très légèrement différente (un cran de bleu, dans les fichiers du jeu) ;
+    - la vue d'édition s'ouvre près de l'origine, au ras du sol : il faut reculer la caméra ou lancer Play.
+  - Reste : l'auteur regarde les 8 arènes.
 - [ ] ⏳ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
 
 ## 5. Documentation et fin
