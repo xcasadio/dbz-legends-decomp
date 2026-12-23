@@ -53,14 +53,15 @@ public sealed class OptionsScreenSource
     private OptionsScreenSource(UsagiBImages images, SelectExeConstants constants)
     {
         _constants = constants;
-        var screenSize = new Point(Get("display.width"), Get("display.height"));
-        _center = new Point(screenSize.X / 2, screenSize.Y / 2);
+        ScreenSize = new Point(Get("display.width"), Get("display.height"));
+        _center = new Point(ScreenSize.X / 2, ScreenSize.Y / 2);
+        Motion = new OptionsScreenMotion(constants);
 
         int sheetWidth = PageSize;
         int messagesHeight = PageSize - constants.Get("message.vOffset");
         Images = new[]
         {
-            new OptionsImage(BackgroundImage, DecodeBackground(images, screenSize)),
+            new OptionsImage(BackgroundImage, DecodeBackground(images, ScreenSize)),
             new OptionsImage(SheetImage, images.DecodeSprite(
                 Format(PsxImageDecoder.PsxPixelMode.Bpp4), constants.Get("sheet.tpage"), 0, 0, sheetWidth, PageSize,
                 constants.Get("sheet.clutX"), constants.Get("sheet.clutY"))),
@@ -73,7 +74,7 @@ public sealed class OptionsScreenSource
                 constants.Get("gamepad.clutX"), constants.Get("gamepad.clutY"))),
         };
 
-        _sprites.Add(new OptionsSprite("options-background", BackgroundImage, new Rectangle(Point.Zero, screenSize), Point.Zero));
+        _sprites.Add(new OptionsSprite("options-background", BackgroundImage, new Rectangle(Point.Zero, ScreenSize), Point.Zero));
         AddTitleAndLabels();
         AddValueBoxes();
         AddChosenValues();
@@ -81,6 +82,13 @@ public sealed class OptionsScreenSource
         AddMessages();
         CheckSprites();
     }
+
+    public Point ScreenSize { get; }
+
+    public OptionsScreenMotion Motion { get; }
+
+    /// <summary>The colour level, out of 255, of the label of a row the player is not on: 0x40 over the neutral 0x80.</summary>
+    public int DimmedLabelLevel => (int)MathF.Round(255f * Get("label.dimmed") / Get("label.selected"));
 
     public IReadOnlyList<OptionsImage> Images { get; }
 

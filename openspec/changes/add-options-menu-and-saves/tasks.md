@@ -32,7 +32,13 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 3. Écran Options
 
-- [ ] ⚠️ 3.1 Générer `options.uiscreen` : quatre lignes, navigation en boucle, entrée et sortie animées, entrée provisoire depuis le titre. Validation : contrôles ; l'écran se charge avec le code du moteur ; durée égale à 30 et 60 images/s. **Bloquée** : tâche 4.3 de `add-casaengine-project-converter` (écran titre animé, faite par la session principale).
+- [x] ✅ 3.1 Générer `options.uiscreen` : quatre lignes, navigation en boucle, entrée et sortie animées, entrée provisoire depuis le titre. Validation : contrôles ; l'écran se charge avec le code du moteur ; durée égale à 30 et 60 images/s.
+  - Débloquée : le code de la tâche 4.3 de `add-casaengine-project-converter` est dans la branche ; il n'attend plus que la recette de l'auteur.
+  - Fait : `OptionsScreenUiWriter` et `OptionsScreenMotion`. Un test compare l'entrée et la sortie aux positions du jeu, image par image (32 et 32) ; les deux durent autant à 30, 60 et 144 images/s. Convertisseur : 341/341.
+  - Vu dans CasaEngine.Launcher : le titre ouvre Options après son délai d'inactivité, et l'écran à l'arrêt est identique au pixel près à la recomposition de 2.3, les trois libellés non choisis étant assombris. La sortie et les touches n'ont été jouées que dans les tests, sans fenêtre.
+  - Mapping de l'interface : Rond valide, Croix annule, répétition de 217 ms puis 84 ms, lues dans `SELECT.EXE`.
+  - Constat : à la sortie, les lignes 操作設定 et 設定 sautent en haut de l'écran au lieu de monter. Le jeu a les pas 1,44 et 1,76, probablement une erreur pour 14,4 et 17,6. Reproduit tel quel (design, décision 9).
+  - Les valeurs montrent les défauts du jeu ; gauche, droite et valider n'agissent pas avant 4.2 et 4.3.
 - [ ] 🧪 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
   - Fait : `Audio/menu-music.wav`, copie exacte de la piste, et `Audio/menu-music.sound` (streamé, en boucle depuis le début, bus `Music`). La piste devient une entrée obligatoire ; aucune ou plusieurs pistes `(1).wav`, ou un autre format, sont refusés avant toute écriture. Convertisseur : 295/295.
   - Reste : l'écoute par l'auteur, du début et du passage de boucle, dans l'aperçu de CasaEngine.Editor. Aucun écran ne joue encore ce son.
@@ -57,6 +63,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## Points ouverts
 
+- Q13 (musique du menu), ouverte : aucun écran ne joue encore `menu-music`. `play_sound` ne sait pas arrêter une boucle, et le titre, qui n'a pas de musique, partage le monde d'Options. A (recommandée) : la musique ira dans le monde du menu de mode, avec le composant sonore du moteur, quand ce menu sera fait ; aucun changement moteur. B : ajouter au moteur des actions d'écran qui lancent et arrêtent une musique, pour l'entendre dès maintenant dans Options.
 - Q11 (texte et police de la ligne « valeurs par défaut ») : en tête de `proposal.md`. Ne bloque que 5.2.
 - Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Il ne reste pas de question, seulement ce changement à livrer (6.3).
 - Les changements CasaEngine dont dépendent les sections 4 à 6 sont approuvés par l'auteur (2026-12-23) et se réalisent dans la branche `xcasadio/options-engine-plans` de CasaEngine. Chaque tâche se débloque quand le sous-module contient le changement archivé.

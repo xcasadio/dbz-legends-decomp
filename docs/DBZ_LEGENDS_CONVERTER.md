@@ -1,6 +1,7 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, and the images and the music of the options screens; the author's visual check is open in
+Status: Partial (the animated title screen, the options screen without its settings, the images of
+the button screen and the menu music; the author's visual check is open in
 `openspec/changes/add-casaengine-project-converter`).
 
 ## Summary
@@ -43,6 +44,9 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   the default options, with the same instruction check (`ExeConstant.cs`).
 - `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
   screens.
+- `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
+  seconds.
+- `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
 - `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
 
@@ -73,7 +77,24 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 - A sprite here is its whole width by height: `GsSortSprite` draws a sprite without scale or rotation texel for texel.
   Only `buttons-gamepad`, which the game leaves scaled (4168/4096), has one texel less each way.
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
-- No screen uses these sprites yet (`openspec/changes/add-options-menu-and-saves`, section 3).
+- The button screen and the messages are not used yet (`openspec/changes/add-options-menu-and-saves`, sections 4 and 5).
+
+## Options screen
+
+`Screens/options.uiscreen` with `Screens/options.xaml`. The exit of the title screen opens it, on Start or at the idle
+limit, and Cancel goes back to the title: a temporary link, held by one `open_screen` action on each side.
+
+- The four rows are `Button`s that show only images: the label dimmed to half, and the same label at its normal colour as
+  the `focus_markers` marker. Up and down move in a loop. Left, right and confirm do nothing yet.
+- Every value has a box (`stereoValue`) and a text for when it is chosen (`stereoChoice`). The texts of the defaults of
+  `SLPS_003.55` are visible, the others are `Hidden`, ready to be the markers of the engine's selectors.
+- `Open` and `Leave` are `animate` actions, one game image a vertical blank (59.826 Hz), 32 images each. A test compares
+  every image with the positions of the game.
+- The last two labels jump to the top of the screen when they leave, and hardly move: the executable has the steps 1.44 and
+  1.76 there (0x8002BEFC, 0x8002BF50), where 14.4 and 17.6 would raise them from their place. It is kept as it is.
+- The game also moves the captions of its mode menu during these animations. They belong to that menu and are not here.
+- `ui-input.buttonsMapping`: Circle confirms (`B` of a gamepad), Cross cancels (`A`), and a held direction repeats after 13
+  images, then every 5 (217 ms and 84 ms).
 
 ## Menu music
 
@@ -145,10 +166,10 @@ the `.uiscreen`, every duration in seconds (frames / `TitleExeConstants.FramesPe
 - `Blink`, state 3: 25 rounds of 8 frames hidden and 8 shown on the element `pressStartBlink`, then the one-frame tail:
   the 0x191-frame idle limit. Its end runs `Exit`.
 - `Exit`, state 4: `pressStart`, the parent of the blinking element, goes to opacity 0 at once; then `fade_screen` to
-  black, 16 frames, `wait_fade` and `close_screen`, which cancels the blink.
+  black, 16 frames, `wait_fade`, `open_screen` of the options screen and `close_screen`, which cancels the blink.
 - `ui-input.buttonsMapping`, the project's `UIInputMapping`: `start` = game pad one Start, or Enter on the keyboard (a
   choice of the converter), runs `Exit`. It also binds the six navigation actions the engine requires (`Submit`,
-  `Cancel`, four directions) to MGUI's default inputs; nothing on the title screen uses them.
+  `Cancel`, four directions), which the options screen uses; nothing on the title screen does.
 
 Each half of a blink round sets its opacity when it begins, not when it ends: MGUI (`UISequenceAnimation`) does not start
 a child placed at the very end of an iteration that repeats.

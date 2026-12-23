@@ -122,6 +122,44 @@ public sealed class SelectExeConstants
         new ExeConstant("rise.buttonsStep.lo2", 0x8002BB20, 0x34C6, "ori a2,a2,0x6666"),
         new ExeConstant("rise.buttonsStep.hi", 0x8002BB24, 0x3C07, "lui a3,0x4026"),
         new ExeConstant("rise.buttonsStep.hi2", 0x8002BB28, 0x34E7, "ori a3,a3,0x6666"),
+        // Where the entrance shows a value that slides in, and the width of the title and the labels on its first image, over 0x1000.
+        new ExeConstant("entrance.showFrom", 0x8002BC20, 0x2842, "slti v0,v0,-0x80"),
+        new ExeConstant("entrance.scaleStart", 0x8002BBD0, 0x2442, "addiu v0,v0,0xe66"),
+        // UnwindOptionsScreen @ 0x8002BCBC, the exit: one counter down to 0, first the values to the left, then the title and the labels.
+        new ExeConstant("exit.counterStart", 0x8002BCC4, 0x3416, "ori s6,zero,0x80"),
+        new ExeConstant("exit.counterStep", 0x8002C008, 0x26D6, "addiu s6,s6,-0x4"),
+        new ExeConstant("exit.fallBelow", 0x8002BD70, 0x2AC2, "slti v0,s6,0x28"),
+        new ExeConstant("exit.slideStep", 0x8002BD98, 0x2442, "addiu v0,v0,-0x8"),
+        new ExeConstant("exit.hideBelow", 0x8002BDA8, 0x2842, "slti v0,v0,-0x7f"),
+        new ExeConstant("exit.scaleStart", 0x8002BFB8, 0x2442, "addiu v0,v0,0xe66"),
+        // Doubles of the exit: y = start - n * step + pivot for the title, y = start + n * step + pivot for the labels.
+        new ExeConstant("fall.titleStart.hi", 0x8002BE24, 0x3C05, "lui a1,0x405e"),
+        new ExeConstant("fall.titlePivot.hi", 0x8002BE38, 0x3C07, "lui a3,0x4030"),
+        new ExeConstant("fall.labelStart.hi", 0x8002BE70, 0x3C11, "lui s1,0xc061"),
+        new ExeConstant("fall.labelPivot.hi", 0x8002BE8C, 0x3C07, "lui a3,0x4020"),
+        new ExeConstant("fall.titleStep.lo", 0x8002BE04, 0x3C06, "lui a2,0x6666"),
+        new ExeConstant("fall.titleStep.lo2", 0x8002BE08, 0x34C6, "ori a2,a2,0x6666"),
+        new ExeConstant("fall.titleStep.hi", 0x8002BE0C, 0x3C07, "lui a3,0x4036"),
+        new ExeConstant("fall.titleStep.hi2", 0x8002BE10, 0x34E7, "ori a3,a3,0x6666"),
+        new ExeConstant("fall.musicStep.hi", 0x8002BE58, 0x3C07, "lui a3,0x4020"),
+        new ExeConstant("fall.difficultyStep.lo", 0x8002BEA8, 0x3C06, "lui a2,0x6666"),
+        new ExeConstant("fall.difficultyStep.lo2", 0x8002BEAC, 0x34C6, "ori a2,a2,0x6666"),
+        new ExeConstant("fall.difficultyStep.hi", 0x8002BEB0, 0x3C07, "lui a3,0x4026"),
+        new ExeConstant("fall.difficultyStep.hi2", 0x8002BEB4, 0x34E7, "ori a3,a3,0x6666"),
+        new ExeConstant("fall.buttonsStep.lo", 0x8002BEFC, 0x3C06, "lui a2,0x70a3"),
+        new ExeConstant("fall.buttonsStep.lo2", 0x8002BF00, 0x34C6, "ori a2,a2,0xd70a"),
+        new ExeConstant("fall.buttonsStep.hi", 0x8002BF04, 0x3C07, "lui a3,0x3ff7"),
+        new ExeConstant("fall.buttonsStep.hi2", 0x8002BF08, 0x34E7, "ori a3,a3,0xa3d"),
+        new ExeConstant("fall.saveLoadStep.lo", 0x8002BF50, 0x3C06, "lui a2,0xc28f"),
+        new ExeConstant("fall.saveLoadStep.lo2", 0x8002BF54, 0x34C6, "ori a2,a2,0x5c29"),
+        new ExeConstant("fall.saveLoadStep.hi", 0x8002BF58, 0x3C07, "lui a3,0x3ffc"),
+        new ExeConstant("fall.saveLoadStep.hi2", 0x8002BF5C, 0x34E7, "ori a3,a3,0x28f5"),
+        // RunOptionsScreen: a held direction repeats after repeatDelay turns, then every k turns, where k divides by the constant repeatDivisor >> 33.
+        new ExeConstant("input.repeatDelay", 0x800316AC, 0x2842, "slti v0,v0,0xd"),
+        new ExeConstant("input.repeatDivisor.hi", 0x80031A5C, 0x3C02, "lui v0,0x6666"),
+        new ExeConstant("input.repeatDivisor.lo", 0x80031A60, 0x3442, "ori v0,v0,0x6667"),
+        new ExeConstant("input.submitMask", 0x800319A4, 0x3042, "andi v0,v0,0x20"),
+        new ExeConstant("input.cancelMask", 0x80031A44, 0x3042, "andi v0,v0,0x40"),
         // BuildButtonConfigScreen @ 0x8002C048: the eleven button rows. The entrance opens them from the middle to first + n * spacing + offset.
         new ExeConstant("buttonRow.x", 0x8002C104, 0x2402, "addiu v0,zero,-0x11"),
         new ExeConstant("buttonRow.width", 0x8002C150, 0x3402, "ori v0,zero,0x70"),
@@ -316,7 +354,7 @@ public sealed class SelectExeConstants
         => (int)(GetDouble("rise.start", isWhole: true) - (RiseStepCount - 1) * step + pivot);
 
     /// <summary>A double the code loads as two words; <paramref name="isWhole"/>: only the high half of the high word is not 0.</summary>
-    private double GetDouble(string name, bool isWhole)
+    internal double GetDouble(string name, bool isWhole)
     {
         ulong bits = (ulong)Get(name + ".hi") << 48;
         if (!isWhole)
