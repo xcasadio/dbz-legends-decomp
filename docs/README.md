@@ -15,7 +15,10 @@ This folder contains documentation for the DBZ Legends decompilation project.
 | [AT_FILE_FORMAT.md](AT_FILE_FORMAT.md) | Fighter archives `AT1/*.B` and `AT2/*.B` |
 | [FIGHTER_MELEE_COMBAT.md](FIGHTER_MELEE_COMBAT.md) | Melee combat of the VS mode: attacks, reactions, combos, proofs |
 | [FIGHTER_MELEE_TABLES.md](FIGHTER_MELEE_TABLES.md) | Generated melee tables of the 38 fighters |
+| [OPTIONS_AND_SAVE_STUDY.md](OPTIONS_AND_SAVE_STUDY.md) | Options menu and save data: proven behaviour and CasaEngine gaps |
+| [MODE_SELECT_STUDY.md](MODE_SELECT_STUDY.md) | Mode select menu: proven behaviour, images, timings and next screens |
 | [CASAENGINE_BATTLE_STUDY.md](CASAENGINE_BATTLE_STUDY.md) | Battle (VS.EXE) study and proposed slicing for CasaEngine |
+| [BATTLE_SOUND_STUDY.md](BATTLE_SOUND_STUDY.md) | Battle sounds (VS.EXE): banks, playback rates, music, engine mapping |
 
 ## Quick Reference
 
