@@ -5,6 +5,7 @@ using CasaEngine.Framework.Audio.Decoding;
 using DbzLegendsConverter;
 using Newtonsoft.Json.Linq;
 using PsxFormats.Tests;
+using PsxTools;
 using Xunit;
 
 namespace DbzLegendsConverter.Tests;
@@ -64,6 +65,7 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
         Assert.Equal((22, 22), (CountFiles(BattleSoundSource.CueDirectory, ".sound"), CountFiles(BattleSoundSource.CueDirectory, ".wav")));
         Assert.Equal((203, 203), (CountFiles(BattleSoundSource.FighterVoiceDirectory, ".sound"), CountFiles(BattleSoundSource.FighterVoiceDirectory, ".wav")));
         Assert.Equal((281, 126), (CountFiles(BattleSoundSource.SuperAttackDirectory, ".sound"), CountFiles(BattleSoundSource.SuperAttackDirectory, ".wav")));
+        Assert.Equal((1643, 1643), (CountFiles(BattleSoundSource.VoiceClipDirectory, ".sound"), CountFiles(BattleSoundSource.VoiceClipDirectory, ".wav")));
         Assert.Equal(Directory.GetFiles(project.Output, "*", SearchOption.AllDirectories).Length, project.Files.Count);
     }
 
@@ -89,6 +91,7 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
     [InlineData("FighterVoices", "fighter-bank-01-tone-1", 0.441, "Voice")]
     [InlineData("FighterVoices", "fighter-bank-29-tone-7", 0.441, "Voice")]
     [InlineData("SuperAttacks", "scene-01-tone-1", 1, "Sfx")]
+    [InlineData("VoiceClips", "voice-clip-0000", 1, "Voice")]
     public void The_volume_and_the_bus_are_those_of_the_group(string directory, string name, double volume, string busName)
     {
         SoundAsset asset = project.Sound(Path.Combine(BattleSoundSource.RootDirectory, directory), name);
@@ -113,6 +116,27 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
             int largest = Enumerable.Range((int)asset.LoopStartSample + 1, samples.Length - (int)asset.LoopStartSample - 1).Max(i => Math.Abs(samples[i] - samples[i - 1]));
             Assert.InRange(Math.Abs(samples[asset.LoopStartSample] - samples[^1]), 0, largest);
         }
+    }
+
+    // The starts, in slots of 34 sectors, are those of the game's formula (docs/BATTLE_SOUND_STUDY.md, section 2). Clips
+    // 1161 and 1279 stop at their end block, before their announced size; the others only have one unused block after it.
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(278, 279, false)]
+    [InlineData(1161, 1164, true)]
+    [InlineData(1279, 1287, true)]
+    [InlineData(1642, 1653, false)]
+    public void A_spoken_line_is_its_whole_sample_at_11025_Hz(int number, int slot, bool endsEarly)
+    {
+        const int SlotSize = 34 * 2048;
+        byte[] file = File.ReadAllBytes(GameData.File(BattleSoundSource.VoiceClipFile));
+        ReadOnlyMemory<byte> sample = VabLoader.Read(file, slot * SlotSize, slot * SlotSize + 2 * 2048, "clip").Samples[0];
+
+        DecodedPcm audio = project.Audio(project.Sound(BattleSoundSource.VoiceClipDirectory, $"voice-clip-{number:D4}"));
+
+        Assert.Equal(11025, audio.SampleRate);
+        Assert.Equal(AdpcmDecoder.Decode(sample.Span).Samples, audio.Samples);
+        Assert.Equal(endsEarly, audio.Samples.Length < (sample.Length / 16 - 1) * 28);
     }
 
     [Fact]

@@ -44,7 +44,7 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
   - Validation : build ; tests sur la fréquence de sons connus (11025 Hz pour le premier ton d'`ATB.B`, 11671 Hz pour le quatrième), le bruitage 11 qui s'éteint, et une boucle avec attaque. Commit : `feat(converter): …`.
 - [x] ✅ 3.2 Écrire les `.wav` et les `.sound` d'`ABTL.B`, `ATB.B` et `CHSE.B`, avec le partage des fichiers identiques. Rendre ces fichiers obligatoires dans `ConverterInputs`.
   - Validation : build ; tests : 506 assets, 351 fichiers, volumes et bus attendus, relecture par le moteur ; message clair si un fichier manque. Commit : `feat(converter): …`.
-- [ ] ⏳ 3.3 Écrire les 1643 répliques de `CR.B`, dont les 7 plus longues.
+- [x] ✅ 3.3 Écrire les 1643 répliques de `CR.B`, dont les 7 plus longues.
   - Validation : build ; tests sur le nombre, la fréquence et les répliques 1161, 1279 et 1642. Commit : `feat(converter): …`.
 
 ## 4. Musique

@@ -8,14 +8,16 @@ namespace DbzLegendsConverter;
 /// <param name="Directory">The folder of the asset, from the project folder.</param>
 /// <param name="Sample">The ADPCM sample in the file of the disc.</param>
 /// <param name="Rate">Points per second.</param>
-/// <param name="Envelope">The registers of the loudness over time, without the release.</param>
+/// <param name="Envelope">The registers of the loudness over time, without the release; null plays the sample as it is.</param>
 public sealed record BattleSound(
-    string Directory, string Name, ReadOnlyMemory<byte> Sample, double Rate, (ushort Adsr1, ushort Adsr2) Envelope, float Volume, string BusName)
+    string Directory, string Name, ReadOnlyMemory<byte> Sample, double Rate, (ushort Adsr1, ushort Adsr2)? Envelope, float Volume, string BusName)
 {
     /// <summary>What makes the audio file: two sounds with the same key share it.</summary>
     public string ContentKey => $"{Convert.ToHexString(SHA256.HashData(Sample.Span))}:{Rate:R}:{Envelope}";
 
-    public ShortSound Render() => ShortSound.FromTone(Sample.Span, Rate, Envelope.Adsr1, Envelope.Adsr2);
+    public ShortSound Render() => Envelope is { } envelope
+        ? ShortSound.FromTone(Sample.Span, Rate, envelope.Adsr1, envelope.Adsr2)
+        : ShortSound.FromSample(Sample.Span, Rate);
 }
 
 /// <summary>The sounds of the battle, read from the sound banks of the disc (docs/BATTLE_SOUND_STUDY.md).</summary>
@@ -23,24 +25,32 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
 {
     public const int FighterBankCount = 29;
     public const int SuperAttackBankCount = 63;
+    public const int VoiceClipCount = 1643;
 
     public const string RootDirectory = "Sounds";
     public static readonly string CueDirectory = Path.Combine(RootDirectory, "Cues");
     public static readonly string FighterVoiceDirectory = Path.Combine(RootDirectory, "FighterVoices");
     public static readonly string SuperAttackDirectory = Path.Combine(RootDirectory, "SuperAttacks");
+    public static readonly string VoiceClipDirectory = Path.Combine(RootDirectory, "VoiceClips");
 
     public static readonly string CueFile = Path.Combine("SOUND", "ABTL.B");
     public static readonly string FighterVoiceFile = Path.Combine("SOUND", "ATB.B");
     public static readonly string SuperAttackFile = Path.Combine("SOUND", "CHSE.B");
+    public static readonly string VoiceClipFile = Path.Combine("SOUND", "CR.B");
 
     /// <summary>The files the converter needs, relative to the input folder.</summary>
-    public static readonly IReadOnlyList<string> RequiredFiles = [CueFile, FighterVoiceFile, SuperAttackFile];
+    public static readonly IReadOnlyList<string> RequiredFiles = [CueFile, FighterVoiceFile, SuperAttackFile, VoiceClipFile];
 
     private const int SectorSize = 2048;
+
+    /// <summary>The volume register of a voice at full loudness.</summary>
+    private const int MaxVolume = 0x3FFF;
+
     // The banks of a file, whose samples follow a header of two sectors.
     private const int HeaderSectors = 2;
     private const int FighterBankSectors = 12;
     private const int SuperAttackBankSectors = 62;
+    private const int VoiceClipSlotSectors = 34;
 
     /// <exception cref="InvalidDataException">VS.EXE or a sound file is not the expected one; the message names it.</exception>
     public static BattleSoundSource Read(ConverterInputs inputs)
@@ -56,11 +66,12 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
             .. ReadTones(ReadFile(inputs, SuperAttackFile), SuperAttackFile, SuperAttackBankCount, SuperAttackBankSectors, constants, constants.SuperAttackFirstNote,
                 // The script of each super attack sets the volume of its sounds.
                 SuperAttackDirectory, "scene", 1f, AudioBusNames.Sfx),
+            .. ReadVoiceClips(ReadFile(inputs, VoiceClipFile), constants),
         ];
 
         // Refused here, before anything is written.
-        foreach (BattleSound sound in sounds)
-            AdsrEnvelope.For(sound.Envelope.Adsr1, sound.Envelope.Adsr2);
+        foreach ((ushort adsr1, ushort adsr2) in sounds.Select(sound => sound.Envelope).OfType<(ushort, ushort)>())
+            AdsrEnvelope.For(adsr1, adsr2);
         return new BattleSoundSource(sounds);
     }
 
@@ -94,6 +105,28 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
         }
     }
 
+    // One sample per clip. Each clip starts on a slot; seven of them take more than one, which the game's own position
+    // formula (0x8005DB88) skips. The game ignores the tone: it sets the pitch and the volume itself.
+    private static IEnumerable<BattleSound> ReadVoiceClips(byte[] file, BattleSoundConstants constants)
+    {
+        int count = 0;
+        for (int header = 0; header < file.Length; header += VoiceClipSlotSectors * SectorSize)
+        {
+            if (!file.AsSpan(header).StartsWith("pBAV"u8))
+                continue;
+
+            VabBank bank = VabLoader.Read(file, header, header + HeaderSectors * SectorSize, $"{VoiceClipFile}, clip {count}");
+            if (bank.Samples.Count != 1 || bank.Samples[0].IsEmpty)
+                throw new InvalidDataException($"{bank.Name}: {bank.Samples.Count} samples, expected one.");
+            yield return new BattleSound(VoiceClipDirectory, $"voice-clip-{count:D4}", bank.Samples[0], PsxPitch.Rate(constants.VoiceClipPitch), null,
+                constants.VoiceClipVolume / (float)MaxVolume, AudioBusNames.Voice);
+            count++;
+        }
+
+        if (count != VoiceClipCount)
+            throw new InvalidDataException($"{VoiceClipFile}: {count} clips, expected {VoiceClipCount}.");
+    }
+
     private static BattleSound Make(
         string directory, string name, VabBank bank, VabTone tone, int note, BattleSoundConstants constants, float volume, string busName)
     {
@@ -105,5 +138,5 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
     }
 
     // FUN_8006bdd8: the volume register is the volume, out of 0x7F, times 0x81, out of 0x3FFF.
-    private static float LinearVolume(int volume) => volume * 0x81 / (float)0x3FFF;
+    private static float LinearVolume(int volume) => volume * 0x81 / (float)MaxVolume;
 }
