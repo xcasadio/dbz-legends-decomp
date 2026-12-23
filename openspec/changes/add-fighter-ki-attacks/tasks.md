@@ -78,8 +78,12 @@ Commandes :
   - **Suite de chaque effet** : le jeu choisit la suite et avance d'une image dans le même pas (`StepAnimStream` 0x800539D0). Les images montrées sont donc relues en rejouant chaque flux, et le convertisseur contrôle le flux entier.
   - **Écarts avec l'étude** : la flamme boucle sur ses trois dernières images ; la boule et la poussière changent de suite selon la vue, pas de forme selon la direction ; les éclairs et les traits de vitesse sont opaques. Design et spec corrigés.
   - Planches regardées une par une.
-- [ ] ⏳ 2.5 Écrire les `.particle` et les `.vfx` des effets courts, avec les deux versions du coup fort. Validation : `VisualEffectAsset.Validate()` sans erreur dans un test, et ouverture dans l'éditeur.
-- [ ] ⏳ 2.6 Écrire les `.anim2d` de la boule (directionnelle), de la flamme et de la lueur. Validation : tests des durées, des directions et de l'origine.
+- [ ] 🧪 2.5 Écrire les `.particle` et les `.vfx` des effets courts, avec les deux versions du coup fort. Validation : `VisualEffectAsset.Validate()` sans erreur dans un test, et ouverture dans l'éditeur.
+  - 17 effets : le coup fort et la poussière vue de côté ont une version droite et une version gauche. Profondeur : 4 unités vers la caméra, une place de la table de tri du jeu.
+  - Reste à faire : ouverture dans l'éditeur.
+- [x] ✅ 2.6 Écrire les `.anim2d` de la boule (directionnelle), de la flamme et de la lueur. Validation : tests des durées, des directions et de l'origine.
+  - La flamme a une animation de début (5 images), puis une boucle. La lueur est écrite sans mélange additif : la clé `blend_mode` arrive avec le moteur 7b5ee9699 (tâche 4.4).
+  - Même commit que 2.5 : les deux tâches partagent `BattleEffectWriter.cs`.
 - [ ] ⏳ 2.7 Écrire les modèles, la texture et les 10 matériaux de l'aura. Dépend de 1.1. Validation : tests du nombre de faces et des couleurs, et ouverture dans l'éditeur.
 - [ ] ⏳ 2.8 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` et écrire l'ADR des trois familles d'effets. Validation : l'index des ADR la cite et `openspec validate add-fighter-ki-attacks --strict` passe.
 
