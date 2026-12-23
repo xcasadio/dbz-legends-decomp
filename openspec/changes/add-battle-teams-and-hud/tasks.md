@@ -66,8 +66,10 @@ Commandes :
   - Fait : les tests couvrent les scénarios de battle-teams, sauf les ordres. Contre un joueur, une IA sans adversaire en face suit le combattant actif.
 - [x] ✅ 3.3 Écrire `PowerBalance`. Validation : tests des scénarios de `power-balance` et des trois multiplicateurs, dans les deux sens.
   - Fait : les trois multiplicateurs, dans les deux sens. Une jauge pleine ne bouge plus jusqu'à la fin de la super attaque.
-- [ ] ⏳ 3.4 Écrire `BattleFlow` : ouverture, combat, K.-O. et K.-O. simultanés. Validation : tests des durées et de deux K.-O. à 0,03 s et 0,08 s d'écart, aux trois cadences.
-- [ ] ⏳ 3.5 Ajouter à `BattleFlow` la super attaque, la victoire et le départage. Validation : tests de la jauge pleine pendant un K.-O., d'un K.-O. causé par la scène et des trois départages ; combat rejoué, identique aux trois cadences.
+- [x] ✅ 3.4 Écrire `BattleFlow` : ouverture, combat, K.-O. et K.-O. simultanés. Validation : tests des durées et de deux K.-O. à 0,03 s et 0,08 s d'écart, aux trois cadences.
+  - Fait avec 3.5, dans la même classe. Les événements portent l'heure des combattants, qui s'arrête pendant une suspension ; BattleFlow la convertit.
+- [x] ✅ 3.5 Ajouter à `BattleFlow` la super attaque, la victoire et le départage. Validation : tests de la jauge pleine pendant un K.-O., d'un K.-O. causé par la scène et des trois départages ; combat rejoué, identique aux trois cadences.
+  - Fait : un combat daté rejoué aux trois cadences donne le même gagnant, la même suite de combattants actifs et la même jauge.
 - [ ] ⏳ 3.6 Écrire les modèles de vue : santé suivie, ordre des panneaux, visages, compteur, bandeau et jauge. Validation : tests des durées de `battle-hud` aux trois cadences ; aucune notification quand rien ne change.
 - [ ] ⏳ 3.7 Écrire le tirage et les niveaux de `BattleMusic`, sans la lecture. Validation : test des huit séquences et d'aucune autre, avec un hasard fixé.
 - [ ] ⏳ 3.8 Écrire l'ADR « Battle rules run in a gameplay mode and exchange events with the other systems », avec le skill `adr`. Prendre un numéro libre sur toutes les branches. Validation : index à jour, sources citées.
