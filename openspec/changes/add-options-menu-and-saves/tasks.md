@@ -85,10 +85,11 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## 6. Fin
 
 - [ ] ⚠️ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code. **Bloquée** : sections 3 à 5.
-- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : 6.1, 6.3.
-- [ ] ⚠️ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite. **Bloquée** : `add-ui-input-for-every-gamepad` (CasaEngine, approuvé, pas encore réalisé).
+- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : attend l'auteur.
+- [x] ✅ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite.
+  - Fait : `UIGamePads` vaut `[1, 2]` dans le fichier de projet. Convertisseur : 417/417. L'effet avec deux vraies manettes reste à voir par l'auteur (6.2).
 
 ## Points ouverts
 
-- Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Il ne reste pas de question, seulement ce changement à livrer (6.3).
+- Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Livré (6.3).
 - Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. `add-runtime-input-rebinding` et `add-ui-input-for-every-gamepad` y sont aussi depuis `814dc0800`.

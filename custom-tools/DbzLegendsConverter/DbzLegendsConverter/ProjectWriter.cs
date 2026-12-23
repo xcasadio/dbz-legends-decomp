@@ -48,6 +48,8 @@ public static class ProjectWriter
                 FirstWorldLoaded = WorldRelativePath,
                 FirstScreenName = TitleScreenUiWriter.ScreenName,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,
+                // Both players choose in the menus (author, 2026-12-23).
+                UIGamePads = UIGamePadSelection.Of(PlayerIndex.One, PlayerIndex.Two),
                 PlayerInputMapping = GameInputWriter.AssetName,
                 UserSettings = PlayerSettingsWriter.AssetName,
                 AllowUserResizing = true,
