@@ -27,6 +27,7 @@ public sealed class OptionsScreenSource
     public const string SheetImage = "options-sheet";
     public const string MessagesImage = "options-messages";
     public const string GamepadImage = "options-gamepad";
+    public const string DefaultsImage = "options-defaults-label";
 
     /// <summary>The names of the actions, by the row of their image in the sheet (docs/OPTIONS_AND_SAVE_STUDY.md, 2.3).</summary>
     public static readonly IReadOnlyList<string> ActionNames = new[]
@@ -45,6 +46,7 @@ public sealed class OptionsScreenSource
     };
 
     private const int PageSize = 256;
+    private static readonly string[] LabelRows = { "music", "difficulty", "buttons", "saveLoad" };
 
     private readonly SelectExeConstants _constants;
     private readonly Point _center;
@@ -59,12 +61,13 @@ public sealed class OptionsScreenSource
 
         int sheetWidth = PageSize;
         int messagesHeight = PageSize - constants.Get("message.vOffset");
+        PsxImageDecoder.RgbaImage sheet = images.DecodeSprite(
+            Format(PsxImageDecoder.PsxPixelMode.Bpp4), constants.Get("sheet.tpage"), 0, 0, sheetWidth, PageSize,
+            constants.Get("sheet.clutX"), constants.Get("sheet.clutY"));
         Images = new[]
         {
             new OptionsImage(BackgroundImage, DecodeBackground(images, ScreenSize)),
-            new OptionsImage(SheetImage, images.DecodeSprite(
-                Format(PsxImageDecoder.PsxPixelMode.Bpp4), constants.Get("sheet.tpage"), 0, 0, sheetWidth, PageSize,
-                constants.Get("sheet.clutX"), constants.Get("sheet.clutY"))),
+            new OptionsImage(SheetImage, sheet),
             new OptionsImage(MessagesImage, images.DecodeSprite(
                 Format(PsxImageDecoder.PsxPixelMode.Bpp4), constants.Get("message.tpage"), 0, constants.Get("message.vOffset"),
                 sheetWidth, messagesHeight, constants.Get("message.clutX"), constants.Get("message.clutY"))),
@@ -72,6 +75,8 @@ public sealed class OptionsScreenSource
                 Format(PixelMode("gamepad.attributeHigh")), constants.Get("gamepad.tpage"), 0, constants.Get("gamepad.v"),
                 constants.Get("gamepad.width"), constants.Get("gamepad.height"),
                 constants.Get("gamepad.clutX"), constants.Get("gamepad.clutY"))),
+            new OptionsImage(DefaultsImage, DefaultsLabel.Build(sheet, Get("label.u"), Get("label.buttonsV"),
+                LabelRows.Select(row => Get($"label.{row}V")).ToArray(), Get("label.width"), RowHeight)),
         };
 
         _sprites.Add(new OptionsSprite("options-background", BackgroundImage, new Rectangle(Point.Zero, ScreenSize), Point.Zero));
@@ -128,10 +133,9 @@ public sealed class OptionsScreenSource
         AddSheet("options-title", 0, 0, Get("title.width"), Get("title.height"),
             Get("title.x") - Get("title.pivotX"), _constants.TitleY - Get("title.pivotY"));
 
-        string[] rows = { "music", "difficulty", "buttons", "saveLoad" };
-        for (int row = 0; row < rows.Length; row++)
+        for (int row = 0; row < LabelRows.Length; row++)
         {
-            AddSheet($"options-label-{FileName(rows[row])}", Get("label.u"), Get($"label.{rows[row]}V"), Get("label.width"), RowHeight,
+            AddSheet($"options-label-{FileName(LabelRows[row])}", Get("label.u"), Get($"label.{LabelRows[row]}V"), Get("label.width"), RowHeight,
                 Get("label.x") - Get("label.pivotX"), _constants.LabelY[row] - Get("label.pivotY"));
         }
     }
@@ -188,6 +192,10 @@ public sealed class OptionsScreenSource
                 Get("buttonRow.width"), RowHeight,
                 Get("buttonRow.x") - Get("buttonRow.pivotX"), _constants.ButtonRowY(0) - Get("buttonRow.pivotY"));
         }
+
+        // The row the game does not have, under its 11 rows.
+        _sprites.Add(new OptionsSprite("buttons-defaults", DefaultsImage, new Rectangle(0, 0, Get("label.width"), RowHeight),
+            OnScreen(Get("buttonRow.x") - Get("buttonRow.pivotX"), _constants.ButtonRowY(ActionNames.Count) - Get("buttonRow.pivotY"))));
 
         _sprites.Add(new OptionsSprite("buttons-gamepad", GamepadImage,
             new Rectangle(0, 0, Get("gamepad.width") - 1, Get("gamepad.height") - 1),

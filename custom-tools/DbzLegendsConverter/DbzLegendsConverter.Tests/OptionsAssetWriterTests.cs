@@ -39,6 +39,7 @@ public sealed class OptionsAssetWriterTests : IDisposable
     [InlineData("options-choice-potara", 168, 80, 56, 16, 253, 96)]
     [InlineData("options-choice-player2", 32, 240, 32, 16, 188, 128)]
     [InlineData("buttons-header", 112, 128, 80, 16, 32, 16)]
+    [InlineData("buttons-defaults", 0, 0, 80, 16, 32, 223)]
     [InlineData("buttons-gamepad", 0, 0, 127, 79, 176, 104)]
     [InlineData("button-action-change-view", 0, 192, 112, 16, 32, 36)]
     [InlineData("message-cancel", 88, 32, 136, 16, 96, 140)]
@@ -70,9 +71,9 @@ public sealed class OptionsAssetWriterTests : IDisposable
         // A screen names its images by their catalog name, so no image shares the name of a sprite.
         Assert.Empty(_source.Images.Select(image => image.Name).Intersect(_source.Sprites.Select(sprite => sprite.Name)));
 
-        // Background, title, 4 labels, 9 values, 9 chosen values, header, 2 players, 11 actions, gamepad, 9 message parts.
-        Assert.Equal(48, _source.Sprites.Count);
-        Assert.Equal(48, _source.Sprites.Select(sprite => sprite.Name).Distinct().Count());
+        // Background, title, 4 labels, 9 values, 9 chosen values, header, 2 players, 11 actions, defaults, gamepad, 9 message parts.
+        Assert.Equal(49, _source.Sprites.Count);
+        Assert.Equal(49, _source.Sprites.Select(sprite => sprite.Name).Distinct().Count());
         foreach (OptionsSprite sprite in _source.Sprites)
         {
             var loaded = new SpriteData();
@@ -80,6 +81,45 @@ public sealed class OptionsAssetWriterTests : IDisposable
             Assert.Equal(sprite.Source, loaded.PositionInTexture);
             Assert.Equal(textureIds[sprite.ImageName], loaded.SpriteSheetAssetId);
         }
+    }
+
+    // The characters 初期 are ours, 設定 and the frame are the game's.
+    [Fact]
+    public void The_defaults_label_keeps_the_frame_and_the_last_two_characters_of_the_game()
+    {
+        PsxImageDecoder.RgbaImage sheet = _source.Images.Single(image => image.Name == OptionsScreenSource.SheetImage).Pixels;
+        PsxImageDecoder.RgbaImage label = _source.Images.Single(image => image.Name == OptionsScreenSource.DefaultsImage).Pixels;
+        Rectangle game = _source.Sprite("options-label-buttons").Source;
+
+        Assert.Equal((80, 16), (label.Width, label.Height));
+        byte[] ink = sheet.Rgba.AsSpan((game.Y * sheet.Width + game.X) * 4, 4).ToArray();
+        int drawn = 0;
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 80; x++)
+            {
+                byte[] pixel = label.Rgba.AsSpan((y * 80 + x) * 4, 4).ToArray();
+                if (x is 0 or >= 39 || y is < 2 or >= 14)
+                    Assert.Equal(sheet.Rgba.AsSpan(((game.Y + y) * sheet.Width + game.X + x) * 4, 4).ToArray(), pixel);
+                else if (pixel.SequenceEqual(ink))
+                    drawn++;
+            }
+        }
+
+        Assert.Equal(189, drawn);
+    }
+
+    [Fact]
+    public void The_license_of_the_font_goes_with_the_project()
+    {
+        Directory.CreateDirectory(_output);
+        EngineEnvironment.ProjectPath = _output;
+        EditorAssetCatalogService.Clear();
+        OptionsAssetWriter.Write(_source);
+
+        string license = File.ReadAllText(Path.Combine(_output, DefaultsLabel.LicenseRelativePath));
+        Assert.StartsWith("Copyright 2021 The Yuji Project Authors", license);
+        Assert.Contains("SIL OPEN FONT LICENSE Version 1.1", license);
     }
 
     [Fact]

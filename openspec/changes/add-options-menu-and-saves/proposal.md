@@ -20,8 +20,10 @@ L'auteur a répondu « OK partout » : l'option A est retenue pour les dix quest
 | Q8 | Langue | Les images japonaises du jeu. |
 | Q9 | Accès provisoire | La sortie de l'écran titre ouvre Options, et Croix ramène au titre, jusqu'au changement du menu de mode. |
 | Q10 | Mesures | Faites dans PCSX-Redux (étude, §1.4 et §1.6). |
-| Q11 | Texte de la ligne « valeurs par défaut » | 初期設定, écrit avec une police libre qui a les caractères japonais. La police et sa licence sont soumises à l'auteur avant d'être utilisées. |
+| Q11 | Texte de la ligne « valeurs par défaut » | 初期設定 : 初期 en Yuji Boku (police libre, SIL OFL 1.1), 設定 et le cadre pris au libellé 操作設定 du jeu. Variante approuvée sur image le 2026-12-23. |
 | Q12 | Manette 2 dans les menus | Les manettes 1 et 2 pilotent les menus. Le projet les déclare avec la clé `UIGamePads`, apportée par le changement CasaEngine `add-ui-input-for-every-gamepad` (approuvé, option A partout). D'ici là, la manette 1 seule. |
+| Q13 | Musique du menu | Jouée plus tard, dans le menu de choix du mode. Aucun ajout au moteur. |
+| Q14 | Sortie d'Options | Le petit saut des deux dernières lignes reste, comme dans le jeu. |
 
 ## Why
 

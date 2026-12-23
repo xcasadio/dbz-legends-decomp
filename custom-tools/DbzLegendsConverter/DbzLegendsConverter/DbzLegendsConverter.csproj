@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The license of the characters drawn in DefaultsLabel.cs, copied into every generated project. -->
+    <EmbeddedResource Include="ThirdParty\YujiBoku-OFL.txt" LogicalName="YujiBoku-OFL.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\DbzLegendsAnalyser\PsxFormats\PsxFormats.csproj" />
     <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine\CasaEngine.csproj" />
     <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine.EditorServices\CasaEngine.EditorServices.csproj" />
