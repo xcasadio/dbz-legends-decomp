@@ -40,7 +40,6 @@ public sealed class FighterArchive
     private const int ShownColors = 16;
     private const uint FirstAddress = 0x80000000;
     private const int ExeHeaderSize = 0x800;
-    private const int NoScale = 0x1000;
 
     private readonly byte[] _file;
     private readonly byte[] _vsExe;
@@ -175,36 +174,16 @@ public sealed class FighterArchive
         return sequences;
     }
 
-    /// <summary>
-    /// A part count, then one part: u, v, x and y, a CLUT, a texture page with the size code, the size when the code is 0,
-    /// a rotation and a scale. Every group the sequences use has one part, not turned, at scale 1.
-    /// </summary>
+    /// <summary>Every group the sequences use has one part, not turned, at scale 1.</summary>
     private FighterSpriteGroup ReadGroup(int number)
     {
         string what = $"{Entry(GroupsEntry)}, group {number}";
         uint position = ReadWord(_entries[GroupsEntry] + (uint)number * sizeof(uint), what);
-        ReadOnlySpan<byte> part = Bytes(position, 20, what);
-        uint parts = BinaryPrimitives.ReadUInt32LittleEndian(part);
+        SpriteGroupPart part = SpriteGroupPart.Read(Bytes(position, SpriteGroupPart.ByteCount, what));
+        if (!part.IsPlain)
+            throw new InvalidDataException($"'{_fileName}': {what} is not one plain part: {part}.");
 
-        int width = BinaryPrimitives.ReadUInt16LittleEndian(part[10..]) >> 9 & 0x78;
-        int height = width;
-        int transform = 12;
-        if (width == 0)
-        {
-            width = BinaryPrimitives.ReadUInt16LittleEndian(part[12..]);
-            height = BinaryPrimitives.ReadUInt16LittleEndian(part[14..]);
-            transform = 16;
-        }
-
-        ReadOnlySpan<byte> values = Bytes(position + (uint)transform, 8, what);
-        int rotation = BinaryPrimitives.ReadInt16LittleEndian(values);
-        int scaleX = BinaryPrimitives.ReadInt16LittleEndian(values[4..]);
-        int scaleY = BinaryPrimitives.ReadInt16LittleEndian(values[6..]);
-        if (parts != 1 || rotation != 0 || scaleX != NoScale || scaleY != NoScale || width == 0 || height == 0)
-            throw new InvalidDataException(
-                $"'{_fileName}': {what} has {parts} parts, size {width}x{height}, rotation {rotation}, scale 0x{scaleX:X}, 0x{scaleY:X}; expected one plain part.");
-
-        return new FighterSpriteGroup(part[6], part[7], width, height);
+        return new FighterSpriteGroup(part.LocalX, part.LocalY, part.Width, part.Height);
     }
 
     private static string Entry(int index) => index switch

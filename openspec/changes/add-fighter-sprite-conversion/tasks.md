@@ -52,7 +52,12 @@ Commandes, reprises de `add-battle-arena-conversion` :
       autres images de ces deux fichiers et de `GKN.B` se décodent.
     - Contrôles négatifs : fichier tronqué, position hors du fichier, adresse hors de `VS.EXE`.
     - Build de `DbzLegendsAnalyser.slnx` : 0 erreur.
-- [ ] ⏳ 2.2 Compléter `VsExeConstants` : échelle, ombre, table des vues, table des noms de fichiers, flux d'attente (design, décision 10). Validation : tests des valeurs du design, d'une instruction modifiée et d'un flux modifié.
+- [x] ✅ 2.2 Compléter `VsExeConstants` : échelle, ombre, table des vues, table des noms de fichiers, flux d'attente (design, décision 10). Validation : tests des valeurs du design, d'une instruction modifiée et d'un flux modifié.
+  - Fait (2026-12-23) : `VsExeConstants` lit et contrôle l'échelle, l'ombre (groupe, échelle, palette, couleur), les 16
+    secteurs de vue, les 38 noms de fichiers et le flux d'attente, comparé octet par octet. `SpriteGroupPart` lit un groupe
+    de sprite pour les archives et pour l'ombre ; `EffectPictureLoader` donne l'image qui contient l'ombre.
+    - Tests ciblés de `DbzLegendsConverter.Tests` : 78 sur 78 (valeurs du design ; 7 modifications de `VS.EXE` refusées
+      en nommant la valeur et l'adresse, dont deux dans le flux). `PsxFormats.Tests` : 70 sur 70.
 - [ ] ⏳ 2.3 Ajouter les 36 archives et `CHR_DATA/EFF_AUTO.B` aux entrées obligatoires (`ConverterInputs`), et lire l'image de l'ombre. Validation : tests d'un fichier manquant dans chaque dossier et d'un fichier tronqué (code de sortie, message, rien d'écrit) ; empreinte de l'image de l'ombre.
 
 ## 3. Génération
