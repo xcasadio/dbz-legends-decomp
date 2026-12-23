@@ -67,7 +67,13 @@ Commandes, reprises de `add-battle-arena-conversion` :
 
 ## 3. Génération
 
-- [ ] ⏳ 3.1 Écrire pour chaque fichier la planche, sa texture et ses sprites (design, décisions 2 et 9). Validation : tests des pixels relus, des origines, de la séparation entre images, et de l'absence de doublon.
+- [x] ✅ 3.1 Écrire pour chaque fichier la planche, sa texture et ses sprites (design, décisions 2 et 9). Validation : tests des pixels relus, des origines, de la séparation entre images, et de l'absence de doublon.
+  - Fait (2026-12-23) : `FighterSheet` et `FighterWriter` écrivent `Fighters/<code>/` : 36 planches de 15 images, soit 540
+    images, et 900 sprites. En l'air, une même image monte et descend : elle donne plusieurs sprites, avec des origines
+    différentes, sur les mêmes pixels. Les noms portent les numéros de l'archive (`gkn-view0-image2-group1`), donc ils ne
+    changeront pas quand le morceau 4 ajoutera des séquences.
+    - Tests ciblés : 73 sur 73. Chaque pixel est relu dans la planche et comparé à l'archive ; images séparées, toutes
+      différentes, transparentes autour ; références résolues par le catalogue.
 - [ ] ⏳ 3.2 Écrire les 360 `.anim2d` (design, décision 3). Validation : tests des durées en secondes, de la boucle et du repère final, relus par le chargeur du moteur.
 - [ ] ⚠️ 3.3 Écrire les 72 `.directionalAnim2d` (design, décision 4). Validation : test des 8 directions contre la table 0x80082E24 ; un test place la caméra à 16 angles et compare la vue choisie par le moteur à celle du jeu.
   - Bloquée par la tâche 1.3.

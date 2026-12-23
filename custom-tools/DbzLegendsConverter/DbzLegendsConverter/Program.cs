@@ -61,7 +61,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count} battle constants checked; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, arenas, battleConstants);
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, arenas, fighters, battleConstants);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }
