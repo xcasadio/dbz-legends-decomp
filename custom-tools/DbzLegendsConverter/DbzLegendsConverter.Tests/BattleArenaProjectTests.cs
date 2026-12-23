@@ -181,12 +181,17 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
         IReadOnlyList<VertexPositionNormalTexture> vertices = mesh.GetVertices();
 
-        Assert.Equal(-28, mesh.Min.Y);
-        Assert.Equal(868, mesh.Max.Y);
+        Assert.Equal(0, mesh.Min.Y);
+        Assert.Equal(870.4f, mesh.Max.Y, 0.1f);
+        // Straight ahead of the opening camera, the foot and the top are on the lines of the game's strip, which goes
+        // from -28 to 868 at 2520 units beyond the middle.
+        const float eyeHeight = 952.05f, eyeRadius = 1448.64f;
+        Assert.Equal((eyeHeight + 28) / (eyeRadius + 2520), eyeHeight / (eyeRadius + 2406.6f), 1e-5f);
+        Assert.Equal((eyeHeight - 868) / (eyeRadius + 2520), (eyeHeight - mesh.Max.Y) / (eyeRadius + 2406.6f), 1e-4f);
         Assert.All(vertices, vertex =>
         {
             var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
-            Assert.Equal(2520f, flat.Length(), 0.1f);
+            Assert.Equal(2406.6f, flat.Length(), 0.1f);
             Assert.Equal(-1, Vector3.Dot(vertex.Normal, Vector3.Normalize(flat)), 1e-4f);
             Assert.Equal(vertex.Position.Y > 0 ? 0 : 1, vertex.TextureCoordinate.Y);
         });
@@ -205,7 +210,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
 
-        Assert.Equal(new Vector2(0, -2520f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.1f));
+        Assert.Equal(new Vector2(0, -2406.6f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.1f));
         foreach (VertexPositionNormalTexture[] triangle in Triangles(mesh))
         {
             // From the centre, looking outward, the viewer's right is forward x up.
@@ -251,9 +256,6 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             var component = Assert.IsType<StaticModelComponent>(EntityOf(number, entity).RootComponent);
             Assert.Equal(BattleArenaWriter.ModelPath(model), project.Files[component.StaticModelAssetId]);
             Assert.Equal(Vector3.Zero, component.LocalPosition);
-            // The foot of the backdrop is below the ground and must be drawn over it.
-            Assert.Equal(MeshRenderLayer.Background, component.RenderLayer);
-            Assert.Equal(entity == "ground" ? 0 : 1, component.BackgroundPriority);
         }
     }
 
@@ -322,8 +324,8 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             }
         }
 
-        // The mountains, about 4000 units away at most: almost no fog as soon as they leave the ground.
-        Assert.InRange(FogAmount(fog, 952.05f, 10, 4000), 0, 0.08f);
+        // The mountains, less than 4000 units away: almost no fog as soon as they leave the ground.
+        Assert.InRange(FogAmount(fog, 952.05f, 3, 4000), 0, 0.03f);
         Assert.InRange(FogAmount(fog, 952.05f, 100, 4000), 0, 0.001f);
     }
 

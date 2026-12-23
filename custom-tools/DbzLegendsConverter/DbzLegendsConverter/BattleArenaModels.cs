@@ -24,16 +24,24 @@ public static class BattleArenaModels
     public static int BackdropPairsPerTurn(VsExeConstants constants)
         => VsExeConstants.AngleUnitsPerTurn / 2 / (constants.BackdropScrollMask + 1) * constants.BackdropPanelCount / 2;
 
-    /// <summary>
-    /// The distance of the game's strip beyond the middle of the arena, so that the foot of the backdrop is on the same
-    /// screen line as in the game, straight ahead of the opening camera. The pictures are 10 % wider than in the game.
-    /// </summary>
-    public static float BackdropRadius(VsExeConstants constants) => constants.BackdropDistance;
+    /// <summary>The backdrop as it stands on the ground.</summary>
+    /// <remarks>
+    /// The game's strip is <see cref="VsExeConstants.BackdropDistance"/> beyond the middle of the arena, its foot is below
+    /// the ground, and it is drawn over the ground. Bringing it closer to the eye of the opening shot, until its foot
+    /// touches the ground, gives the same picture straight ahead without anything below the ground.
+    /// </remarks>
+    public static (float Radius, float Top) BackdropPlacement(VsExeConstants constants)
+    {
+        // The game's y axis points down.
+        float scale = constants.BackdropScale / 4096f;
+        float top = -constants.BackdropTop * scale;
+        float bottom = -constants.BackdropBottom * scale;
 
-    // The game's y axis points down.
-    public static float BackdropTop(VsExeConstants constants) => -constants.BackdropTop * BackdropScale(constants);
-
-    public static float BackdropBottom(VsExeConstants constants) => -constants.BackdropBottom * BackdropScale(constants);
+        float eyeHeight = BattleArenaCamera.EyeHeight(constants);
+        float eyeRadius = BattleArenaCamera.Radius(constants);
+        float closer = eyeHeight / (eyeHeight - bottom);
+        return ((eyeRadius + constants.BackdropDistance) * closer - eyeRadius, eyeHeight - (eyeHeight - top) * closer);
+    }
 
     /// <summary>A square at height 0, centred on the arena, which repeats the picture from the origin.</summary>
     public static StaticModel Ground(VsExeConstants constants, int pictureCells, string name, Guid materialId)
@@ -56,9 +64,7 @@ public static class BattleArenaModels
     {
         int pairs = BackdropPairsPerTurn(constants);
         int segments = pairs * 2 * SegmentsPerView;
-        float radius = BackdropRadius(constants);
-        float top = BackdropTop(constants);
-        float bottom = BackdropBottom(constants);
+        (float radius, float top) = BackdropPlacement(constants);
 
         var vertices = new VertexPositionNormalTexture[(segments + 1) * 2];
         var indices = new uint[segments * 6];
@@ -69,7 +75,7 @@ public static class BattleArenaModels
             var outward = new Vector3(sin, 0, -cos);
             float u = (float)pairs * i / segments;
             vertices[i * 2] = new(outward * radius + Vector3.UnitY * top, -outward, new Vector2(u, 0));
-            vertices[i * 2 + 1] = new(outward * radius + Vector3.UnitY * bottom, -outward, new Vector2(u, 1));
+            vertices[i * 2 + 1] = new(outward * radius, -outward, new Vector2(u, 1));
         }
 
         for (uint i = 0; i < segments; i++)
@@ -81,8 +87,6 @@ public static class BattleArenaModels
 
         return Model(name, materialId, vertices, indices);
     }
-
-    private static float BackdropScale(VsExeConstants constants) => constants.BackdropScale / 4096f;
 
     private static StaticModel Model(string name, Guid materialId, VertexPositionNormalTexture[] vertices, uint[] indices)
     {

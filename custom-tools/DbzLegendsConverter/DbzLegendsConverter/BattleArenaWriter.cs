@@ -64,8 +64,8 @@ public static class BattleArenaWriter
             EditorWorldWriter.SaveWorld(world,
             [
                 BattleArenaCamera.BuildEntity(name, constants),
-                BattleArenaWorlds.SceneryEntity(name, "ground", groundModel, priority: 0),
-                BattleArenaWorlds.SceneryEntity(name, "backdrop", backdropModel, priority: 1),
+                BattleArenaWorlds.ModelEntity(name, "ground", groundModel),
+                BattleArenaWorlds.ModelEntity(name, "backdrop", backdropModel),
             ]);
             EditorAssetCatalogService.Add(world.Id, name, world.FileName);
         }

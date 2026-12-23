@@ -1,5 +1,4 @@
 using CasaEngine.Framework.Rendering.Environment;
-using CasaEngine.Framework.Rendering.Models;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
@@ -18,10 +17,10 @@ public static class BattleArenaWorlds
     private const int ShadeDepthDivisor = 4;
 
     /// <summary>
-    /// How fast the fog thins out above the ground, per world unit: 10 units up, almost nothing is left. The game
-    /// brightens the ground only; here the part of the backdrop below the ground, 28 units, still gets the fog.
+    /// How fast the fog thins out above the ground, per world unit: 3 units up, almost nothing is left, because
+    /// the game brightens the ground only.
     /// </summary>
-    public const float FogHeightFalloff = 0.2f;
+    public const float FogHeightFalloff = 1f;
 
     public static World Build(
         BattleArenaSource arena, VsExeConstants constants, PsxImageDecoder.RgbaImage shownGround,
@@ -35,21 +34,11 @@ public static class BattleArenaWorlds
         return world;
     }
 
-    /// <summary>
-    /// A model of the scenery, behind everything else. A higher <paramref name="priority"/> draws later: the game draws
-    /// the foot of the backdrop, which goes below the ground, over the ground.
-    /// </summary>
-    public static Entity SceneryEntity(string worldName, string name, Guid modelId, int priority)
+    public static Entity ModelEntity(string worldName, string name, Guid modelId)
         => new(Ids.For($"entity:{worldName}:{name}"))
         {
             Name = name,
-            RootComponent = new StaticModelComponent
-            {
-                Name = name,
-                StaticModelAssetId = modelId,
-                RenderLayer = MeshRenderLayer.Background,
-                BackgroundPriority = priority,
-            },
+            RootComponent = new StaticModelComponent { Name = name, StaticModelAssetId = modelId },
         };
 
     /// <summary>The colour as the console shows it: 5 bits per component, widened like the texels of the pictures.</summary>

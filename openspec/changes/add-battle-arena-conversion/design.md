@@ -75,7 +75,7 @@ Pourquoi : les tailles des personnages, les vitesses et les portées des morceau
 
 ### 3. Le sol est un seul maillage
 
-Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se répètent tous les 512 unités. Le matériau est `UnlitTexture`, avec l'échantillonneur `PointWrap` (`MaterialBase.cs:411`). Le demi-côté est 3072 (0xC00), l'étendue de la grille du jeu : il dépasse le rayon des montagnes (2520).
+Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se répètent tous les 512 unités. Le matériau est `UnlitTexture`, avec l'échantillonneur `PointWrap` (`MaterialBase.cs:411`). Le demi-côté est 3072 (0xC00), l'étendue de la grille du jeu : il dépasse le rayon des montagnes.
 
 **Pixels affichés (constat du 2026-12-23).** Une case va du pixel 0 au pixel 31 bord inclus. La console n'affiche donc jamais les lignes et colonnes 31 et 63. C'est la même règle que pour l'écran titre (`2f074a9`). Le convertisseur les retire : l'image du sol fait 62×62 et une vue des montagnes 127×127. Le maillage reste simple.
 
@@ -85,19 +85,19 @@ Alternative écartée : une grille qui suit la caméra, comme le jeu. C'était u
 
 Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 254×127, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
 
-- **Rayon : 2520 unités**, la distance du jeu (0x80041AC8). Choix fait le 2026-12-23 avec les captures de la tâche 4.2 : le pied et les sommets tombent aux bonnes lignes au centre de l'image. Les pixels sont étirés de 10 % en largeur.
-- **Écarté : 2281,7 unités**, premier choix de ce plan, qui garde des pixels carrés (2 × 7168 / 2π). Les montagnes étaient trop près : 6 pixels trop bas à l'écran.
-- **Ordre d'affichage.** Le jeu peint le pied des montagnes, sous la hauteur 0, par-dessus le sol. Les deux modèles sont donc sur la couche `Background` du moteur (ADR-0367) : priorité 0 pour le sol, 1 pour les montagnes. C'est l'équivalent de la file « Background » de Unity.
+- **Place, fixée le 2026-12-23 avec les captures de la tâche 4.2 : rayon 2406,6 unités, de la hauteur 0 à 870,4.** Dans le jeu, la bande est à 2520 unités (0x80041AC8), de −28 à 868, et son pied est peint par-dessus le sol. Le convertisseur la rapproche de l'œil de la caméra d'ouverture de 2,9 %, jusqu'à ce que son pied touche le sol. Au centre de l'image, l'affichage est le même, et rien ne passe sous le sol. Les pixels sont étirés de 8 % en largeur.
+- **Écarté : 2281,7 unités**, premier choix de ce plan, qui garde des pixels carrés (2 × 7168 / 2π). Les montagnes étaient 6 pixels trop bas à l'écran.
+- **Écarté : 2520 unités avec le pied à −28**, peint par-dessus le sol par la couche `Background` du moteur. Le brouillard sature sous la hauteur 0 et dessinait une ligne claire au pied des montagnes.
 
-Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-delà de 2520 unités. Un moteur moderne offre plusieurs réponses, comme un décor lointain attaché à la caméra. Ce choix appartient au morceau 3.
+Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-delà de 2400 unités. Un moteur moderne offre plusieurs réponses, comme un décor lointain attaché à la caméra. Ce choix appartient au morceau 3.
 
 ### 5. L'éclaircissement passe par le brouillard du monde
 
 Le jeu calcule `c × (1 + d / 8192)`. Le brouillard linéaire calcule `c + (F − c) × d / 8192` avec un début à 0 et une fin à 8192. Les deux sont égaux quand `F = 2c`. Le convertisseur prend donc pour `F` le double de la couleur moyenne du sol, borné à 1 par composante.
 
 - **Correction du 2026-12-23.** La première version de ce plan disait que les montagnes recevaient la lumière du sol. C'est faux : leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a exactement la couleur du ciel. Un brouillard uniforme les teinterait de 45 % vers la couleur du sol et montrerait une couture avec le ciel.
-- Le convertisseur utilise donc l'atténuation par la hauteur du brouillard (`height_falloff`, ADR-0321) : `height` 0 et `height_falloff` 0,2 par unité. Le brouillard reste au ras du sol. Il touche seulement les 28 unités de montagne placées sous le sol, soit 3 lignes d'écran.
-- Avec cette atténuation, le moteur multiplie la distance par sa moyenne le long du regard. Depuis la caméra d'ouverture, à 952 unités de haut, cette moyenne vaut 0,00525 pour tout point du sol. La fin du brouillard devient 8192 × 0,00525 = 43, pour garder l'éclaircissement du jeu.
+- Le convertisseur utilise donc l'atténuation par la hauteur du brouillard (`height_falloff`, ADR-0321) : `height` 0 et `height_falloff` 1 par unité. Le brouillard reste au ras du sol : 3 unités plus haut, il n'en reste presque rien.
+- Avec cette atténuation, le moteur multiplie la distance par sa moyenne le long du regard. Depuis la caméra d'ouverture, à 952 unités de haut, cette moyenne vaut 1 / 952 pour tout point du sol. La fin du brouillard devient 8192 / 952 = 8,6, pour garder l'éclaircissement du jeu.
 - Limite : ce réglage est juste à la hauteur de la caméra d'ouverture. Le morceau 3, où la caméra change de hauteur, devra le revoir.
 - Le ciel est la couleur de fond du monde, qui n'est pas un objet dessiné : il reste intact.
 - Écart accepté : les détails lointains perdent un peu de contraste.

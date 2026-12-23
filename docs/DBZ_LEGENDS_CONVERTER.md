@@ -165,11 +165,12 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 - Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The last row and column of each quad are never
   drawn by the console and are left out: 62x62 for the ground, 254x127 for the two backdrop views side by side.
 - `ground`: a square at height 0, half side 3072, whose picture repeats every 512 units.
-- `backdrop`: a cylinder of radius 2520 seen from the inside, from y = -28 to 868, with 8 pairs of views in a turn. Both
-  models are on the engine's `Background` layer, and the backdrop draws over the ground, as in the game.
+- `backdrop`: a cylinder seen from the inside, with 8 pairs of views in a turn. The game's strip is 2520 units away, from
+  y = -28 to 868, drawn over the ground. The cylinder stands on the ground instead (radius 2406.6, height 870.4), where
+  the opening camera sees the same picture straight ahead.
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
 - Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192. A linear fog of twice the mean
-  ground colour, which stays within a few units of the ground, replaces it.
+  ground colour, which stays within 3 units of the ground, replaces it.
 - Camera: 26.4 degree vertical field of view, picture shifted down by 0.4958 of its height (projection centre on line
   239), 1568 units from a point 352 units above the middle, 22.5 degrees down. `Arenas/arena-opening-camera.cutscene`,
   shared by the 8 worlds, turns it around in 34.2 seconds, without end.
@@ -177,7 +178,7 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the backdrop is within 2
 pixels at the centre of the picture. Known differences, waiting for the author's decision (task 4.2 of the change):
 
-- the foot of the backdrop is slightly curved, 3 to 4 lines too high at the centre and 4 to 6 lines too low at the sides:
+- the foot of the backdrop is slightly curved, 4 lines too high at the centre and 2 to 5 lines too low at the sides:
   the game draws a flat strip that always faces the camera;
 - bright grounds are duller than in the game (up to 38 levels of 255 at the foot of the backdrop, from the computed means),
   because a fog colour component cannot exceed 1;
