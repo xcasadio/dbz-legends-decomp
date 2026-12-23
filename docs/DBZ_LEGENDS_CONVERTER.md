@@ -18,7 +18,7 @@ For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzL
 CasaEngine.Editor opens.
 
 Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
-unexpected layout, or title constants that do not make whole states (nothing written).
+unexpected layout, title constants that do not make whole states, or battle sizes that cannot be used (nothing written).
 
 ## Code
 
@@ -176,13 +176,13 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   shared by the 8 worlds, turns it around in 34.2 seconds, without end.
 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
-half a pixel, the backdrop is within 2 pixels in width and its foot within 2 lines at the centre of the picture.
+half a pixel, the backdrop is within 2 pixels in width and its foot within 3 lines at the centre of the picture.
 Halfway up, the backdrop is 3 lines lower than in the game, because the console does not correct the perspective of its
 textures. Known differences, waiting for the author's decision (task 4.2 of the change):
 
-- the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture: the game draws a flat strip that
-  always faces the camera;
-- bright grounds are duller than in the game (up to 38 levels of 255 at the foot of the backdrop, from the computed means),
+- the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
+  pixels off in width: the game draws a flat strip that always faces the camera;
+- bright grounds are duller than in the game (43 levels of 255 at the foot of the backdrop on arena 4),
   because a fog colour component cannot exceed 1;
 - the fog is right for the height of the opening camera only.
 

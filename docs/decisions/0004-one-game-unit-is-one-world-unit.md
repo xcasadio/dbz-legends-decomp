@@ -6,7 +6,7 @@
 
 ## Context
 
-- The battle of DRAGON BALL Z LEGENDS (`VS.EXE`) is a 3D scene in integer units: the camera is 1568 units from its target, a ground cell is 256 units, the backdrop is 2520 units away.
+- The battle of DRAGON BALL Z LEGENDS (`VS.EXE`) is a 3D scene in integer units: the camera is 1568 units from its target, a ground cell is 256 units, the backdrop is 2385 units from the middle.
 - Its y axis points down and its z axis points away from the viewer. In CasaEngine y points up and z points toward the viewer.
 - The next battle pieces (fighters, speeds, attack ranges, camera) bring many more lengths read from the same executable.
 

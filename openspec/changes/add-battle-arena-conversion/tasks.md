@@ -136,6 +136,8 @@ Commandes :
     - constat par arène : ciel sans coupure avec le haut des montagnes et aucune couture, sauf l'arène 8, où une bande de
       ciel est très légèrement différente (un cran de bleu, dans les fichiers du jeu) ;
     - la vue d'édition s'ouvre près de l'origine, au ras du sol : il faut reculer la caméra ou lancer Play.
+  - Après la correction du rayon (`d515675`), les 8 arènes ont été reconverties et réaffichées dans le lanceur, sans erreur
+    ni avertissement. Le passage dans l'éditeur n'a pas été refait : seules les dimensions du cylindre ont changé.
   - Reste : l'auteur regarde les 8 arènes.
 - [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
   - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
@@ -147,8 +149,10 @@ Commandes :
     | Montagnes au centre, à mi-hauteur | | | 3 pixels en hauteur |
     | Pied des montagnes au centre (calcul, puis captures) | 165,6 ; 164 ou 165 | 165,6 ; 165 à 168 | 0 en calcul ; 1 à 3 selon la couleur du pied |
     | Pied des montagnes près des bords | 163 à 165 | 172 à 174 | 8 à 10 |
-    | Couleur du ciel | 202, 202, 255 | 202, 201, 255 | 1 |
+    | Montagnes près des bords, en largeur | | | 5 à 9 pixels à gauche, 2 à 4 à droite |
+    | Couleur du ciel | 202, 202, 255 (208, 206, 255 à l'angle 3000) | 200, 199, 255 | 2 ou 3 (8 à l'angle 3000) |
     | Couleur du sol (ligne 180) | 253, 234, 142 | 221, 206, 146 | 32 |
+    | Couleur du sol au pied des montagnes (ligne 168) | 254, 239, 144 | 211, 196, 141 | 43 |
 
   - Corrigé grâce à ces mesures et à la relecture : montagnes posées sur le sol au rayon 2275,7, calculé avec la vraie
     place de la bande du jeu (design, décision 4), et brouillard au ras du sol. Un test refait le calcul du jeu étape par
@@ -163,7 +167,7 @@ Commandes :
       Autre choix : garder le rendu actuel.
     - **Question 2, horizon courbé.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc l'horizon
       est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop bas près
-      des bords. Recommandé : l'accepter et l'écrire dans la spec, car le morceau 3 reprendra ce décor. Autre choix :
+      des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Recommandé : l'accepter et l'écrire dans la spec, car le morceau 3 reprendra ce décor. Autre choix :
       changer de décor dès maintenant.
 
 ## 5. Documentation et fin
@@ -172,4 +176,12 @@ Commandes :
   - Fait (2026-12-23) : `docs/DBZ_LEGENDS_CONVERTER.md` (entrées, code, arènes, façon de les ouvrir, écarts mesurés),
     `docs/STG_TX_FILE_FORMAT.md` (écrit et indexé à la tâche 2.1), ADR-0004 sur l'échelle du monde. Le numéro 0003 est
     pris par la branche `xcasadio/options-menu-saves`. Liens des cinq fichiers vérifiés par un script ciblé.
-- [ ] ⏳ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+- [x] ✅ 5.2 Lancer les deux builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+  - Fait (2026-12-23), sur `d515675` : solutions `DbzLegendsConverter` et `DbzLegendsAnalyser` construites sans erreur ;
+    `DbzLegendsConverter.Tests` 210/210 ; `PsxFormats.Tests` 21/21 ; `openspec validate --all` : 3 réussis.
+  - Agent `verifier` : REFUTED au premier passage (place de la bande du jeu fausse de 134,7 unités, test qui reprenait
+    la même erreur, projet partiel si `VS.EXE` contient une mauvaise taille). Corrigé dans `d515675`. Second passage :
+    CONFIRMED. Ses remarques de rédaction sont corrigées dans le commit de cette tâche.
+  - Limites : `Tools/check-docs.sh` non lancé (trop lent ici ; liens contrôlés à la tâche 5.1) ; suite complète de
+    CasaEngine non lancée, car le moteur n'est pas modifié ; une valeur fausse mais utilisable dans `VS.EXE` n'est pas
+    détectée.
