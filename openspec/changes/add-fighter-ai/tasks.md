@@ -75,7 +75,8 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 ## 3. Banc d'essai
 
 - [ ] ⏳ 3.1 Écrire le banc simple IA contre IA, sans affichage, dans `DbzLegendsGame.Tests` (design, décision 13). Validation : les 38 personnages dans les trois difficultés, sans exception ni ordre inconnu ; durée de la série notée ici, sous une minute.
-- [ ] ⏳ 3.2 Écrire l'ADR en anglais « Fighter AI is a state machine driven by data profiles » (ADR-0011) et compléter le §4.9 de `docs/CASAENGINE_BATTLE_STUDY.md`. Validation : index des ADR à jour ; liens valides.
+- [x] ✅ 3.2 Écrire l'ADR en anglais « Fighter AI is a state machine driven by data profiles » (ADR-0011) et compléter le §4.9 de `docs/CASAENGINE_BATTLE_STUDY.md`. Validation : index des ADR à jour ; liens valides.
+  - Fait : ADR-0011 écrite et inscrite dans l'index ; §4.9 de l'étude complété, avec le sens des tables et l'arbre de comportement inutilisable.
 
 ## 4. Intégration
 
