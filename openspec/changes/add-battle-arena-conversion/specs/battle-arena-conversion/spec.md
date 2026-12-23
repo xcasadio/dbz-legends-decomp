@@ -49,18 +49,29 @@ Preuve : 8 noms de fichiers dans la table 0x80082BA0. Niveau : CERTAIN.
 
 ### Requirement: Sol
 
-Le sol SHALL être un plan horizontal à la hauteur 0, couvert par l'image de 64×64 pixels de l'arène, répétée tous les 512 unités, sans lissage des pixels. Il SHALL s'étendre au moins jusqu'au pied des montagnes dans toutes les directions.
+Le sol SHALL être un plan horizontal à la hauteur 0, couvert par l'image du sol de l'arène, répétée tous les 512 unités, sans lissage des pixels. Il SHALL s'étendre au moins jusqu'au pied des montagnes dans toutes les directions.
 
-Preuve : `DrawStageGroundGrid` 0x80041724, coordonnées d'image 0x80041610 à 0x80041668, hauteur 0x800417E8 et 0x80041814. Niveau : CERTAIN.
+Preuve : `DrawStageGroundGrid` 0x80041724, coordonnées d'image 0x80041610 à 0x80041668, hauteur 0x800417F4. Niveau : CERTAIN.
 
 #### Scenario: Échelle de l'image
 
 - **WHEN** on mesure le sol généré
-- **THEN** un pixel de l'image couvre 8 unités du monde
+- **THEN** 31 pixels de l'image couvrent 256 unités du monde
+
+### Requirement: Pixels affichés par la console
+
+Les images générées SHALL contenir seulement les pixels que la console affiche : 62×62 pour le sol, 127×127 pour chaque vue des montagnes.
+
+Preuve : une case du sol va du pixel 0 au pixel 31 bord inclus (0x8004165C), une vue des montagnes du pixel 0 au pixel 127 (0x80041CB4). La dernière ligne et la dernière colonne ne sont donc jamais dessinées. Niveau : CERTAIN.
+
+#### Scenario: Image du sol
+
+- **WHEN** on compare l'image générée à celle du fichier, de 64×64 pixels
+- **THEN** seules les lignes et les colonnes 31 et 63 manquent
 
 ### Requirement: Montagnes
 
-Les montagnes SHALL être un décor fixe qui entoure l'arène, visible de l'intérieur. L'image SHALL être la paire de vues de 128×128 pixels, placées côte à côte et répétées 8 fois sur un tour. Le décor SHALL aller de 28 unités sous le sol à 868 unités au-dessus, sans lissage des pixels et sans image inversée.
+Les montagnes SHALL être un décor fixe qui entoure l'arène, visible de l'intérieur. L'image SHALL être la paire de vues, placées côte à côte et répétées 8 fois sur un tour. Le décor SHALL aller de 28 unités sous le sol à 868 unités au-dessus, sans lissage des pixels et sans image inversée.
 
 Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x80041D20, défilement 0x80041D80 à 0x80041E3C. Niveau : CERTAIN.
 
@@ -71,14 +82,19 @@ Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x8
 
 ### Requirement: Éclaircissement au loin
 
-Le sol et les montagnes SHALL s'éclaircir avec la distance à la caméra. Dans le jeu, la couleur est multipliée par environ `1 + profondeur / 8192`, au plus par 2. Le monde SHALL obtenir cet effet avec le brouillard du moteur, sans changement du moteur.
+Le sol SHALL s'éclaircir avec la distance à la caméra. Dans le jeu, sa couleur est multipliée par environ `1 + profondeur / 8192`, au plus par 2. Les montagnes SHALL garder leurs couleurs. Le monde SHALL obtenir cet effet avec le brouillard du moteur, sans changement du moteur.
 
-Preuve : 0x80041888 à 0x80041990 ; valeur transmise aux montagnes à 0x800419D8. Niveau : CERTAIN pour le jeu. Le rendu par le brouillard est une approximation.
+Preuve : sol, 0x80041888 à 0x80041998 ; montagnes, teinte neutre 0x80 posée une seule fois (0x80041AFC à 0x80041CE0). Niveau : CERTAIN pour le jeu. Le rendu par le brouillard est une approximation.
 
 #### Scenario: Sol proche et sol lointain
 
 - **WHEN** on compare la couleur moyenne du sol au premier plan et au pied des montagnes
 - **THEN** le sol lointain est plus clair que le sol proche
+
+#### Scenario: Haut des montagnes
+
+- **WHEN** on regarde le haut des montagnes, peint de la couleur du ciel
+- **THEN** il se confond avec la couleur de fond du monde, à 2 niveaux près sur 255 par composante
 
 ### Requirement: Cadrage de la caméra d'ouverture
 

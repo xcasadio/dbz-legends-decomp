@@ -20,7 +20,7 @@ Les API moteur citées ont été lues dans CasaEngineMonogame à `5ad7c518a`, qu
 | Panneaux de montagnes | 8 × 128, z = 2520, échelle 7 × 7 × 1 | 0x80041AA8 |
 | Défilement | 2 bandes par tour | 0x80041D80 à 0x80041E3C |
 
-Couleurs de fond (R, V, B), lues à 0x80082C30, données ici pour les tests :
+Couleurs de fond (R, V, B), lues à 0x80082C30, données ici pour les tests. La console affiche 5 bits par composante : le convertisseur garde donc ces 5 bits et les étend comme ceux des images (160 devient 164). Le fond a alors exactement la couleur du haut des montagnes.
 
 | Arène | Couleur | Arène | Couleur |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Règle moderne : simple lecture de fichier, à la conversion. Rien de PSX n'arri
 
 ### 2. Une unité du jeu vaut une unité CasaEngine
 
-Aucun facteur d'échelle. L'axe Y du jeu pointe vers le bas : le convertisseur change son signe. Le sens de Z et de la rotation est fixé par la tâche 1.2, puis noté ici.
+Aucun facteur d'échelle. L'axe Y du jeu pointe vers le bas : le convertisseur change son signe. Il change aussi celui de Z : dans le jeu Z s'éloigne, dans CasaEngine il vient vers l'observateur. Changer ces deux signes est une simple rotation, donc rien n'est inversé comme dans un miroir.
 
 Pourquoi : les tailles des personnages, les vitesses et les portées des morceaux suivants se liront sans conversion.
 
@@ -77,11 +77,13 @@ Pourquoi : les tailles des personnages, les vitesses et les portées des morceau
 
 Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se répètent tous les 512 unités. Le matériau est `UnlitTexture`, avec l'échantillonneur `PointWrap` (`MaterialBase.cs:411`). Le demi-côté est 3072 (0xC00), l'étendue de la grille du jeu : il dépasse le rayon des montagnes.
 
+**Pixels affichés (constat du 2026-12-23).** Une case va du pixel 0 au pixel 31 bord inclus. La console n'affiche donc jamais les lignes et colonnes 31 et 63. C'est la même règle que pour l'écran titre (`2f074a9`). Le convertisseur les retire : l'image du sol fait 62×62 et une vue des montagnes 127×127. Le maillage reste simple.
+
 Alternative écartée : une grille qui suit la caméra, comme le jeu. C'était une contrainte de la console.
 
 ### 4. Les montagnes sont un cylindre fixe
 
-Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 256×128, répétée 8 fois.
+Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 254×127, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
 
 - **Rayon : 2281,7 unités.** Dans le jeu, un tour fait défiler 2 × 7168 = 14336 unités ; divisé par 2π, cela donne ce rayon. Les pixels gardent leur forme carrée, 7 unités de côté.
 - **Alternative : 2520 unités**, la distance du jeu. Les pixels seraient étirés de 10 % en largeur.
@@ -93,7 +95,10 @@ Les morceaux suivants devront reprendre ce décor : le combat s'étend bien au-d
 
 Le jeu calcule `c × (1 + d / 8192)`. Le brouillard linéaire calcule `c + (F − c) × d / 8192` avec un début à 0 et une fin à 8192. Les deux sont égaux quand `F = 2c`. Le convertisseur prend donc pour `F` le double de la couleur moyenne du sol, borné à 1 par composante.
 
-- Le brouillard touche aussi les montagnes. Le jeu aussi leur donne la lumière du sol lointain.
+- **Correction du 2026-12-23.** La première version de ce plan disait que les montagnes recevaient la lumière du sol. C'est faux : leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a exactement la couleur du ciel. Un brouillard uniforme les teinterait de 45 % vers la couleur du sol et montrerait une couture avec le ciel.
+- Le convertisseur utilise donc l'atténuation par la hauteur du brouillard (`height_falloff`, ADR-0321) : `height` 0 et `height_falloff` 0,02 par unité. Le brouillard reste au ras du sol. Il touche seulement le pied des montagnes.
+- Avec cette atténuation, le moteur multiplie la distance par sa moyenne le long du regard. Depuis la caméra d'ouverture, à 952 unités de haut, cette moyenne vaut 0,0525 pour tout point du sol. La fin du brouillard devient 8192 × 0,0525 = 430, pour garder l'éclaircissement du jeu.
+- Limite : ce réglage est juste à la hauteur de la caméra d'ouverture. Le morceau 3, où la caméra change de hauteur, devra le revoir.
 - Le ciel est la couleur de fond du monde, qui n'est pas un objet dessiné : il reste intact.
 - Écart accepté : les détails lointains perdent un peu de contraste.
 - Le jeu utilise la profondeur, le moteur la distance réelle : l'écart est faible sous cet angle de vue.
@@ -105,7 +110,9 @@ Alternative écartée : un nouveau réglage du moteur qui multiplie la lumière.
 - `PerspectiveCameraComponent` : champ vertical `2 × atan(120 / 512)`, soit 0,4606 radian (26,4°).
 - `picture_offset` : (0 ; 0,4958). Le centre de projection du jeu est à la ligne 239 et non 120 : (239 − 120) / 240.
 - Plan lointain au-delà de 5000, pour voir le côté opposé du décor.
-- Une cinématique de démarrage du monde (`StartupCutsceneAssetId`) contient un `CameraShot` : `focus` à la position (0, 352, 0), `eye` relatif au focus, avec une orbite de rayon 1448,6 et de hauteur 600,0. Vitesse : 10,516° par seconde, avec le signe trouvé par la tâche 1.2.
+- Une cinématique de démarrage du monde (`StartupCutsceneAssetId`) contient un `CameraShot` : `focus` à la position (0, 352, 0), `eye` relatif au focus, avec une orbite de rayon 1448,6 et de hauteur 600,0. Vitesse : +10,516° par seconde.
+
+**Sens de rotation, calculé.** La vue du jeu (0x800411B4) est `RotMatrix(inclinaison, angle, 0)` (0x800780CC), puis un recul de 1568. En l'inversant, la caméra est à `1448,6 × (sin a, −cos a)` en (x, z) du jeu, soit `(sin a, cos a)` dans CasaEngine. C'est la formule de l'orbite du moteur, avec le même signe. La tâche 1.2 le confirme à l'écran.
 
 Rayon et hauteur viennent de 1568 × cos 22,5° et 1568 × sin 22,5°. La vitesse vient de 6 / 4096 × 360 × 19,942.
 
@@ -126,7 +133,7 @@ Aucune de ces décisions n'ajoute une architecture ou un format. Le lecteur suit
 - **Avancer le sous-module peut casser l'écran titre** → la tâche 1.3 est seule dans son commit et rejoue tous les tests du convertisseur.
 - **Conflit avec `add-casaengine-project-converter`**, qui attend aussi une version récente du moteur → exécuter les deux changements l'un après l'autre.
 - **Le brouillard est une approximation** → question 1 de la proposition, puis comparaison visuelle.
-- **La vitesse de rotation suppose la cadence visée** → mesure dans la session d'émulateur (tâche 1.2).
+- **La vitesse de rotation suppose la cadence visée** → mesure dans l'émulateur (tâche 1.2).
 - **Bords de pixels visibles sur les montagnes** (répétition verticale de l'image) → test des coordonnées et contrôle visuel.
 
 ## Migration Plan

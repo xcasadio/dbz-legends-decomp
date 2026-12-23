@@ -4,7 +4,9 @@
 
 Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
 
-Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt). Branche dédiée créée depuis `main`. Aucun code avant l'accord de l'auteur.
+Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt). Branche : `xcasadio/battle-study`.
+
+**Plan approuvé par l'auteur le 2026-12-23**, avec les options recommandées pour ses deux questions.
 
 Commandes :
 
@@ -32,7 +34,7 @@ Commandes :
 
 ## 3. Génération
 
-- [ ] ⏳ 3.1 Écrire pour chaque arène l'image du sol, l'image des montagnes en 256×128, leurs `.texture` et leurs matériaux `PointWrap`. Validation : tests des pixels relus, des dimensions et du matériau rechargé par le moteur.
+- [ ] ⏳ 3.1 Écrire pour chaque arène l'image du sol, l'image des montagnes en 254×127, leurs `.texture` et leurs matériaux `PointWrap`. Validation : tests des pixels relus, des dimensions et du matériau rechargé par le moteur.
 - [ ] ⏳ 3.2 Générer les `.staticModel` du sol et du cylindre (design, décisions 3 et 4). Validation : tests des dimensions, de la répétition des images, du sens des faces (dessus du sol, intérieur du cylindre) et de l'absence d'image inversée ; relecture par le chargeur du moteur.
 - [ ] ⏳ 3.3 Générer les 8 mondes avec le sol, les montagnes, la couleur de fond et le brouillard (design, décision 5). Validation : tests des mondes relus (références d'assets résolues, couleur, valeurs du brouillard) ; le projet démarre toujours sur l'écran titre.
 - [ ] ⏳ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.

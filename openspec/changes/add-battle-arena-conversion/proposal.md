@@ -34,7 +34,7 @@ Ghidra (ReVa) ne répondait pas pendant la rédaction. Les adresses ci-dessous o
   - le sol, un maillage dont la texture se répète ;
   - les montagnes, un cylindre fixe autour de l'arène ;
   - la couleur du ciel ;
-  - l'éclaircissement au loin, par le brouillard du monde ;
+  - l'éclaircissement du sol au loin, par le brouillard du monde ;
   - une caméra qui tourne autour du centre, en degrés par seconde.
 - **Le sous-module CasaEngineMonogame avance** jusqu'à une version de `main` qui contient l'orbite de caméra (ADR-0387) et le brouillard (ADR-0321).
 - **La documentation du convertisseur** décrit les nouvelles entrées et sorties.
@@ -68,7 +68,7 @@ Aucune. La capacité `casaengine-project-converter` est encore dans un changemen
 
 ## Questions pour l'auteur
 
-Aucune ne bloque le début du travail.
+**Réponse de l'auteur (2026-12-23) : plan approuvé, avec les options recommandées pour les deux questions.**
 
 1. **Comment rendre l'éclaircissement au loin ?** Dans le jeu, le sol gagne de la lumière avec la distance, jusqu'au double. Recommandation : le brouillard du moteur, avec une couleur calculée depuis le sol. Le rendu est très proche en moyenne, mais les pixels lointains perdent un peu de contraste. L'autre choix est de ne rien faire : le lointain serait plus sombre que l'original.
 2. **Comment regarder les 8 arènes ?** Recommandation : ouvrir chaque monde dans l'éditeur et appuyer sur Play. Le projet continue de démarrer sur l'écran titre, sans option provisoire à retirer plus tard.
