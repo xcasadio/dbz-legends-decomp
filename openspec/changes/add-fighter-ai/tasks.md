@@ -33,7 +33,41 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
   - Fait : `FighterAiMemory.cs`, dans le même commit que 2.2, car les deux se touchent dans la même classe. Six défauts injectés dans l'IA : les six sont détectés par les tests.
 - [x] ✅ 2.4 Écrire `FighterAiTargeting` : cible de départ, cible vaincue, riposte de 3 s (spec, « Choix de la cible »). Validation : tests avec des équipes de 1 à 3 combattants.
   - Fait : `FighterAiTargeting.cs`. Les adversaires sont désignés par leur rang ; E applique la cible proposée.
-- [ ] ⏳ 2.5 Comparer l'IA au relevé de la tâche 1.2, avec les profils décalés comme dans le jeu. Validation : tableau « situation, jeu, IA » noté ici ; tout écart hors tolérance est expliqué ou corrigé.
+- [x] ✅ 2.5 Comparer l'IA au relevé de la tâche 1.2, avec les profils décalés comme dans le jeu. Validation : tableau « situation, jeu, IA » noté ici ; tout écart hors tolérance est expliqué ou corrigé.
+  - Fait : pour chaque choix relevé, `FighterAiRules` tire 300 fois dans la même situation, avec le profil que le jeu a lu. Le tableau donne « nombre dans le jeu / nombre attendu de l'IA ». Somme des écarts réduits au carré : 117 pour 95 cases.
+
+  | Situation | Choix | Jeu / IA |
+  |---|---|---|
+  | Libre, proche | 486 | coup 205 / 201 ; rien 85 / 81 ; bas 39 / 40 ; retrait 35 / 40 ; haut 33 / 39 ; garde 37 / 34 ; tir 29 / 32 ; reculer 23 / 19 |
+  | Libre, moyen | 278 | avancer 84 / 80 ; rien 64 / 67 ; tir 35 / 35 ; bas 25 / 26 ; haut 21 / 25 ; retrait 26 / 25 ; garde 23 / 20 |
+  | Libre, moyen, ki bas | 18 | recul 14 / 15 ; charge 2 / 2 ; rien 2 / 1 |
+  | Libre, moyen, autre hauteur | 92 | avancer 57 / 56 ; rien 21 / 21 ; tir 9 / 10 ; charge 5 / 6 |
+  | Libre, loin | 357 | avancer 199 / 223 ; rien 102 / 96 ; tir 56 / 37 |
+  | Libre, loin, ki bas | 63 | charge 53 / 54 ; avancer 4 / 6 ; rien 5 / 3 ; tir 1 / 1 |
+  | Libre, très loin | 174 | avancer 107 / 106 ; rien 51 / 51 ; tir 16 / 17 |
+  | Libre, très loin, ki bas | 50 | charge 42 / 42 ; avancer 3 / 5 ; rien 5 / 3 ; tir 0 / 1 |
+  | En déplacement, proche | 98 | coup 48 / 55 ; rien 16 / 11 ; tir 11 / 7 ; retrait 7 / 7 ; bas 5 / 6 ; haut 5 / 6 ; garde 4 / 3 ; reculer 2 / 2 |
+  | En déplacement, proche, autre hauteur | 15 | rien 14 / 13 ; tir 1 / 2 |
+  | En déplacement, moyen | 64 | rien 32 / 33 ; garde 10 / 10 ; tir 16 / 9 ; haut 1 / 4 ; bas 2 / 4 ; retrait 3 / 4 |
+  | En déplacement, moyen, autre hauteur | 36 | rien 30 / 32 ; tir 6 / 4 |
+  | En déplacement, loin | 496 | rien 441 / 426 ; tir 44 / 55 ; avancer 11 / 16 |
+  | En déplacement, très loin | 33 | rien 30 / 30 ; tir 3 / 3 |
+  | En garde, proche | 57 | coup 18 / 22 ; rien 26 / 19 ; retrait 3 / 4 ; bas 2 / 4 ; haut 2 / 4 ; tir 3 / 3 ; reculer 3 / 2 |
+  | En garde, moyen | 55 | rien 32 / 29 ; avancer 11 / 12 ; tir 4 / 5 ; bas 1 / 3 ; retrait 5 / 3 ; haut 2 / 3 |
+  | Réserve pleine, loin | 34 | avancer 20 / 22 ; rien 10 / 8 ; tir 1 / 4 ; charge 3 / 0 |
+  | Réserve pleine, très loin | 19 | avancer 14 / 11 ; rien 3 / 6 ; tir 1 / 2 ; charge 1 / 0 |
+  | Projeté | 162 | rien 135 / 138 ; esquive 27 / 24 |
+  | Pris dans une rafale | 100 | rien 84 / 84 ; esquive 16 / 16 |
+  | Coup léger qui touche | 236 | rien 147 / 138 ; rafale horaire 36 / 33 ; rafale antihoraire 19 / 33 ; rafale avant 34 / 32 |
+  | Coup léger qui touche, en alerte | 20 | rafale avant 7 / 7 ; rafale horaire 8 / 7 ; rafale antihoraire 5 / 7 |
+  | Projection qui touche | 56 | poursuite 44 / 40 ; rien 12 / 16 |
+  | Rafale qui touche | 99 | bas 28 / 28 ; rien 29 / 26 ; haut 18 / 19 ; retrait 24 / 16 ; rafale avant 0 / 3 ; rafale horaire 0 / 3 ; rafale antihoraire 0 / 3 |
+
+  - Les situations de moins de 15 choix (51 en tout) ne sont pas dans le tableau. « Rien » compte aussi un ordre qui répète l'action en cours et, à moins de 48 unités, une avance vers un adversaire déjà rejoint : le jeu ne montre pas la différence.
+  - « Libre, loin » : 56 tirs pour 37 attendus. Contrôle sur trois combats indépendants, avec cette seule question fixée d'avance : 16 tirs pour 17,8 attendus. L'écart est attribué au hasard. Sur ces trois combats, la somme est de 67 pour 73 cases.
+  - « Rafale qui touche » : la table d'alerte prévoit une autre rafale, que le jeu refuse (0x8004BD3C n'accepte que les trois lourds). L'IA la demande aussi ; les règles de A doivent la refuser.
+  - Délais : un tir part au bon pas dans 209 cas sur 216. Après une projection, la suite vient en moyenne à 0,33 s dans le jeu. Ce chiffre est coupé par la fin de l'attaque, donc il ne se compare pas à la moyenne du tirage.
+  - Non comparés au relevé : le contre, l'aura et le choix de la cible. Ils ne sont vérifiés que par les tests de 2.1 à 2.4.
 
 - [x] ✅ 2.6 Prendre les contrats de A (`Battle/Contracts`), supprimer les copies de `FighterAction`, `FighterCondition` et `FighterStatus`, et écrire `FighterAiOrders`, qui implémente `IFighterOrderSource`. Validation : tests des ordres, dont `Dizzy`, `Escape` et `CallAssist`.
   - Fait : un étourdi suit la règle « touché » du jeu (même drapeau 0x4000 que l'épuisement) et n'esquive pas ; l'échappée et l'appel se terminent seuls ; l'IA n'appelle jamais de coéquipier, comme dans le jeu, où l'appel se lit sur la manette (0x8004C3E0). E tient à jour `IsActive` et `IsOpponentPlayer`, absents de `FighterView`.
