@@ -63,7 +63,7 @@ public class TitleExeConstantsTests
     {
         TitleExeConstants constants = TitleExeConstants.Read(GameData.File(ConverterInputs.TitleExe));
 
-        foreach (TitleExeConstant constant in TitleExeConstants.Table)
+        foreach (ExeConstant constant in TitleExeConstants.Table)
         {
             string immediate = constant.Disassembly[(constant.Disassembly.LastIndexOf(',') + 1)..];
             bool negative = immediate.StartsWith('-');
