@@ -68,18 +68,52 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void The_ground_picture_only_misses_rows_and_columns_31_and_63(int number)
+    public void The_ground_picture_is_the_whole_stored_picture(int number)
     {
-        PsxImageDecoder.RgbaImage stored = Arena(number).Ground;
         ImageResult png = Png(BattleArenaWriter.GroundName(number));
 
-        int[] kept = Enumerable.Range(0, 64).Where(i => i is not (31 or 63)).ToArray();
-        Assert.Equal((62, 62), (png.Width, png.Height));
-        for (int y = 0; y < 62; y++)
+        Assert.Equal((64, 64), (png.Width, png.Height));
+        Assert.Equal(Arena(number).Ground.Rgba, png.Data);
+    }
+
+    // Why the last row and column are kept: they continue the drawing. Joining two neighbours of a removed line leaves a
+    // bigger step, over the 8 arenas, than the steps on both sides of the kept line.
+    [Fact]
+    public void Removing_the_last_row_or_column_breaks_the_drawing()
+    {
+        double kept = 0, removed = 0;
+        foreach (BattleArenaSource arena in project.Arenas)
         {
-            for (int x = 0; x < 62; x++)
-                Assert.Equal(Pixel(stored.Rgba, 64, kept[x], kept[y]), Pixel(png.Data, 62, x, y));
+            byte[] ground = arena.Ground.Rgba, backdrop = arena.Backdrop.Rgba;
+            for (int i = 0; i < 64; i++)
+            {
+                foreach (int last in new[] { 31, 63 })
+                {
+                    Add(ground, 64, (last - 1, i), (last, i), ((last + 1) % 64, i));
+                    Add(ground, 64, (i, last - 1), (i, last), (i, (last + 1) % 64));
+                }
+            }
+
+            for (int y = 0; y < 128; y++)
+            {
+                Add(backdrop, 128, (126, y), (127, y), (0, y + 128));
+                Add(backdrop, 128, (126, y + 128), (127, y + 128), (0, y));
+            }
         }
+
+        Assert.InRange(kept / 2, 0, removed * 0.8);
+
+        void Add(byte[] rgba, int width, (int X, int Y) before, (int X, int Y) last, (int X, int Y) next)
+        {
+            kept += Step(rgba, width, before, last) + Step(rgba, width, last, next);
+            removed += Step(rgba, width, before, next);
+        }
+    }
+
+    private static int Step(byte[] rgba, int width, (int X, int Y) a, (int X, int Y) b)
+    {
+        byte[] first = Pixel(rgba, width, a.X, a.Y), second = Pixel(rgba, width, b.X, b.Y);
+        return Enumerable.Range(0, 3).Sum(i => Math.Abs(first[i] - second[i]));
     }
 
     [Theory]
@@ -89,13 +123,13 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         PsxImageDecoder.RgbaImage stored = Arena(number).Backdrop;
         ImageResult png = Png(BattleArenaWriter.BackdropName(number));
 
-        Assert.Equal((254, 127), (png.Width, png.Height));
-        for (int y = 0; y < 127; y++)
+        Assert.Equal((256, 128), (png.Width, png.Height));
+        for (int y = 0; y < 128; y++)
         {
-            for (int x = 0; x < 127; x++)
+            for (int x = 0; x < 128; x++)
             {
-                Assert.Equal(Pixel(stored.Rgba, 128, x, y), Pixel(png.Data, 254, x, y));
-                Assert.Equal(Pixel(stored.Rgba, 128, x, y + 128), Pixel(png.Data, 254, x + 127, y));
+                Assert.Equal(Pixel(stored.Rgba, 128, x, y), Pixel(png.Data, 256, x, y));
+                Assert.Equal(Pixel(stored.Rgba, 128, x, y + 128), Pixel(png.Data, 256, x + 128, y));
             }
         }
     }
@@ -157,7 +191,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void The_ground_is_a_square_at_height_0_that_repeats_its_picture_every_512_units(int number)
+    public void The_ground_is_a_square_at_height_0_that_repeats_its_picture_from_the_middle(int number)
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.GroundName(number));
 
@@ -167,11 +201,11 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         {
             Assert.Equal(Vector3.UnitY, vertex.Normal);
             // The game's z is -z here: u follows x and v follows the game's z, from the origin.
-            Assert.Equal(new Vector2(vertex.Position.X, -vertex.Position.Z) / 512, vertex.TextureCoordinate);
+            // A pixel keeps its size in the game: 31 over a cell of 256 units.
+            Vector2 pixels = vertex.TextureCoordinate * Png(BattleArenaWriter.GroundName(number)).Width;
+            Assert.Equal(new Vector2(vertex.Position.X, -vertex.Position.Z) * 31 / 256, pixels, new Near(0.01f));
         });
         Assert.All(Triangles(mesh), triangle => Assert.True(FacesItsNormal(triangle)));
-        // 62 shown pixels over 512 units: 31 pixels over 256.
-        Assert.Equal(62, Png(BattleArenaWriter.GroundName(number)).Width);
     }
 
     [Theory]
@@ -181,8 +215,9 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
         IReadOnlyList<VertexPositionNormalTexture> vertices = mesh.GetVertices();
 
-        Assert.Equal(0, mesh.Min.Y);
+        // The 127 rows that the game draws stand on the ground; the last one is under it.
         Assert.Equal(870.4f, mesh.Max.Y, 0.1f);
+        Assert.Equal(-870.4f / 127, mesh.Min.Y, 0.01f);
         Assert.All(vertices, vertex =>
         {
             var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
@@ -294,9 +329,9 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         FogSettings fog = LoadWorld(number).EnvironmentSettings.Fog;
         byte[] ground = Png(BattleArenaWriter.GroundName(number)).Data;
         Vector3 mean = new Vector3(
-            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4]),
-            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4 + 1]),
-            (float)Enumerable.Range(0, 62 * 62).Average(i => ground[i * 4 + 2])) / 255;
+            (float)Enumerable.Range(0, 64 * 64).Average(i => ground[i * 4]),
+            (float)Enumerable.Range(0, 64 * 64).Average(i => ground[i * 4 + 1]),
+            (float)Enumerable.Range(0, 64 * 64).Average(i => ground[i * 4 + 2])) / 255;
 
         Assert.Equal(FogMode.Linear, fog.Mode);
         foreach (float distance in new[] { 1000f, 2000f, 3700f })
@@ -474,7 +509,10 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
         // The first two vertices are straight ahead. The captures of PCSX-Redux show the foot on line 164 or 165.
         Assert.Equal(165.6, StripLine(4), 0.1);
         Assert.Equal(StripLine(-124), CasaLine(mesh.GetVertices()[0].Position), 0.05);
-        Assert.Equal(StripLine(4), CasaLine(mesh.GetVertices()[1].Position), 0.05);
+        VertexPositionNormalTexture[] ahead = [mesh.GetVertices()[0], mesh.GetVertices()[1]];
+        Vector3 foot = Vector3.Lerp(ahead[0].Position, ahead[1].Position, 127f / 128);
+        Assert.Equal(0, foot.Y, 0.01f);
+        Assert.Equal(StripLine(4), CasaLine(foot), 0.05);
     }
 
     private sealed class Near(float tolerance) : IEqualityComparer<Vector2>

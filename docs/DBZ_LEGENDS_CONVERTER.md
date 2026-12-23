@@ -162,12 +162,15 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 
 - Axes and scale: one game unit is one world unit, (x, y, z) becomes (x, -y, -z)
   ([ADR-0004](decisions/0004-one-game-unit-is-one-world-unit.md)).
-- Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The last row and column of each quad are never
-  drawn by the console and are left out: 62x62 for the ground, 254x127 for the two backdrop views side by side.
-- `ground`: a square at height 0, half side 3072, whose picture repeats every 512 units.
+- Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The pictures are whole: 64x64 for the ground,
+  256x128 for the two backdrop views side by side. The console never draws the last row and column of each quad, but they
+  continue the drawing in the 8 arenas, so they are kept.
+- `ground`: a square at height 0, half side 3072, whose picture repeats from the middle. A pixel keeps its size in the game, 31 for 256
+  units, so the picture covers 528.5 units.
 - `backdrop`: a cylinder seen from the inside, with 8 pairs of views in a turn. The game's strip is 2385 units from the
   middle for the opening camera, from y = -28 to 868, drawn over the ground. The cylinder stands on the ground instead
-  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead.
+  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead. The last row of
+  the picture is under the ground.
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
 - Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192. A linear fog of twice the mean
   ground colour, which stays within 3 units of the ground, replaces it.

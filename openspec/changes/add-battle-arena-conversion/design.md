@@ -75,20 +75,31 @@ Pourquoi : les tailles des personnages, les vitesses et les portées des morceau
 
 ### 3. Le sol est un seul maillage
 
-Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se répètent tous les 512 unités. Le matériau est `UnlitTexture`, avec l'échantillonneur `PointWrap` (`MaterialBase.cs:411`). Le demi-côté est 3072 (0xC00), l'étendue de la grille du jeu : il dépasse le rayon des montagnes.
+Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se répètent tous les 528,5 unités (64 pixels de 256 / 31 unités). Le matériau est `UnlitTexture`, avec l'échantillonneur `PointWrap` (`MaterialBase.cs:411`). Le demi-côté est 3072 (0xC00), l'étendue de la grille du jeu : il dépasse le rayon des montagnes.
 
-**Pixels affichés (constat du 2026-12-23).** Une case va du pixel 0 au pixel 31 bord inclus. La console n'affiche donc jamais les lignes et colonnes 31 et 63. C'est la même règle que pour l'écran titre (`2f074a9`). Le convertisseur les retire : l'image du sol fait 62×62 et une vue des montagnes 127×127. Le maillage reste simple.
+**Images entières (décision de l'auteur, 2026-12-23 : « OK audit »).** Une case va du pixel 0 au pixel 31 bord inclus : la console n'affiche donc jamais les lignes et colonnes 31 et 63 du sol, ni la ligne et la colonne 127 d'une vue des montagnes. La première version les retirait. Elles sont maintenant gardées, car elles appartiennent au dessin. Preuve, sur les 8 arènes regardées à l'écran et mesurées (écart moyen entre deux lignes voisines, sur 255) :
+
+| Famille | Avec la ligne gardée | Ligne retirée | Ligne étrangère à sa place (contrôle) |
+|---|---|---|---|
+| Sol, lignes et colonnes 31 et 63 | 4,8 | 6,7 | 11,7 |
+| Montagnes, colonne 127 vers la vue suivante | 2,2 | 3,4 | 15,6 |
+
+La ligne 127 des montagnes n'a pas de suivante. Son écart avec la ligne 126 est de 7,3, contre 12,0 entre les lignes juste au-dessus : elle prolonge aussi le dessin. Aucune des 16 images ne montre un trait parasite ou un morceau d'un autre dessin ; il n'y a donc ni exception ni critère automatique.
+
+- Sol : la taille d'un pixel ne change pas (31 pixels pour 256 unités), ni le point de départ, au centre de l'arène. L'image entière couvre donc 528,5 unités au lieu de 512.
+- Montagnes : voir la décision 4.
 
 Alternative écartée : une grille qui suit la caméra, comme le jeu. C'était une contrainte de la console.
 
 ### 4. Les montagnes sont un cylindre fixe
 
-Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 254×127, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
+Un second `.staticModel`, sans fond ni couvercle, visible de l'intérieur. Le convertisseur place les deux vues côte à côte dans une image de 256×128, répétée 8 fois. À l'angle 0 de la caméra, la première vue commence au centre de l'écran et va vers la droite (panneau 4, x = 0).
 
 - **Place, fixée le 2026-12-23 avec les captures de la tâche 4.2 : rayon 2275,7 unités, de la hauteur 0 à 870,4.**
   - Dans le jeu, la bande est dessinée à 2520 unités (0x80041AC8) d'un point placé 134,7 unités avant le centre : (0, 0, 1568 − T.z), avec T la translation de la vue (0x80041F08 à 0x80041F3C ; 0x80077D7C ajoute cette translation). Elle est donc à 2385,3 unités du centre, de −28 à 868, et son pied est peint par-dessus le sol.
   - Le convertisseur la rapproche de l'œil de la caméra d'ouverture de 2,9 %, jusqu'à ce que son pied touche le sol. Au centre de l'image, le pied et le haut sont sur les mêmes lignes que dans le jeu, et rien ne passe sous le sol.
-  - Les pixels gardent leur forme carrée, à 0,3 % près au rayon 2281,7 (2 × 7168 / 2π).
+  - Les pixels restent carrés, à 2 % près (6,98 unités de large, 6,85 de haut).
+  - Les images sont entières (décision 3). En hauteur, rien ne bouge : la ligne 127 s'ajoute sous le sol, qui la cache. En largeur, le tour doit se fermer : chaque vue garde son point de départ, tous les 22,5°, et montre 128 pixels au lieu de 127. Un pixel est donc 0,8 % plus étroit, et rien ne se déplace de plus d'un pixel.
 - **Écarts assumés.** La console étire ses images sans correction de perspective : au milieu de la hauteur, le décor est jusqu'à 3 pixels plus haut dans le jeu. Ce défaut de la PSX n'est pas recréé. L'horizon courbé est une limite provisoire : l'auteur l'accepte pour l'instant (2026-12-23, « ok pour l'instant on verra plus tard »). Elle est à revoir avec la caméra de combat (morceau 3), et ce n'est pas un choix définitif.
 - **Écarté : pied à −28**, peint par-dessus le sol par la couche `Background` du moteur. Le brouillard sature sous la hauteur 0 et dessinait une ligne claire au pied des montagnes.
 

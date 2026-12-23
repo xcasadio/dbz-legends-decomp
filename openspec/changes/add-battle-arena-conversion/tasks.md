@@ -225,3 +225,10 @@ Commandes :
       4:3, 16:9 et 21:9 ;
     - limite : l'horizon courbé se voit plus en 16:9 (18 lignes au bord au lieu de 10, sur 240). Proposition, avec la
       caméra de combat (morceau 3) : un décor lointain attaché à la caméra.
+- [x] ✅ 6.2 Garder les images entières du sol et des montagnes (design, décisions 3 et 4). Validation : preuve par famille dans le design ; tests des pixels, des raccords, de l'échelle et du point de départ ; captures avant et après regardées.
+  - Fait (2026-12-23) :
+    - 16 images regardées et mesurées : toutes gardent leurs dernières lignes et colonnes, aucun défaut trouvé ;
+    - `DbzLegendsConverter.Tests` : 222 sur 222 ;
+    - captures du launcher en 1280×720, arènes 1, 2, 3 et 8, avant et après : même cadrage, raccords du sol et des deux
+      vues sans coupure visible ;
+    - ces points remplacent ceux des tâches 2 à 4 qui parlaient d'images de 62×62 et de 254×127.

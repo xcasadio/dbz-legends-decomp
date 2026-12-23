@@ -23,8 +23,7 @@ public static class BattleArenaWorlds
     public const float FogHeightFalloff = 1f;
 
     public static World Build(
-        BattleArenaSource arena, VsExeConstants constants, PsxImageDecoder.RgbaImage shownGround,
-        string name, string relativePath)
+        BattleArenaSource arena, VsExeConstants constants, string name, string relativePath)
     {
         var world = new World { Name = name, FileName = relativePath };
         // The project keeps the 320x240 display of the menus; a battle uses the whole window at its real size.
@@ -32,7 +31,7 @@ public static class BattleArenaWorlds
         // The default mode ignores the colour of the world and shows the one of the view.
         world.EnvironmentSettings.BackgroundMode = EnvironmentBackgroundMode.SolidColor;
         world.EnvironmentSettings.BackgroundColor = BackgroundColor(constants.BackgroundColors[arena.Number - 1]);
-        SetFog(world.EnvironmentSettings.Fog, constants, shownGround);
+        SetFog(world.EnvironmentSettings.Fog, constants, arena.Ground);
         return world;
     }
 
@@ -54,13 +53,13 @@ public static class BattleArenaWorlds
     /// The game multiplies the ground colour c by 1 + depth / 8192, at most by 2. A linear fog of colour 2c which is
     /// complete at 8192 gives the same result; c is the mean colour of the ground.
     /// </summary>
-    private static void SetFog(FogSettings fog, VsExeConstants constants, PsxImageDecoder.RgbaImage shownGround)
+    private static void SetFog(FogSettings fog, VsExeConstants constants, PsxImageDecoder.RgbaImage ground)
     {
         float brightest = (constants.GroundShadeMax + 1f) / NeutralShade;
         float fullDepth = constants.GroundShadeDepthBase * ShadeDepthDivisor;
 
         fog.Mode = FogMode.Linear;
-        fog.Color = Vector3.Min(MeanColor(shownGround) * brightest, Vector3.One);
+        fog.Color = Vector3.Min(MeanColor(ground) * brightest, Vector3.One);
         fog.Start = 0;
         fog.HeightFalloffEnabled = true;
         fog.Height = 0;

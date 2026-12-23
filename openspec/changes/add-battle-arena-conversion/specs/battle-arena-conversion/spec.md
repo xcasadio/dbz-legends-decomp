@@ -49,7 +49,7 @@ Preuve : 8 noms de fichiers dans la table 0x80082BA0. Niveau : CERTAIN.
 
 ### Requirement: Sol
 
-Le sol SHALL être un plan horizontal à la hauteur 0, couvert par l'image du sol de l'arène, répétée tous les 512 unités, sans lissage des pixels. Il SHALL s'étendre au moins jusqu'au pied des montagnes dans toutes les directions.
+Le sol SHALL être un plan horizontal à la hauteur 0, couvert par l'image du sol de l'arène, répétée depuis le centre, sans lissage des pixels. Il SHALL s'étendre au moins jusqu'au pied des montagnes dans toutes les directions.
 
 Preuve : `DrawStageGroundGrid` 0x80041724, coordonnées d'image 0x80041610 à 0x80041668, hauteur 0x800417F4. Niveau : CERTAIN.
 
@@ -58,16 +58,21 @@ Preuve : `DrawStageGroundGrid` 0x80041724, coordonnées d'image 0x80041610 à 0x
 - **WHEN** on mesure le sol généré
 - **THEN** 31 pixels de l'image couvrent 256 unités du monde
 
-### Requirement: Pixels affichés par la console
+### Requirement: Images entières
 
-Les images générées SHALL contenir seulement les pixels que la console affiche : 62×62 pour le sol, 127×127 pour chaque vue des montagnes.
+Les images générées SHALL contenir tous les pixels du dessin : 64×64 pour le sol, 128×128 pour chaque vue des montagnes. La taille d'un pixel du sol et le point de départ de chaque image SHALL rester ceux du jeu.
 
-Preuve : une case du sol va du pixel 0 au pixel 31 bord inclus (0x8004165C), une vue des montagnes du pixel 0 au pixel 127 (0x80041CB4). La dernière ligne et la dernière colonne ne sont donc jamais dessinées. Niveau : CERTAIN.
+Preuve : la console ne dessine jamais la dernière ligne ni la dernière colonne d'une case du sol (0x8004165C) ou d'une vue des montagnes (0x80041CB4). Ces pixels prolongent pourtant le dessin dans les 8 arènes (design, décision 3). Décision de l'auteur du 2026-12-23. Niveau : CERTAIN.
 
 #### Scenario: Image du sol
 
 - **WHEN** on compare l'image générée à celle du fichier, de 64×64 pixels
-- **THEN** seules les lignes et les colonnes 31 et 63 manquent
+- **THEN** elles sont identiques
+
+#### Scenario: Raccords
+
+- **WHEN** l'image du sol se répète, ou qu'une vue des montagnes touche la suivante
+- **THEN** le dessin continue sans coupure
 
 ### Requirement: Montagnes
 
