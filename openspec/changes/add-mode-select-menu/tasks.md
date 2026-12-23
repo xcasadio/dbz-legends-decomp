@@ -1,0 +1,45 @@
+# Tasks
+
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
+**Statuts :** ⏳ Todo · 🚧 In progress · 🧪 Needs testing · ✅ Done · ⚠️ Blocked. Une tâche = un commit, qui met à jour ce fichier.
+
+**Contrôles communs**, notés « contrôles » ci-dessous :
+- `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` ;
+- `dotnet test custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx`.
+
+Aucune tâche ne commence avant l'accord de l'auteur sur ce plan.
+
+## 1. Décisions et mesures
+
+- [ ] ⚠️ 1.1 Reporter les réponses de l'auteur (Q1 à Q6) dans `proposal.md`, `design.md`, la spec et ce fichier. Validation : `openspec validate add-mode-select-menu --strict`. **Bloquée** : réponses de l'auteur.
+- [ ] ⏳ 1.2 Faire les six mesures du §8 de `docs/MODE_SELECT_STUDY.md` dans PCSX-Redux, sous le verrou, et les noter dans l'étude avec la méthode. Signaler à la session de `add-options-menu-and-saves` si le logo et la bande sont visibles dans Options. Validation : deux relevés identiques de l'entrée ; captures gardées hors de git. Demande l'émulateur libre ; ne bloque pas la section 2.
+
+## 2. Constantes et images
+
+- [ ] ⏳ 2.1 Étendre `SelectExeConstants` au menu de mode : positions, tailles, pas, tables des étoiles et de sinus, paramètres des boules, sortie et retour, avec contrôle d'instruction. Validation : contrôles ; un test par constante, et un test avec un octet modifié.
+- [ ] ⏳ 2.2 Générer les images et sprites du menu : titre, trois lignes, plaque vide, panneau, trois portraits, bande, logo, boule et étoiles, éclair compris s'il n'est pas une couleur unie. Validation : contrôles ; texels comparés au viewer ; écran au repos recomposé à 320×240 et comparé aux positions de l'étude.
+
+## 3. Écrans et passages
+
+- [ ] ⏳ 3.1 Générer `mode_select.uiscreen` : lignes, navigation, portraits, entrée complète et boules. Validation : contrôles ; l'écran se charge avec le code du moteur ; un test compare les positions à celles du jeu à des instants choisis, un autre la durée à 30, 60 et 144 images/s ; scénarios de navigation ; aucune boule visible à la reprise ; taille des fichiers notée. Dépend de 1.1, 2.1, 2.2.
+- [ ] ⏳ 3.2 Générer la sortie vers Options et `mode_select_return.uiscreen`, et y faire revenir Options. Validation : contrôles ; scénarios « Aller », « Retour » et « Aller et retour répétés ». Dépend de 3.1.
+- [ ] ⏳ 3.3 Générer `MainMenu.world` (caméra, musique, cinématique de démarrage), y envoyer Start, faire recommencer le titre après son délai, et retirer le lien provisoire vers Options. Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`. Validation : contrôles ; un test relit le monde, le son et la cinématique ; un test vérifie que le titre n'ouvre plus Options et qu'un seul écran titre reste après le délai. Dépend de 3.2.
+
+## 4. Intégration
+
+- [ ] ⏳ 4.1 Conversion complète et parcours dans CasaEngine.Launcher : titre, menu, Options, retour, délai du titre. Validation : aucune erreur au journal ; captures comparées à celles de 1.2 ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 1.2 et 3.3.
+- [ ] ⏳ 4.2 Recette de l'auteur dans CasaEngine : entrée, navigation, musique et sa boucle, aller et retour d'Options. Validation : accord de l'auteur noté ici. Dépend de 4.1.
+
+## Points ouverts
+
+- Q1 à Q6 : voir « Questions pour l'auteur » dans `proposal.md`. L'option A est recommandée partout.
+- Constat hors tâche : `docs/translation.md:26` compte モードセレクト parmi les entrées du menu, alors que c'est son titre. Non corrigé ici.
+
+## Workflow follow-up
+
+- Manette 2 dans ce menu : vérifiée avec la tâche 6.3 de `add-options-menu-and-saves` (`add-ui-input-for-every-gamepad`, CasaEngine).
+- Changements suivants : choix du mode VS et des combattants, choix de la partie de campagne, progression et SPバトル, démonstration du titre.
+- `openspec archive add-mode-select-menu` après la recette et la fusion.
