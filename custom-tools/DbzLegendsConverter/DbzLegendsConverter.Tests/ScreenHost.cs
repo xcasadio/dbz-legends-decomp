@@ -40,6 +40,10 @@ internal sealed class ScreenHost : IDisposable
     private readonly ButtonsMapping _menus = new();
     private bool _isVeilBlack = true;
 
+    // A fade follows the time of the game, which a new world starts again.
+    private TimeSpan _fadeTime;
+    private TimeSpan _fadeEnd;
+
     /// <param name="project">The folder of the generated project.</param>
     /// <param name="settingsFolder">Where the file of the player is.</param>
     public ScreenHost(string project, string settingsFolder)
@@ -144,6 +148,16 @@ internal sealed class ScreenHost : IDisposable
     /// <summary>One frame that lasts <paramref name="seconds"/>, with these keys held.</summary>
     public void Step(double seconds, params Keys[] keys) => Step(seconds, default, keys);
 
+    /// <summary>
+    /// The first frame of a new world: the time of the game starts there, but the UI takes all the time since the game started
+    /// (CasaEngine ADR-0082).
+    /// </summary>
+    public void StepFirstFrameOfWorld(double secondsSinceStart)
+    {
+        _fadeTime -= TimeSpan.FromSeconds(secondsSinceStart);
+        Step(secondsSinceStart);
+    }
+
     /// <summary>A click of the left button at a place of the screen.</summary>
     public void Click(Point place, double seconds)
     {
@@ -159,6 +173,7 @@ internal sealed class ScreenHost : IDisposable
     {
         TimeSpan step = TimeSpan.FromSeconds(seconds);
         Time += step;
+        _fadeTime += step;
         _runtime.ApplyFrame(new UpdateBaseArgs(Time, step, mouse, new KeyboardState(keys)));
         _runFrame(Desktop, _navigation, _stack, new GameTime(Time, step));
     }
@@ -176,14 +191,13 @@ internal sealed class ScreenHost : IDisposable
         var context = new UIScreenActionContext
         {
             ScreenExists = _files.ContainsKey,
-            WorldExists = _ => false,
+            WorldExists = name => name == MainMenuWriter.WorldRelativePath,
             AcquireSound = name => throw new InvalidOperationException($"No sound, but the screen asks for '{name}'."),
             IsTopScreen = screen => _stack.Top == screen,
             OpenScreen = name =>
             {
                 Calls.Add($"open:{name}");
-                if (name != TitleScreenUiWriter.ScreenName)
-                    Open(name);
+                Open(name);
             },
             CloseScreen = screen =>
             {
@@ -193,8 +207,12 @@ internal sealed class ScreenHost : IDisposable
             ChangeWorld = name => Calls.Add($"world:{name}"),
             PlaySound = _ => Calls.Add("sound"),
             Quit = () => Calls.Add("quit"),
-            StartFade = action => _isVeilBlack = action.To != Color.Transparent || action.DurationSeconds != 0,
-            IsFadeRunning = () => false,
+            StartFade = action =>
+            {
+                _isVeilBlack = action.To != Color.Transparent || action.DurationSeconds != 0;
+                _fadeEnd = _fadeTime + TimeSpan.FromSeconds(action.DurationSeconds!.Value);
+            },
+            IsFadeRunning = () => _fadeTime < _fadeEnd,
             HasUIInputMapping = true,
             InputExists = name => _navigation.HasEntry(name),
             WasInputPressed = name => _navigation.WasEntryPressed(name),

@@ -31,6 +31,7 @@ public static class Program
         BootExeConstants defaults;
         OptionsScreenSource options;
         MenuMusicSource menuMusic;
+        ModeSelectSource modeSelect;
         VsExeConstants battleConstants;
         BattleFlightSource flight;
         IReadOnlyList<BattleArenaSource> arenas;
@@ -50,6 +51,7 @@ public static class Program
             // Checked here too: both executables together give the rows of the button screens.
             GameInputWriter.ReadRows(options.Constants, defaults);
             menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
+            modeSelect = ModeSelectSource.Read(inputs.UsagiBPath, options, ModeSelectConstants.Read(inputs.SelectExePath));
 
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
             flight = BattleFlightSource.Read(inputs);
@@ -76,10 +78,12 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count} battle constants checked, {flight.Constants.Fighters.Count} fighter speeds read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {BattleSoundConstants.Table.Count} battle sound constants checked; {sounds.Sounds.Count} sounds and {sounds.Music.Count} sequences read.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
-        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count} constants checked.");
+        Console.WriteLine($"{ConverterInputs.UsagiB}: {modeSelect.Images.Count} images, {modeSelect.Sprites.Count} sprites of the mode menu.");
+        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count + ModeSelectConstants.Table.Count} constants checked.");
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, arenas, fighters, battleConstants, flight, sounds);
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
+            arenas, fighters, battleConstants, flight, sounds);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

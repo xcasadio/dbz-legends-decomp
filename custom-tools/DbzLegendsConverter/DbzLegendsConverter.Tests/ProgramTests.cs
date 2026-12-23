@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using DbzLegendsConverter;
 using PsxFormats.Tests;
 using Xunit;
@@ -24,6 +25,24 @@ public class ProgramTests : IDisposable
         byte[] exe = File.ReadAllBytes(GameData.File(ConverterInputs.TitleExe));
         Assert.Equal(0x08, exe[0x28F0]);
         exe[0x28F0] = 0x07;
+        File.WriteAllBytes(Path.Combine(input, ConverterInputs.TitleExe), exe);
+
+        AssertRefused(input);
+    }
+
+    // The limit is one frame after the last toggle; another one would be a wait of its own.
+    [Theory]
+    [InlineData(0x90)]
+    [InlineData(0x92)]
+    [InlineData(0x99)]
+    public void An_idle_limit_that_is_not_the_end_of_a_blink_is_refused_before_anything_is_written(byte limit)
+    {
+        string input = CopyInputs();
+
+        // IdleLimitFrames, `slti v0,v0,0x191` at 0x800221B0: file offset 0x29B0.
+        byte[] exe = File.ReadAllBytes(GameData.File(ConverterInputs.TitleExe));
+        Assert.Equal(0x91, exe[0x29B0]);
+        exe[0x29B0] = limit;
         File.WriteAllBytes(Path.Combine(input, ConverterInputs.TitleExe), exe);
 
         AssertRefused(input);
@@ -99,6 +118,28 @@ public class ProgramTests : IDisposable
 
         Assert.Equal(Program.ExitMissingInput, exitCode);
         Assert.Contains($"'{missing}'", error);
+        Assert.False(Directory.Exists(output));
+    }
+
+    // The upper half of the instruction does not change, so only the use of the value can refuse it.
+    [Theory]
+    [InlineData("orbit.startRadius", 0x10, "on the screen when it starts again")]
+    [InlineData("wall.downStep", 0, "whole number of steps")]
+    [InlineData("flash.level2", 0x50, "even steps")]
+    [InlineData("panel.tpage", 0x0F, "not in the image of the band")]
+    [InlineData("plate.firstY", 0, "not on row 1")]
+    public void A_value_the_mode_menu_cannot_use_is_refused_before_anything_is_written(string name, int value, string message)
+    {
+        string input = CopyInputs();
+        ExeConstant constant = ModeSelectConstants.Table.Single(candidate => candidate.Name == name);
+        byte[] exe = File.ReadAllBytes(GameData.File(ConverterInputs.SelectExe));
+        BinaryPrimitives.WriteUInt16LittleEndian(exe.AsSpan((int)(constant.Address - 0x80020000) + 0x800), (ushort)value);
+        File.WriteAllBytes(Path.Combine(input, ConverterInputs.SelectExe), exe);
+
+        (int exitCode, string error, string output) = Convert(input);
+
+        Assert.Equal(Program.ExitInvalidInput, exitCode);
+        Assert.Contains(message, error);
         Assert.False(Directory.Exists(output));
     }
 

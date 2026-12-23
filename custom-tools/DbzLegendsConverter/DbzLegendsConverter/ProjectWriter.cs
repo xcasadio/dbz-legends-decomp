@@ -19,7 +19,7 @@ public static class ProjectWriter
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
-        OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic,
+        OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
         BattleFlightSource flight, BattleSoundSource? sounds = null)
     {
@@ -32,12 +32,13 @@ public static class ProjectWriter
         try
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
-            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, OptionsScreenUiWriter.ScreenName, options.Motion);
-            OptionsAssetWriter.Write(options);
-            OptionsScreenUiWriter.Write(options, TitleScreenUiWriter.ScreenName);
+            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, MainMenuWriter.WorldRelativePath, options.Motion);
+            OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
+            OptionsScreenUiWriter.Write(options, ModeSelectUiWriter.ReturnScreenName);
             OptionsMessages.WriteScreens(options);
+            ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
+            MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, MenuMusicWriter.Write(menuMusic));
             ButtonScreenUiWriter.Write(options, defaults);
-            MenuMusicWriter.Write(menuMusic);
             GameInputWriter.Write(options.Constants, defaults);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();

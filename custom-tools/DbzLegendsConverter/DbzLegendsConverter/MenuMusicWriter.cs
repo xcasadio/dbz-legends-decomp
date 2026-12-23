@@ -13,7 +13,8 @@ public static class MenuMusicWriter
     public static readonly string WavRelativePath = Path.Combine(AudioDirectory, SoundName + ".wav");
     public static readonly string SoundRelativePath = Path.Combine(AudioDirectory, SoundName + ".sound");
 
-    public static void Write(MenuMusicSource source)
+    /// <returns>The id of the sound asset.</returns>
+    public static Guid Write(MenuMusicSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -33,5 +34,6 @@ public static class MenuMusicWriter
         };
         EditorAssetWriterService.SaveAsset(SoundRelativePath, sound);
         EditorAssetCatalogService.Add(sound.Id, SoundName, SoundRelativePath);
+        return sound.Id;
     }
 }

@@ -10,9 +10,9 @@ internal static class TestProject
     public static string WriteMenus(string output)
     {
         ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.SelectExe))!);
+        ModeSelectSource modeSelect = ModeSelectSourceTests.Read();
         return ProjectWriter.Write(output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
-            OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
-            BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath),
+            modeSelect.Options, BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect,
             [], [], VsExeConstants.Read(inputs.VsExePath), new BattleFlightSource(BattleFlightConstants.Read(inputs.VsExePath), []));
     }
 }

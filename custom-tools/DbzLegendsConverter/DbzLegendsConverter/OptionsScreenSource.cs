@@ -256,25 +256,28 @@ public sealed class OptionsScreenSource
         }
     }
 
-    // A rectangle outside its image, or with nothing in it, means the constants are not those of this image.
     private void CheckSprites()
     {
         foreach (OptionsSprite sprite in _sprites)
+            CheckSprite(sprite, Images.Single(candidate => candidate.Name == sprite.ImageName).Pixels);
+    }
+
+    // A rectangle outside its image, or with nothing in it, means the constants are not those of this image.
+    internal static void CheckSprite(OptionsSprite sprite, PsxImageDecoder.RgbaImage image)
+    {
+        if (!new Rectangle(0, 0, image.Width, image.Height).Contains(sprite.Source))
+            throw new InvalidDataException($"The sprite '{sprite.Name}' {sprite.Source} is outside '{sprite.ImageName}'.");
+
+        for (int y = sprite.Source.Top; y < sprite.Source.Bottom; y++)
         {
-            PsxImageDecoder.RgbaImage image = Images.Single(candidate => candidate.Name == sprite.ImageName).Pixels;
-            if (!new Rectangle(0, 0, image.Width, image.Height).Contains(sprite.Source))
-                throw new InvalidDataException($"The sprite '{sprite.Name}' {sprite.Source} is outside '{sprite.ImageName}'.");
-
-            bool hasPixel = false;
-            for (int y = sprite.Source.Top; y < sprite.Source.Bottom && !hasPixel; y++)
+            for (int x = sprite.Source.Left; x < sprite.Source.Right; x++)
             {
-                for (int x = sprite.Source.Left; x < sprite.Source.Right && !hasPixel; x++)
-                    hasPixel = image.Rgba[(y * image.Width + x) * 4 + 3] != 0;
+                if (image.Rgba[(y * image.Width + x) * 4 + 3] != 0)
+                    return;
             }
-
-            if (!hasPixel)
-                throw new InvalidDataException($"The sprite '{sprite.Name}' {sprite.Source} is empty in '{sprite.ImageName}'.");
         }
+
+        throw new InvalidDataException($"The sprite '{sprite.Name}' {sprite.Source} is empty in '{sprite.ImageName}'.");
     }
 
     private int RowHeight => Get("sheet.rowHeight");
