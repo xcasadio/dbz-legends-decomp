@@ -66,7 +66,7 @@ Commandes :
 
 ## 2. Conversion
 
-- [ ] ⏳ 2.1 Lire et contrôler les valeurs du tir et de l'aura dans `KiAttackConstants.cs`, sur le modèle de `BattleFlightConstants.cs`. Validation : tests des personnages 1, 3, 21 et 34 du design, et d'une instruction modifiée.
+- [x] ✅ 2.1 Lire et contrôler les valeurs du tir et de l'aura dans `KiAttackConstants.cs`, sur le modèle de `BattleFlightConstants.cs`. Validation : tests des personnages 1, 3, 21 et 34 du design, et d'une instruction modifiée.
   - Repères lus dans `VS.EXE`, prêts pour `KiAttackConstants.cs` (aucun code écrit) :
     - Tir : 0x8004BFAC (limite 0x29), 0x8004BFBC (charge 0x28), 0x8004C058 (minimum 1), 0x8004A3A0 (colonne 1 du ki), 0x8004E12C (colonne 1 de la puissance), 0x8004343C (vitesse 0x20), 0x800434E8 (échelle ajoutée 0x200), 0x80042B14 (déviation −0x600, reste par 0xC00 à 0x80042B18). Durée de vie : fin du flux 3, 0x80021AC4 (40).
     - Dispersion : bloc 0x80104D68 à 0x80104E37 ; seuils à 0x80104D72 et 0x80104D86.
