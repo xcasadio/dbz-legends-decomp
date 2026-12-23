@@ -96,10 +96,17 @@ Commandes, reprises de `add-battle-arena-conversion` :
   - Fait (2026-12-23) : 360 `.anim2d` en boucle, avec un repère final qui répète la dernière image. Tests ciblés : 109 sur
     109. Le lecteur d'animations du moteur les joue pendant deux boucles : chaque image vient au bon moment, 0,2006 s au
     sol et 0,1003 s en l'air, à 0,0001 s près.
-- [ ] ⚠️ 3.3 Écrire les 72 `.directionalAnim2d` (design, décision 4). Validation : test des 8 directions contre la table 0x80082E24 ; un test place la caméra à 16 angles et compare la vue choisie par le moteur à celle du jeu.
-  - Bloquée par la tâche 1.3.
-- [ ] ⚠️ 3.4 Écrire l'ombre partagée et les 36 mondes d'aperçu, avec le décalage de profondeur (design, décisions 5 à 8). Validation : tests des mondes relus (références résolues, échelle, mode d'orientation, décalage, ombre au sol) ; un test calcule que les pixels sous l'origine passent devant le sol sur un tour de caméra ; la cinématique passe `CutsceneValidator` ; le projet démarre sur l'écran titre.
-  - Bloquée par la tâche 1.3.
+- [ ] 🧪 3.3 Écrire les 72 `.directionalAnim2d` (design, décision 4). Validation : test des 8 directions contre la table 0x80082E24 ; un test place la caméra à 16 angles et compare la vue choisie par le moteur à celle du jeu.
+  - Écrits (2026-12-23), en attente de l'archivage des changements moteur. 360 jeux et non 72 : la branche commune porte
+    dix animations par combattant, et chacune reçoit le sien (décidé sous le mandat d'autonomie, à confirmer à l'essai).
+    Aux 16 angles, le moteur choisit la vue de la table 0x80082E24.
+- [ ] 🧪 3.4 Écrire l'ombre partagée et les 36 mondes d'aperçu, avec le décalage de profondeur (design, décisions 5 à 8). Validation : tests des mondes relus (références résolues, échelle, mode d'orientation, décalage, ombre au sol) ; un test calcule que les pixels sous l'origine passent devant le sol sur un tour de caméra ; la cinématique passe `CutsceneValidator` ; le projet démarre sur l'écran titre.
+  - Écrits (2026-12-23), en attente de l'archivage des changements moteur et de l'œil de l'auteur : l'ombre, les 36 mondes
+    d'aperçu, et un duel, `Fighters/fighter-duel.world`, pour l'essai de l'auteur : `gkn` et `ghn` face à face dans
+    l'arène 4, animés au repos (design, décisions 7 et 8 ; décidé sous le mandat d'autonomie, à confirmer à l'essai).
+  - Le décalage de profondeur du plan ne suffisait pas : la visée des pieds est plus rasante que l'inclinaison de la
+    caméra. Il est calculé sur l'angle de visée du combattant le plus éloigné. Avec un décalage nul, le test échoue.
+  - Commit commun avec 3.3 : les mondes et leurs tests s'appuient sur les jeux directionnels.
 - [x] ✅ 3.5 Garder les images entières, dernière ligne et dernière colonne comprises (décision de l'auteur, « OK audit », 2026-12-23 ; design, décision 2). Validation : compte refait sur toutes les images converties ; pixels regardés ; tests de la taille, des pixels et des bords, avec un contrôle négatif.
   - Fait (2026-12-23) : 79 des 900 sprites ont des pixels dans la dernière ligne et 4 dans la dernière colonne, soit 33
     images différentes sur 540. Tous appartiennent au dessin : aucune image n'est coupée. Origines inchangées.

@@ -31,10 +31,12 @@ public sealed class ConvertedProject : IDisposable
         Arenas = BattleArenaSource.ReadAll(inputs);
         Fighters = FighterSource.ReadAll(inputs, Constants);
         Flight = BattleFlightSource.Read(inputs);
+        KiAttacks = KiAttackSource.Read(inputs, Constants);
         ModeSelectSource modeSelect = ModeSelectSourceTests.Read();
         ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath),
-            MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, Constants, Flight);
+            MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, FighterSource.ReadShadow(inputs, Constants), Constants, Flight, KiAttacks,
+            FighterAiConstants.Read(inputs.VsExePath));
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }
@@ -44,6 +46,7 @@ public sealed class ConvertedProject : IDisposable
     public IReadOnlyList<BattleArenaSource> Arenas { get; }
     public IReadOnlyList<FighterSource> Fighters { get; }
     public BattleFlightSource Flight { get; }
+    public KiAttackSource KiAttacks { get; }
 
     /// <summary>The catalog: file by asset id.</summary>
     public IReadOnlyDictionary<Guid, string> Files { get; }

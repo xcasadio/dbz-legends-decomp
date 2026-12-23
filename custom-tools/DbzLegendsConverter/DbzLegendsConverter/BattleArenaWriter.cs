@@ -3,10 +3,22 @@ using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Cutscenes;
 using CasaEngine.Framework.Materials.Runtime;
 using CasaEngine.Framework.Rendering.Models;
+using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
 using PsxTools;
 
 namespace DbzLegendsConverter;
+
+/// <summary>What another world needs to show an arena that is already written.</summary>
+public sealed record BattleArenaAssets(BattleArenaSource Source, Guid GroundModel, Guid BackdropModel)
+{
+    /// <summary>The ground and the backdrop.</summary>
+    public Entity[] BuildScenery(string worldName) =>
+    [
+        BattleArenaWorlds.ModelEntity(worldName, "ground", GroundModel),
+        BattleArenaWorlds.ModelEntity(worldName, "backdrop", BackdropModel),
+    ];
+}
 
 /// <summary>
 /// Writes the battle arenas under <see cref="EngineEnvironment.ProjectPath"/>, with the engine's own writers. The catalog
@@ -33,19 +45,21 @@ public static class BattleArenaWriter
 
     public static string ModelPath(string name) => Path.Combine(Directory, name + ".staticModel");
 
-    public static void Write(IReadOnlyList<BattleArenaSource> arenas, VsExeConstants constants)
+    public static IReadOnlyList<BattleArenaAssets> Write(IReadOnlyList<BattleArenaSource> arenas, VsExeConstants constants)
     {
         ArgumentNullException.ThrowIfNull(arenas);
         ArgumentNullException.ThrowIfNull(constants);
         if (arenas.Count == 0)
-            return;
+            return [];
 
         foreach (string directory in new[] { TitleScreenAssetWriter.ImagesDirectory, Directory })
             System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, directory));
 
-        CutsceneAsset opening = BattleArenaCamera.BuildCutscene(OpeningName, constants);
+        BattleArenaShot shot = BattleArenaCamera.Opening(constants);
+        CutsceneAsset opening = BattleArenaCamera.BuildCutscene(OpeningName, constants, shot);
         Save(opening, opening.Id, OpeningName, OpeningPath);
 
+        var written = new List<BattleArenaAssets>();
         foreach (BattleArenaSource arena in arenas)
         {
             string ground = GroundName(arena.Number);
@@ -56,17 +70,18 @@ public static class BattleArenaWriter
             Guid backdropMaterial = WriteMaterial(backdrop, BattleArenaImages.Backdrop(arena), disableFog: true);
             Guid backdropModel = WriteModel(BattleArenaModels.Backdrop(constants, backdrop, backdropMaterial));
 
+            var assets = new BattleArenaAssets(arena, groundModel, backdropModel);
+            written.Add(assets);
+
             string name = WorldName(arena.Number);
             World world = BattleArenaWorlds.Build(arena, constants, name, WorldPath(name));
             world.StartupCutsceneAssetId = opening.Id;
             EditorWorldWriter.SaveWorld(world,
-            [
-                BattleArenaCamera.BuildEntity(name, constants),
-                BattleArenaWorlds.ModelEntity(name, "ground", groundModel),
-                BattleArenaWorlds.ModelEntity(name, "backdrop", backdropModel),
-            ]);
+                [BattleArenaCamera.BuildEntity(name, constants, shot), .. assets.BuildScenery(name)]);
             EditorAssetCatalogService.Add(world.Id, name, world.FileName);
         }
+
+        return written;
     }
 
     /// <summary>The picture, its texture and an unlit material that repeats it without smoothing; returns the material id.</summary>

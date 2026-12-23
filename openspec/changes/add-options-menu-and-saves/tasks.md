@@ -43,9 +43,9 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
   - Mapping de l'interface : Rond valide, Croix annule, répétition de 217 ms puis 84 ms, lues dans `SELECT.EXE`.
   - Constat : à la sortie, les lignes 操作設定 et 設定 sautent en haut de l'écran au lieu de monter. Le jeu a les pas 1,44 et 1,76, probablement une erreur pour 14,4 et 17,6. Reproduit tel quel (design, décision 9) ; l'auteur garde ce saut (2026-12-23).
   - Les valeurs montrent les défauts du jeu ; gauche, droite et valider agissent depuis 4.2 et 4.3.
-- [ ] 🧪 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
+- [x] ✅ 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
   - Fait : `Audio/menu-music.wav`, copie exacte de la piste, et `Audio/menu-music.sound` (streamé, en boucle depuis le début, bus `Music`). La piste devient une entrée obligatoire ; aucune ou plusieurs pistes `(1).wav`, ou un autre format, sont refusés avant toute écriture. Convertisseur : 295/295.
-  - Reste : l'écoute par l'auteur, du début et du passage de boucle, dans l'aperçu de CasaEngine.Editor. Aucun écran ne joue ce son : il ira dans le menu de choix du mode (Q13).
+  - Le menu de choix du mode joue ce son (Q13, `add-mode-select-menu`). **Accord de l'auteur le 2026-12-23** : « OK musique menu », après l'écoute dans CasaEngine.Launcher (`b085b25`).
 - [x] ✅ 3.3 Garder le logo et la bande verticale du menu de mode dans Options (décision de l'auteur, Q6 de `add-mode-select-menu`). Validation : contrôles ; comparaison à une capture du jeu.
   - Fait : image `menu-sheet` (page `0x0E` entière, utile aussi au menu de mode), sprites `menu-band` et `menu-logo`. Places et tailles lues dans `BuildModeMenuScreen @ 0x8002EA8C`. Convertisseur : 385/385.
   - Capture d'Options au repos faite dans PCSX-Redux le 2026-12-23 : aucun pixel d'écart sur le logo et sur les parties visibles de la bande, à un niveau de couleur près sur 32.

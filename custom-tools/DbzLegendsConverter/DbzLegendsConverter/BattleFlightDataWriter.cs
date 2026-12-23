@@ -62,14 +62,15 @@ public static class BattleFlightDataWriter
     public static void Write(BattleFlightConstants constants, double stepsPerSecond)
     {
         System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, Directory));
-        var schemas = new TypedDataSchemaRegistry();
-        BattleData.Register(schemas);
-        Save(schemas, SettingsPath, BattleData.FlightSettingsSchema, Settings(constants, stepsPerSecond), stepsPerSecond);
-        Save(schemas, FightersPath, BattleData.FighterFlightSchema, Fighters(constants, stepsPerSecond), stepsPerSecond);
+        Save(SettingsPath, BattleData.FlightSettingsSchema, Settings(constants, stepsPerSecond), stepsPerSecond);
+        Save(FightersPath, BattleData.FighterFlightSchema, Fighters(constants, stepsPerSecond), stepsPerSecond);
     }
 
-    private static void Save<T>(TypedDataSchemaRegistry schemas, string path, string schema, T data, double stepsPerSecond) where T : class
+    /// <summary>Writes a document of the battle and adds it to the catalog.</summary>
+    internal static void Save<T>(string path, string schema, T data, double stepsPerSecond) where T : class
     {
+        var schemas = new TypedDataSchemaRegistry();
+        BattleData.Register(schemas);
         var provenance = new JObject { ["source"] = ConverterInputs.VsExe, ["steps_per_second"] = stepsPerSecond };
         TypedDataAsset asset = TypedDataAssetSerializer.Create(schemas, Ids.For("data:" + path), schema, BattleData.Version, data, provenance);
         EditorAssetWriterService.SaveAsset(path, asset);

@@ -4,8 +4,8 @@ Status: Partial (the animated title screen, the mode select menu, the options sc
 of the player, the menu music, the 8 battle arenas, the sprites and idle animations of the fighters, and the battle sounds;
 the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
 `openspec/changes/add-options-menu-and-saves`, `openspec/changes/add-mode-select-menu`,
-`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the fighters are not
-placed in a world yet, see `openspec/changes/add-fighter-sprite-conversion`).
+`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the
+fighters, see `openspec/changes/add-fighter-sprite-conversion`).
 
 ## Summary
 
@@ -77,7 +77,12 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music and the music of the result screen.
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
-- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
+- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, animations, preview worlds and duel.
+- `DbzLegendsConverter/KiAttackConstants.cs`, `KiAttackSource.cs`, `KiAttackDataWriter.cs` — the ki blasts and the aura:
+  the values of `VS.EXE` with their instruction check, everything that is read, and the two documents of the game.
+- `DbzLegendsConverter/BattleEffect.cs`, `BattleEffectSheet.cs`, `BattleEffectWriter.cs` — the battle effects: their
+  pictures and order, one sheet per effect, the `.vfx`, `.particle` and `.anim2d` files.
+- `DbzLegendsConverter/AuraModels.cs`, `AuraWriter.cs` — the three models of the aura, its picture and its ten colours.
 - `DbzLegendsConverter/BattleSoundConstants.cs` — the sound values and tables of `VS.EXE`: notes, volumes, pitches, reverb.
 - `DbzLegendsConverter/BattleSoundSource.cs` — reads the sound banks through the shared `VabLoader`, `AdpcmDecoder` and
   `SeqLoader` (`PsxFormats`), and lists the sounds and the sequences.
@@ -384,13 +389,56 @@ case: the names of the fighters are not known. See [ADR-0005](decisions/0005-fig
 - `<code>-view<v>-image<i>-group<g>.sprite`: 25 sprites, numbered as in the archive. The origin is the ground point under
   the fighter. In the air one picture moves up and down: several sprites share its pixels.
 - `<code>-idle-ground-view<v>.anim2d` and `<code>-idle-air-view<v>.anim2d`: the two idle animations, looping in 0.4012
-  second, with 2 and 4 pictures.
+  second, with 2 and 4 pictures. The animations of the flight states follow the same names.
+- `<code>-<animation>.directionalAnim2d`: the animation to give to a component. It has 8 directions: 5 drawn views and 3
+  mirrors, the front first, in the order of the table at 0x80082E24.
+- `<code>-preview.world`: the fighter on the ground and in the air, in arena 1, with a camera that turns around it. At its
+  distance a pixel of a fighter is a pixel of a picture of 240 lines. The places and the camera are choices.
+
+`Fighters/fighter-duel.world` shows `gkn` and `ghn` at rest in arena 4, at the places and with the framing of the start of a
+battle (read in `VS.EXE`); only the turn of the camera is a choice. Nobody moves: that is `add-battle-flight`.
+
+To see one of these worlds, open it in CasaEngine.Editor and press Play. To start on it with the launcher, use a copy of
+`DbzLegends.json`, next to it, whose `FirstWorldLoaded` is the world and whose `FirstScreenName` is empty.
+
+A fighter is an `AnimatedSpriteComponent` in the mode `FaceCamera`, at 1.1428 unit per pixel. Its forward is -Z. Its
+`depth_offset` keeps the ground from hiding what is drawn under its feet; it depends on the camera of the world
+(`FighterWorldWriter.DepthOffset`). The shadow (`Fighters/fighter-shadow.sprite`, from `CHR_DATA/EFF_AUTO.B`) is an entity of
+its own, flat on the ground.
 
 Durations: a picture stays for its delay + 1 steps, at 59.826 / 3 steps per second. Measured in PCSX-Redux on 2026-12-23:
 24 vertical blanks per loop, on the ground and in the air, in a calm scene. A busy fight is not measured.
 
 The converter checks the start of the animation stream 0 at 0x80102078, byte by byte: it chooses the sequences and the
 delay rows of the idle state.
+
+## Ki blasts, effects and aura
+
+Two documents of values go with the other battle values: `ki-attack-settings.typeddata` (charge, rate of fire, flight,
+spread, movement of the aura) and `fighter-ki-attacks.typeddata` (one line for each of the 38 fighter numbers). They are in
+seconds, world units and degrees.
+
+The pictures go to `Effects/`, in three families ([ADR-0014](decisions/0014-three-families-of-battle-effects.md)). They come
+from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
+
+| Assets | Use |
+|---|---|
+| `hit`, `guarded-hit`, `combo-hit`, `heavy-hit-left`, `heavy-hit-right` | blows; right spreads to the right of the screen |
+| `blast-impact` | a ki blast that touches |
+| `charge-spark-1` to `charge-spark-5` | around a fighter that charges, in this order |
+| `attack-smoke`, `launch-smoke`, `dust`, `side-dust-left`, `side-dust-right`, `speed-lines` | attacks and movements; right = the fighter goes to the right |
+| `ki-blast.directionalAnim2d` | the ki blast: long from the side, round from the front and from behind |
+| `charge-flame-start`, `charge-flame`, `hand-glow` (`.anim2d`) | held effects: the start of the flame plays once, the other two loop |
+| `aura-motion`, `aura-trail`, `aura-upright` (`.staticModel`) | the aura of a fighter that moves, its trail, and the aura of one that stays |
+| `aura-color-0` to `aura-color-9` (`.material`) | the colours of the aura, additive |
+
+- The first group and the smokes are `.vfx` files, each with its `.particle`: one particle that plays its sheet once.
+- One picture pixel is 1.125 world units. The flame has its own scale for each fighter.
+- The lying models point to -Z, the upright one to +Y. Their scale for a fighter is in `fighter-ki-attacks.typeddata`.
+- The game chooses the pictures with small programs. The converter replays each one and checks it whole: it stops when one is
+  not the expected one.
+
+To see an effect: open its `.vfx` in CasaEngine.Editor.
 
 ## Battle sounds
 
@@ -425,6 +473,8 @@ level but more treble than the game: the console dulls a sound of 11025 Hz by 3 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
 - Nothing uses the difficulty or the buttons of the players yet.
+- `hand-glow` is not additive yet: animated sprites have no blend mode in this version of the engine.
+- Short effects are filtered, so they look softer than the sprites: a particle cannot choose its filter.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of

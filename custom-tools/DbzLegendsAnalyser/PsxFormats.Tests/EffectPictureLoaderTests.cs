@@ -32,4 +32,59 @@ public class EffectPictureLoaderTests
 
         Assert.Contains("'EFF_AUTO.B'", exception.Message);
     }
+
+    [Fact]
+    public void Both_pictures_and_the_five_palettes_are_read()
+    {
+        byte[] file = MadeUpFile();
+
+        EffectPictures pictures = EffectPictureLoader.Read(file, Name);
+
+        Assert.Equal(Enumerable.Range(0, 256 * 256).Select(i => (byte)(i % 2 == 0 ? 1 : 2)), pictures.First);
+        Assert.Equal(Enumerable.Range(0, 256 * 256).Select(i => (byte)(i % 2 == 0 ? 3 : 4)), pictures.Second);
+        Assert.Equal(pictures.First, EffectPictureLoader.ReadColorNumbers(file, Name));
+        Assert.Equal(5, pictures.Palettes.PaletteCount);
+        Assert.Equal(0x0100 + 16 * 4 + 3, pictures.Palettes.GetPalette(4)[3]);
+    }
+
+    [Fact]
+    public void A_file_without_its_second_picture_is_refused()
+    {
+        var exception = Assert.Throws<InvalidDataException>(() => EffectPictureLoader.Read(MadeUpFile()[..0x3000], Name));
+
+        Assert.Contains("'EFF_AUTO.B': too short for a picture at 0x355C", exception.Message);
+    }
+
+    /// <summary>Palettes whose colours are numbered from 0x100, then two pictures of one repeated byte.</summary>
+    private static byte[] MadeUpFile()
+    {
+        byte[] first = Repeat(0x21), second = Repeat(0x43);
+        var file = new byte[0x355C + second.Length];
+        for (int i = 0; i < 80; i++)
+            BitConverter.TryWriteBytes(file.AsSpan(i * 2), (ushort)(0x100 + i));
+        first.CopyTo(file, 0xA0);
+        second.CopyTo(file, 0x355C);
+        return file;
+    }
+
+    /// <summary>The compressed form of 32768 times the same byte: the byte, then copies of the one before.</summary>
+    private static byte[] Repeat(byte value)
+    {
+        var lengths = new List<int>();
+        for (int left = 256 * 128 - 1; left > 0; left -= lengths[^1])
+            lengths.Add(Math.Min(left, 64));
+
+        var bytes = new List<byte>(BitConverter.GetBytes((ushort)(lengths.Count + 1)));
+        for (int command = 0; command <= lengths.Count; command++)
+        {
+            if (command % 8 == 0)
+                bytes.Add((byte)(command == 0 ? 0x7F : 0xFF));
+            if (command == 0)
+                bytes.Add(value);
+            else
+                bytes.AddRange([(byte)(lengths[command - 1] - 1 << 2), 0]);
+        }
+
+        return [.. bytes];
+    }
 }
