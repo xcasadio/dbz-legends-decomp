@@ -111,7 +111,12 @@ Preuve : `SelectAiFighterCommand` 0x80023890, profil 0x80080A38. Niveau : CERTAI
 #### Scenario: Coups répétés
 
 - **WHEN** cinq des huit dernières actions de la cible sont des coups, en Normal
-- **THEN** l'IA passe en alerte dans 30 % des cas, et oublie ensuite cette série
+- **THEN** l'IA passe en alerte dans 30 % des cas, et oublie alors cette série
+
+#### Scenario: Projections répétées
+
+- **WHEN** cinq des huit dernières actions de la cible sont des projections, en Potara
+- **THEN** l'IA esquive dans 50 % des cas, quel que soit son profil
 
 ### Requirement: Habitudes du joueur
 
@@ -126,9 +131,9 @@ Preuve : 0x80025F38. Niveau : CERTAIN pour les valeurs.
 
 ### Requirement: Choix de la cible
 
-Au début, l'IA SHALL viser l'adversaire de même rang, ou l'adversaire actif si ce rang est vide ou KO. Un combattant non actif touché par un autre adversaire SHALL le viser pendant 3 secondes, dès qu'il est libre de ses mouvements.
+Au début, l'IA SHALL viser l'adversaire de même rang, ou l'adversaire actif si ce rang est vide ou KO. Un combattant non actif touché par un autre adversaire SHALL le viser aussitôt, pendant au moins 3 secondes, puis revenir à sa cible dès qu'il est libre de ses mouvements.
 
-Preuve : 0x800575C0, 0x8005769C, 0x8004FA8C. Niveau : CERTAIN.
+Preuve : 0x800575C0, 0x8005769C, 0x8004EE48, 0x8004FA8C. Niveau : CERTAIN.
 
 #### Scenario: Cible vaincue
 

@@ -25,8 +25,10 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 
 - [x] ✅ 2.1 Écrire les choix en fonctions pures : distance, ki bas, garde, aura, continuer, suite, esquive, contre (design, décisions 1, 5, 8 et 11). Validation : tests statistiques de niveau 1 (design, décision 12) pour les six variantes et le profil d'alerte.
   - Fait : `FighterAiRules.cs`. L'algorithme du jeu est réécrit dans les tests (`OriginalFighterAi.cs`) et lit les octets de `VS.EXE` : 40 000 tirages de chaque côté, pour les six variantes et le profil d'alerte. Écart au plus : quatre écarts types plus un point.
-- [ ] ⏳ 2.2 Écrire `FighterAi` : états, minuteries et intervalle de réflexion (design, décisions 1 et 4). Validation : tests de niveau 2 à 30, 60 et 144 images par seconde ; même graine, mêmes décisions.
-- [ ] ⏳ 2.3 Ajouter la mémoire, l'alerte et le bonus contre les habitudes d'un joueur (design, décision 7). Validation : tests des trois répétitions, des durées et chances par difficulté, et de l'arrêt du compte à rebours.
+- [x] ✅ 2.2 Écrire `FighterAi` : états, minuteries et intervalle de réflexion (design, décisions 1 et 4). Validation : tests de niveau 2 à 30, 60 et 144 images par seconde ; même graine, mêmes décisions.
+  - Fait : `FighterAi.cs`, huit états sur la machine à états du moteur. Parts et délais égaux à 30, 60 et 144 images par seconde sur dix minutes ; même graine, mêmes décisions.
+- [x] ✅ 2.3 Ajouter la mémoire, l'alerte et le bonus contre les habitudes d'un joueur (design, décision 7). Validation : tests des trois répétitions, des durées et chances par difficulté, et de l'arrêt du compte à rebours.
+  - Fait : `FighterAiMemory.cs`, dans le même commit que 2.2, car les deux se touchent dans la même classe. Six défauts injectés dans l'IA : les six sont détectés par les tests.
 - [ ] ⏳ 2.4 Écrire `FighterAiTargeting` : cible de départ, cible vaincue, riposte de 3 s (spec, « Choix de la cible »). Validation : tests avec des équipes de 1 à 3 combattants.
 - [ ] ⏳ 2.5 Comparer l'IA au relevé de la tâche 1.2, avec les profils décalés comme dans le jeu. Validation : tableau « situation, jeu, IA » noté ici ; tout écart hors tolérance est expliqué ou corrigé.
 

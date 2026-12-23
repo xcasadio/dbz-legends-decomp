@@ -121,7 +121,11 @@ Chaque IA garde les huit dernières actions de sa cible et les huit dernières f
 - coups de la cible, 5 fois sur 8 ;
 - projections de la cible, 5 fois sur 8.
 
-La mémoire concernée est effacée après le tirage. Pour les projections, le jeu efface la mauvaise mémoire : l'IA retire alors à chaque occasion. Ce n'est pas repris.
+Les déplacements de la cible ne comptent pas comme des actions. La mémoire concernée est effacée quand l'IA passe en alerte ; sinon, elle tire de nouveau à la prochaine occasion. Pour les projections, le jeu efface la mauvaise mémoire ; ce n'est pas repris.
+
+Face à des projections répétées, la chance de passer en alerte remplace aussi celle d'esquiver, comme dans le jeu (0x80025D1C).
+
+Une IA oublie sa cible quand elle en change. Les combattants du jeu, eux, gardent l'historique de tous.
 
 En Super et en Potara, et toujours en alerte, l'IA ne contre pas un attaquant dont le ki est presque nul (moins de 16 sur 16000), comme dans le jeu.
 
@@ -147,17 +151,19 @@ Règle moderne : les dépendances sont données, pas cherchées ; un essai peut 
 
 ### 10. Contrats avec les autres parties
 
-`FighterAi.Update(in AiSituation situation, float seconds)` rend un `AiIntent` : une action, l'aura voulue, et la direction d'une esquive. Actions : attendre, avancer, reculer, garder, charger, esquiver, frapper, tirer (tenir ou relâcher), trois projections, trois ruées, poursuivre.
+`FighterAi.Update(in FighterAiSituation situation, float seconds)` rend un `FighterIntent` : une action, si elle vient d'être choisie, l'aura voulue, et la direction d'une esquive. Actions : attendre, avancer, reculer, garder, charger, esquiver, frapper, tirer (tenir ou relâcher), trois projections, trois ruées, poursuivre. Les attaques portent le nom de la commande du joueur : `LaunchUp` (0x26), `LaunchDown` (0x27), `LaunchForward` (0x28), `RushForward` (0x25), `RushClockwise` (0x23), `RushCounterclockwise` (0x24).
+
+A appelle aussi l'IA à deux moments précis : `WantsToCounter` quand une projection l'atteint, et `AttackAfterChase` à la fin d'une poursuite.
 
 | Partie | L'IA lit | L'IA fournit |
 |---|---|---|
 | Vol | distance, écart de hauteur, ki, épuisement, esquive en cours | avancer, reculer, charger, esquiver, aura |
-| A | attaque en cours, attaque réussie et fenêtre de suite, longueur de l'enchaînement, réaction subie et son auteur, action de la cible | attaques, garde, et `WantsToCounter(attaque)` au moment d'un coup |
+| A | attaque en cours, attaque réussie et fenêtre de suite, longueur de l'enchaînement, réaction subie et son auteur, action de la cible | attaques, garde, contre et attaque après une poursuite |
 | B | tir en charge et son temps | tir tenu ou relâché |
 | E | équipes, rang, combattant actif, KO, combat suspendu, qui est dirigé par un joueur | cible voulue, par `FighterAiTargeting` |
 | F | mode, personnages, difficulté | rien |
 
-- **Nommage** : A nomme les attaques 0x23 à 0x28. Si son type d'ordre existe déjà quand ce code commence, `AiIntent` l'utilise. Sinon, une seule fonction de l'intégration fait la correspondance (tâche 4.1).
+- **Types communs** (coordinateur, 2026-12-23) : `FighterAction` et `FighterCondition` passent dans `Battle/Contracts`, écrits par A. La copie d'ici est supprimée à la fusion. `FighterOrders`, de A, est le seul type d'ordre : une seule fonction y convertit `FighterIntent` (tâche 4.1). `BattleDifficulty` et `BattleController` viennent de E ; en attendant, la difficulté est un nombre de 0 à 2.
 - **Refus** : A valide chaque ordre, comme pour un joueur. L'IA suppose qu'il peut être refusé.
 - **Cible** : l'IA propose, E applique. E garde les cibles et le combattant actif.
 - **Combat suspendu** (scène, début, fin) : E n'appelle plus l'IA.
