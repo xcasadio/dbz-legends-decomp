@@ -147,7 +147,7 @@ Commandes :
 
 ## 4. Vérification
 
-- [ ] 🧪 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
+- [x] ✅ 4.1 Lancer une conversion complète vers `projects/DbzLegends` et ouvrir les 8 mondes dans l'éditeur, puis Play. Validation : aucune erreur de chargement, un tour complet sans couture visible, `git status` propre, constat noté par arène. La tâche reste 🧪 tant que l'auteur n'a pas vu les 8 arènes.
   - Fait par l'agent (2026-12-23) : conversion complète en 4 s ; `git status` ne montre aucun fichier généré. Sur des
     copies temporaires du projet :
     - lanceur : les 8 arènes s'affichent, sans erreur ni avertissement dans le journal. Pour l'arène 1, l'image à 37,2 s
@@ -160,7 +160,8 @@ Commandes :
     ni avertissement. Le passage dans l'éditeur n'a pas été refait : seules les dimensions du cylindre ont changé.
   - Réponse de l'auteur (2026-12-23), après avoir ouvert l'arène 4 dans l'éditeur, Play compris : « brouillard OK ». La
     phrase proposée couvrait l'éditeur, la démo Fog et les arènes.
-  - Reste : l'auteur regarde les 7 autres arènes, s'il le souhaite.
+  - Accord de l'auteur (2026-12-23) : « arènes OK ». Il valide les 8 arènes : l'arène 4 vue dans l'éditeur, les 8 vues sur
+    l'image `final-8-arenas.png` (captures du lanceur, hors dépôt).
 - [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
   - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
 
