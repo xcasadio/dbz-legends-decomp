@@ -40,9 +40,14 @@ public sealed class PlayerSettingsWriterTests : IDisposable
     {
         UserSettingsAsset asset = WriteAndLoad();
 
-        Assert.Equal(new[] { "audio.output", "game.difficulty" }, asset.Settings.Select(setting => setting.Name));
+        Assert.Equal(new[] { "audio.output", "game.difficulty", "input.player1", "input.player2" }, asset.Settings.Select(setting => setting.Name));
         Assert.Equal(new[] { "stereo", "mono" }, asset.Settings[0].Values);
         Assert.Equal(new[] { "normal", "super", "potara" }, asset.Settings[1].Values);
+        for (int player = 1; player <= 2; player++)
+        {
+            Assert.Equal(player, asset.Settings[1 + player].Player);
+            Assert.Equal(OptionsScreenSource.ActionNames, asset.Settings[1 + player].Actions);
+        }
     }
 
     // FUN_8002165C @ 0x8002165C: "sh zero,0xF01C(at)" for the difficulty, "sh zero,0xF01E(at)" for the audio output.
@@ -67,6 +72,7 @@ public sealed class PlayerSettingsWriterTests : IDisposable
             OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
             BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath));
 
+        Assert.Equal(GameInputWriter.AssetName, (string)JObject.Parse(File.ReadAllText(projectFile))["PlayerInputMapping"]!);
         Assert.Equal(PlayerSettingsWriter.AssetName, (string)JObject.Parse(File.ReadAllText(projectFile))["UserSettings"]!);
         JToken info = Assert.Single(JObject.Parse(File.ReadAllText(Path.Combine(_output, "AssetInfos.json")))["asset_infos"]!,
             info => (string)info["name"]! == PlayerSettingsWriter.AssetName);

@@ -90,6 +90,7 @@ internal sealed class ScreenHost : IDisposable
     /// <param name="audio">The sound of the game, which a setting may drive.</param>
     public void StartSettings(AudioService? audio = null)
     {
+        PlayerInputs = LoadPlayerInputs();
         var declaration = new UserSettingsAsset();
         declaration.Load(Json(PlayerSettingsWriter.RelativePath));
 
@@ -98,7 +99,23 @@ internal sealed class ScreenHost : IDisposable
             AnyInstance, null, new[] { Path.GetDirectoryName(SettingsFile)!, kind }, null)!;
         object targets = Activator.CreateInstance(
             EngineType("CasaEngine.Framework.UserSettings.UserSettingTargets"), new object?[] { audio })!;
-        typeof(UserSettingsService).GetMethod("Start", AnyInstance)!.Invoke(Settings, new[] { declaration, storage, targets, null });
+        typeof(UserSettingsService).GetMethod("Start", AnyInstance)!.Invoke(Settings, new[] { declaration, storage, targets, PlayerInputs });
+    }
+
+    /// <summary>The buttons of each player, as the engine loads them from the project.</summary>
+    public PlayerInputMappings PlayerInputs { get; private set; }
+
+    private PlayerInputMappings LoadPlayerInputs()
+    {
+        var mappings = (PlayerInputMappings)Activator.CreateInstance(
+            typeof(PlayerInputMappings), AnyInstance, null, new object[] { new InputMappingManager() }, null)!;
+        mappings.Load(() =>
+        {
+            var copy = new ButtonsMapping();
+            copy.Load(Json(GameInputWriter.RelativePath));
+            return copy;
+        });
+        return mappings;
     }
 
     public DataDrivenScreen Open(string name)

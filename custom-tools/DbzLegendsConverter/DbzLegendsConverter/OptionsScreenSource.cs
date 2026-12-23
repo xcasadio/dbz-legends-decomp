@@ -88,6 +88,9 @@ public sealed class OptionsScreenSource
         CheckSprites();
     }
 
+    /// <summary>What the images are cut and placed by.</summary>
+    public SelectExeConstants Constants => _constants;
+
     public Point ScreenSize { get; }
 
     public OptionsScreenMotion Motion { get; }

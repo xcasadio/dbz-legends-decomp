@@ -15,6 +15,9 @@ public static class PlayerSettingsWriter
     public const string AudioOutput = "audio.output";
     public const string Difficulty = "game.difficulty";
 
+    /// <summary>The gamepad buttons of each player, which start as those of <see cref="GameInputWriter"/>.</summary>
+    public static readonly IReadOnlyList<string> PlayerButtons = new[] { "input.player1", "input.player2" };
+
     /// <summary>The values of 0x801FF01E, by number.</summary>
     public static readonly IReadOnlyList<string> AudioOutputs = new[] { "stereo", "mono" };
 
@@ -30,6 +33,8 @@ public static class PlayerSettingsWriter
         settings.Add(UserSettingDefinition.Choice(AudioOutput, AudioOutputs, AudioOutputs[defaults.AudioOutput],
             engineTarget: "audio.output_mode"));
         settings.Add(UserSettingDefinition.Choice(Difficulty, Difficulties, Difficulties[defaults.Difficulty]));
+        for (int player = 0; player < PlayerButtons.Count; player++)
+            settings.Add(UserSettingDefinition.InputBindings(PlayerButtons[player], player + 1, OptionsScreenSource.ActionNames));
 
         EditorAssetWriterService.SaveAsset(RelativePath, settings);
         EditorAssetCatalogService.Add(settings.Id, AssetName, RelativePath);

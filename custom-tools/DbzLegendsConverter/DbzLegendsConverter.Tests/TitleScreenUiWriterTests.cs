@@ -368,7 +368,8 @@ public sealed class TitleScreenUiWriterTests : IDisposable
     public void No_cutscene_is_written()
     {
         Assert.Empty(Directory.EnumerateFiles(_output, "*.cutscene", SearchOption.AllDirectories));
-        Assert.Single(Directory.EnumerateFiles(_output, "*.buttonsMapping", SearchOption.AllDirectories));
+        Assert.Equal(new[] { GameInputWriter.RelativePath, TitleScreenUiWriter.InputMappingName + ".buttonsMapping" },
+            Directory.GetFiles(_output, "*.buttonsMapping", SearchOption.AllDirectories).Select(Path.GetFileName).Order());
     }
 
     [Fact]
