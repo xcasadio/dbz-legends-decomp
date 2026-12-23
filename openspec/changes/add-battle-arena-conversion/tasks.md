@@ -189,6 +189,9 @@ Commandes :
       `Environment.fog_light_energy` et `BaseMaterial3D.disable_fog`. Le plan est le changement CasaEngine
       `add-fog-color-intensity` ; un prototype jetable mesure le rendu. La tâche reste ⚠️ jusqu'à l'accord de l'auteur sur
       ce plan, puis son implémentation dans CasaEngine.
+      Mesuré avec le prototype (arènes 1, 4 et 8) : l'écart de couleur moyenne du sol va de 7 à 36 niveaux avant, et de
+      5 à 7 après, avec une intensité de 8 et une fin de 57344. Le motif du sol reste moins contrasté que dans le jeu.
+      Détail : design du changement CasaEngine, « Essai de rendu » (commit `41ff74cfa`, branche locale).
     - **Question 2, horizon courbé : répondue.** Dans le jeu, le décor est une bande plate toujours face à la caméra, donc
       l'horizon est droit. Un décor fixe qui entoure l'arène donne un horizon courbé : juste au centre, 8 à 10 lignes trop
       bas près des bords, avec des montagnes décalées de 9 pixels au plus en largeur. Réponse de l'auteur (2026-12-23) :
