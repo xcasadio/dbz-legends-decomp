@@ -147,7 +147,7 @@ Preuve : `CreateFighterTask` 0x800512CC, `IntegrateBounded` 0x80054E24 ; mesuré
 
 Chaque état SHALL montrer sa séquence, sous l'angle choisi par le moteur : attente 0 au sol et 1 en l'air, départ vers l'avant 3 puis 5, vol à plus de 45° de pente 2, recul 6, précédé de 4 en sortie d'esquive, de charge ou d'épuisement, esquive 5, charge 16, épuisement 14.
 
-Preuve : flux 0x80102078, 0x801022DC, 0x8010264C, 0x80102690, 0x801028C4, 0x80102B34 et 0x80103EA8 ; images relevées dans PCSX-Redux. Niveau : CERTAIN. Écarts voulus : dans le jeu, le vol en pente saute une image et le recul en l'air est plus rapide.
+Preuve : flux 0x80102078, 0x801022DC, 0x8010264C, 0x80102690, 0x801028C4, 0x80102B34 et 0x80103EA8 ; images relevées dans PCSX-Redux. Niveau : CERTAIN. Deux écarts voulus : design, décision 11.
 
 #### Scenario: Reculer au sol ou en l'air
 
