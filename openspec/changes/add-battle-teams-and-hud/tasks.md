@@ -62,7 +62,8 @@ Commandes :
 
 - [x] ✅ 3.1 Écrire les types du contrat commun : `BattleConfiguration`, `BattleTeam`, `BattleResult`, `GameSession`, `SuperAttackRequested` et `SuperAttackFinished`. Aligner ce plan sur le contrat. Validation : tests d'une équipe vide, d'un doublon, de l'égalité et de la configuration par défaut.
   - Fait : 89 tests de `DbzLegendsGame.Tests` passent. `dotnet test` reste bloqué au lancement de `testhost.exe` sur cette machine, dans toutes les sessions. Les tests sont donc lancés avec le lanceur officiel `xunit.runner.utility`, dans un seul processus.
-- [ ] ⏳ 3.2 Écrire `BattleRoster` : combattant actif, cibles, vaincus et remplacement. Validation : tests de chaque scénario de `battle-teams`, sauf les ordres.
+- [x] ✅ 3.2 Écrire `BattleRoster` : combattant actif, cibles, vaincus et remplacement. Validation : tests de chaque scénario de `battle-teams`, sauf les ordres.
+  - Fait : les tests couvrent les scénarios de battle-teams, sauf les ordres. Contre un joueur, une IA sans adversaire en face suit le combattant actif.
 - [ ] ⏳ 3.3 Écrire `PowerBalance`. Validation : tests des scénarios de `power-balance` et des trois multiplicateurs, dans les deux sens.
 - [ ] ⏳ 3.4 Écrire `BattleFlow` : ouverture, combat, K.-O. et K.-O. simultanés. Validation : tests des durées et de deux K.-O. à 0,03 s et 0,08 s d'écart, aux trois cadences.
 - [ ] ⏳ 3.5 Ajouter à `BattleFlow` la super attaque, la victoire et le départage. Validation : tests de la jauge pleine pendant un K.-O., d'un K.-O. causé par la scène et des trois départages ; combat rejoué, identique aux trois cadences.
