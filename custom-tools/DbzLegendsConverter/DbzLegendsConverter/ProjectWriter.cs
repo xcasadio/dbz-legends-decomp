@@ -21,12 +21,16 @@ public static class ProjectWriter
     /// <param name="fighterShadow">The shadow of the fighters; null leaves out the worlds that show them.</param>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
     /// <param name="superScenes">The super attack scenes; null leaves them out.</param>
+    /// <param name="vsSelect">The images of the VS menus; null leaves them out.</param>
+    /// <param name="resultMusic">The music of the result screen; null leaves it out.</param>
+    /// <param name="vsResult">The images of the result screen; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters,
         PsxImageDecoder.RgbaImage? fighterShadow, VsExeConstants battleConstants,
         BattleFlightSource flight, KiAttackSource kiAttacks, FighterAiConstants ai,
-        BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null)
+        BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null,
+        VsSelectSource? vsSelect = null, MenuMusicSource? resultMusic = null, VsResultSource? vsResult = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -39,10 +43,16 @@ public static class ProjectWriter
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, MainMenuWriter.WorldRelativePath, options.Motion);
             OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
+            if (vsSelect != null)
+                OptionsAssetWriter.Write(vsSelect.Images, vsSelect.Sprites);
+            if (vsResult != null)
+                OptionsAssetWriter.Write(vsResult.Images, vsResult.Sprites);
             OptionsScreenUiWriter.Write(options, ModeSelectUiWriter.ReturnScreenName);
             OptionsMessages.WriteScreens(options);
             ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
             MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, MenuMusicWriter.Write(menuMusic));
+            if (resultMusic != null)
+                MenuMusicWriter.WriteResult(resultMusic);
             ButtonScreenUiWriter.Write(options, defaults);
             GameInputWriter.Write(options.Constants, defaults);
             PlayerSettingsWriter.Write(defaults);

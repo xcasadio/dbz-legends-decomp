@@ -23,3 +23,4 @@ This folder records the architecture decisions of this repository: architecture,
 | [ADR-0011](0011-fighter-ai-is-a-state-machine-driven-by-data.md) | Fighter AI is a state machine driven by data profiles | Accepted | 2026-12-23 |
 | [ADR-0013](0013-battle-parts-share-contracts.md) | The parts of a battle share contracts, and one resolver decides every blow | Accepted | 2026-12-23 |
 | [ADR-0014](0014-three-families-of-battle-effects.md) | Battle effects belong to three families, each with the engine asset made for it | Accepted | 2026-12-23 |
+| [ADR-0016](0016-one-game-session-crosses-the-worlds.md) | One game session crosses the worlds and carries the battle configuration | Accepted | 2026-12-23 |
