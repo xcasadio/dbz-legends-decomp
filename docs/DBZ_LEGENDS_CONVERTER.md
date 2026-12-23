@@ -166,15 +166,22 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 
 - Axes and scale: one game unit is one world unit, (x, y, z) becomes (x, -y, -z)
   ([ADR-0004](decisions/0004-one-game-unit-is-one-world-unit.md)).
-- Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The last row and column of each quad are never
-  drawn by the console and are left out: 62x62 for the ground, 254x127 for the two backdrop views side by side.
-- `ground`: a square at height 0, half side 3072, whose picture repeats every 512 units.
+- Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The pictures are whole: 64x64 for the ground,
+  256x128 for the two backdrop views side by side. The console never draws the last row and column of each quad, but they
+  continue the drawing in the 8 arenas, so they are kept.
+- `ground`: a square at height 0, half side 3072, whose picture repeats from the middle. A pixel keeps its size in the game, 31 for 256
+  units, so the picture covers 528.5 units.
 - `backdrop`: a cylinder seen from the inside, with 8 pairs of views in a turn. The game's strip is 2385 units from the
   middle for the opening camera, from y = -28 to 868, drawn over the ground. The cylinder stands on the ground instead
-  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead.
+  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead. The last row of
+  the picture is under the ground.
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
-- Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192. A linear fog of twice the mean
-  ground colour, which stays within 3 units of the ground, replaces it.
+- Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192, at most by 2. A linear
+  fog replaces it: the mean ground colour with an intensity of 8, from 0 to 8192 units, with a maximum opacity of 1/7.
+  The material of the backdrop ignores the fog (`disable_fog`), because the game brightens the ground only.
+- Window: each arena world declares `"virtual_resolution": { "mode": "Window" }`, so it uses the whole window at its real
+  size. The vertical field of view keeps the framing of the game and a wider window shows more of the backdrop. The menus
+  keep the 320x240 display of the project.
 - Camera: 26.4 degree vertical field of view, picture shifted down by 0.4958 of its height (projection centre on line
   239), 1568 units from a point 352 units above the middle, 22.5 degrees down. `Arenas/arena-opening-camera.cutscene`,
   shared by the 8 worlds, turns it around in 34.2 seconds, without end.
@@ -182,13 +189,14 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
 half a pixel, the backdrop is within 2 pixels in width and its foot within 3 lines at the centre of the picture.
 Halfway up, the backdrop is 3 lines lower than in the game, because the console does not correct the perspective of its
-textures. Known differences, waiting for the author's decision (task 4.2 of the change):
+textures. Known differences:
 
 - the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
-  pixels off in width: the game draws a flat strip that always faces the camera;
-- bright grounds are duller than in the game (43 levels of 255 at the foot of the backdrop on arena 4),
-  because a fog colour component cannot exceed 1;
-- the fog is right for the height of the opening camera only.
+  pixels off in width (18 lines lower at the sides of a 16:9 window): the game draws a flat strip that always faces the camera. This is accepted for now and will be
+  reviewed with the battle camera;
+- the mean colour of the ground is within 7 levels of 255 of the game (arenas 1, 4 and 8, three angles, four distances);
+- the pattern of the ground has less contrast than in the game, even without fog (arena 1: 12.5 against 17.2). Open
+  question, not studied yet.
 
 ## Fighters
 
