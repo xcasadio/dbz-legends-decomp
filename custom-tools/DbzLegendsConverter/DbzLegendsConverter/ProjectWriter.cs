@@ -5,6 +5,7 @@ using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
 using Microsoft.Xna.Framework;
+using PsxTools;
 
 namespace DbzLegendsConverter;
 
@@ -17,10 +18,12 @@ public static class ProjectWriter
     public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
+    /// <param name="fighterShadow">The shadow of the fighters; null leaves out the worlds that show them.</param>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
-        IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
+        IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters,
+        PsxImageDecoder.RgbaImage? fighterShadow, VsExeConstants battleConstants,
         BattleFlightSource flight, BattleSoundSource? sounds = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
@@ -42,8 +45,10 @@ public static class ProjectWriter
             GameInputWriter.Write(options.Constants, defaults);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
-            BattleArenaWriter.Write(arenas, battleConstants);
+            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants);
             FighterWriter.Write(fighters, battleConstants);
+            if (fighterShadow is not null)
+                FighterWorldWriter.Write(arenaAssets, fighters, fighterShadow, battleConstants, flight.Constants);
             BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
