@@ -69,7 +69,7 @@ public static class FighterWriter
         return sprites;
     }
 
-    /// <summary>One view of an animation: a looping track of pictures, dated in seconds.</summary>
+    /// <summary>One view of an animation: a track of pictures, dated in seconds.</summary>
     private static void WriteAnimation(
         string code, FighterAnimation animation, int view, IReadOnlyDictionary<string, Guid> sprites, double stepsPerSecond)
     {
@@ -94,7 +94,7 @@ public static class FighterWriter
 
         string name = AnimationName(code, animation.Name, view);
         string path = PathOf(code, name + ".anim2d");
-        var data = new Animation2dData(Ids.For("anim2d:" + path)) { Name = name, AnimationType = AnimationType.Loop };
+        var data = new Animation2dData(Ids.For("anim2d:" + path)) { Name = name, AnimationType = animation.Loops ? AnimationType.Loop : AnimationType.Once };
         data.Parts.Add(new Animation2dPartData { Id = body, Name = body, DefaultSpriteId = track.SpriteKeyframes[0].Value });
         data.Tracks.Add(track);
         Save(data, data.Id, name, path);

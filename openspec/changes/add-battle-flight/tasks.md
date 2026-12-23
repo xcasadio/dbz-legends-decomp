@@ -71,7 +71,11 @@ Commandes :
 
 - [x] ✅ 2.1 Compléter `VsExeConstants` : vitesses, coût de l'aura, esquive, charge, limites, positions, caméra, nuages (design, décisions 2, 6 et 10). Validation : tests des valeurs du design pour les personnages 1 et 25, et d'une instruction modifiée.
   - Fait : les valeurs sont dans un fichier à part, `BattleFlightConstants.cs`, pour ne pas gêner les autres sessions. 41 constantes et 10 suites d’instructions de calcul contrôlées en entier. Tests ciblés : 99 réussis. Personnage 25 : 31, 30, aura 64 par pas.
-- [ ] ⏳ 2.2 Convertir les séquences 2 à 6 et 14 à 16 des 36 archives (design, décision 11). Validation : tests des durées en secondes et du nombre d'images ; volume et temps de conversion notés ici.
+- [x] ✅ 2.2 Convertir les séquences 2 à 6 et 14 à 16 des 36 archives (design, décision 11). Validation : tests des durées en secondes et du nombre d'images ; volume et temps de conversion notés ici.
+  - Fait : 10 animations de plus par archive, dans `FighterFlightAnimations.cs`, au rythme relevé dans l'émulateur. 36 planches de 639×1279 au plus, 3240 sprites, 2160 animations par vue. Conversion complète en 8 s ; 5472 fichiers et 16 Mo pour les personnages (espace disque).
+  - La charge et l'épuisement n'ont que deux dessins, l'un pour les 2 vues de dos, l'autre pour les 3 autres ; la planche les garde une seule fois.
+  - Le recul a deux rythmes, au sol et en l'air. La séquence 15 garde son numéro : le vol ne la montre pas.
+  - Tests : 136 sur les personnages, 70 dans `PsxFormats.Tests`, tous réussis.
 - [ ] ⏳ 2.3 Lire et écrire l'image des nuages des 8 arènes. Validation : test des tailles, 96×32 ou 88×40 ; empreintes comparées à un décodeur écrit à part.
 
 ## 3. Règles du vol, sans affichage

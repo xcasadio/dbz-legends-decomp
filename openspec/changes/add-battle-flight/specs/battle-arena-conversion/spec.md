@@ -13,7 +13,7 @@ Preuve : `DrawStageTiledSpritesTask` 0x80040F78, table 0x80082750, images 0x8008
 
 ### Requirement: Visibilité des nuages
 
-Les nuages SHALL être visibles quand la hauteur du milieu des combattants est inférieure à 0,375 H + 0,86 V + N, et cachés sinon, avec un fondu de 0,25 seconde. H est leur écart horizontal, V leur écart de hauteur, N vaut (256 − distance) / 4 quand ils sont à moins de 256 unités, 0 sinon. Hors combat, les nuages SHALL être cachés.
+Les nuages SHALL être visibles quand le milieu des combattants est assez bas, selon la règle du jeu : hauteur inférieure à 0,375 H + 0,86 V, avec H et V leurs écarts horizontal et vertical (plus un terme de près, voir le design). Sinon, et hors combat, ils SHALL être cachés. Le changement SHALL se faire par un fondu de 0,25 seconde.
 
 Preuve : test 0x80041090 sur la cible de la caméra du jeu, calculée à 0x800289DC ; captures de PCSX-Redux. Niveau : CERTAIN pour la règle. Le fondu est un ajout (question 6).
 

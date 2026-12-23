@@ -62,6 +62,8 @@ public class FighterArchiveLoaderTests
         }
 
         Assert.Equal(0x80102078u, archive.FirstStreamAddress);
+        Assert.Equal(archive.FirstStreamAddress, archive.StreamAddress(0));
+        Assert.Equal(0x80102100u, archive.StreamAddress(2));
         Assert.Equal(idleSha256, IdleHash(archive));
     }
 

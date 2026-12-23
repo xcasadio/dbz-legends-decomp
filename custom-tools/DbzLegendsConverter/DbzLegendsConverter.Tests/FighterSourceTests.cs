@@ -20,7 +20,7 @@ public class FighterSourceTests
         Assert.Equal(36, fighters.Count);
         foreach (FighterSource fighter in fighters)
         {
-            Assert.Equal(new[] { "idle-ground", "idle-air" }, fighter.Animations.Select(animation => animation.Name));
+            Assert.Equal(new[] { "idle-ground", "idle-air" }, fighter.Animations.Take(2).Select(animation => animation.Name));
             Assert.All(fighter.Animations[0].Views, view => Assert.Equal(new[] { 4, 4 }, view.Select(picture => picture.Steps)));
             Assert.All(fighter.Animations[1].Views, view => Assert.Equal(new[] { 2, 2, 2, 2 }, view.Select(picture => picture.Steps)));
         }

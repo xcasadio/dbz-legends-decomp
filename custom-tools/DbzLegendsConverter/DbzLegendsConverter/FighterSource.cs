@@ -6,8 +6,9 @@ namespace DbzLegendsConverter;
 /// <param name="Steps">How long it stays, in steps of the game.</param>
 public sealed record FighterPicture(int View, FighterFrame Frame, FighterSpriteGroup Group, PsxImageDecoder.RgbaImage Image, int Steps);
 
-/// <summary>One looping animation: the pictures of each of the five drawn views, from the back (0) to the front (4).</summary>
-public sealed record FighterAnimation(string Name, IReadOnlyList<IReadOnlyList<FighterPicture>> Views);
+/// <summary>One animation: the pictures of each of the five drawn views, from the back (0) to the front (4).</summary>
+/// <param name="Loops">False for an animation played once, which stays on its last picture.</param>
+public sealed record FighterAnimation(string Name, IReadOnlyList<IReadOnlyList<FighterPicture>> Views, bool Loops = true);
 
 /// <summary>What the converter takes from one fighter archive.</summary>
 /// <param name="Code">The file name, in lower case: the names of the fighters are not known.</param>
@@ -25,6 +26,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
         ArgumentNullException.ThrowIfNull(constants);
 
         byte[] vsExe = File.ReadAllBytes(inputs.VsExePath);
+        FighterFlightAnimations.CheckStreams(inputs.VsExePath);
         return constants.FighterFiles.Distinct().Select(name => Read(inputs, constants, vsExe, name)).ToArray();
     }
 
@@ -61,7 +63,11 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
 
         return new FighterSource(
             Path.GetFileNameWithoutExtension(name).ToLowerInvariant(),
-            [ReadIdle(archive, name, IdleOnGround, constants.IdleOnGround), ReadIdle(archive, name, IdleInAir, constants.IdleInAir)]);
+            [
+                ReadIdle(archive, name, IdleOnGround, constants.IdleOnGround),
+                ReadIdle(archive, name, IdleInAir, constants.IdleInAir),
+                .. FighterFlightAnimations.Read(archive, name),
+            ]);
     }
 
     private static FighterAnimation ReadIdle(FighterArchive archive, string file, string name, FighterIdle idle)

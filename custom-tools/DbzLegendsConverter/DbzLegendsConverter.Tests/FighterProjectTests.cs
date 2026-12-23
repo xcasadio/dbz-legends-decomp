@@ -63,7 +63,8 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
         ImageResult sheet = Sheet(code);
         Rectangle[] places = Pictures(Fighter(code)).Select(picture => Sprite(code, picture).PositionInTexture).Distinct().ToArray();
 
-        Assert.InRange(places.Length, 1, 30);
+        // 16 pictures per view; 6 of them (charge, exhausted) are the same in the two back views and in the three others.
+        Assert.Equal(16 * 5 - 6 * 3, places.Length);
         Assert.Equal(places.Length, places.Select(place => Convert.ToHexString(Pixels(sheet.Data, sheet.Width, place))).Distinct().Count());
         Assert.All(places, place => Assert.True(new Rectangle(0, 0, sheet.Width, sheet.Height).Contains(place)));
         for (int i = 0; i < places.Length; i++)
@@ -84,49 +85,56 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
         }
     }
 
-    // 59.826 / 3 steps per second: 4 steps for a picture on the ground, 2 in the air.
+    // 59.826 / 3 steps per second.
     [Theory]
     [MemberData(nameof(Codes))]
-    public void Each_idle_animation_plays_its_pictures_in_seconds_and_starts_again(string code)
+    public void Each_animation_plays_its_pictures_in_seconds_and_starts_again_when_it_loops(string code)
     {
+        const double step = 3 / 59.826;
         foreach (FighterAnimation source in Fighter(code).Animations)
         {
-            double expected = source.Name == FighterSource.IdleOnGround ? 0.2006 : 0.1003;
             for (int view = 0; view < source.Views.Count; view++)
             {
+                IReadOnlyList<FighterPicture> pictures = source.Views[view];
                 var data = new Animation2dData();
                 data.Load(project.Json(FighterWriter.PathOf(code, FighterWriter.AnimationName(code, source.Name, view) + ".anim2d")));
 
-                Assert.Equal(AnimationType.Loop, data.AnimationType);
-                Assert.Equal(0.4012, data.GetDurationSeconds(), 0.0001);
+                Assert.Equal(source.Loops ? AnimationType.Loop : AnimationType.Once, data.AnimationType);
+                Assert.Equal(pictures.Sum(picture => picture.Steps) * step, data.GetDurationSeconds(), 0.0001);
                 Animation2dPartData part = Assert.Single(data.Parts);
                 List<Animation2dGuidKeyframeData> keys = Assert.Single(data.Tracks).SpriteKeyframes;
-                Assert.Equal(source.Views[view].Count + 1, keys.Count);
+                Assert.Equal(pictures.Count + 1, keys.Count);
                 Assert.Equal(keys[^2].Value, keys[^1].Value);
 
                 // The engine's own player, over two loops: each picture is seen in the middle of its time.
                 var player = new Animation2dCompositionSampler(Animation2dCompositionAdapter.Create(data));
-                player.Update((float)(expected / 2));
-                for (int i = 0; i < source.Views[view].Count * 2; i++)
+                double before = 0;
+                for (int i = 0; i < pictures.Count * (source.Loops ? 2 : 1); i++)
                 {
-                    FighterPicture picture = source.Views[view][i % source.Views[view].Count];
+                    FighterPicture picture = pictures[i % pictures.Count];
+                    double half = picture.Steps * step / 2;
+                    player.Update((float)(before + half));
+                    before = half;
                     Assert.True(player.RuntimeState.TryGetPart(part.Id, out Animation2dPartRuntimeState shown));
                     Assert.Equal(Sprite(code, picture).Id, shown.SpriteId);
-                    if (i < source.Views[view].Count)
-                        Assert.Equal(expected, keys[i + 1].TimeSeconds - keys[i].TimeSeconds, 0.0001);
-                    player.Update((float)expected);
+                    if (i < pictures.Count)
+                        Assert.Equal(picture.Steps * step, keys[i + 1].TimeSeconds - keys[i].TimeSeconds, 0.0001);
                 }
 
-                Assert.False(player.IsFinished);
+                player.Update(1);
+                Assert.Equal(!source.Loops, player.IsFinished);
+                Assert.True(player.RuntimeState.TryGetPart(part.Id, out Animation2dPartRuntimeState last));
+                if (!source.Loops)
+                    Assert.Equal(Sprite(code, pictures[^1]).Id, last.SpriteId);
             }
         }
     }
 
     [Fact]
-    public void The_fighters_have_36_sheets_900_sprites_and_360_animations()
+    public void The_fighters_have_36_sheets_and_12_animations_of_5_views()
     {
-        Assert.Equal(360, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
+        Assert.Equal(36 * 12 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
         Assert.Equal(36, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
-        Assert.Equal(900, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
+        Assert.Equal(3240, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
     }
 }

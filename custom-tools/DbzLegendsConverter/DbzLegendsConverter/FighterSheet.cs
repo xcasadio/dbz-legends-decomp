@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -25,7 +26,10 @@ public sealed class FighterSheet
     /// <summary>The rectangle of a picture in the sheet.</summary>
     public Rectangle Place(FighterPicture picture) => _places[(picture.View, picture.Frame.Image)];
 
-    /// <summary>One column per view, one row per picture of the view.</summary>
+    /// <summary>
+    /// One column per view, one row per picture of the view. Some poses have the same drawing in several views: it is only in
+    /// the column of the first one.
+    /// </summary>
     public static FighterSheet Build(FighterSource fighter)
     {
         ArgumentNullException.ThrowIfNull(fighter);
@@ -35,16 +39,17 @@ public sealed class FighterSheet
             .SelectMany(view => view)
             .DistinctBy(picture => (picture.View, picture.Frame.Image))
             .ToArray();
+        ILookup<string, FighterPicture> drawings = pictures.ToLookup(Drawing);
         int cellWidth = pictures.Max(picture => picture.Image.Width - 1) + Gap;
         int cellHeight = pictures.Max(picture => picture.Image.Height - 1) + Gap;
         int columns = fighter.Animations.Max(animation => animation.Views.Count);
-        int rows = pictures.GroupBy(picture => picture.View).Max(view => view.Count());
+        int rows = drawings.Select(drawing => drawing.First()).GroupBy(picture => picture.View).Max(view => view.Count());
         int width = columns * cellWidth - Gap;
         int height = rows * cellHeight - Gap;
 
         var rgba = new byte[width * height * 4];
         var places = new Dictionary<(int, int), Rectangle>();
-        foreach (IGrouping<int, FighterPicture> view in pictures.GroupBy(picture => picture.View))
+        foreach (IGrouping<int, FighterPicture> view in drawings.Select(drawing => drawing.First()).GroupBy(picture => picture.View))
         {
             int row = 0;
             foreach (FighterPicture picture in view)
@@ -54,11 +59,16 @@ public sealed class FighterSheet
                 for (int y = 0; y < place.Height; y++)
                     image.Rgba.AsSpan(y * image.Width * 4, place.Width * 4).CopyTo(rgba.AsSpan(((place.Y + y) * width + place.X) * 4));
 
-                places.Add((picture.View, picture.Frame.Image), place);
+                foreach (FighterPicture same in drawings[Drawing(picture)])
+                    places.Add((same.View, same.Frame.Image), place);
                 row++;
             }
         }
 
         return new FighterSheet(new PsxImageDecoder.RgbaImage(width, height, rgba), places);
     }
+
+    /// <summary>The same text for two pictures of the same size with the same pixels.</summary>
+    private static string Drawing(FighterPicture picture)
+        => $"{picture.Image.Width}x{picture.Image.Height}:{Convert.ToHexString(SHA256.HashData(picture.Image.Rgba))}";
 }

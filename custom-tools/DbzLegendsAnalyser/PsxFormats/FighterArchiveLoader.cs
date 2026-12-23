@@ -89,6 +89,14 @@ public sealed class FighterArchive
     /// <summary>The animation stream 0, which a fighter starts with: an address in VS.EXE, or a position in the file.</summary>
     public uint FirstStreamAddress { get; }
 
+    /// <summary>The animation stream of a state of the game: an address in VS.EXE, or a position in the file.</summary>
+    /// <exception cref="InvalidDataException">The table entry is outside the file.</exception>
+    public uint StreamAddress(int state)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(state);
+        return ReadWord(_entries[StreamsEntry] + (uint)state * sizeof(uint), $"{Entry(StreamsEntry)}, state 0x{state:X}");
+    }
+
     /// <summary>The place and size of a group used by a sequence.</summary>
     public FighterSpriteGroup Group(int number) => _groups[number];
 
