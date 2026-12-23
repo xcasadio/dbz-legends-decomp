@@ -78,8 +78,10 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
   - À ouvrir dans `projects/DbzLegends/DbzLegends.json`, dossier `Sounds/` : `Cues/battle-cue-01`, `Cues/battle-cue-11` (s'éteint seul), `Cues/battle-cue-18` (boucle), `FighterVoices/fighter-bank-01-tone-1`, `FighterVoices/fighter-bank-29-tone-7`, `SuperAttacks/scene-05-tone-1` (boucle à 8,0 s), `VoiceClips/voice-clip-0000`, `VoiceClips/voice-clip-1161` (49,6 s), `Music/sequence-02`, `Music/sequence-08` (boucle à 1 min 52), `Music/sequence-16`.
   - Fait (2026-12-23) : l'auteur a répondu « sons OK » après avoir ouvert les fichiers `.wav`. Cette écoute ne couvre pas les boucles des bruitages : voir 6.3.
   - Validation : accord de l'auteur. Commit : `docs(openspec): …`.
-- [ ] 🧪 6.3 Faire écouter à l'auteur les boucles des bruitages, dans l'éditeur : `Cues/battle-cue-18` et `SuperAttacks/scene-05-tone-1`.
-  - Moteur : le changement CasaEngine `add-resident-sound-loop-start` est fait, mais ni archivé, ni poussé, ni validé à l'oreille. Le sous-module pointe sur son commit local `e823e3449` (branche `xcasadio/sound-loop-start-plan`) : un clone neuf ne le trouvera pas avant qu'il soit poussé. Après l'archivage, avancer le sous-module sur le commit fusionné.
+- [ ] ⚠️ 6.3 Faire écouter à l'auteur les boucles des bruitages, dans l'éditeur : `Cues/battle-cue-18` et `SuperAttacks/scene-05-tone-1`.
+  - Écoute validée : l'auteur a répondu « boucle OK, musiques OK » le 2026-12-23.
+  - Bloquée : il ne reste que l'archivage du changement CasaEngine `add-resident-sound-loop-start`, puis l'avancée du sous-module sur le commit qui le contient.
+  - Moteur : le changement CasaEngine `add-resident-sound-loop-start` est fait, mais ni archivé, ni poussé. Le sous-module pointe sur son commit local `e823e3449` (branche `xcasadio/sound-loop-start-plan`) : un clone neuf ne le trouvera pas avant qu'il soit poussé. Après l'archivage, avancer le sous-module sur le commit fusionné.
   - Valeurs (2026-12-23) : le projet reconverti a 91 sons courts en boucle, 4 dans `Cues` et 87 dans `SuperAttacks`. Les 91 `loop_start_sample` sont justes, recalculés depuis les drapeaux de boucle des échantillons du disque. `battle-cue-18` : 112 (tour de 0,417 s). `scene-05-tone-1` : 88480 (attaque de 8,03 s, tour de 2,316 s). `battle-cue-11` boucle sur le disque mais s'éteint seul : il est joué une fois.
   - Raccord, mesuré avec le mixeur logiciel du moteur sur au moins trois reprises : même signal que la boucle écrite à la main, à 4·10⁻⁶ du pic près, pour les 91 sons. Aucun trou ; le pas entre deux échantillons à la reprise reste sous le plus grand pas du reste de la boucle (0,006 contre 0,049 pour `battle-cue-18`, 0,016 contre 0,177 pour `scene-05-tone-1`). Contrôle négatif : avec une reprise au début du fichier, l'écart monte à 0,42 et 0,81.
   - Écart connu du moteur, à la première entrée dans la boucle seulement : un échantillon ou deux sont interpolés avec la fin de la boucle, au plus 4 % du pic (0,3 % pour `battle-cue-18`, rien pour `scene-05-tone-1`).
@@ -93,6 +95,7 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
   - Refus : un fichier de sons abîmé pouvait arrêter le convertisseur après l'écriture d'une partie du projet. Les blocs sont maintenant contrôlés à la lecture et la musique est rendue avant la première écriture. Le message nomme le fichier et la banque ou la séquence.
   - Tests ajoutés ou resserrés : voix toutes prises (échoue sans la correction), fichiers abîmés, fréquence des voix de coups dans le projet, volume de la musique, fin des musiques sans boucle, numéro de chaque séquence.
   - Validation : 305 tests du convertisseur et 63 de `PsxFormats`, réussis. Commit : `fix(converter): …`.
-- [ ] 🧪 6.5 Réécoute par l'auteur des musiques changées par la tâche 6.4 : `Music/sequence-08` (après 37 s), `Music/sequence-02` et `Music/sequence-15`, la plus changée.
-  - Son accord du 2026-12-23 portait sur les fichiers d'avant la correction.
+- [x] ✅ 6.5 Réécoute par l'auteur des musiques changées par la tâche 6.4 : `Music/sequence-08` (après 37 s), `Music/sequence-02` et `Music/sequence-15`, la plus changée.
+  - Son accord « sons OK » du 2026-12-23 portait sur les fichiers d'avant la correction.
+  - Fait (2026-12-23) : musiques 15, 8 et 2 réécoutées après la correction ; l'auteur a répondu « boucle OK, musiques OK ».
   - Validation : accord de l'auteur. Commit : `docs(openspec): …`.
