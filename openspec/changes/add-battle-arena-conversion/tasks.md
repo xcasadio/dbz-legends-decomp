@@ -16,8 +16,8 @@ Commandes :
 
 ## 1. Preuves et socle
 
-- [ ] 🧪 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
-  - Fait (2026-12-23), sans Ghidra : ReVa ne répond pas. Les instructions sont lues directement dans `VS.EXE`. Chaque
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et les tables citées par les specs et le design : `main`, `InitBattleStageAssets`, `DrawStageGroundGrid`, `InitializeStageBackdropStrip`, `DrawStageBackdropStrip`, `RunBattleCameraTask`, la vue 0x800411B4 et le chargeur 0x80061BD8. Confirmer aussi l'identité des fonctions de bibliothèque 0x800780CC, 0x80077D7C, 0x80077C48, 0x80077CD8 et 0x80077344. Validation : un tableau « adresse, attendu, trouvé » sous cette tâche. Un écart passe la tâche en ⚠️. Elle demande un serveur ReVa actif.
+  - Fait (2026-12-23). Les instructions ont d'abord été lues directement dans `VS.EXE`, puis relues dans Ghidra. Chaque
     constante du convertisseur est à l'adresse attendue, et le programme refait ce contrôle à chaque conversion :
 
     | Constante | Adresse | Attendu | Trouvé |
@@ -53,7 +53,27 @@ Commandes :
   - Choix de l'arène : `main` appelle 0x80079B4C, le `rand` du BIOS (table A0, fonction 0x2F), puis garde 3 bits
     (`andi a0,v0,0x7` en 0x800623F8). Niveau : CERTAIN. Le tirage part d'un `srand` sans source de hasard visible
     (étude du combat) : le jeu retombe PROBABLEMENT toujours sur la même arène.
-  - Reste : comparer ces noms à ceux de Ghidra, quand le serveur ReVa tourne.
+  - Relu dans Ghidra le 2026-12-23, en lecture seule, par le serveur ReVa (`/VS.EXE`). Les 23 mots d'instruction et les 24
+    valeurs de couleur ci-dessus y sont identiques : 0 écart. Fonctions :
+
+    | Adresse | Attendu | Trouvé dans Ghidra |
+    |---|---|---|
+    | 0x80062134 | `main` : `SetupGeometry(160, 239, 512, …)`, `rand() & 7`, attente de 3 vblanks | `main` : `SetupGeometry(0xa0, 0xef, 0x200, …)`, `InitBattleStageAssets(rand() & 7)`, `VSync(3)` |
+    | 0x800414EC | `InitBattleStageAssets` : fichier et couleur de fond de l'arène, grille de 23 × 23 cases de 256 | même nom ; `VariantBackgroundColorTable`, deux boucles jusqu'à 0x17, pas de 0x100, texels 0 à 0x1F |
+    | 0x80041724 | `DrawStageGroundGrid` : départ à −0xC00, teinte selon la profondeur | même nom ; −0xC00, `0xff − (d >> 4)`, au plus 0xFF |
+    | 0x80041AA8 | `InitializeStageBackdropStrip` : 8 panneaux de 0x80, de −0x7C à 4, z = 0x9D8, échelle 7, 7, 1 | même nom ; mêmes valeurs, texel 0x7F |
+    | 0x80041D20 | `DrawStageBackdropStrip` : défilement modulo 0x400, bande placée par la vue | même nom ; `& 0x3ff`, puis `RotTrans` de (−T.x, 0, distance − T.z) |
+    | 0x80027670 | `RunBattleCameraTask` : inclinaison 0x100, lacet + 6, hauteur 0x160, distance 0x620 | même nom ; mêmes valeurs, dans la même branche |
+    | 0x800411B4 | calcul de la vue de l'image | sans nom (`FUN_800411b4`) ; rotation, translation du pivot, distance ajoutée en z |
+    | 0x80061BD8 | chargeur de `STGxTX.B` : bloc 0 en LZSS, bloc 1 brut | sans nom (`FUN_80061bd8`) ; type 0 `DecompressLZSS`, type 1 `LoadImage` direct, 7 mots par bloc |
+    | 0x800780CC | rotation à partir de trois angles | `RotMatrix` |
+    | 0x80077D7C | transforme un point et ajoute la translation | `RotTrans` |
+    | 0x80077C48 | charge la rotation dans le GTE | `SetRotMatrix` |
+    | 0x80077CD8 | charge la translation dans le GTE | `SetTransMatrix` |
+    | 0x80077344 | projette quatre points | `RotAverage4` |
+    | 0x80079B4C | `rand` du BIOS | `rand` |
+
+  - Aucun écart. Rien n'a été renommé ni modifié dans Ghidra : les deux fonctions sans nom y restent sans nom.
 - [x] ✅ 1.2 Dans une session PCSX-Redux, quand l'émulateur est libre, relever sur le plan d'ouverture :
   - quatre captures à des angles connus, pour comparer le cadrage ;
   - le sens de rotation à l'écran ;
