@@ -91,7 +91,7 @@ public static class TitleScreenUiWriter
             {
                 var node = new UIScreenNode("Image");
                 node.SetProperty("SourceName", image.SpriteName);
-                // The size on the screen, one pixel more each way than the sprite's rectangle (TitleScreenAssetWriter).
+                // The size on the screen: a sprite cut from a stray line still fills it, or its two halves would not touch.
                 node.SetProperty("Stretch", "Fill");
                 node.SetProperty("Width", Text(image.Size.X));
                 node.SetProperty("Height", Text(image.Size.Y));

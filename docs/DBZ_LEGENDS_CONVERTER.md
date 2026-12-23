@@ -75,8 +75,10 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   `custom-tools/PsxSdkMonogame/PsxSdkMonogame/LibGpu.cs`, correction of 2026-08-01). In the logo atlas this makes
   index 144 transparent (25 603 texels) as well as index 0. The TITLE.B viewer still uses the index-0 convention.
 - Sprites: one `Sprites/title-<group>-<n>.sprite` per TITLE.B record (11). The rectangle is the record's UV
-  resolved in its atlas, w - 1 by h - 1 texels for a record of w by h: the console draws it with texture coordinates
-  u0 to u0 + w - 1 (`SpriteRenderer.cs`, inclusive-edge UV) and never shows the last column and row. The origin is
+  resolved in its atlas, whole, last column and row included, although the console never shows these two
+  (`SpriteRenderer.cs`, inclusive-edge UV; author decision of 2026-12-23). Two exceptions: what is out of the image is left
+  out (column 65 of `title-background-right-0`), and so is a last column or row that is a stray line, all opaque and of one
+  colour (`WithoutStrayLines`: the white line at the right of `title-copyright-0` and `title-copyright-1`). The origin is
   `(128 - localX, 128 - localY)`: `DrawSpriteGroup` @ 0x80048F88 puts the quad's top-left corner at
   `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). The 128
   is read from `TITLE.EXE` (`LocalOriginBias`, see "Title screen constants"). An
@@ -208,9 +210,9 @@ is 320x240 (`IntegerFit`, `ScaleUI`).
   from the GTE registers: a composite of the final layout built from the generated files against a PCSX-Redux capture
   of the title screen gives a mean absolute difference of 11.5 / 11.3 / 8.7 (RGB) for 1/2, against 43 to 81 for 1/4,
   3/4 and 1.
-- Size: each `Image` fills the record's w by h pixels (`Stretch="Fill"`) with the w - 1 by h - 1 texels of its sprite, as
-  the console does. The running game then differs from the capture by 0.29 / 0.27 / 0.26, against 11.54 / 11.29 / 8.70
-  with the whole rectangle drawn 1:1.
+- Size: one texel a pixel. The two left parts of the copyright are the exception: 160 texels fill the 161 pixels of the
+  record, because the right parts start at x 161 and a hole would cut the character 社. The console stretches every sprite
+  this way, w - 1 texels over w pixels, so the title differs a little from a capture of the game.
 - Start: the logo and the upper band 320 pixels to the left, the copyright and the lower band 320 pixels to the right,
   PRESS START at opacity 0.
 - Bands (design, decision 9): `UpdateTitleScreen` uploads one 0xFFFF texel to VRAM (0x180, 0xfe) with

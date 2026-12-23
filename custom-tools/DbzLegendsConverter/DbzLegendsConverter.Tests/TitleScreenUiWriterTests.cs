@@ -292,7 +292,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         Assert.Equal(new Vector2(384, 128), TitleScreenLayout.GroupOriginOnScreen(_constants.BackgroundRightX, _constants));
     }
 
-    // The console shows w - 1 by h - 1 texels of each sprite over w by h pixels: no gap, and no last column.
+    // One texel a pixel, but for the two left parts of the copyright: without their white line they still reach the right ones.
     [Fact]
     public void The_images_fill_the_size_the_game_draws()
     {
@@ -304,7 +304,14 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         Assert.All(_window.TraverseVisualTree<MGImage>(), image => Assert.Equal(Stretch.Fill, image.Stretch));
 
         JToken sprite = Json(Catalog()["title-copyright-0"])["location"]!;
-        Assert.Equal((160, 39), ((int)sprite["w"]!, (int)sprite["h"]!));
+        Assert.Equal((160, 40), ((int)sprite["w"]!, (int)sprite["h"]!));
+
+        Dictionary<string, string> catalog = Catalog();
+        Assert.All(_window.TraverseVisualTree<MGImage>().Where(image => image.PreferredWidth != 161), image =>
+        {
+            JToken location = Json(catalog[image.SourceName])["location"]!;
+            Assert.Equal((image.PreferredWidth, image.PreferredHeight), ((int?)location["w"], (int?)location["h"]));
+        });
     }
 
     private IEnumerable<MGImage> Images(string layer) => Element(layer).TraverseVisualTree<MGImage>();

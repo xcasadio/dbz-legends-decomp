@@ -46,6 +46,8 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 
 12. **Le portrait de campagne est celui du palier 0.** Les huit autres viendront avec la progression.
 
+13. **Les images du menu sont entières** (décision de l'auteur du 2026-12-23, « OK audit »). Elles l'étaient déjà : le jeu dessine ces sprites sans échelle, texel pour texel. Bords regardés, famille par famille : le titre, les lignes, la plaque et les portraits finissent sur leur cadre ; le panneau, sur le marbre ; la boule et les étoiles, sur leur contour ou du transparent. Aucun morceau de dessin voisin, aucun trait parasite : rien n'est retiré. Le logo et la bande sont traités avec Options (`add-options-menu-and-saves`).
+
 ## Risks / Trade-offs
 
 - [Beaucoup d'images clés pour les boules, dans deux écrans] → réduction à 0,5 px ; la tâche 3.1 note la taille des fichiers.

@@ -9,13 +9,15 @@ using PsxTools;
 namespace DbzLegendsConverter;
 
 /// <summary>A sprite asset written for one TITLE.B sprite record.</summary>
+/// <param name="Size">The size on the screen: that of the record, without what is out of the image.</param>
 public sealed record TitleSpriteAsset(
     int GroupIndex,
     int SpriteIndex,
     Guid Id,
     string Name,
     string RelativePath,
-    TitleBSprite Record);
+    TitleBSprite Record,
+    Point Size);
 
 /// <summary>What <see cref="TitleScreenAssetWriter.Write"/> wrote: the textures by atlas index and the sprites.</summary>
 public sealed record TitleScreenAssets(
@@ -69,6 +71,9 @@ public static class TitleScreenAssetWriter
         foreach ((TitleBSpriteGroup group, int spriteIndex, TitleBSpriteSource spriteSource) in spriteSources)
         {
             TitleBSprite record = group.Sprites[spriteIndex];
+            PsxImageDecoder.RgbaImage image = spriteSource.Atlas.Image;
+            var drawn = new Rectangle(spriteSource.X, spriteSource.Y,
+                Math.Min(record.Width, image.Width - spriteSource.X), Math.Min(record.Height, image.Height - spriteSource.Y));
             string name = $"title-{GroupName(group.Index)}-{spriteIndex}";
             string relativePath = Path.Combine(SpritesDirectory, name + ".sprite");
 
@@ -76,9 +81,7 @@ public static class TitleScreenAssetWriter
             {
                 Name = name,
                 SpriteSheetAssetId = textureIds[IndexOf(source.Atlases, spriteSource.Atlas)],
-                // DrawSpriteGroup gives a quad of width w the texture coordinates u0 to u0 + w - 1, so its last column and
-                // its last row are never shown (they hold the neighbouring art, or a white line under the copyright).
-                PositionInTexture = new Rectangle(spriteSource.X, spriteSource.Y, record.Width - 1, record.Height - 1),
+                PositionInTexture = WithoutStrayLines(image, drawn),
                 // The quad's top-left corner sits at (localX - bias, localY - bias) from the group origin
                 // (TitleExeConstants.LocalOriginBias, read from DrawSpriteGroup).
                 Origin = new Point(constants.LocalOriginBias - record.LocalX, constants.LocalOriginBias - record.LocalY),
@@ -86,10 +89,44 @@ public static class TitleScreenAssetWriter
 
             EditorAssetWriterService.SaveAsset(relativePath, spriteData);
             EditorAssetCatalogService.Add(spriteData.Id, name, relativePath);
-            sprites.Add(new TitleSpriteAsset(group.Index, spriteIndex, spriteData.Id, name, relativePath, record));
+            sprites.Add(new TitleSpriteAsset(group.Index, spriteIndex, spriteData.Id, name, relativePath, record, drawn.Size));
         }
 
         return new TitleScreenAssets(textureIds, sprites);
+    }
+
+    /// <summary>
+    /// The rectangle without its last column or its last row when it is a stray line: all of it opaque and of one colour.
+    /// The two left parts of the copyright end on the white of the empty half of the image. The console never shows the last
+    /// column and the last row of a sprite, but they are kept when they belong to the drawing (author decision of 2026-12-23).
+    /// </summary>
+    public static Rectangle WithoutStrayLines(PsxImageDecoder.RgbaImage image, Rectangle sprite)
+    {
+        if (IsStrayLine(image, sprite with { X = sprite.Right - 1, Width = 1 }))
+            sprite.Width--;
+        if (IsStrayLine(image, sprite with { Y = sprite.Bottom - 1, Height = 1 }))
+            sprite.Height--;
+        return sprite;
+    }
+
+    private static bool IsStrayLine(PsxImageDecoder.RgbaImage image, Rectangle line)
+    {
+        uint Texel(int x, int y) => BitConverter.ToUInt32(image.Rgba, (y * image.Width + x) * 4);
+
+        uint first = Texel(line.X, line.Y);
+        if (image.Rgba[(line.Y * image.Width + line.X) * 4 + 3] != byte.MaxValue)
+            return false;
+
+        for (int y = line.Top; y < line.Bottom; y++)
+        {
+            for (int x = line.Left; x < line.Right; x++)
+            {
+                if (Texel(x, y) != first)
+                    return false;
+            }
+        }
+
+        return true;
     }
 
     private static Guid WriteTexture(TitleBAtlas atlas, string name) => WriteTexture(atlas.Image, name);
