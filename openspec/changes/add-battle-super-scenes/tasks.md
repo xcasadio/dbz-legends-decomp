@@ -6,7 +6,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 Une tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. Icônes : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (raison écrite sous la tâche).
 
-**Aucun code avant le feu vert du coordinateur.** Peuvent alors commencer sans attendre : 1.1 à 1.3, 2.1 à 2.4, 3.1 et 3.2.
+**Feu vert du coordinateur le 2026-12-23**, sous le mandat de l'auteur : M1 à M9 approuvées, M2 à confirmer par l'auteur à l'essai. Ouvertes : 1.1 à 1.3, 2.1 à 2.5, 3.1 et 3.2. La tâche 5.1 et la 6.1 de `add-battle-teams-and-hud` n'en font qu'une, faite ici. Numéro d'ADR : 0015.
 
 Commandes (`-m:4`, machine partagée) :
 
@@ -20,7 +20,27 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
 
 ## 1. Preuves et lecture
 
-- [ ] ⏳ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et tables citées par les specs. Validation : tableau « adresse, attendu, trouvé » ici ; un écart passe la tâche en ⚠️.
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, les fonctions et tables citées par les specs. Validation : tableau « adresse, attendu, trouvé » ici ; un écart passe la tâche en ⚠️.
+  - Fait le 2026-12-23 : pseudo-code de 0x80035030 et 0x80036A64 dans Ghidra, mots bruts et tables dans `VS.EXE`. Aucun écart.
+
+  | Adresse | Attendu | Trouvé |
+  |---|---|---|
+  | 0x80035030 | tour de rôle : premier candidat sans le bit 7, sinon le premier de la ligne, et seuls les suivants sont libérés | identique |
+  | 0x80035030 | personnage 36 : scène 51, 52 si le rôle 1 est aussi un 36, 53 si les rôles 1 et 2 le sont | identique ; le rôle 2 n'est lu que si le rôle 1 est un 36 |
+  | 0x80035440, 0x80035498, 0x800354E0 | lisent la table 0x80082164, 3 octets par personnage | `lui 0x8008`, `addiu 0x2164` |
+  | 0x80082164 | personnage 1 : 1, 2 ; 2 : 49, 1 ; 26 : 42, 43, 44 | identique |
+  | 0x800357FC | lit la table des fichiers 0x80081A50, pas de 0x1B | `addiu 0x1A50`, indice × 27 |
+  | 0x80081A50 | 1 : `CH_01` ; 32 et 51 : `CH_32_1` ; 52 : `CH_32_2` ; 53 : `CH_32_3` | identique |
+  | 0x800364DC | lit la musique dans 0x8008222C, un octet par scène | `addiu 0x222C`, `lbu` |
+  | 0x80036B9C | retire à la cible la valeur de 0x80082264, 16 bits par scène | `addiu 0x2264`, `lhu`, `subu`, `sh` |
+  | 0x80036BBC | scène 1 et attaquant 2 : 5 points de plus | `health - 5` |
+  | 0x80036C20 | santé jamais sous 0 | `bgez`, puis `sh $zero` |
+  | 0x80036C34 | ki à 16000 pour chaque combattant présent dont la santé n'est pas nulle | `ori 0x3E80`, essai du bit 0 et de la santé |
+  | 0x80036F84, 0x80036FA0, 0x80036FBC | places de fin 0x800822D0, 6 octets par rôle | `addiu 0x22D0`, `0x22D2`, `0x22D4` |
+  | 0x800822D0 | (400, 0, 0), (500, 0, −400), (400, 0, 400), (−400, 0, 0), (−500, 0, 400), (−400, 0, −400) | identique |
+  | 0x80036A64 | santé nulle : envoyé en (−26383, 0, −26383), animation 0x22 ; autres : animation 0 | identique |
+  | 0x80036800 | l'exécution des lots lit la table des commandes 0x800822F4 | `addiu 0x22F4` |
+  | 0x800822F4 | 51 adresses, de 0x00 à 0x32 ; ensuite, plus de code | identique ; 00, 04 et 24 ont la même adresse, 0x80037374 |
 - [ ] ⏳ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock`, sans point de sauvegarde : cadence et durée de `CH_01`, puis caméra et combattants à chaque pas pour `CH_01`, `CH_03`, `CH_07` et `CH_32_2` ; décor visible ; effet du champ +0x162. Validation : résumé noté ici, relevés et captures hors de Git.
 - [ ] ⏳ 1.3 Passer `ChBinLoader` dans `PsxFormats`, sans limite de lecture, et ajouter `SceneCommandReader`. Validation : builds de l'analyseur et du convertisseur ; tests : 50 scènes lues, comptes égaux à ceux du décodeur Python ; `CH_BIN_View` montre les mêmes maillages.
 

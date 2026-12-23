@@ -1,6 +1,6 @@
 # Proposal
 
-**Statut : plan écrit le 2026-12-23, à relire par le coordinateur, qui approuve les plans à la place de l'auteur pendant ce mandat.**
+**Statut : plan écrit et approuvé le 2026-12-23 par le coordinateur, sous le mandat de l'auteur. Les décisions M1 à M9 sont acceptées ; M2 (passer la scène avec START) reste à confirmer par l'auteur à l'essai.**
 
 ## Règle moteur moderne
 
