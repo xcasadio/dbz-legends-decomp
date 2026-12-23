@@ -9,7 +9,7 @@ namespace DbzLegendsGame.Tests;
 /// </summary>
 internal sealed class FlyingBody
 {
-    private static readonly Vector3 ArenaMinimum = new(-480, 0, -480), ArenaMaximum = new(480, 768, 480);
+    public static readonly Vector3 ArenaMinimum = new(-480, 0, -480), ArenaMaximum = new(480, 768, 480);
 
     private readonly float _seconds;
     private readonly bool _hasLimits;
@@ -27,7 +27,8 @@ internal sealed class FlyingBody
     }
 
     public FighterFlight Flight { get; }
-    public Vector3 Position { get; private set; }
+    /// <summary>Set by what moves the fighter besides its flight.</summary>
+    public Vector3 Position { get; set; }
     public Vector3 Opponent { get; set; }
     public double Time { get; private set; }
 

@@ -14,6 +14,12 @@ public static class BattleData
     public const string HudSettingsSchema = "dbz-legends.battle-hud-settings";
     public const string ConfigurationSchema = "dbz-legends.battle-configuration";
     public const string StageSettingsSchema = "dbz-legends.battle-stage-settings";
+    public const string KiAttackSettingsSchema = "dbz-legends.ki-attack-settings";
+    public const string FighterKiAttackSchema = "dbz-legends.fighter-ki-attack";
+    public const string FighterAiProfilesSchema = "dbz-legends.fighter-ai-profiles";
+    public const string FighterAiVariantsSchema = "dbz-legends.fighter-ai-variants";
+    public const string FighterAiSettingsSchema = "dbz-legends.fighter-ai-settings";
+    public const string SuperScenesSchema = "dbz-legends.super-scenes";
     public const int Version = 1;
 
     // The names of the documents in the catalog.
@@ -35,6 +41,12 @@ public static class BattleData
         schemas.Register<BattleHudSettings>(HudSettingsSchema, Version);
         schemas.Register<BattleConfiguration>(ConfigurationSchema, Version);
         schemas.Register<BattleStageSettings>(StageSettingsSchema, Version);
+        schemas.Register<KiAttackSettings>(KiAttackSettingsSchema, Version);
+        schemas.Register<FighterKiAttackTable>(FighterKiAttackSchema, Version);
+        schemas.Register<FighterAiProfileTable>(FighterAiProfilesSchema, Version);
+        schemas.Register<FighterAiVariants>(FighterAiVariantsSchema, Version);
+        schemas.Register<FighterAiSettings>(FighterAiSettingsSchema, Version);
+        schemas.Register<SuperSceneTable>(SuperScenesSchema, Version);
     }
 
     /// <summary>Reads a document of the project.</summary>

@@ -20,12 +20,14 @@ public static class ProjectWriter
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     /// <param name="fighterShadow">The shadow of the fighters; null leaves out the worlds that show them.</param>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
+    /// <param name="superScenes">The super attack scenes; null leaves them out.</param>
     /// <param name="hud">The teams and the display of the battles; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters,
         PsxImageDecoder.RgbaImage? fighterShadow, VsExeConstants battleConstants,
-        BattleFlightSource flight, BattleSoundSource? sounds = null, BattleHudSource? hud = null)
+        BattleFlightSource flight, KiAttackSource kiAttacks, FighterAiConstants ai,
+        BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null, BattleHudSource? hud = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -51,8 +53,12 @@ public static class ProjectWriter
             if (fighterShadow is not null)
                 FighterWorldWriter.Write(arenaAssets, fighters, fighterShadow, battleConstants, flight.Constants);
             BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
+            FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
+            if (superScenes is not null)
+                SuperSceneDataWriter.Write(superScenes);
             if (hud is not null)
                 BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
             EditorAssetCatalogService.Save();
