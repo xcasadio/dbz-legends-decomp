@@ -74,7 +74,8 @@ Commandes :
   - Fait : seul le défilement de la jauge notifie quand rien ne change. Les durées de déplacement, d'agrandissement et de retournement des panneaux appartiennent à l'écran (4.3).
 - [x] ✅ 3.7 Écrire le tirage et les niveaux de `BattleMusic`, sans la lecture. Validation : test des huit séquences et d'aucune autre, avec un hasard fixé.
   - Fait. La reprise après une super attaque utilise la rampe du lancement, 0,80 s : choix du projet.
-- [ ] ⏳ 3.8 Écrire l'ADR « Battle rules run in a gameplay mode and exchange events with the other systems », avec le skill `adr`. Prendre un numéro libre sur toutes les branches. Validation : index à jour, sources citées.
+- [x] ✅ 3.8 Écrire l'ADR « Battle rules run in a gameplay mode and exchange events with the other systems », avec le skill `adr`. Prendre un numéro libre sur toutes les branches. Validation : index à jour, sources citées.
+  - Fait : ADR-0012.
 
 ## 4. Écrans
 
