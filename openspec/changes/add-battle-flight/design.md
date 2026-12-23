@@ -54,14 +54,14 @@ Un document pour les 38 numéros de personnage et un pour les réglages communs 
 | Donnée | Jeu, par pas | Écrit |
 |---|---|---|
 | Vitesse avant, arrière | tables 0x8008302C, 0x8008307C | × 19,942, par seconde |
-| Durée d'accélération | quart du maximum | 0,23 s |
+| Durée d'accélération | quart du maximum, en 4 pas | 0,20 s |
 | Facteur de l'aura | 15 / 10 | 1,5 |
 | Coût de l'aura | colonne 8 × 100 / 28 | × 19,942, par seconde |
 | Esquive | 50, 15 pas | 997,1 par seconde, 0,752 s |
 | Charge | 300 | 5983 par seconde |
 | Épuisement | 60 pas, seuil 400 | 3,01 s, 400 |
 
-**Pourquoi 0,23 s.** Le jeu parcourt 1 + 1 + 2 + 3 + 4 quarts en 5 pas, soit 2,25 pas de retard sur la vitesse maximale. Une accélération constante de 4,5 pas, soit 0,23 s, donne la même distance.
+**Pourquoi 0,20 s.** Le jeu écrit une montée par quarts, donc en 4 pas (question 8). En 0,5 s depuis l'arrêt, le combattant parcourt 295 unités, contre 283 dans le jeu, qui perd un pas de plus au départ.
 
 **Épuisement.** Le jeu écrit 60 pas. Il en mesure 61, parce que son compteur doit descendre sous zéro. Ce pas de plus n'est pas repris.
 
@@ -77,7 +77,7 @@ Règle moderne : données de jeu séparées du code, en unités de temps réel.
 
 Ce que le jeu en fait :
 
-- **Avancer et reculer** : intention de vol, vitesse du personnage, 0,23 s d'accélération.
+- **Avancer et reculer** : intention de vol, vitesse du personnage, 0,20 s d'accélération.
 - **Esquives haute et basse** : `RequestDash(Vector3)`. Leur direction ne change pas.
 - **Esquive de côté** : une courbe, donc pas une esquive du moteur (choix de l'auteur, option B). Pendant 0,752 s, le jeu monte la vitesse maximale à 997,1 et l'accélération, et tourne l'intention à chaque pas.
 - **Pas fixe** : `CharacterMotionSystem.FixedTimeStep` à 1/60 s, ordres donnés dans `BeforeStep`, affichage interpolé. C'est la pratique courante pour un déplacement avec collisions. La courbe de l'esquive n'en dépend pas.
@@ -116,7 +116,7 @@ Règle moderne : solution courante, fournie par le moteur. Le numéro des états
 - Un `.buttonsMapping` désigné par `PlayerInputMapping` : `MoveUp`, `MoveDown`, `MoveLeft`, `MoveRight`, `Power` (Triangle), avec une touche de clavier en second choix.
 - `Start` pour lancer le combat.
 - Quatre suites `DashUp`, `DashDown`, `DashLeft`, `DashRight` : deux appuis en 0,20 s, avec `add-input-sequence-recognition`.
-- Le jeu garde l'appui 5 pas : il est lu avec une tolérance de 0,25 s.
+- Aucune mémoire des appuis : un double appui agit dès qu'il est reconnu, ou est perdu (question 10). Si enchaîner après une esquive paraît dur à l'essai, une courte tolérance sera ajoutée.
 
 Droite et Gauche ne font rien seules, comme dans le jeu. Le côté de l'esquive est celui du regard du combattant : Droite va à +90° de la direction de l'adversaire. À l'écran, l'esquive part donc en profondeur (mesuré) : Droite va vers la caméra quand le combattant est à gauche de l'image, sa place de départ, et vers le fond quand il est à droite. Gauche fait l'inverse.
 
@@ -128,7 +128,7 @@ Règle moderne : aucune lecture directe de la manette dans la DLL.
 
 **`add-target-group-camera`, approuvé par l'auteur le 2026-12-23 (option A)**, cadre un groupe selon sa **taille à l'écran**, comme Cinemachine. Il ne copie pas la formule du jeu.
 
-Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, centre à 0,012 sous le milieu, décalage de 93,4 vers le haut, distance de 728 à 3840. Le champ (26,4°) et le décalage d'image (0 ; 0,4958) sont ceux de l'arène. Demi-vie de la cible : 0,05 s, comme le jeu.
+Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, centre à 0,012 sous le milieu, décalage de 93,4 vers le haut, distance de 728 à 3840. Le champ (26,4°) et le décalage d'image (0 ; 0,4958) sont ceux de l'arène. Demi-vie de la cible : 0,05 s au départ, à régler à l'œil à l'essai (question 9).
 
 | H, V | Distance du jeu | Nouvelle distance |
 |---|---|---|
@@ -149,9 +149,9 @@ Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, 
 
 Le sol et le panneau couvrent toujours l'image.
 
-**Passage au combat.** Après START, le jeu fait par seconde : hauteur −179 jusqu'à −192, inclinaison −1,75° jusqu'à 18,28°, distance −80, angle +56,1° jusqu'à 180°. Le plan reprend ces vitesses, puis laisse la caméra de groupe finir en douceur. Le jeu attend au moins 4,01 s, puis passe d'un coup au cadrage de combat (mesuré).
+**Passage au combat.** Après START, le jeu fait par seconde : hauteur −179 jusqu'à −192, inclinaison −1,75° jusqu'à 18,28°, distance −80, angle +56,1° jusqu'à 180°. Il attend au moins 4,01 s, puis passe d'un coup au cadrage de combat (mesuré).
 
-Décision de l'auteur du 2026-12-23 : le passage reste en douceur jusqu'au bout. La coupe nette du jeu n'est pas reprise.
+Décision de l'auteur du 2026-12-23 : ni ces quatre vitesses ni la coupe ne sont reprises. La caméra fait **un seul mouvement adouci de 4 s**, du plan d'ouverture au cadrage de combat (question 12). La tâche 5.3 choisira la fonction du moteur qui le fait.
 
 Le reste du déroulement (manches, victoire) appartient au morceau 6.
 
@@ -206,13 +206,15 @@ Règle moderne : réglages courants, présents dans Godot.
 
 80 `StaticSpriteComponent` en mode `FaceCamera`, échelle 5, mélange additif, aux places de la table 0x80082750. La hauteur vaut 500 moins la valeur de la table. Dans l'arène normale, le jeu ne les déplace jamais : sa répétition tous les 2000 ne sert qu'à la grande arène.
 
-Un script du jeu règle leur opacité, avec un fondu de 0,25 s, selon la règle du jeu (question 6). Cette règle porte sur la cible de la caméra du jeu, que la nouvelle caméra n'a plus. Le script la recalcule depuis les combattants : hauteur du milieu inférieure à 0,375 H + 0,86 V, plus (256 − distance) / 4 sous 256 unités.
+Ils sont **toujours visibles**, ouverture comprise (question 11). Le jeu les cache selon la hauteur de la cible de sa caméra ; cette règle n'est pas reprise. Aucun script ne s'en occupe.
 
-Règle moderne : de simples images du monde. Seule la règle de visibilité vient du jeu.
+Règle moderne : de simples images du monde.
 
 ### 11. Les images et l'ombre
 
-- Séquences 2, 3, 4, 5, 6, 14, 15 et 16 des 36 archives, avec le lecteur et l'écriture de `add-fighter-sprite-conversion`. Les noms d'assets disent leur rôle, prouvé, sauf la 15 : le vol ne la montre jamais (mesuré), elle garde son numéro.
+- Séquences 2, 3, 4, 5, 6, 14 et 16 des 36 archives, avec le lecteur et l'écriture de `add-fighter-sprite-conversion`. Les noms d'assets disent leur rôle, prouvé. La 15 n'est pas convertie : le vol ne la montre jamais (mesuré) et son rôle est inconnu (question 14).
+- **Recul** : un seul rythme, 4 pas (0,20 s) par image, celui qui est écrit dans le flux (0x80102690). En l'air, le jeu garde le rythme plus rapide de l'animation d'avant ; ce n'est pas repris (question 13).
+- **Vol à forte pente** : les trois images de la séquence 2, 0,05 s chacune, puis la dernière reste. Le jeu saute la première. Les deux dernières sont le même dessin. À juger à l'essai (question 13).
 - L'aura multiplie la couleur du sprite par 2 (`SetFighterTint` 0x80047740 : 0xFF au lieu de 0x80), avec `ColorScale` ou son équivalent sur le sprite animé. La tâche 1.3 le vérifie.
 - L'ombre est une entité à part, à la hauteur 0, que le script du combattant déplace.
 
@@ -239,9 +241,14 @@ Relecture du 2026-12-23, demandée par l'auteur : chaque valeur vient-elle d'un 
 |---|---|
 | Esquive de côté visée depuis la position du pas précédent | angle de 20° (décision 3) |
 | 61e pas de l'épuisement | 60 pas, soit 3,01 s |
+| Demi-pas ajouté à l'accélération pour copier la distance du jeu | 4 pas, soit 0,20 s |
+| Appuis gardés 5 pas | rien ; une courte tolérance si l'essai le demande |
+| Nuages cachés selon la cible de l'ancienne caméra | toujours visibles |
+| Quatre vitesses de caméra après START | un mouvement adouci de 4 s |
+| Second rythme du recul, première image sautée de la séquence 2 | un rythme, toutes les images |
 | Déjà écartés : départ du recul 2 pas après l'appui, pas refusé en entier aux limites, esquive basse figée en l'air, ki qui descend sous 400 avant d'y remonter, coupe de caméra | mouvement et durées continus |
 
-**À trancher par l'auteur** : questions 8 à 14 de `proposal.md`.
+L'auteur a tranché les cas incertains le 2026-12-23 : questions 8 à 14 de `proposal.md`. **À régler à l'essai** : souplesse de la caméra (0,05 s), tolérance sur les doubles appuis, images du recul et du vol à forte pente.
 
 ## Risks / Trade-offs
 

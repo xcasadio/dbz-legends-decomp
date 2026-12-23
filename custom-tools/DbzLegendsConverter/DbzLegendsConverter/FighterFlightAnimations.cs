@@ -5,7 +5,8 @@ namespace DbzLegendsConverter;
 /// <summary>
 /// The animations of the flight states, the same for every fighter: which pictures of which sequence, and for how long.
 /// They were read in the animation streams of VS.EXE, then checked picture by picture in the emulator on 2026-12-23
-/// (openspec/changes/add-battle-flight, tasks 1.1 and 1.2).
+/// (openspec/changes/add-battle-flight, tasks 1.1 and 1.2). Two of them leave out what only comes from the way the game
+/// plays its streams: the steep flight and the way back (design, decision 11).
 /// </summary>
 public static class FighterFlightAnimations
 {
@@ -13,43 +14,35 @@ public static class FighterFlightAnimations
     public const string Forward = "forward";
     public const string ForwardSteep = "forward-steep";
     public const string BackStart = "back-start";
-    public const string BackOnGround = "back-ground";
-    public const string BackInAir = "back-air";
+    public const string Back = "back";
     public const string ChargeStart = "charge-start";
     public const string Charge = "charge";
     public const string Exhausted = "exhausted";
 
-    /// <summary>The flight never shows this sequence: its role is unknown, so it keeps its number.</summary>
-    public const string Sequence15 = "sequence-15";
-
     /// <param name="FirstPicture">The first picture of the sequence that the game shows.</param>
     /// <param name="DelayRow">The row of the delay table that gives the time of each picture.</param>
-    /// <param name="HeldSteps">For a single picture played once: how long the game shows it, instead of its delay.</param>
-    public readonly record struct Definition(string Name, int Sequence, int FirstPicture, int PictureCount, int DelayRow, int HeldSteps = 0)
-    {
-        public bool Loops => HeldSteps == 0;
-    }
+    /// <param name="Loops">Otherwise the animation is played once.</param>
+    /// <param name="HeldSteps">How long each picture stays, when it is not the time of the table.</param>
+    public readonly record struct Definition(
+        string Name, int Sequence, int FirstPicture, int PictureCount, int DelayRow, bool Loops = true, int HeldSteps = 0);
 
     public static readonly IReadOnlyList<Definition> Definitions = new[]
     {
         // State 2, one pass of two steps, then the loop, which the dash also uses.
-        new Definition(ForwardStart, 3, 0, 1, 0, HeldSteps: 2),
+        new Definition(ForwardStart, 3, 0, 1, 0, Loops: false, HeldSteps: 2),
         new Definition(Forward, 5, 0, 2, 0),
-        // Beyond 45 degrees. The stream moves on in the step that chooses the sequence: its first picture is never seen,
-        // and the two others are the same image.
-        new Definition(ForwardSteep, 2, 1, 1, 0, HeldSteps: 2),
-        // State 10. The start is only for a fighter that comes from a state over 0x11. The loop keeps the rhythm of the
-        // idle animation before it.
-        new Definition(BackStart, 4, 0, 1, 0, HeldSteps: 2),
-        new Definition(BackOnGround, 6, 0, 2, 3),
-        new Definition(BackInAir, 6, 0, 2, 1),
+        // Beyond 45 degrees, the whole sequence. The stream of the game moves on in the step that chooses it, so the game
+        // never shows its first picture. The two others are the same image.
+        new Definition(ForwardSteep, 2, 0, 3, 0, Loops: false),
+        // State 10. The start is only for a fighter that comes from a state over 0x11. The loop has
+        // the rhythm written in the stream; in the air, the game keeps the faster one of the animation before.
+        new Definition(BackStart, 4, 0, 1, 0, Loops: false, HeldSteps: 2),
+        new Definition(Back, 6, 0, 2, 3),
         // States 0x1D and 0x1E: the first picture for one step, then the two others.
-        new Definition(ChargeStart, 16, 0, 1, 0, HeldSteps: 1),
+        new Definition(ChargeStart, 16, 0, 1, 0, Loops: false, HeldSteps: 1),
         new Definition(Charge, 16, 1, 2, 0),
         // State 0x20.
         new Definition(Exhausted, 14, 0, 2, 2),
-        // In the stream of the state 0x1D, behind a branch that is always taken (0x80102AC0).
-        new Definition(Sequence15, 15, 0, 2, 0),
     };
 
     // The state numbers of the game, and the stream every archive gives them.
@@ -71,7 +64,6 @@ public static class FighterFlightAnimations
         (0x801028C4, "010001000602" + "030005000000"),
         (0x80102920, "010003000603" + "030101000000"),
         (0x80102AC0, "01000A000E05" + "00000100" + "00000000" + "102B1080" + "0000"),
-        (0x80102AF4, "010001000602" + "03000F000000" + "010014000603" + "030101000000"),
         (0x80102B34, "010001000602" + "030010000000"),
         (0x80102B60, "050014000603" + "030102010000"),
         (0x80103EA8, "010001000602" + "03000E020000"),
@@ -124,7 +116,7 @@ public static class FighterFlightAnimations
         return Enumerable.Range(definition.FirstPicture, definition.PictureCount)
             .Select(i => new FighterPicture(
                 view, frames[i], archive.Group(frames[i].Group), archive.DecodeImage(view, frames[i]),
-                definition.Loops ? archive.Delay(definition.DelayRow, i) + 1 : definition.HeldSteps))
+                definition.HeldSteps > 0 ? definition.HeldSteps : archive.Delay(definition.DelayRow, i) + 1))
             .ToArray();
     }
 }

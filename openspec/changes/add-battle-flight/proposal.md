@@ -12,7 +12,7 @@ Les durées sont en secondes, jamais en nombre d'images.
 
 ## Questions pour l'auteur
 
-Réponse de l'auteur le 2026-12-23 : option A pour les 7 questions. Le plan est écrit avec ces options.
+Réponse de l'auteur le 2026-12-23 : option A pour les 7 questions. Le plan est écrit avec ces options, sauf la question 6, remplacée par la question 11.
 
 Le même jour, l'auteur a précisé les questions 2 et 3 dans les plans du moteur. Vol : l'esquive du moteur garde une direction fixe, et l'esquive de côté passe par l'intention de vol. Caméra : elle cadre par la taille à l'écran, pas avec la formule du jeu.
 
@@ -31,7 +31,7 @@ Le même jour, l'auteur a précisé les questions 2 et 3 dans les plans du moteu
 5. **Que se passe-t-il au bord de l'arène ?** Le jeu refuse tout le pas : un recul rapide s'arrête à 435 au lieu de 480, et l'esquive basse reste figée en l'air.
    - A (recommandée) : le combattant va jusqu'au bord, et une esquive bloquée se termine tout de suite.
    - B : garder les arrêts du jeu.
-6. **Quand voit-on les nuages ?** Le jeu les cache d'un coup quand les deux combattants sont hauts.
+6. **Quand voit-on les nuages ?** *(Remplacée par la question 11 : nuages toujours visibles.)* Le jeu les cache d'un coup quand les deux combattants sont hauts.
    - A (recommandée) : la même règle, avec un fondu de 0,25 s. Cette durée est mon choix, pas une valeur du jeu.
    - B : des nuages toujours visibles. Ils apparaîtraient aussi dans le plan d'ouverture, où le jeu n'en montre pas.
 7. **Quel monde pour essayer le vol ?**
@@ -40,16 +40,16 @@ Le même jour, l'auteur a précisé les questions 2 et 3 dans les plans du moteu
 
 ### Questions ajoutées le 2026-12-23
 
-L'auteur a refusé de reprendre les effets du calcul par pas de la console (« OK moderne »). Ces points restent à trancher ; le plan garde la valeur actuelle en attendant.
+L'auteur a refusé de reprendre les effets du calcul par pas de la console (« OK moderne »). Réponse de l'auteur le même jour (« OK relecture vol ») : option A pour les 7 questions ci-dessous. Le plan est écrit avec ces options.
 
-8. **Durée d'accélération.** Le jeu monte par quarts en 4 pas. Les 0,23 s actuels ajoutent un demi-pas pour copier sa distance.
+8. **Durée d'accélération.** Le jeu monte par quarts en 4 pas. Les 0,23 s du premier plan ajoutent un demi-pas pour copier sa distance.
    - A (recommandée) : 0,20 s, soit les 4 pas écrits.
    - B : garder 0,23 s.
 9. **Souplesse de la caméra de combat.** La cible rattrape la moitié de son retard en 0,05 s : c'est « la moitié à chaque pas ». L'idée est un choix, la durée vient du pas.
    - A (recommandée) : garder 0,05 s au départ, et régler à l'œil à la tâche 5.3.
    - B : fixer une autre durée maintenant.
 10. **Tolérance de 0,25 s sur les doubles appuis.** Le jeu relit ses 5 derniers pas. Rien n'est encore codé.
-    - A (recommandée) : ne pas la reprendre. Le double appui part dès qu'il est reconnu.
+    - A (recommandée) : ne pas la reprendre. Le double appui part dès qu'il est reconnu. Une courte tolérance sera ajoutée seulement si enchaîner après une esquive paraît dur à l'essai.
     - B : garder un double appui en mémoire 0,15 s, pour l'enchaîner après une esquive. C'est courant dans les jeux d'action.
 11. **Visibilité des nuages.** Tu as choisi la règle du jeu avec un fondu (question 6). Mais elle teste la hauteur de la cible de l'ancienne caméra, qu'il faut recalculer avec une formule sans sens visible.
     - A (recommandée) : nuages toujours visibles, donc aussi pendant l'ouverture.
@@ -74,7 +74,7 @@ Les coups, l'IA et les équipes s'appuient ensuite sur ces déplacements.
 
 Lus dans `VS.EXE`, puis relevés pas par pas dans PCSX-Redux le 2026-12-23 : personnage 1 (`GKN`) contre personnage 4 (`GHN`), arène normale. Toutes les mesures sont égales aux valeurs du code. Le détail et les adresses sont dans l'étude (§4.3, 4.4, 4.7 et 4.10) et dans les specs.
 
-- **Avancer et reculer** : 738 et 698 unités par seconde pour `GKN`, vitesse maximale atteinte en 0,25 s, arrêt immédiat. Chaque personnage a ses deux vitesses.
+- **Avancer et reculer** : 738 et 698 unités par seconde pour `GKN`, vitesse maximale atteinte en 0,20 s, arrêt immédiat. Chaque personnage a ses deux vitesses.
 - **Esquive** : 997 unités par seconde pendant 0,752 s. Elle demande l'aura.
 - **Aura** : vitesse × 1,5, contre du ki.
 - **Charge du ki** : 5983 par seconde, réserve de 16000.
@@ -99,12 +99,12 @@ Vérifié dans le moteur, sans build ni lancement (`855a49aae`, plus la document
 - **Les données de vol** des 38 numéros de personnage, lues dans `VS.EXE` et écrites en secondes.
 - **Les actions du joueur** : quatre directions, Triangle, et quatre doubles appuis.
 - **Les états** : attente, avancer, reculer, esquiver, charger, épuisement ; et l'aura, limitée à la vitesse, au ki et à un éclaircissement du sprite.
-- **Les séquences d'images** 2 à 6 et 14 à 16, pour les 36 archives.
+- **Les séquences d'images** 2 à 6, 14 et 16, pour les 36 archives.
 - **Les limites de l'arène**, sous forme de murs invisibles.
 - **La caméra de combat**, et le passage du plan d'ouverture au combat après START.
 - **Le décor lointain** remplacé par un panneau qui suit la caméra ; **le sol** dessiné en premier.
 - **Le brouillard** refait pour être juste à toute hauteur de caméra.
-- **Les nuages**.
+- **Les nuages**, toujours visibles.
 - **L'ombre** qui suit chaque combattant.
 - **Un monde d'essai** (question 7).
 

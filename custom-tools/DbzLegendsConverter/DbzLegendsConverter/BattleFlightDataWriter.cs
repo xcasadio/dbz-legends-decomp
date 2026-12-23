@@ -16,10 +16,6 @@ public static class BattleFlightDataWriter
     public static readonly string SettingsPath = Path.Combine(Directory, "flight-settings.typeddata");
     public static readonly string FightersPath = Path.Combine(Directory, "fighter-flight.typeddata");
 
-    // The game runs through 1 + 1 + 2 + 3 + 4 quarters of its maximum speed in the first 5 steps: 2.25 steps late on the
-    // maximum. A constant acceleration has the same delay when it lasts twice as long.
-    private const double AccelerationSteps = 4.5;
-
     // A design value, not one of the game: its curve comes from the length of its steps. With 20 degrees a dash gains 257
     // units; from 120 units it goes half around the opponent, as in the game (design, decision 3).
     private const float SideDashDegrees = 20;
@@ -31,7 +27,7 @@ public static class BattleFlightDataWriter
         ArgumentNullException.ThrowIfNull(constants);
         return new BattleFlightSettings
         {
-            AccelerationSeconds = (float)(AccelerationSteps / stepsPerSecond),
+            AccelerationSeconds = (float)(BattleFlightConstants.SpeedRampParts / stepsPerSecond),
             AuraSpeedFactor = (float)BattleFlightConstants.AuraSpeedFactor,
             ApproachDistance = constants.ApproachDistance,
             DashSpeed = (float)(constants.DashSpeed * stepsPerSecond),

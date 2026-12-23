@@ -42,7 +42,7 @@ public sealed class BattleFlightProjectTests(ConvertedProject project) : IClassF
     {
         BattleFlightSettings settings = Read<BattleFlightSettings>(BattleFlightDataWriter.SettingsPath);
 
-        Assert.Equal(0.226, settings.AccelerationSeconds, 3);
+        Assert.Equal(0.201, settings.AccelerationSeconds, 3);
         Assert.Equal(1.5f, settings.AuraSpeedFactor);
         Assert.Equal(25f, settings.ApproachDistance);
         Assert.Equal(997.1, settings.DashSpeed, 1);

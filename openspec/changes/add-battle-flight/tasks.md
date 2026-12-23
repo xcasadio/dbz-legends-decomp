@@ -74,7 +74,7 @@ Commandes :
 - [x] ✅ 2.2 Convertir les séquences 2 à 6 et 14 à 16 des 36 archives (design, décision 11). Validation : tests des durées en secondes et du nombre d'images ; volume et temps de conversion notés ici.
   - Fait : 10 animations de plus par archive, dans `FighterFlightAnimations.cs`, au rythme relevé dans l'émulateur. 36 planches de 639×1279 au plus, 3240 sprites, 2160 animations par vue. Conversion complète en 8 s ; 5472 fichiers et 16 Mo pour les personnages (espace disque).
   - La charge et l'épuisement n'ont que deux dessins, l'un pour les 2 vues de dos, l'autre pour les 3 autres ; la planche les garde une seule fois.
-  - Le recul a deux rythmes, au sol et en l'air. La séquence 15 garde son numéro : le vol ne la montre pas.
+  - *Modifié par la tâche 3.5 :* un seul rythme de recul, toute la séquence 2, plus de séquence 15.
   - Tests : 136 sur les personnages, 70 dans `PsxFormats.Tests`, tous réussis.
 - [x] ✅ 2.3 Lire et écrire l'image des nuages des 8 arènes. Validation : test des tailles, 96×32 ou 88×40 ; empreintes comparées à un décodeur écrit à part.
 
@@ -99,7 +99,13 @@ Commandes :
   - Fait : plus d'historique des positions ni de retard de visée. L'esquive de côté suit un angle de 20° vers l'extérieur : 307, 377, 657 et 1057 unités pour des départs à 50, 120, 400 et 800.
   - Tolérances : les tests de l'esquive de côté ne comparent plus au relevé du jeu, dont la règle est différente. Ils exigent 0,5 unité, parce que la courbe est calculée exactement.
   - Épuisement : 60 pas au lieu de 61.
-  - Les autres cas sont listés dans le design (décision 12) et posés à l'auteur (questions 8 à 14). Avant leur réponse, ne pas commencer les tâches 4.3, 5.2 et 5.3.
+  - Les autres cas sont listés dans le design (décision 12) et posés à l'auteur (questions 8 à 14).
+
+- [x] ✅ 3.5 Appliquer les réponses de l'auteur aux questions 8 à 14 (« OK relecture vol », 2026-12-23) dans le code, les données, les tests et le plan. Validation : builds, tests, conversion complète et `openspec validate --all`.
+  - Accélération : 0,20 s. En 0,5 s depuis l'arrêt : 295 unités, contre 283 dans le jeu.
+  - Animations : 8 de vol par archive au lieu de 10. `back` remplace `back-ground` et `back-air`, à 0,20 s par image ; `forward-steep` a ses trois images, dont la première est un dessin de l'attente en l'air ; `sequence-15` est retirée. 3060 sprites et 1800 animations par vue.
+  - `BattleFlightConstants` ne lit plus la mémoire des appuis, la règle des nuages ni les vitesses de caméra après START.
+  - Restent à faire dans les tâches bloquées : nuages (4.3), appuis (5.2), caméra (5.3).
 
 ## 4. Décor de combat
 
@@ -107,23 +113,23 @@ Commandes :
   - Bloquée par la tâche 1.3.
 - [ ] ⚠️ 4.2 Refaire le brouillard des 8 arènes (design, décision 9). Validation : test de l'éclaircissement à 100 et 1000 unités de haut ; écarts de couleur avec les captures du jeu notés ici.
   - Bloquée par la tâche 1.3.
-- [ ] ⚠️ 4.3 Ajouter les 80 nuages et leur visibilité (design, décision 10). Validation : tests des places et de la règle ; comparaison avec une capture du jeu.
+- [ ] ⚠️ 4.3 Ajouter les 80 nuages, toujours visibles (design, décision 10). Validation : tests des places et de l'image ; comparaison avec une capture du jeu.
   - Bloquée par la tâche 1.3.
 
 ## 5. Vol dans l'arène
 
 - [ ] ⚠️ 5.1 Écrire le combattant : contrôleur en mode vol, animations, ombre et limites (design, décisions 3, 7 et 11). Validation : tests dans un monde sans affichage, trajectoires et limites comprises.
   - Bloquée par la tâche 1.3.
-- [ ] ⚠️ 5.2 Écrire les actions du joueur et les doubles appuis (design, décision 5). Validation : tests des appuis simulés, dont deux appuis trop espacés et l'esquive sans aura.
+- [ ] ⚠️ 5.2 Écrire les actions du joueur et les doubles appuis, sans mémoire des appuis (design, décision 5). Validation : tests des appuis simulés, dont deux appuis trop espacés et l'esquive sans aura.
   - Bloquée par la tâche 1.3.
-- [ ] ⚠️ 5.3 Écrire la caméra de combat et le passage après START (design, décision 6). Validation : tests des cinq distances du réglage, et, pour une grille de positions en 4:3 et 16:9, des deux combattants dans l'image et du décor qui la couvre.
+- [ ] ⚠️ 5.3 Écrire la caméra de combat et le mouvement adouci de 4 s après START (design, décision 6). Validation : tests des cinq distances du réglage, et, pour une grille de positions en 4:3 et 16:9, des deux combattants dans l'image et du décor qui la couvre.
   - Bloquée par les tâches 1.2 et 1.3.
 - [ ] ⚠️ 5.4 Écrire le monde d'essai (question 7). Validation : test du monde relu, références résolues ; le projet démarre sur l'écran titre.
   - Bloquée par les tâches 4.1 à 5.3.
 
 ## 6. Vérification et fin
 
-- [ ] ⚠️ 6.1 Lancer une conversion complète et essayer le monde dans l'éditeur, puis Play : avancer, reculer, quatre esquives, charge, aura, épuisement, bords. Validation : journal sans erreur, `git status` propre, écarts avec les captures notés ici. La tâche reste 🧪 tant que l'auteur n'a pas essayé le vol.
+- [ ] ⚠️ 6.1 Lancer une conversion complète et essayer le monde dans l'éditeur, puis Play : avancer, reculer, quatre esquives, charge, aura, épuisement, bords. Régler avec l'auteur la souplesse de la caméra, l'enchaînement après une esquive, et juger les images du recul et du vol à forte pente. Validation : journal sans erreur, `git status` propre, écarts avec les captures notés ici. La tâche reste 🧪 tant que l'auteur n'a pas essayé le vol.
   - Bloquée par la tâche 5.4.
 - [ ] ⏳ 6.2 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`, et enregistrer en ADR la DLL de jeu et le décor qui suit la caméra (skill `adr`). Validation : liens vérifiés, index à jour.
 - [ ] ⏳ 6.3 Lancer les builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.

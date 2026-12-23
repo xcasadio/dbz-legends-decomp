@@ -60,7 +60,7 @@ Preuve : flux 0x801024E4 ; mesuré. Niveau : CERTAIN.
 
 Le combattant SHALL atteindre sa vitesse maximale en moins de 0,3 seconde, quand il part de l'arrêt. L'aura SHALL multiplier cette vitesse par 1,5. La distance parcourue SHALL être la même à toute fréquence d'écran, à 1 % près.
 
-Preuve : `ApplyFighterCommandState` 0x8004A638 ; mesuré : 9, 9, 18, 27, 36 puis 37 unités par pas. Niveau : CERTAIN.
+Preuve : `ApplyFighterCommandState` 0x8004A638 ; mesuré : 9, 9, 18, 27, 36 puis 37 unités par pas. Niveau : CERTAIN. La durée retenue est celle des 4 pas écrits, 0,20 seconde.
 
 #### Scenario: Départ arrêté
 
@@ -69,7 +69,7 @@ Preuve : `ApplyFighterCommandState` 0x8004A638 ; mesuré : 9, 9, 18, 27, 36 puis
 
 ### Requirement: Esquive
 
-Avec l'aura, un double appui sur une direction SHALL lancer une esquive de 997 unités par seconde pendant 0,752 seconde, face à l'adversaire. Les deux appuis SHALL être séparés de 0,20 seconde au plus. Éteindre l'aura SHALL arrêter l'esquive.
+Avec l'aura, un double appui sur une direction SHALL lancer une esquive de 997 unités par seconde pendant 0,752 seconde, face à l'adversaire. Les deux appuis SHALL être séparés de 0,20 seconde au plus. Un double appui fait quand l'esquive est impossible SHALL être sans effet. Éteindre l'aura SHALL arrêter l'esquive.
 
 Preuve : `MatchRepeatedFaceButton` 0x80048C20, `EnterFighterState1C` 0x8004AA9C, flux 0x80102898 ; mesuré. Niveau : CERTAIN.
 
@@ -147,7 +147,17 @@ Preuve : `CreateFighterTask` 0x800512CC, `IntegrateBounded` 0x80054E24 ; mesuré
 
 Chaque état SHALL montrer sa séquence, sous l'angle choisi par le moteur : attente 0 au sol et 1 en l'air, départ vers l'avant 3 puis 5, vol à plus de 45° de pente 2, recul 6, précédé de 4 en sortie d'esquive, de charge ou d'épuisement, esquive 5, charge 16, épuisement 14.
 
-Preuve : flux 0x80102078, 0x801022DC, 0x8010264C, 0x80102690, 0x801028C4, 0x80102B34 et 0x80103EA8 ; images relevées dans PCSX-Redux. Niveau : CERTAIN.
+Preuve : flux 0x80102078, 0x801022DC, 0x8010264C, 0x80102690, 0x801028C4, 0x80102B34 et 0x80103EA8 ; images relevées dans PCSX-Redux. Niveau : CERTAIN. Écarts voulus : dans le jeu, le vol en pente saute une image et le recul en l'air est plus rapide.
+
+#### Scenario: Reculer au sol ou en l'air
+
+- **WHEN** le combattant recule au sol, puis en l'air
+- **THEN** il montre la séquence 6 au même rythme, 0,20 seconde par image
+
+#### Scenario: Voler en forte pente
+
+- **WHEN** le combattant avance à plus de 45° de pente
+- **THEN** il montre toutes les images de la séquence 2, puis garde la dernière
 
 #### Scenario: Voler à plat
 
@@ -190,7 +200,7 @@ Preuve : angle, inclinaison et maximum lus dans `RunBattleCameraTask` 0x80027670
 
 La cible de la caméra SHALL rattraper la moitié de son retard toutes les 0,05 seconde, à toute fréquence d'écran.
 
-Preuve : 0x80028DD8, la moitié de l'écart à chaque pas ; mesuré. Niveau : CERTAIN.
+Preuve : 0x80028DD8, la moitié de l'écart à chaque pas ; mesuré. Niveau : CERTAIN. Valeur de départ, que l'auteur réglera à l'essai (question 9).
 
 #### Scenario: Départ d'un combattant
 
@@ -199,9 +209,9 @@ Preuve : 0x80028DD8, la moitié de l'écart à chaque pas ; mesuré. Niveau : CE
 
 ### Requirement: Passage au combat
 
-Après START, la caméra SHALL passer du plan d'ouverture au cadrage de combat sans saut d'image, en 4,0 secondes au moins. Les commandes de vol SHALL être sans effet jusque-là.
+Après START, la caméra SHALL passer du plan d'ouverture au cadrage de combat en un seul mouvement adouci de 4 secondes, sans saut d'image. Les commandes de vol SHALL être sans effet jusque-là.
 
-Preuve : `RunBattleCameraTask` 0x80027670, 80 pas au moins (0x8002796C). Niveau : CERTAIN. Mesuré : le jeu coupe au cadrage de combat ; le passage sans saut est un écart voulu par l'auteur (2026-12-23).
+Preuve : `RunBattleCameraTask` 0x80027670, 80 pas au moins (0x8002796C). Niveau : CERTAIN. Mesuré : le jeu coupe au cadrage de combat ; le mouvement unique et sans saut est un écart voulu par l'auteur (question 12).
 
 #### Scenario: START pendant l'ouverture
 

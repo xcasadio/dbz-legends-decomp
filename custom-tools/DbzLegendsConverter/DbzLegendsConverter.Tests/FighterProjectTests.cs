@@ -63,8 +63,8 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
         ImageResult sheet = Sheet(code);
         Rectangle[] places = Pictures(Fighter(code)).Select(picture => Sprite(code, picture).PositionInTexture).Distinct().ToArray();
 
-        // 16 pictures per view; 6 of them (charge, exhausted) are the same in the two back views and in the three others.
-        Assert.Equal(16 * 5 - 6 * 3, places.Length);
+        // 15 pictures per view; 5 of them (charge, exhausted) are the same in the two back views and in the three others.
+        Assert.Equal(15 * 5 - 5 * 3, places.Length);
         Assert.Equal(places.Length, places.Select(place => Convert.ToHexString(Pixels(sheet.Data, sheet.Width, place))).Distinct().Count());
         Assert.All(places, place => Assert.True(new Rectangle(0, 0, sheet.Width, sheet.Height).Contains(place)));
         for (int i = 0; i < places.Length; i++)
@@ -131,10 +131,10 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
     }
 
     [Fact]
-    public void The_fighters_have_36_sheets_and_12_animations_of_5_views()
+    public void The_fighters_have_36_sheets_and_10_animations_of_5_views()
     {
-        Assert.Equal(36 * 12 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
+        Assert.Equal(36 * 10 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
         Assert.Equal(36, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
-        Assert.Equal(3240, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
+        Assert.Equal(3060, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
     }
 }

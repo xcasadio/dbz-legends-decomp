@@ -68,8 +68,7 @@ public sealed class BattleFlightConstants
         new ExeConstant(nameof(DashUpAngle), 0x8004AECC, 0x2402, "addiu v0,zero,-0x400"),
         new ExeConstant(nameof(DashDownAngle), 0x8004AF24, 0x2402, "addiu v0,zero,-0x600"),
         new ExeConstant(nameof(DashLeftAngle), 0x8004AF68, 0x2483, "addiu v1,a0,-0x400"),
-        // MatchRepeatedFaceButton @ 0x80048C20: the ages it searches are 0 to these limits minus one.
-        new ExeConstant(nameof(DoubleTapBufferSteps), 0x80048CA8, 0x3404, "ori a0,zero,0x5"),
+        // MatchRepeatedFaceButton @ 0x80048C20: the ages it searches are 0 to this limit minus one.
         new ExeConstant(nameof(DoubleTapGapLimit), 0x80048D50, 0x3404, "ori a0,zero,0x5"),
         // CreateFighterTask @ 0x800512CC, every mode but the large arena.
         new ExeConstant(nameof(ArenaMaxX), 0x80051460, 0x3403, "ori v1,zero,0x1e0"),
@@ -80,17 +79,10 @@ public sealed class BattleFlightConstants
         // SetFighterTint @ 0x80047740: with the aura, and without it.
         new ExeConstant(nameof(AuraTint), 0x80047794, 0x3405, "ori a1,zero,0xff"),
         new ExeConstant(nameof(PlainTint), 0x800477C0, 0x3405, "ori a1,zero,0x80"),
-        // RunBattleCameraTask @ 0x80027670: from START to the fight. The height of the target goes down.
+        // RunBattleCameraTask @ 0x80027670: from START to the fight, the shortest time and the yaw it ends with.
         new ExeConstant(nameof(IntroSteps), 0x80027938, 0x3403, "ori v1,zero,0x50"),
-        new ExeConstant(nameof(IntroHoldSteps), 0x8002797C, 0x2842, "slti v0,v0,0x11"),
-        new ExeConstant(nameof(IntroHeightStep), 0x800279B4, 0x2442, "addiu v0,v0,-0x9"),
-        new ExeConstant(nameof(IntroHeightEnd), 0x800279DC, 0x2402, "addiu v0,zero,-0xc0"),
-        new ExeConstant(nameof(IntroPitchStep), 0x800279E4, 0x2482, "addiu v0,a0,-0x1"),
-        new ExeConstant(nameof(IntroPitchEnd), 0x800279FC, 0x3402, "ori v0,zero,0xd0"),
-        new ExeConstant(nameof(IntroDistanceStep), 0x80027A04, 0x2462, "addiu v0,v1,-0x4"),
         new ExeConstant(nameof(IntroYawEndOffset), 0x80027A1C, 0x2442, "addiu v0,v0,-0x7f0"),
         new ExeConstant(nameof(IntroYawEndLimit), 0x80027A20, 0x2C42, "sltiu v0,v0,0x21"),
-        new ExeConstant(nameof(IntroYawStep), 0x80027A28, 0x2482, "addiu v0,a0,0x20"),
         // The same task, during the fight.
         new ExeConstant(nameof(CombatDistanceBias), 0x80027EC0, 0x3402, "ori v0,zero,0x200"),
         new ExeConstant(nameof(CombatPitch), 0x80027EC8, 0x3402, "ori v0,zero,0xc0"),
@@ -99,7 +91,6 @@ public sealed class BattleFlightConstants
         new ExeConstant(nameof(CombatNearGap), 0x80028A5C, 0x3402, "ori v0,zero,0x100"),
         // DrawStageTiledSpritesTask @ 0x80040F78. The target is y down here too: a positive one is above the ground.
         new ExeConstant(nameof(CloudScaleBias), 0x80040F9C, 0x3415, "ori s5,zero,0x4000"),
-        new ExeConstant(nameof(CloudHiddenRange), 0x80041090, 0x2C82, "sltiu v0,a0,0x3e8"),
         new ExeConstant(nameof(CloudHeightWord), 0x800410CC, 0x3402, "ori v0,zero,0xfe0c"),
         new ExeConstant(nameof(WideCloudArena), 0x800410D4, 0x3402, "ori v0,zero,0x2"),
         new ExeConstant(nameof(OtherWideCloudArena), 0x800410E0, 0x3402, "ori v0,zero,0x6"),
@@ -150,7 +141,6 @@ public sealed class BattleFlightConstants
     public int DashUpAngle => Value();
     public int DashDownAngle => Value();
     public int DashLeftAngle => Value();
-    public int DoubleTapBufferSteps => Value();
     public int DoubleTapGapLimit => Value();
     public int ArenaMinX => Value();
     public int ArenaMaxX => Value();
@@ -160,22 +150,14 @@ public sealed class BattleFlightConstants
     public int AuraTint => Value();
     public int PlainTint => Value();
     public int IntroSteps => Value();
-    public int IntroHoldSteps => Value();
-    public int IntroHeightStep => Value();
-    public int IntroHeightEnd => Value();
-    public int IntroPitchStep => Value();
-    public int IntroPitchEnd => Value();
-    public int IntroDistanceStep => Value();
     public int IntroYawEndOffset => Value();
     public int IntroYawEndLimit => Value();
-    public int IntroYawStep => Value();
     public int CombatPitch => Value();
     public int CombatDistanceBase => Value();
     public int CombatDistanceLimit => Value();
     public int CombatDistanceBias => Value();
     public int CombatNearGap => Value();
     public int CloudScaleBias => Value();
-    public int CloudHiddenRange => Value();
     public int CloudHeightWord => Value();
     public int WideCloudArena => Value();
     public int OtherWideCloudArena => Value();
@@ -309,8 +291,8 @@ public sealed class BattleFlightConstants
         string[] positive =
         [
             nameof(KiChargeStep), nameof(KiMaximum), nameof(ExhaustionThreshold), nameof(DashSteps), nameof(DashSpeed),
-            nameof(DoubleTapBufferSteps), nameof(ArenaMaxX), nameof(ArenaMaxZ), nameof(PlainTint), nameof(IntroSteps),
-            nameof(IntroYawStep), nameof(CombatDistanceBase), nameof(CombatDistanceLimit), nameof(CloudCount),
+            nameof(ArenaMaxX), nameof(ArenaMaxZ), nameof(PlainTint), nameof(IntroSteps),
+            nameof(CombatDistanceBase), nameof(CombatDistanceLimit), nameof(CloudCount),
         ];
         foreach (string name in positive)
         {

@@ -61,7 +61,8 @@ public sealed class FighterFlightTests
         body.Hold(Forward, 0.5);
 
         Assert.InRange(body.Position.X + 400, 283 - 25, 283 + 25);
-        Assert.Equal(737.9 * (0.5 - 0.1128), body.Position.X + 400, 737.9 * 0.5 * 0.01);
+        // The ramp of 0.2 seconds costs half of its length.
+        Assert.Equal(737.9 * (0.5 - 0.1003), body.Position.X + 400, 737.9 * 0.5 * 0.01);
     }
 
     [Theory]
@@ -125,7 +126,7 @@ public sealed class FighterFlightTests
         double seconds = body.RunState(Back, Back);
 
         // 430 units at 698 per second, after the acceleration.
-        Assert.InRange(seconds, 0.72, 0.80);
+        Assert.InRange(seconds, 0.716, 0.716 + 2.0 / rate);
         Assert.Equal(new Vector3(-480, 300, 0), body.Position);
         Assert.Equal(Vector3.UnitX, body.Flight.Facing);
         body.Hold(Back, 0.5);

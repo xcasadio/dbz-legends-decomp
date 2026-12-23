@@ -11,19 +11,18 @@ public class FighterFlightAnimationsTests
     private static readonly Lazy<IReadOnlyList<FighterSource>> Fighters =
         new(() => FighterSource.ReadAll(Inputs, VsExeConstants.Read(Inputs.VsExePath)));
 
-    // The steps of each picture seen in the emulator (GKN), and the image numbers of its archive.
+    // The image numbers of the archives, and the steps of each picture: those seen in the emulator (GKN), except the first
+    // picture of the steep flight, which the game skips, and the way back, which the game plays twice faster in the air.
     public static TheoryData<string, bool, int[], int[]> Expected => new()
     {
         { "forward-start", false, new[] { 4 }, new[] { 2 } },
         { "forward", true, new[] { 5, 6 }, new[] { 1, 1 } },
-        { "forward-steep", false, new[] { 3 }, new[] { 2 } },
+        { "forward-steep", false, new[] { 2, 3, 3 }, new[] { 1, 1, 1 } },
         { "back-start", false, new[] { 7 }, new[] { 2 } },
-        { "back-ground", true, new[] { 8, 9 }, new[] { 4, 4 } },
-        { "back-air", true, new[] { 8, 9 }, new[] { 2, 2 } },
+        { "back", true, new[] { 8, 9 }, new[] { 4, 4 } },
         { "charge-start", false, new[] { 21 }, new[] { 1 } },
         { "charge", true, new[] { 22, 23 }, new[] { 1, 1 } },
         { "exhausted", true, new[] { 18, 19 }, new[] { 3, 3 } },
-        { "sequence-15", true, new[] { 20, 21 }, new[] { 1, 1 } },
     };
 
     [Theory]

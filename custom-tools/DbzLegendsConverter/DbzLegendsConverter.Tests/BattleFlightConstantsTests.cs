@@ -38,7 +38,7 @@ public class BattleFlightConstantsTests
         Assert.Equal((400, 60, 400), (Constants.ExhaustionThreshold, Constants.ExhaustionSteps, Constants.ExhaustionEndKi));
         Assert.Equal((50, 15), (Constants.DashSpeed, Constants.DashSteps));
         Assert.Equal((-1024, -1536, -1024), (Constants.DashUpAngle, Constants.DashDownAngle, Constants.DashLeftAngle));
-        Assert.Equal((4, 5), (Constants.DoubleTapSteps, Constants.DoubleTapBufferSteps));
+        Assert.Equal(4, Constants.DoubleTapSteps);
         Assert.Equal((1600, 16000), (Constants.StartHealth, Constants.StartKi));
         Assert.Equal(25, Constants.ApproachDistance);
         Assert.Equal((255, 128), (Constants.AuraTint, Constants.PlainTint));
@@ -74,9 +74,7 @@ public class BattleFlightConstantsTests
     {
         Assert.Equal((192, 2048, 256), (Constants.CombatPitch, Constants.CombatYaw, Constants.CombatNearGap));
         Assert.Equal((0.375, 0.859375), (BattleFlightConstants.CombatDropPerWidth, BattleFlightConstants.CombatDropPerHeight));
-        Assert.Equal((-9, -192), (Constants.IntroHeightStep, Constants.IntroHeightEnd));
-        Assert.Equal((-1, 208), (Constants.IntroPitchStep, Constants.IntroPitchEnd));
-        Assert.Equal((-4, 32, 80), (Constants.IntroDistanceStep, Constants.IntroYawStep, Constants.IntroSteps));
+        Assert.Equal(80, Constants.IntroSteps);
     }
 
     [Fact]
@@ -87,7 +85,6 @@ public class BattleFlightConstantsTests
         Assert.Equal((600, 1400), (-Constants.Clouds.Max(cloud => cloud.Y), -Constants.Clouds.Min(cloud => cloud.Y)));
         Assert.All(Constants.Clouds, cloud => Assert.True(Math.Abs(cloud.X) <= 3800 && Math.Abs(cloud.Z) <= 3600));
         Assert.Equal(5, Constants.CloudUnitsPerPixel);
-        Assert.Equal(1000, Constants.CloudHiddenRange);
         for (int arena = 1; arena <= VsExeConstants.ArenaCount; arena++)
         {
             (int, int, int, int) expected = arena is 3 or 7 ? (0, 0, 88, 40) : (8, 0, 96, 32);
