@@ -69,6 +69,13 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
             _host.Step(GameFrame);
     }
 
+    private void WaitTime(double frames)
+    {
+        Wait((int)frames);
+        if (frames % 1 != 0)
+            _host.Step(frames % 1 * GameFrame);
+    }
+
     private void Press(Keys key)
     {
         _host.Step(GameFrame, key);
@@ -113,27 +120,28 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     private (float Y, float Scale) Place(string name, int start)
         => (start + Element(name).RenderTransform.Translation.Y, Element(name).RenderTransform.Scale.X * 4096);
 
-    // Images after Circle: the title, 音楽, 難易度, 操作設定, 設定, the first row, the last row, the scales of the title, of the rows and of
-    // the gamepad, and its angle. The last two are not those of the game in every image: the gamepad ends at its size, not at
-    // 4168, and turns from the start to the end of the entrance.
-    private static readonly double[][] GameEntrance =
+    // Time after Circle, in images: the title, 音楽, 難易度, 操作設定, 設定, the first row, the last row, the scales of the title, of
+    // the rows and of the gamepad, and its angle. The places of the title, of the labels and of the rows were read in the game,
+    // which shows each 1.5 image later in the entrance and 0.5 image later in the exit: the order of its code, not a part of
+    // the motion. The header, which starts with them, and the gamepad follow from the steps of the game.
+    private static readonly double[][] Entrance =
     {
-        new double[] { 5, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 766, 52.9 },
-        new double[] { 20, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 2656, 211.8 },
-        new double[] { 22, -79, -51, -20, -2, 40, 4, 11, 4080, 163, 2908, 232.9 },
-        new double[] { 25, -25, -70, -47, -29, -1, -15, 32, 3984, 1146, 3286, 264.7 },
-        new double[] { 30, 64, -102, -92, -74, -71, -49, 66, 3824, 2785, 3916, 317.6 },
-        new double[] { 34, 136, -128, -128, -96, -128, -76, 94, 3696, 4096, 4096, 360 },
+        new double[] { 5, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 766, 55.4 },
+        new double[] { 20, -88, -48, -16, 16, 48, 0, 0, 4096, 0, 2656, 221.5 },
+        new double[] { 20.5, -79, -51, -20, 11.5, 40, 4, 11, 4080, 163, 2719, 227.1 },
+        new double[] { 23.5, -25, -70, -47, -15.5, -1, -15, 32, 3984, 1146, 3097, 260.3 },
+        new double[] { 28.5, 64, -102, -92, -60.5, -71, -49, 66, 3824, 2785, 3727, 315.7 },
+        new double[] { 32.5, 136, -128, -128, -96, -128, -76, 94, 3696, 4096, 4096, 360 },
     };
 
-    private static readonly double[][] GameExit =
+    private static readonly double[][] Exit =
     {
-        new double[] { 1, 127, -124, -123, -87, -120, -72, 90, 3712, 3932, 3972, 352 },
-        new double[] { 6, 37, -92, -79, -42, -50, -39, 56, 3872, 2293, 3353, 272 },
-        new double[] { 12, -70, -54, -25, 12, 33, 1, 14, 4064, 327, 2610, 176 },
-        new double[] { 13, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 2486, 160 },
-        new double[] { 20, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 1620, 104 },
-        new double[] { 32, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 134, 8 },
+        new double[] { 0.5, 127, -124, -123, -91.5, -120, -72, 90, 3712, 3932, 4033, 352 },
+        new double[] { 5.5, 37, -92, -79, -46.5, -50, -39, 56, 3872, 2293, 3403, 272 },
+        new double[] { 11.5, -70, -54, -25, 7.5, 33, 1, 14, 4064, 327, 2647, 176 },
+        new double[] { 12.5, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 2521, 160 },
+        new double[] { 19.5, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 1639, 104 },
+        new double[] { 31.5, -88, -48, -16, 16, 48, 8, 8, 4096, 0, 127, 8 },
     };
 
     private void AssertPlaces(double[] game, string when)
@@ -166,14 +174,14 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     public void The_entrance_is_that_of_the_game()
     {
         Confirm("ButtonConfig1P");
-        int frame = 0;
-        foreach (double[] game in GameEntrance)
+        double time = 0;
+        foreach (double[] game in Entrance)
         {
-            Wait((int)game[0] - frame);
-            frame = (int)game[0];
+            WaitTime(game[0] - time);
+            time = game[0];
             AssertPlaces(game, "entrance");
-            Assert.Equal(Math.Min(1, frame / 20.0), Element("background").Opacity, 0.01);
-            if (frame < 34)
+            Assert.Equal(Math.Min(1, time / 20), Element("background").Opacity, 0.01);
+            if (time < 32.5)
                 Assert.Equal((0f, 0f), (Element("player").Opacity, Element("lines").Opacity));
         }
 
@@ -187,11 +195,11 @@ public sealed class ButtonScreenUiWriterTests : IDisposable
     {
         OpenScreen();
         _host.Step(0.00002, Keys.Escape);
-        int frame = 0;
-        foreach (double[] game in GameExit)
+        double time = 0;
+        foreach (double[] game in Exit)
         {
-            Wait((int)game[0] - frame);
-            frame = (int)game[0];
+            WaitTime(game[0] - time);
+            time = game[0];
             AssertPlaces(game, "exit");
             Assert.Equal((0f, 0f), (Element("player").Opacity, Element("lines").Opacity));
         }

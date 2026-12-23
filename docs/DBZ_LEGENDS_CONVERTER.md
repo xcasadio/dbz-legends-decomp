@@ -123,13 +123,13 @@ parameter. Both are written by the same code and open over the options.
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
   own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
   none.
-- The entrance (34 images) and the exit (33) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
+- The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
   focused row stays blue and that of the taken row is yellow, the reverse of the game; both rows of an exchange slide to
   the left; every UI gamepad acts, not only that of the player; the gamepad ends at its size (4168/4096 in the game), turns
-  from the start of the entrance, and the caption and the lines show as soon as everything is in place (one, one and two
-  images later in the game, from the order of its code).
+  from the start of the entrance, and the caption and the lines show as soon as everything is in place, and the title, the
+  labels and the rows start with the header. The game is half an image to two images late there, from the order of its code.
 
 ## Player settings and messages
 

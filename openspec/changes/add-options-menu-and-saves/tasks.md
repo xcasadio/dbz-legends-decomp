@@ -92,7 +92,9 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 6.4 Corrections demandées par l'auteur (« OK audit », 2026-12-23) : manette à l'échelle 1, retards d'ordre d'exécution retirés, images entières. Validation : contrôles ; captures avant et après.
   - Fait : design, décisions 7 et 15. Convertisseur : 421/421. Dans le Launcher : après, chaque texel de la manette tombe sur un pixel (sauf ceux que le trait couvre), et le logo ne gagne que les 3 pixels du bout du Z.
   - Pas changé : le saut de deux lignes à la sortie d'Options (choix de l'auteur), et les deux écrans 1P et 2P séparés (un plan moteur pour les paramètres d'écran est à part).
-  - Constat laissé tel quel, hors des lignes citées par l'audit : le titre, les libellés et les lignes commencent à bouger 1,5 image après l'en-tête, et 0,5 image après le début de la sortie (`EntranceMoveStart`, `ExitMoveStart`) ; une partie vient aussi de l'ordre du code du jeu.
+  - Constat : le titre, les libellés et les lignes bougeaient encore 1,5 image après l'en-tête, et 0,5 image après le début de la sortie. Réglé en 6.5.
+- [x] ✅ 6.5 Retirer ces deux derniers décalages, s'ils viennent de l'ordre d'exécution. Validation : contrôles.
+  - Fait : ils en viennent, preuve dans le design, décision 7. Les tests comparent toujours aux places relevées dans le jeu, à l'instant sans décalage. Convertisseur : 421/421.
 
 ## Points ouverts
 
