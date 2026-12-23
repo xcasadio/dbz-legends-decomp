@@ -1,4 +1,5 @@
 using System.Numerics;
+using DbzLegendsGame.Battle.Contracts;
 
 namespace DbzLegendsGame.Battle;
 

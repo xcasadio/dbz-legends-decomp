@@ -1,5 +1,6 @@
 using DbzLegendsConverter;
 using DbzLegendsGame.Battle;
+using DbzLegendsGame.Battle.Contracts;
 using PsxFormats.Tests;
 using Xunit;
 using static DbzLegendsConverter.Tests.OriginalFighterAi;

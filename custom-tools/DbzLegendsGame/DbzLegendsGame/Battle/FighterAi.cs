@@ -1,5 +1,6 @@
 using CasaEngine.Framework.AI.Messaging;
 using CasaEngine.Framework.AI.StateMachines;
+using DbzLegendsGame.Battle.Contracts;
 
 namespace DbzLegendsGame.Battle;
 
@@ -109,7 +110,7 @@ public sealed class FighterAi
     }
 
     private static bool IsHit(FighterCondition condition) => condition
-        is FighterCondition.Exhausted or FighterCondition.HitByStrike or FighterCondition.HitByShot or FighterCondition.HitByLaunch or FighterCondition.HitByRush;
+        is FighterCondition.Exhausted or FighterCondition.Dizzy or FighterCondition.HitByStrike or FighterCondition.HitByShot or FighterCondition.HitByLaunch or FighterCondition.HitByRush;
 
     private StateBase StateOf(in FighterStatus self)
     {
@@ -124,7 +125,7 @@ public sealed class FighterAi
             FighterAction.Back => _isRetreat ? _retreating : _moving,
             FighterAction.Guard => _guarding,
             FighterAction.Charge => _charging,
-            FighterAction.Dash or FighterAction.Chase => _passive,
+            FighterAction.Dash or FighterAction.Chase or FighterAction.Escape or FighterAction.CallAssist => _passive,
             _ => _attacking,
         };
     }

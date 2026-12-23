@@ -153,7 +153,7 @@ Règle moderne : les dépendances sont données, pas cherchées ; un essai peut 
 
 `FighterAi.Update(in FighterAiSituation situation, float seconds)` rend un `FighterIntent` : une action, si elle vient d'être choisie, l'aura voulue, et la direction d'une esquive. Actions : attendre, avancer, reculer, garder, charger, esquiver, frapper, tirer (tenir ou relâcher), trois projections, trois ruées, poursuivre. Les attaques portent le nom de la commande du joueur : `LaunchUp` (0x26), `LaunchDown` (0x27), `LaunchForward` (0x28), `RushForward` (0x25), `RushClockwise` (0x23), `RushCounterclockwise` (0x24).
 
-A appelle aussi l'IA à deux moments précis : `WantsToCounter` quand une projection l'atteint, et `AttackAfterChase` à la fin d'une poursuite.
+`FighterAiOrders` implémente `IFighterOrderSource`, de A. Il traduit `FighterView` en situation et l'intention en `FighterOrders`. Il interroge l'IA à deux moments précis : `WantsToCounter`, une fois par projection de l'adversaire visé, dès que le contre est possible ; `AttackAfterChase`, une fois, quand une attaque peut suivre la poursuite. Le bonus de contre contre un joueur est déjà dans cette réponse : les règles de A ne l'ajoutent pas une seconde fois.
 
 | Partie | L'IA lit | L'IA fournit |
 |---|---|---|
@@ -163,7 +163,7 @@ A appelle aussi l'IA à deux moments précis : `WantsToCounter` quand une projec
 | E | équipes, rang, combattant actif, KO, combat suspendu, qui est dirigé par un joueur | cible voulue, par `FighterAiTargeting` |
 | F | mode, personnages, difficulté | rien |
 
-- **Types communs** (coordinateur, 2026-12-23) : `FighterAction` et `FighterCondition` passent dans `Battle/Contracts`, écrits par A. La copie d'ici est supprimée à la fusion. `FighterOrders`, de A, est le seul type d'ordre : une seule fonction y convertit `FighterIntent` (tâche 4.1). `BattleDifficulty` et `BattleController` viennent de E ; en attendant, la difficulté est un nombre de 0 à 2.
+- **Types communs** (coordinateur, 2026-12-23) : `FighterAction` et `FighterCondition` passent dans `Battle/Contracts`, écrits par A. `FighterOrders`, de A, est le seul type d'ordre : `FighterAiOrders` y convertit `FighterIntent`. `BattleDifficulty` et `BattleController` viennent de E ; en attendant, la difficulté est un nombre de 0 à 2.
 - **Refus** : A valide chaque ordre, comme pour un joueur. L'IA suppose qu'il peut être refusé.
 - **Cible** : l'IA propose, E applique. E garde les cibles et le combattant actif.
 - **Combat suspendu** (scène, début, fin) : E n'appelle plus l'IA.

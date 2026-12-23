@@ -1,59 +1,6 @@
+using DbzLegendsGame.Battle.Contracts;
+
 namespace DbzLegendsGame.Battle;
-
-/// <summary>What a fighter can be asked to do, by a player or by the game. The attacks have the name of the input of a
-/// player.</summary>
-public enum FighterAction
-{
-    Stay,
-    Forward,
-    Back,
-    Guard,
-    Charge,
-    Dash,
-    Strike,
-
-    /// <summary>Held to load the shot, it leaves when the action ends.</summary>
-    Shoot,
-
-    /// <summary>The attacks that throw the opponent.</summary>
-    LaunchUp,
-    LaunchDown,
-    LaunchForward,
-
-    /// <summary>The attacks that follow another one.</summary>
-    RushForward,
-    RushClockwise,
-    RushCounterclockwise,
-
-    /// <summary>Flies after the opponent a launch has thrown.</summary>
-    Chase,
-}
-
-/// <summary>What prevents a fighter from acting.</summary>
-public enum FighterCondition
-{
-    Able,
-    Exhausted,
-    HitByStrike,
-    HitByShot,
-    HitByLaunch,
-    HitByRush,
-    GettingUp,
-    Defeated,
-}
-
-/// <summary>What a fighter is doing.</summary>
-/// <param name="Changes">Grows each time the fighter starts an action or gets a condition, even the same as before.</param>
-/// <param name="IsCombo">The attack follows another one that hit.</param>
-public readonly record struct FighterStatus(FighterAction Action, FighterCondition Condition, int Changes, bool IsCombo = false)
-{
-    public bool IsLaunching => Condition == FighterCondition.Able && Action is FighterAction.LaunchUp or FighterAction.LaunchDown or FighterAction.LaunchForward;
-
-    public bool IsRushing => Condition == FighterCondition.Able && Action is FighterAction.RushForward or FighterAction.RushClockwise or FighterAction.RushCounterclockwise;
-
-    public bool IsAttacking => IsLaunching || IsRushing
-                               || (Condition == FighterCondition.Able && Action is FighterAction.Strike or FighterAction.Shoot or FighterAction.Chase);
-}
 
 /// <summary>What a fighter driven by the game knows when an update starts.</summary>
 public readonly record struct FighterAiSituation

@@ -33,6 +33,9 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
   - Fait : `FighterAiTargeting.cs`. Les adversaires sont désignés par leur rang ; E applique la cible proposée.
 - [ ] ⏳ 2.5 Comparer l'IA au relevé de la tâche 1.2, avec les profils décalés comme dans le jeu. Validation : tableau « situation, jeu, IA » noté ici ; tout écart hors tolérance est expliqué ou corrigé.
 
+- [x] ✅ 2.6 Prendre les contrats de A (`Battle/Contracts`), supprimer les copies de `FighterAction`, `FighterCondition` et `FighterStatus`, et écrire `FighterAiOrders`, qui implémente `IFighterOrderSource`. Validation : tests des ordres, dont `Dizzy`, `Escape` et `CallAssist`.
+  - Fait : un étourdi suit la règle « touché » du jeu (même drapeau 0x4000 que l'épuisement) et n'esquive pas ; l'échappée et l'appel se terminent seuls ; l'IA n'appelle jamais de coéquipier, comme dans le jeu, où l'appel se lit sur la manette (0x8004C3E0). E tient à jour `IsActive` et `IsOpponentPlayer`, absents de `FighterView`.
+
 ## 3. Banc d'essai
 
 - [ ] ⏳ 3.1 Écrire le banc simple IA contre IA, sans affichage, dans `DbzLegendsGame.Tests` (design, décision 13). Validation : les 38 personnages dans les trois difficultés, sans exception ni ordre inconnu ; durée de la série notée ici, sous une minute.

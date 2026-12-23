@@ -1,3 +1,5 @@
+using DbzLegendsGame.Battle.Contracts;
+
 namespace DbzLegendsGame.Battle;
 
 /// <summary>The result of one draw.</summary>
