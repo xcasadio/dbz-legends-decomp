@@ -72,20 +72,20 @@ Une entrée par combattant : numéro, sélectionnable ou non, sprite du portrait
 
 ### 6. Configuration, résultat et session
 
-Contrat donné à C et à E, dans l'espace de noms `DbzLegendsGame.Battle` :
+Contrat commun, fixé par le coordinateur le 2026-12-23. **E écrit ces types**, F et C les utilisent. Espace de noms `DbzLegendsGame.Battle` :
 
 ```csharp
-public enum VsMode { PlayerVsPlayer, PlayerVsAi, AiVsAi }
 public enum BattleController { Player1, Player2, Ai }
 public enum BattleDifficulty { Normal, Super, Potara }
 public enum BattleSide { Team1, Team2 }
-
 public sealed record BattleTeam(BattleController Controller, IReadOnlyList<int> Fighters);
-public sealed record BattleConfiguration(VsMode Mode, BattleTeam Team1, BattleTeam Team2, int Arena, BattleDifficulty Difficulty);
+public sealed record BattleConfiguration(BattleTeam Team1, BattleTeam Team2, int Arena, BattleDifficulty Difficulty);
 public sealed record BattleResult(BattleSide Winner, BattleConfiguration Configuration);
 ```
 
-La création passe par une méthode qui contrôle les valeurs. L'égalité compare le contenu des équipes.
+- La création passe par une méthode qui contrôle les valeurs. L'égalité compare le contenu des équipes.
+- Le mode n'est pas un champ : il se déduit des deux contrôleurs. Deux sources ne peuvent donc pas se contredire.
+- E garde `BattleSession`, qui ne vit que pendant un combat. F écrit `GameSession`.
 
 `GameSession` vit autant que le jeu, comme la *Game Instance* d'Unreal :
 
@@ -140,12 +140,11 @@ Les boules réutilisent les images et les calculs de trajectoire du menu de mode
 
 ### 10. Texte des suites
 
-Les trois choix du résultat sont du texte, avec la police déjà choisie par E pour la pause. Aucune image du jeu ne les contient. L'écran garde le fond et les mots du jeu.
+Les trois choix du résultat sont du texte, avec la police choisie par E pour la pause. Aucune image du jeu ne les contient. L'écran garde le fond et les mots du jeu.
 
 ## Risks / Trade-offs
 
 - **[`add-ui-screen-class` tarde]** → règles, données, images, configuration et session avancent sans lui. Seuls les écrans attendent.
-- **[E garde son panneau de fin]** → deux annonces du gagnant. À trancher par le coordinateur avant 5.3 ; la session ne change pas.
 - **[La réunion des branches tarde]** → le groupe 2 ne touche que le convertisseur et avance seul, sauf 2.4.
 - **[Un service ne survit pas au changement de monde]** → tâche 3.4 passée en ⚠️, et le manque « session de jeu » devient bloquant. Pas de variable statique pour le cacher.
 - **[Deux joueurs avec une seule manette]** → le menu marche avec le clavier ; en combat, le clavier peut agir pour les deux joueurs. Signalé à `add-battle-flight`.

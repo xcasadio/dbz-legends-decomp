@@ -1,12 +1,12 @@
 ## Purpose
 
-Décrit ce que le monde de combat reçoit pour se préparer, d'où qu'il soit lancé.
+Décrit comment les menus remplissent la configuration du combat. Les types et leurs contrôles appartiennent à `add-battle-teams-and-hud`.
 
 ## ADDED Requirements
 
 ### Requirement: Contenu de la configuration
 
-La configuration SHALL porter le mode, deux équipes de un à trois numéros de combattant, l'arène de 1 à 8, la difficulté, et ce qui dirige chaque équipe : joueur 1, joueur 2 ou IA. Elle ne SHALL plus changer après sa création.
+Le choix des équipes SHALL remplir la configuration commune : deux équipes de un à trois numéros de combattant, ce qui dirige chacune (joueur 1, joueur 2 ou IA), l'arène de 1 à 8 et la difficulté. Le mode choisi SHALL se traduire seulement par les deux contrôleurs.
 
 Preuve : valeurs 0x801FF100 à 0x801FF10C et 0x801FF01C ; `SelectFighterCommand @ 0x80049F54`. Niveau : CERTAIN pour les valeurs du jeu.
 
@@ -20,14 +20,14 @@ Preuve : valeurs 0x801FF100 à 0x801FF10C et 0x801FF01C ; `SelectFighterCommand 
 - **WHEN** une ligne contient une place vide entre deux personnages
 - **THEN** l'équipe a deux combattants, dans l'ordre de la ligne
 
-### Requirement: Configuration valide
+### Requirement: Configuration toujours acceptée
 
-Une configuration avec une équipe vide, plus de trois combattants, un numéro hors de 1 à 38, un doublon ou une arène hors de 1 à 8 SHALL être refusée à sa création, avec un message qui nomme la valeur.
+Toute sélection validée à l'écran SHALL donner une configuration acceptée par les contrôles communs.
 
-#### Scenario: Doublon
+#### Scenario: Toutes les tailles d'équipe
 
-- **WHEN** le même numéro est dans les deux équipes
-- **THEN** la création échoue et le message donne ce numéro
+- **WHEN** les équipes validées ont un, deux ou trois personnages, dans chacun des trois modes
+- **THEN** la configuration est créée sans erreur
 
 ### Requirement: Arène au hasard
 

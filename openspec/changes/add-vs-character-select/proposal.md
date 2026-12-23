@@ -1,5 +1,7 @@
 # Proposal
 
+**Approuvée par le coordinateur le 2026-12-23**, sous le mandat de l'auteur : F1 à F10 sont acceptées.
+
 ## Règle moteur moderne
 
 Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
@@ -56,7 +58,7 @@ Aucune question ne reste pour l'auteur.
 - **Choix du mode** : écran converti, ouvert par la ligne VSバトル.
 - **Choix des équipes** : écran converti, deux curseurs indépendants, règles dans une classe sans affichage.
 - **Liste des personnages** en données : 38 entrées, 35 sélectionnables, dans l'ordre du jeu.
-- **Configuration du combat** et **résultat** : deux objets typés, gardés par une session de jeu.
+- **Session de jeu** : garde la configuration et le résultat, dont E écrit les types.
 - **Départ** : boules de cristal, tirage de l'arène, passage au monde de combat.
 - **Retour** : écran de résultat et sa musique, puis revanche, nouveau choix ou menu de mode.
 
@@ -67,11 +69,11 @@ Aucune question ne reste pour l'auteur.
 | Changement | Ce que F attend | Tâches |
 |---|---|---|
 | **Réunion des branches des menus et du combat** | `custom-tools/DbzLegendsGame` n'existe pas sur la branche des menus. Un essai de fusion avec `xcasadio/vs-mode` donne six fichiers en conflit : `Program.cs`, `ProjectWriter.cs`, `PsxExecutable.cs` et trois documents | 3.x à 5.x |
-| E `add-battle-teams-and-hud` | lit la configuration, signale la fin et le gagnant | 5.2, 5.3 |
+| E `add-battle-teams-and-hud` | **écrit les types de configuration et de résultat** (sa tâche 3.1), lit la configuration, signale la fin et le gagnant | 3.x, 5.2, 5.3 |
 | `add-battle-arena-conversion` | les huit arènes | 5.2 |
 | `add-options-menu-and-saves` | réglage `game.difficulty` | présent sur cette branche |
 
-**À accorder avec E.** Son plan (M7) prévoit un panneau de fin, en disant que le jeu n'annonce rien. L'écran « WIN » existe pourtant : il est dans `VSEXT.B`, chargé après le combat. Proposition : E s'arrête au signal de fin, et F montre le résultat et les choix. Le menu de pause reste à E et appelle les mêmes fonctions de la session.
+**Partage avec E, tranché par le coordinateur le 2026-12-23.** E s'arrête au signal de fin, avec un `BattleResult`, et retire son panneau de fin (M7). F montre l'écran « WIN » et les choix. Le menu de pause reste à E et appelle les fonctions de `GameSession`.
 
 ### CasaEngineMonogame
 
@@ -80,7 +82,7 @@ Aucune question ne reste pour l'auteur.
 | Valeurs passées à l'ouverture d'un écran | `add-ui-screen-open-parameters` | en cours |
 | Schémas de données inscrits par le plugin | `add-plugin-data-schema-registration` | non archivé |
 | Toutes les manettes dans les menus | `add-ui-input-for-every-gamepad` | non archivé |
-| **Classe de jeu nommée par un écran** | **`add-ui-screen-class`, à créer** | **manque, bloquant** |
+| **Classe de jeu nommée par un écran** | **`add-ui-screen-class`** | **demandé à la session de `ce-ui-plans`, bloquant** |
 | Session de jeu qui survit au changement de monde | à étudier | manque, non bloquant |
 
 **Le manque bloquant.** `open_screen` crée toujours un `DataDrivenScreen`, qui est scellé (`GameManager.cs`, `CreateDataDrivenScreen`). Un écran en données ne peut donc ni ouvrir un écran piloté par du code, ni prévenir le jeu d'un choix. Le changement permettrait à un `.uiscreen` de nommer une classe, trouvée comme `mode_class_name` d'un `GameplayModeAsset`. Cette classe dériverait de `DataDrivenScreen` et recevrait les paramètres d'ouverture. Équivalents, de connaissance générale, à citer par leur page officielle dans le changement moteur : classe parente d'un Widget Blueprint (Unreal), script de la racine d'une scène (Godot), `MonoBehaviour` à côté d'un `UIDocument` (Unity).
@@ -95,7 +97,7 @@ Aucune question ne reste pour l'auteur.
 
 - `vs-mode-select` : choix du mode VS.
 - `vs-team-select` : liste des personnages, choix des deux équipes et départ.
-- `battle-configuration` : ce que le combat reçoit, et le tirage de l'arène.
+- `battle-configuration` : comment les menus remplissent la configuration, et le tirage de l'arène.
 - `battle-result-return` : résultat rendu, écran de résultat et suites.
 
 ### Modified Capabilities
@@ -114,4 +116,4 @@ Aucune. La ligne VSバトル est décrite par `vs-mode-select`.
 - Équipes en combat, pause, victoire, musique du combat (E) ; IA (C).
 - Déblocage par le mode histoire, et modes du jeu autres que VS.
 - Écran de choix de l'arène, noms des personnages, annonces.
-- Grande arène du mode 1P VS COM : l'auteur l'a placée après le morceau 6 du combat. La configuration porte déjà le mode.
+- Grande arène du mode 1P VS COM : l'auteur l'a placée après le morceau 6 du combat. Le mode se déduit des deux contrôleurs de la configuration.

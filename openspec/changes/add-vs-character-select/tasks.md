@@ -12,6 +12,8 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 **Contrôles du jeu** : `dotnet test custom-tools/DbzLegendsGame/DbzLegendsGame.Tests -m:4`, une fois ce projet présent sur la branche.
 
+Plan approuvé par le coordinateur le 2026-12-23, sous le mandat de l'auteur.
+
 **Peuvent commencer tout de suite** : 1.2, 2.1, 2.2 et 2.3.
 
 ## 1. Étude
@@ -29,9 +31,9 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 3. Règles sans affichage
 
-Tout le groupe est bloqué par la réunion des branches des menus et du combat : la DLL du jeu n'est pas sur cette branche.
+Tout le groupe est bloqué par la réunion des branches des menus et du combat, en cours dans `vs-mode` : la DLL du jeu n'est pas sur cette branche. Le coordinateur dira quand la fusionner.
 
-- [ ] ⚠️ 3.1 Écrire `BattleConfiguration`, `BattleResult` et leurs contrôles. **À faire en premier** : C et E en dépendent. Validation : contrôles du jeu ; chaque refus de la spec, égalité, dirigeants par mode.
+- [ ] ⚠️ 3.1 Remplir `BattleConfiguration` depuis le mode et les six places, sans redéfinir les types de E. Validation : contrôles du jeu ; contrôleurs par mode, places vides, équipes de un à trois. **Bloquée** aussi par la tâche 3.1 de `add-battle-teams-and-hud`.
 - [ ] ⚠️ 3.2 Écrire `TeamSelection`. Validation : contrôles du jeu ; tous les scénarios de `vs-team-select` sur les règles ; mêmes suites d'entrées à 30, 60 et 144 images par seconde. Dépend de 3.1.
 - [ ] ⚠️ 3.3 Tirer l'arène et lire `game.difficulty`. Validation : contrôles du jeu ; répartition à graine fixe, et les trois difficultés. Dépend de 3.1.
 - [ ] ⚠️ 3.4 Écrire `GameSession` et vérifier qu'elle survit à un changement de monde. Validation : contrôles du jeu ; test avec un vrai changement de monde ; appels répétés ignorés. Écrire l'ADR « configuration du combat et session de jeu ». Dépend de 3.3.
@@ -42,7 +44,7 @@ Tout le groupe est bloqué par la réunion des branches des menus et du combat :
 - [ ] ⚠️ 4.2 Générer `vs_mode_select` et sa classe, et y relier VSバトル. Validation : contrôles et contrôles du jeu ; scénarios de `vs-mode-select` ; durée aux trois cadences. Dépend de 2.2 et 3.4. **Bloquée** par `add-ui-screen-class` et `add-ui-screen-open-parameters`.
 - [ ] ⚠️ 4.3 Générer `vs_team_select` et sa classe, sans le départ. Validation : contrôles et contrôles du jeu ; scénarios joués avec deux manettes simulées. Dépend de 2.5, 3.2, 4.1 et 4.2.
 - [ ] ⚠️ 4.4 Ajouter le départ : バトルスタート, boules, extinction de la musique, une seule demande de monde. Validation : contrôles et contrôles du jeu ; durée aux trois cadences. Dépend de 4.3.
-- [ ] ⚠️ 4.5 Générer `battle_result`, sa classe et `BattleResult.world`. Validation : contrôles et contrôles du jeu ; gagnant affiché pour chaque mode ; touche tenue. Dépend de 1.2, 2.3, 2.4 et 3.4. **Bloquée** par `add-ui-screen-class`, et par l'accord avec E sur le panneau de fin.
+- [ ] ⚠️ 4.5 Générer `battle_result`, sa classe et `BattleResult.world`. Validation : contrôles et contrôles du jeu ; gagnant affiché pour chaque mode ; touche tenue. Dépend de 1.2, 2.3, 2.4 et 3.4. **Bloquée** par `add-ui-screen-class`.
 
 ## 5. Intégration
 
@@ -55,8 +57,9 @@ Tout le groupe est bloqué par la réunion des branches des menus et du combat :
 
 ## Points ouverts
 
-Pour le coordinateur, aucune question pour l'auteur :
+Aucune question en attente. Réponses du coordinateur, 2026-12-23 :
 
-- Créer le changement moteur `add-ui-screen-class` (design, décision 2).
-- Choisir qui annonce le gagnant : F avec l'écran du jeu (proposé), ou E avec son panneau M7.
-- Fixer la date de la réunion des branches. Elle libère 2.4 et le groupe 3.
+- `add-ui-screen-class` est demandé à la session de `ce-ui-plans`.
+- F annonce le gagnant ; E retire son panneau.
+- La réunion des branches est en cours dans `vs-mode`. Elle libère 2.4 et le groupe 3.
+- E écrit les types communs, sans champ de mode ; F garde `GameSession`.
