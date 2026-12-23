@@ -32,7 +32,11 @@ Commandes :
 
 ## 2. Lecture du disque
 
-- [ ] ⏳ 2.1 Écrire `StgTxLoader` dans `PsxFormats` et retirer `PsxTools/StgTxDecoder.cs` (design, décision 1). Validation : tests sur les 8 fichiers (présence et taille des quatre enregistrements utiles, empreinte des images du sol et des montagnes), tests d'un fichier tronqué et d'un type inconnu ; build de `DbzLegendsAnalyser.slnx`.
+- [x] ✅ 2.1 Écrire `StgTxLoader` dans `PsxFormats` et retirer `PsxTools/StgTxDecoder.cs` (design, décision 1). Validation : tests sur les 8 fichiers (présence et taille des quatre enregistrements utiles, empreinte des images du sol et des montagnes), tests d'un fichier tronqué et d'un type inconnu ; build de `DbzLegendsAnalyser.slnx`.
+  - Fait (2026-12-23) :
+    - `PsxFormats/StgTxLoader.cs` ; `PsxTools/StgTxDecoder.cs` est retiré ; format décrit dans `docs/STG_TX_FILE_FORMAT.md`, indexé ;
+    - `PsxFormats.Tests` : 21 sur 21. Les 16 images sont comparées aux empreintes d'un décodeur Python écrit à part. Contrôles négatifs : fichier tronqué, données coupées, type inconnu, image absente ;
+    - `dotnet build` de `DbzLegendsAnalyser.slnx` : 0 erreur.
 - [ ] ⏳ 2.2 Écrire `VsExeConstants` en partageant le contrôle d'instruction de `TitleExeConstants` (design, décision 7). Validation : tests des valeurs du design, d'une instruction modifiée et d'une couleur hors bornes ; tests de `TitleExeConstants` inchangés et verts.
 - [ ] ⏳ 2.3 Ajouter `VS.EXE` et les 8 fichiers `STG/STGxTX.B` aux entrées obligatoires (`ConverterInputs`). Validation : un test par fichier manquant (code de sortie, message, aucun projet partiel).
 
