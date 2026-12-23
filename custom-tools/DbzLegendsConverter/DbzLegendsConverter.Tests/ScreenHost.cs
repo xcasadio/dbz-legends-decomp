@@ -170,14 +170,13 @@ internal sealed class ScreenHost : IDisposable
         var context = new UIScreenActionContext
         {
             ScreenExists = _files.ContainsKey,
-            WorldExists = _ => false,
+            WorldExists = name => name == MainMenuWriter.WorldRelativePath,
             AcquireSound = name => throw new InvalidOperationException($"No sound, but the screen asks for '{name}'."),
             IsTopScreen = screen => _stack.Top == screen,
             OpenScreen = name =>
             {
                 Calls.Add($"open:{name}");
-                if (name != TitleScreenUiWriter.ScreenName)
-                    Open(name);
+                Open(name);
             },
             CloseScreen = screen =>
             {

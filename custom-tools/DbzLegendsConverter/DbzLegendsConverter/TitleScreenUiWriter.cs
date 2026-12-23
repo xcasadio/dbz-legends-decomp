@@ -32,6 +32,9 @@ public static class TitleScreenUiWriter
     public const string StartInputName = "start";
     public const string OpenCommandName = "Open";
     public const string ExitCommandName = "Exit";
+
+    /// <summary>What the title screen does at its idle limit: it starts again, where the game shows its demonstration first.</summary>
+    public const string RestartCommandName = "Restart";
     public const string BlinkAnimationName = "Blink";
 
     /// <summary>The element that blinks, inside <see cref="TitleScreenLayout.PressStartElement"/>, which the exit hides.</summary>
@@ -42,9 +45,9 @@ public static class TitleScreenUiWriter
     public static readonly string XamlRelativePath = Path.Combine(ScreensDirectory, XamlFileName);
 
     /// <summary>Writes the screen and the project's UI input mapping, and adds both to the catalog.</summary>
-    /// <param name="exitTarget">The screen the exit opens.</param>
+    /// <param name="startWorld">The world Start loads.</param>
     /// <param name="menus">The buttons and the repeat of the menus, for the mapping.</param>
-    public static void Write(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants, string exitTarget, OptionsScreenMotion menus)
+    public static void Write(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants, string startWorld, OptionsScreenMotion menus)
     {
         ArgumentNullException.ThrowIfNull(layers);
         ArgumentNullException.ThrowIfNull(constants);
@@ -54,7 +57,7 @@ public static class TitleScreenUiWriter
             new UIScreenXamlSerializer().Serialize(BuildDocument(layers, constants)));
 
         // UIScreenAsset has no id constructor: its id changes from run to run (tasks.md, open points).
-        UIScreenAsset screen = BuildScreen(layers, constants, exitTarget);
+        UIScreenAsset screen = BuildScreen(layers, constants, startWorld);
         EditorAssetWriterService.SaveAsset(ScreenRelativePath, screen);
         EditorAssetCatalogService.Add(screen.Id, ScreenName, ScreenRelativePath);
 
@@ -128,7 +131,7 @@ public static class TitleScreenUiWriter
 
     internal static UIScreenNode Canvas(string name) => new("Canvas") { Name = name };
 
-    private static UIScreenAsset BuildScreen(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants, string exitTarget)
+    private static UIScreenAsset BuildScreen(IReadOnlyList<TitleScreenLayer> layers, TitleExeConstants constants, string startWorld)
     {
         TitleScreenTimeline timeline = TitleScreenTimeline.From(constants);
         var screen = new UIScreenAsset
@@ -163,9 +166,31 @@ public static class TitleScreenUiWriter
         open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.PlayAnimation, Target = BlinkAnimationName });
         screen.UICommands.Add(open);
 
-        // State 4: PRESS START is drawn only in state 3, so it goes at once; then the fade out. Closing the screen cancels
-        // the blink, whose end would run this command again after an exit on Start.
-        var exit = new UIScreenCommandData { Name = ExitCommandName };
+        // Start leaves the title for the menus, whose world takes the place of this one and of its screen.
+        UIScreenCommandData exit = BuildFadeOut(ExitCommandName, timeline);
+        exit.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.ChangeWorld, Target = startWorld });
+        screen.UICommands.Add(exit);
+
+        // The end of the blink is dropped while the exit on Start runs. A new title screen opens, then this one goes.
+        UIScreenCommandData restart = BuildFadeOut(RestartCommandName, timeline);
+        restart.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.OpenScreen, Target = ScreenName });
+        restart.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.CloseScreen });
+        screen.UICommands.Add(restart);
+
+        screen.UIAnimations.Add(new UIScreenAnimationData
+        {
+            Name = BlinkAnimationName,
+            Animation = BuildBlink(timeline),
+            CompletedCommand = RestartCommandName,
+        });
+        screen.InputCommands.Add(new UIScreenInputCommandData { Input = StartInputName, Command = ExitCommandName });
+        return screen;
+    }
+
+    // State 4: PRESS START is drawn only in state 3, so it goes at once; then the fade out.
+    private static UIScreenCommandData BuildFadeOut(string name, TitleScreenTimeline timeline)
+    {
+        var exit = new UIScreenCommandData { Name = name };
         exit.Actions.Add(new UIScreenActionData
         {
             Type = UIScreenActionType.Animate,
@@ -176,18 +201,7 @@ public static class TitleScreenUiWriter
         });
         exit.Actions.Add(Fade(Color.Transparent, Color.Black, timeline.Seconds(timeline.FadeOutFrames)));
         exit.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitFade });
-        exit.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.OpenScreen, Target = exitTarget });
-        exit.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.CloseScreen });
-        screen.UICommands.Add(exit);
-
-        screen.UIAnimations.Add(new UIScreenAnimationData
-        {
-            Name = BlinkAnimationName,
-            Animation = BuildBlink(timeline),
-            CompletedCommand = ExitCommandName,
-        });
-        screen.InputCommands.Add(new UIScreenInputCommandData { Input = StartInputName, Command = ExitCommandName });
-        return screen;
+        return exit;
     }
 
     /// <summary>

@@ -77,19 +77,25 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         var mapping = new ButtonsMapping();
         mapping.Load(Json(TitleScreenUiWriter.InputMappingName + ".buttonsMapping"));
         _navigation = new UINavigationInput(_desktop, mapping);
+        DataDrivenScreen? screen = null;
         var context = new UIScreenActionContext
         {
-            ScreenExists = name => name == OptionsScreenUiWriter.ScreenName,
-            WorldExists = _ => false,
+            ScreenExists = name => name == TitleScreenUiWriter.ScreenName,
+            WorldExists = name => name == MainMenuWriter.WorldRelativePath,
             AcquireSound = name => throw new InvalidOperationException($"The title screen plays no sound, but asks for '{name}'."),
             IsTopScreen = _ => true,
             OpenScreen = name => Record($"open:{name}"),
-            CloseScreen = screen =>
+            CloseScreen = closed =>
             {
                 Record("close");
-                screen.Hide();
+                closed.Hide();
             },
-            ChangeWorld = name => Record($"world:{name}"),
+            ChangeWorld = name =>
+            {
+                // The next world has its own screens.
+                Record($"world:{name}");
+                screen!.Hide();
+            },
             PlaySound = _ => Record("sound"),
             Quit = () => Record("quit"),
             StartFade = action =>
@@ -103,7 +109,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
             WasInputPressed = name => _navigation.WasEntryPressed(name),
         };
 
-        var screen = new DataDrivenScreen(LoadAsset(), Path.Combine(_output, TitleScreenUiWriter.ScreenRelativePath), context);
+        screen = new DataDrivenScreen(LoadAsset(), Path.Combine(_output, TitleScreenUiWriter.ScreenRelativePath), context);
         _window = screen.BuildWindow(_desktop);
         _desktop.Windows.Add(_window);
         return screen;
@@ -158,9 +164,12 @@ public sealed class TitleScreenUiWriterTests : IDisposable
             new[] { "FadeScreen", "Animate", "Animate", "Animate", "Animate", "WaitAnimations", "PlayAnimation" },
             ActionTypes(asset, asset.OnOpenCommand));
         Assert.Equal(
-            new[] { "Animate", "FadeScreen", "WaitFade", "OpenScreen", "CloseScreen" },
+            new[] { "Animate", "FadeScreen", "WaitFade", "ChangeWorld" },
             ActionTypes(asset, TitleScreenUiWriter.ExitCommandName));
-        Assert.Equal(TitleScreenUiWriter.ExitCommandName, asset.UIAnimations.Single().CompletedCommand);
+        Assert.Equal(
+            new[] { "Animate", "FadeScreen", "WaitFade", "OpenScreen", "CloseScreen" },
+            ActionTypes(asset, TitleScreenUiWriter.RestartCommandName));
+        Assert.Equal(TitleScreenUiWriter.RestartCommandName, asset.UIAnimations.Single().CompletedCommand);
     }
 
     [Fact]
@@ -209,7 +218,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
     }
 
     [Fact]
-    public void Press_start_blinks_hidden_first_until_the_idle_exit()
+    public void Press_start_blinks_hidden_first_until_the_title_starts_again()
     {
         DataDrivenScreen screen = Open();
         AdvanceTo(screen, EntranceEnd);
@@ -224,14 +233,14 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         double idleEnd = EntranceEnd + _timeline.Seconds(_constants.IdleLimitFrames);
         double fadeOut = _timeline.Seconds(_timeline.FadeOutFrames);
         AdvanceTo(screen, idleEnd + fadeOut + 1);
-        Assert.Equal(new[] { "fade in", "fade out", "open:Options", "close" }, _calls.Select(call => call.Call));
+        Assert.Equal(new[] { "fade in", "fade out", "open:Title", "close" }, _calls.Select(call => call.Call));
         Assert.InRange(_calls[1].Time, idleEnd - Tolerance, idleEnd + Tolerance);
         Assert.InRange(_calls[2].Time, idleEnd + fadeOut - Tolerance, idleEnd + fadeOut + Tolerance);
     }
 
     // PRESS START is drawn only in state 3: it goes when Start is pressed, although its blink still runs under the fade.
     [Fact]
-    public void Start_hides_press_start_fades_out_and_closes_once()
+    public void Start_hides_press_start_fades_out_and_goes_to_the_menus_once()
     {
         DataDrivenScreen screen = Open();
         AdvanceTo(screen, EntranceEnd + _timeline.Seconds(_timeline.BlinkPeriodFrames) * 1.5);
@@ -247,7 +256,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         }
 
         AdvanceTo(screen, _time + 25);
-        Assert.Equal(new[] { "fade in", "fade out", "open:Options", "close" }, _calls.Select(call => call.Call));
+        Assert.Equal(new[] { "fade in", "fade out", "world:MainMenu.world" }, _calls.Select(call => call.Call));
         Assert.InRange(_calls[1].Time, pressed - Tolerance, pressed + Tolerance);
         Assert.InRange(_calls[2].Time, closing - Tolerance, closing + Tolerance);
     }
@@ -365,9 +374,11 @@ public sealed class TitleScreenUiWriterTests : IDisposable
     }
 
     [Fact]
-    public void No_cutscene_is_written()
+    public void The_title_uses_no_cutscene_and_no_other_input_mapping()
     {
-        Assert.Empty(Directory.EnumerateFiles(_output, "*.cutscene", SearchOption.AllDirectories));
+        Assert.Equal(MainMenuWriter.CutsceneRelativePath,
+            Path.GetRelativePath(_output, Assert.Single(Directory.GetFiles(_output, "*.cutscene", SearchOption.AllDirectories))));
+        Assert.DoesNotContain("startup_cutscene_asset_id", File.ReadAllText(Path.Combine(_output, ProjectWriter.WorldRelativePath)));
         Assert.Equal(new[] { GameInputWriter.RelativePath, TitleScreenUiWriter.InputMappingName + ".buttonsMapping" },
             Directory.GetFiles(_output, "*.buttonsMapping", SearchOption.AllDirectories).Select(Path.GetFileName).Order());
     }

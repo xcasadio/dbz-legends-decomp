@@ -1,8 +1,8 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, the options screen without its settings, the images of
-the button screen and the menu music; the author's visual check is open in
-`openspec/changes/add-casaengine-project-converter`).
+Status: Partial (the animated title screen, the mode select menu, the options screen, the images of the button screen
+and the menu music; the author's visual checks are open in `openspec/changes/add-casaengine-project-converter` and
+`openspec/changes/add-mode-select-menu`).
 
 ## Summary
 
@@ -42,6 +42,12 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   checked instruction by instruction.
 - `DbzLegendsConverter/SelectExeConstants.cs`, `BootExeConstants.cs` — the options menu's places, sizes and tables, and
   the default options, with the same instruction check (`PsxExecutable.cs`).
+- `DbzLegendsConverter/ModeSelectConstants.cs`, `ModeSelectSource.cs` — the places, sizes, steps and tables of the mode
+  select menu, with the same instruction check, and its images and sprites.
+- `DbzLegendsConverter/ModeSelectMotion.cs`, `ModeSelectOrbit.cs` — when each part of the menu comes and goes, and the path
+  of the seven balls.
+- `DbzLegendsConverter/ModeSelectUiWriter.cs` — the two UI screens of the mode select menu (`.uiscreen` and XAML).
+- `DbzLegendsConverter/MainMenuWriter.cs` — the world of the menus, its music and the cutscene that opens its first screen.
 - `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
   screens.
 - `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
@@ -85,10 +91,40 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
 - The button screen is not used yet (`openspec/changes/add-options-menu-and-saves`, section 5).
 
+## Worlds of the title and of the menus
+
+- `TitleScreen.world` is the first world. Start fades out and loads `MainMenu.world` (`change_world`); at the idle limit
+  the title fades out and starts again (author decision of 2026-12-23: the demonstration of the game comes later).
+- `MainMenu.world` is black. It has a 2D camera and an entity whose `SoundEmitterComponent` plays `menu-music` when the
+  world starts. The mode menu and the options screen both open over it, so the music goes on between them and stops with
+  the world.
+- Its startup cutscene, `Cutscenes/main-menu-start.cutscene`, has one `OpenScreen` action, on `ModeSelect`.
+
+## Mode select menu
+
+Two screens show the same menu. `Screens/mode_select.uiscreen` (`ModeSelect`) plays the whole entrance and starts on
+Zキャンペーン; `Screens/mode_select_return.uiscreen` (`ModeSelectReturn`) plays the short one and starts on オプション. Each
+has its XAML. The options screen goes back to the second one.
+
+- Images, from `SUB/USAGI.B`: `mode-sheet` (176x232: title, rows, empty plate), one `mode-portrait-*-sheet` a row (80x48)
+  and `mode-ball-sheet` (84x70). The band, the logo and the marble panel are on `menu-sheet`, which the options screen
+  uses too. The portrait of the campaign is the first of nine: the others follow the progression, which does not exist yet.
+- A row is a `Button` with its dimmed image; its light image and its portrait are two `focus_markers`. Up and down go
+  around. Zキャンペーン and VSバトル have no command yet (author decision of 2026-12-23), and Cancel does nothing.
+- The entrance lasts 108 game images, 1.805 s, and holds the input until its end. The game moves by groups of four images,
+  one long step and three short ones; here each move is even between its first and its last image, at most 9 pixels away
+  from the game. The bands slide with the animation `Walls`. The flash is four plain layers over the screen.
+- `Balls` moves the seven balls on key frames, at most 0.5 pixel away from their path, in a loop of 19.156 s that starts
+  again while every ball is out of the screen. The game does not reset the angles there, so its motion repeats later.
+- Confirming オプション moves the title, the rows and the panel away in 32 images (0.535 s) while the balls fade out, then
+  opens the options screen. The game drives the balls away from the centre and plays the two screens at the same time.
+- With the balls left out, the menu rebuilt from the generated files has the 41 452 pixels of two PCSX-Redux captures,
+  one on Zキャンペーン and one on オプション.
+
 ## Options screen
 
-`Screens/options.uiscreen` with `Screens/options.xaml`. The exit of the title screen opens it, on Start or at the idle
-limit, and Cancel goes back to the title: a temporary link, held by one `open_screen` action on each side.
+`Screens/options.uiscreen` with `Screens/options.xaml`. The row オプション of the mode menu opens it, and Cancel goes back
+to that menu.
 
 - The band and the logo of the mode menu stay in place during the entrance and the exit: BuildOptionsScreen @ 0x8002B2DC
   leaves them alone.
@@ -102,7 +138,8 @@ limit, and Cancel goes back to the title: a temporary link, held by one `open_sc
   every image with the positions of the game.
 - The last two labels jump to the top of the screen when they leave, and hardly move: the executable has the steps 1.44 and
   1.76 there (0x8002BEFC, 0x8002BF50), where 14.4 and 17.6 would raise them from their place. It is kept as it is.
-- The game also moves the captions of its mode menu during these animations. They belong to that menu and are not here.
+- The game also moves the captions of its mode menu during these animations. Here that menu plays its exit before this
+  screen opens, and its entrance after this screen closes (author decision of 2026-12-23).
 - `ui-input.buttonsMapping`: Circle confirms (`B` of a gamepad), Cross cancels (`A`), and a held direction repeats after 13
   images, then every 5 (217 ms and 84 ms).
 
@@ -125,7 +162,7 @@ limit, and Cancel goes back to the title: a temporary link, held by one `open_sc
 
 `Audio/menu-music.wav` is an unchanged copy of track 3 of the disc (`docs/OPTIONS_AND_SAVE_STUDY.md`, 1.6), and
 `Audio/menu-music.sound` streams it in a loop, from its start, on the `Music` bus. A file that is not 44.1 kHz, 16 bit,
-stereo is refused (exit code 4). Nothing plays it yet: it is for the menu that chooses the mode.
+stereo is refused (exit code 4). `MainMenu.world` plays it.
 
 ## Title screen layout
 
@@ -189,9 +226,10 @@ the `.uiscreen`, every duration in seconds (frames / `TitleExeConstants.FramesPe
   3. `wait_animations`, which also holds the inputs: Start does nothing before state 3, as in the game;
   4. `play_animation` of `Blink`.
 - `Blink`, state 3: 25 rounds of 8 frames hidden and 8 shown on the element `pressStartBlink`, then the one-frame tail:
-  the 0x191-frame idle limit. Its end runs `Exit`.
-- `Exit`, state 4: `pressStart`, the parent of the blinking element, goes to opacity 0 at once; then `fade_screen` to
-  black, 16 frames, `wait_fade`, `open_screen` of the options screen and `close_screen`, which cancels the blink.
+  the 0x191-frame idle limit. Its end runs `Restart`.
+- `Exit` and `Restart`, state 4: `pressStart`, the parent of the blinking element, goes to opacity 0 at once; then
+  `fade_screen` to black, 16 frames, and `wait_fade`. `Exit` ends with `change_world` to `MainMenu.world`, and `Restart`
+  with `open_screen` of the title and `close_screen`.
 - `ui-input.buttonsMapping`, the project's `UIInputMapping`: `start` = game pad one Start, or Enter on the keyboard (a
   choice of the converter), runs `Exit`. It also binds the six navigation actions the engine requires (`Submit`,
   `Cancel`, four directions), which the options screen uses; nothing on the title screen does.

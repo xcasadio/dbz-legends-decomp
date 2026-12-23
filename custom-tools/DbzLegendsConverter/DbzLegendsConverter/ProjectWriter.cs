@@ -29,12 +29,12 @@ public static class ProjectWriter
         try
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
-            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, OptionsScreenUiWriter.ScreenName, options.Motion);
+            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, MainMenuWriter.WorldRelativePath, options.Motion);
             OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
             OptionsScreenUiWriter.Write(options, ModeSelectUiWriter.ReturnScreenName);
             OptionsMessages.WriteScreens(options);
             ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
-            MenuMusicWriter.Write(menuMusic);
+            MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, MenuMusicWriter.Write(menuMusic));
             GameInputWriter.Write(options.Constants, defaults);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
