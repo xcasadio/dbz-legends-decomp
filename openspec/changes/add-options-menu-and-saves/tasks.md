@@ -53,10 +53,11 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 4. Réglages et sauvegarde
 
-- [ ] 🧪 4.0 Avancer le sous-module CasaEngine jusqu'à `814dc0800` : sortie mono, réglages du joueur, leur liaison aux écrans, reconfiguration des touches et manettes de l'interface. Validation : builds, tests du convertisseur et de CasaEngine, titre et Options dans CasaEngine.Launcher.
+- [ ] 🧪 4.0 Avancer le sous-module CasaEngine jusqu'à `061506512` : sortie mono, réglages du joueur, leur liaison aux écrans, reconfiguration des touches et manettes de l'interface. Validation : builds, tests du convertisseur et de CasaEngine, titre et Options dans CasaEngine.Launcher.
   - **Ce commit n'est pas poussé** : il est seulement dans la branche locale `xcasadio/input-rebinding` de `D:/development/repo/CasaEngineMonogame`. Un clone neuf ne peut pas récupérer le sous-module avant que l'auteur pousse cette branche.
   - Fait : solution du convertisseur, `CasaEngine.Launcher` et `CasaEngine.Tests` compilés sans erreur. Convertisseur : 344/344. Dans le Launcher, le titre ouvre Options, et l'écran à l'arrêt est identique au pixel près à celui d'avant.
   - `89079c703` d'abord, puis `814dc0800`, qui le contient : le démarrage des réglages prend un paramètre de plus, et seul `ScreenHost` (tests) a dû suivre. Convertisseur : 365/365.
+  - Puis `061506512`, quatre corrections de relecture sans changement d'API ni de format : les trois projets compilent, convertisseur 417/417.
   - Reste : les tests de CasaEngine, par groupes, en fin de lot.
 - [x] ✅ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`.
   - Fait : `PlayerSettingsWriter` écrit `player-settings.userSettings` (`audio.output`, `game.difficulty`), nommé par la clé `UserSettings` du projet. Convertisseur : 348/348.
@@ -64,7 +65,6 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ».
   - Fait : quatre `selectors` en boucle dans `options.uiscreen` ; `remember_state` retrouve la ligne et les choix 1P/2P et セーブ/ロード pendant la session. Convertisseur : 351/351.
   - Les tests jouent la vraie boucle d'interface du moteur, sans fenêtre (`ScreenHost`) : sa pile d'écrans, son mapping et son service de réglages.
-  - Valider sur 操作設定 ne fait rien avant 5.2.
 - [x] ✅ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris.
   - Fait : `OptionsMessages`. セーブ中 (0,5 s) et ロード中 (0,25 s) sont deux calques de l'écran Options ; les trois échecs sont des écrans modaux que seul Annuler ferme. Le fond est noirci de moitié, comme la boîte semi-transparente du jeu (`0x8002826C`). Convertisseur : 364/364.
   - Limite : le moteur donne le focus à un écran à sa troisième image. Une direction appuyée dans les deux premières images d'un message déplace encore la ligne d'Options en dessous.
@@ -76,15 +76,20 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu.
   - Fait : `GameInputWriter` écrit `game-input.buttonsMapping`, nommé par la clé `PlayerInputMapping` ; `PlayerSettingsWriter` déclare `input.player1` et `input.player2`. Le bouton de chaque action vient des masques de `SLPS_003.55` et de l'ordre des lignes de `SELECT.EXE`. Convertisseur : 366/366.
   - Aucune action n'a de touche de clavier : le jeu n'en donne pas. À décider quand un combat se jouera dans CasaEngine.
-- [ ] ⚠️ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1.
+- [x] ✅ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ».
+  - Fait : `ButtonScreenMotion` et `ButtonScreenUiWriter` écrivent `button_config_1p` et `button_config_2p`, sur les `input_binding_rows` du moteur. 24 constantes de plus lues dans `SELECT.EXE`. Convertisseur : 417/417.
+  - Les tests comparent l'entrée et la sortie, image par image, à un relevé de PCSX-Redux du 2026-12-23 ; ils jouent l'échange, l'abandon, le retour aux défauts, l'indépendance des deux joueurs et la relecture après enregistrement.
+  - Dans CasaEngine.Launcher (écran 1P, au clavier) : entrée, traits, échange et sortie. À l'arrêt, contre une capture du jeu : aucun écart sur les lignes, l'en-tête et le logo ; la manette et le bout du trait sont à moins d'un pixel (échantillonnage de l'échelle 4168/4096). L'écran 2P demande une deuxième manette : pas vu en fenêtre.
+  - Écarts voulus avec le jeu : design, décision 7.
 
 ## 6. Fin
 
 - [ ] ⚠️ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code. **Bloquée** : sections 3 à 5.
-- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : 6.1, 6.3.
-- [ ] ⚠️ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite. **Bloquée** : `add-ui-input-for-every-gamepad` (CasaEngine, approuvé, pas encore réalisé).
+- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : attend l'auteur.
+- [x] ✅ 6.3 Déclarer les manettes 1 et 2 pour l'interface (`UIGamePads`) dans le projet généré. Validation : contrôles ; un test lit la clé écrite.
+  - Fait : `UIGamePads` vaut `[1, 2]` dans le fichier de projet. Convertisseur : 417/417. L'effet avec deux vraies manettes reste à voir par l'auteur (6.2).
 
 ## Points ouverts
 
-- Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Il ne reste pas de question, seulement ce changement à livrer (6.3).
-- Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. 5.1, 5.2 et 6.3 attendent la branche moteur qui réunira les touches et les manettes.
+- Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Livré (6.3).
+- Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. `add-runtime-input-rebinding` et `add-ui-input-for-every-gamepad` y sont aussi depuis `814dc0800`.

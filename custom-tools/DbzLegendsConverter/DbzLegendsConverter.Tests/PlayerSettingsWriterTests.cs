@@ -72,7 +72,9 @@ public sealed class PlayerSettingsWriterTests : IDisposable
             OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
             BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), ModeSelectSourceTests.Read());
 
-        Assert.Equal(GameInputWriter.AssetName, (string)JObject.Parse(File.ReadAllText(projectFile))["PlayerInputMapping"]!);
+        JObject project = JObject.Parse(File.ReadAllText(projectFile));
+        Assert.Equal(GameInputWriter.AssetName, (string)project["PlayerInputMapping"]!);
+        Assert.Equal(new[] { 1, 2 }, project["UIGamePads"]!.Values<int>());
         Assert.Equal(PlayerSettingsWriter.AssetName, (string)JObject.Parse(File.ReadAllText(projectFile))["UserSettings"]!);
         JToken info = Assert.Single(JObject.Parse(File.ReadAllText(Path.Combine(_output, "AssetInfos.json")))["asset_infos"]!,
             info => (string)info["name"]! == PlayerSettingsWriter.AssetName);

@@ -7,6 +7,7 @@ using CasaEngine.Framework.UserSettings;
 using CasaEngine.Tests.UI;
 using DbzLegendsConverter;
 using MGUI.Core.UI;
+using MGUI.Shared.Assets;
 using MGUI.Shared.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -36,6 +37,7 @@ internal sealed class ScreenHost : IDisposable
     private readonly Dictionary<IUIScreen, MGWindow> _windows = new();
     private readonly Dictionary<IUIScreen, string> _names = new();
     private readonly Dictionary<string, string> _files = new();
+    private readonly ButtonsMapping _menus = new();
     private bool _isVeilBlack = true;
 
     /// <param name="project">The folder of the generated project.</param>
@@ -48,13 +50,14 @@ internal sealed class ScreenHost : IDisposable
         _runFrame = typeof(UIRoot).GetMethod("RunFrame", BindingFlags.Static | BindingFlags.NonPublic)!
             .CreateDelegate<Action<MGDesktop, UINavigationInput, ScreenStack, GameTime>>();
 
-        var mapping = new ButtonsMapping();
+        ButtonsMapping mapping = _menus;
         mapping.Load(Json(TitleScreenUiWriter.InputMappingName + ".buttonsMapping"));
         _navigation = new UINavigationInput(Desktop, mapping) { CancelNotHandled = () => (_stack.Top as DataDrivenScreen)?.ReportCancel() };
 
         foreach (string file in Directory.GetFiles(Path.Combine(project, TitleScreenUiWriter.ScreensDirectory), "*.uiscreen"))
             _files.Add((string)JObject.Parse(File.ReadAllText(file))["name"]!, file);
 
+        AddImages();
         StartSettings();
     }
 
@@ -71,6 +74,9 @@ internal sealed class ScreenHost : IDisposable
     public HashSet<int> GamePads { get; } = new() { 1 };
 
     public TimeSpan Time { get; private set; }
+
+    /// <summary>The gamepad button of an action of the menus.</summary>
+    public Buttons MenuButton(string name) => _menus.Buttons.Single(entry => entry.Name == name).KeyButton.GamePadButton;
 
     public DataDrivenScreen Top => (DataDrivenScreen)_stack.Top;
 
@@ -103,7 +109,7 @@ internal sealed class ScreenHost : IDisposable
     }
 
     /// <summary>The buttons of each player, as the engine loads them from the project.</summary>
-    public PlayerInputMappings PlayerInputs { get; private set; }
+    public PlayerInputMappings PlayerInputs { get; private set; } = null!;
 
     private PlayerInputMappings LoadPlayerInputs()
     {
@@ -196,6 +202,26 @@ internal sealed class ScreenHost : IDisposable
         };
         typeof(UIScreenActionContext).GetProperty("Memory", AnyInstance)!.SetValue(context, _memory);
         return context;
+    }
+
+    // The engine finds a sprite of the project by its name; without a graphics device, only its size is known.
+    private void AddImages()
+    {
+        string folder = Path.Combine(_project, "Sprites");
+        if (!Directory.Exists(folder))
+            return;
+
+        foreach (string file in Directory.GetFiles(folder, "*.sprite"))
+        {
+            JObject sprite = JObject.Parse(File.ReadAllText(file));
+            Desktop.Resources.AddTexture((string)sprite["name"]!,
+                new MGTextureData(new SpriteSize((int)sprite["location"]!["w"]!, (int)sprite["location"]!["h"]!)));
+        }
+    }
+
+    private sealed record SpriteSize(int Width, int Height) : IUIImageResource
+    {
+        public bool IsDisposed => false;
     }
 
     private static Type EngineType(string name) => typeof(DataDrivenScreen).Assembly.GetType(name, throwOnError: true)!;
