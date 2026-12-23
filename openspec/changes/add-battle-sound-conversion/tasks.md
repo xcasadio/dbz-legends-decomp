@@ -49,7 +49,8 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 
 ## 4. Musique
 
-- [ ] ⏳ 4.1 Écrire le séquenceur et le rendu hors temps réel avec `PsxSpu`.
+- [x] ✅ 4.1 Écrire le séquenceur et le rendu hors temps réel avec `PsxSpu`.
+  - Contrôle avec le jeu : les volumes gauche et droit calculés pour deux notes de la séquence 8 sont exactement ceux des registres sonores des états sauvegardés.
   - Validation : build ; tests sur une séquence et une banque fabriquées : hauteur, durée, position, boucle, absence de saturation. Commit : `feat(converter): …`.
 - [ ] ⏳ 4.2 Rendre les 19 séquences et écrire leurs assets en flux, avec leur début de boucle.
   - Validation : build ; tests : 19 assets, durées de l'étude à 1 % près, niveau continu au raccord de la boucle, deux conversions identiques. Commit : `feat(converter): …`.
