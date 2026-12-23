@@ -114,6 +114,7 @@ Le jeu calcule `c × (1 + d / 8192)`, au plus `2c`. Le brouillard linéaire calc
 - **Montagnes.** Leur teinte est posée une fois à 0x80, la valeur neutre, et le haut de leur image a la couleur du ciel. Leur matériau porte donc `disable_fog`.
 - Le ciel est la couleur de fond du monde, qui n'est pas un objet dessiné : il reste intact.
 - Le réglage ne dépend plus de la hauteur de la caméra. L'ancienne solution, un brouillard au ras du sol, était juste pour la caméra d'ouverture seulement, et sa couleur bornée à 1 rendait les sols clairs trop ternes (jusqu'à 43 niveaux sur 255 dans l'arène 4).
+- **Limite.** Un objet ajouté plus tard, comme un combattant, recevrait ce brouillard couleur du sol : son matériau devra porter `disable_fog`, sauf si le jeu l'éclaircit aussi.
 - **Question ouverte.** Même sans brouillard, le motif du sol est moins contrasté que dans le jeu (12,5 contre 17,2 dans l'arène 1). La cause n'est pas étudiée ici.
 - Quelques pixels de nuage touchent le haut de l'image dans les arènes 6 et 7. Dans l'arène 8, le bleu du fond (30 sur 31) diffère d'un cran de celui du haut de l'image (31). Ces deux points viennent des fichiers du jeu : ils sont gardés.
 - Le jeu utilise la profondeur, le moteur la distance réelle : l'écart est faible sous cet angle de vue.

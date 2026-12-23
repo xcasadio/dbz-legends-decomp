@@ -338,6 +338,9 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             Assert.Equal(game.Y, shown.Y, 0.001f);
             Assert.Equal(game.Z, shown.Z, 0.001f);
         }
+
+        // The fog hides a small part of the picture only, so the pattern of the ground stays visible far away.
+        Assert.InRange(FogAmount(fog, 20000), 0, 0.15f);
     }
 
     [Theory]
