@@ -63,3 +63,14 @@ Aucune question en attente. Réponses du coordinateur, 2026-12-23 :
 - F annonce le gagnant ; E retire son panneau.
 - La réunion des branches est en cours dans `vs-mode`. Elle libère 2.4 et le groupe 3.
 - E écrit les types communs, sans champ de mode ; F garde `GameSession`.
+
+## Reprise après l'arrêt du 2026-12-23
+
+Le PC a été redémarré pendant 1.2, 2.1 et 2.2. Aucune de ces tâches n'est cochée.
+
+- **1.2, mesures faites, étude à écrire.** Deux relevés identiques de l'écran de résultat (`0x800313F4`), lancés aux images 5 et 48 après la sauvegarde 3, dans PCSX-Redux sans fenêtre : un pas toutes les 3 images verticales, soit 0,05 s. Écart vertical 128 → 0 par pas de 16 px et échelle 4096 → 0 par pas de 512, en 8 pas (0,4 s). Teinte 128 → 0 par pas de 16, du cinquième au douzième pas (0,6 s en tout). Le choix du mode et celui des équipes ont été relevés dans le tableau de sprites `0x800654EC` ; reste à comparer ces valeurs à l'étude et à y écrire la méthode. Scripts et relevés : `%TEMP%/vs-select-f/emu`.
+- **2.1, code écrit.** `VsSelectConstantsTests` : 115 réussis. Restent les contrôles complets.
+- **2.2, code écrit.** `VsSelectSourceTests` : 24 réussis, 1 échec. `Each_portrait_is_the_face_the_battle_shows_for_the_same_number` trouve une différence pour le numéro 37 ; cause inconnue, à étudier avant toute correction. Reste à recomposer les écrans et à les regarder.
+- **2.3, pas commencée.**
+- **Contrat de session, à reporter dans `design.md` §6, `proposal.md` et 3.4** : `GameSession` est une seule classe, écrite par E avec la configuration et le dernier résultat ; F y ajoute les passages entre les mondes. `BattleSession` n'existe plus.
+- **Tests** : `testhost.exe` se figeait au lancement sur cette machine. Contournement : lancer `dotnet vstest` sur une copie de la sortie sans `testhost.exe`.

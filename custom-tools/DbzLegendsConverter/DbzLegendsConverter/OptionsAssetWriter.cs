@@ -5,7 +5,7 @@ using CasaEngine.Framework.Assets.Sprites;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// Writes the images and the sprites of the options screens and of the mode menu with the engine's own writers, like
+/// Writes the images and the sprites of the options screens, of the mode menu and of the VS menus with the engine's own writers, like
 /// <see cref="TitleScreenAssetWriter"/>. The catalog is not saved here: the project writer saves it once.
 /// </summary>
 public static class OptionsAssetWriter
@@ -27,6 +27,13 @@ public static class OptionsAssetWriter
         ArgumentNullException.ThrowIfNull(source);
 
         WriteSprites(source.Sprites, WriteImages(source.Images).Concat(shared).ToDictionary(texture => texture.Key, texture => texture.Value));
+    }
+
+    public static void Write(VsSelectSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        WriteSprites(source.Sprites, WriteImages(source.Images));
     }
 
     private static IReadOnlyDictionary<string, Guid> WriteImages(IEnumerable<OptionsImage> images)
