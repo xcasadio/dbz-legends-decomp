@@ -44,7 +44,14 @@ Commandes, reprises de `add-battle-arena-conversion` :
 
 ## 2. Lecture du disque
 
-- [ ] ⏳ 2.1 Écrire `FighterArchiveLoader` dans `PsxFormats` et décrire le format dans `docs/AT_FILE_FORMAT.md`, indexé dans `docs/README.md` (design, décision 1). Validation : tests sur les 36 fichiers (nombre de séquences, mêmes images dans les 5 vues, empreintes des images d'attente comparées à un décodeur écrit à part) ; tests d'un fichier tronqué et d'une image hors taille ; build de `DbzLegendsAnalyser.slnx`.
+- [x] ✅ 2.1 Écrire `FighterArchiveLoader` dans `PsxFormats` et décrire le format dans `docs/AT_FILE_FORMAT.md`, indexé dans `docs/README.md` (design, décision 1). Validation : tests sur les 36 fichiers (nombre de séquences, mêmes images dans les 5 vues, empreintes des images d'attente comparées à un décodeur écrit à part) ; tests d'un fichier tronqué et d'une image hors taille ; build de `DbzLegendsAnalyser.slnx`.
+  - Fait (2026-12-23) : `PsxFormats/FighterArchiveLoader.cs`, format dans `docs/AT_FILE_FORMAT.md`, indexé.
+    - `PsxFormats.Tests` : 67 sur 67. Les 1066 séquences ont les mêmes images dans les 5 vues. Les images d'attente des
+      36 fichiers ont la même empreinte que celles d'un décodeur Python écrit à part.
+    - Images hors taille : 13 dans `BU.B` et 4 dans `DB.B`, toutes dans la séquence 7, refusées une par une ; toutes les
+      autres images de ces deux fichiers et de `GKN.B` se décodent.
+    - Contrôles négatifs : fichier tronqué, position hors du fichier, adresse hors de `VS.EXE`.
+    - Build de `DbzLegendsAnalyser.slnx` : 0 erreur.
 - [ ] ⏳ 2.2 Compléter `VsExeConstants` : échelle, ombre, table des vues, table des noms de fichiers, flux d'attente (design, décision 10). Validation : tests des valeurs du design, d'une instruction modifiée et d'un flux modifié.
 - [ ] ⏳ 2.3 Ajouter les 36 archives et `CHR_DATA/EFF_AUTO.B` aux entrées obligatoires (`ConverterInputs`), et lire l'image de l'ombre. Validation : tests d'un fichier manquant dans chaque dossier et d'un fichier tronqué (code de sortie, message, rien d'écrit) ; empreinte de l'image de l'ombre.
 
