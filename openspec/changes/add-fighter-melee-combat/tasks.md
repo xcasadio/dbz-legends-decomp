@@ -32,7 +32,8 @@ Commandes :
   - Fait : `BattleFighters` et ses états ; 130 tests réussis, vérifié par la session.
 - [x] ✅ 2.4 Écrire la règle de touche et les réactions : garde, projection, décor, relevé, aura éteinte, coups simultanés (design, décision 5). Validation : un test par scénario des specs.
   - Fait : règle de touche, garde, réactions, chute jusqu'au sol ; 166 tests réussis, vérifié par la session.
-- [ ] ⏳ 2.5 Écrire les rafales et l'échappée. Validation : 50 coups, coût, apport et déplacement de la cible, aux trois cadences.
+- [x] ✅ 2.5 Écrire les rafales et l'échappée. Validation : 50 coups, coût, apport et déplacement de la cible, aux trois cadences.
+  - Fait : trois rafales et échappée ; 189 tests réussis, vérifié par la session.
 - [ ] ⏳ 2.6 Écrire la poursuite, les chaînes, le compteur et l'étourdissement. Validation : tests de la chaîne mesurée, du plafond de 99 et de la remise à zéro.
 - [ ] ⏳ 2.7 Écrire le contre. Validation : tests des trois ripostes et de la fenêtre de 0,25 s. La chance de l'IA et son bonus sont dans `add-fighter-ai`.
 - [ ] ⏳ 2.8 Réunir vol, ki, corps à corps et santé dans un combattant, avec la suspension et l'attaque d'assistance. Validation : un combat scripté donne la même liste d'événements aux trois cadences ; les tests du vol passent toujours.

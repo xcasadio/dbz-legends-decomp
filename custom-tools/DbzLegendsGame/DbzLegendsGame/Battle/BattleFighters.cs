@@ -110,7 +110,7 @@ public sealed class BattleFighters
     {
         Vector3 push = Vector3.Normalize(step) * Settings.Reactions.StaggerPushSpeed;
         fighter.Stagger(FighterCondition.HitByStrike, Vector3.Zero, 0);
-        if (other.State is not (KnockedOutState or ReactionState { IsProtected: true }))
+        if (other.State is not (KnockedOutState or EscapeState or ReactionState { IsProtected: true }))
             other.Stagger(FighterCondition.HitByStrike, push, Settings.Reactions.StaggerPushSeconds);
     }
 }

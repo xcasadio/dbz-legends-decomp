@@ -51,6 +51,19 @@ internal sealed class BlowState : CombatState
     public override void Exit(FighterCombat fighter)
         => fighter.Publish(new AttackEnded(fighter.Time, fighter.Seat, _attack, IsChained));
 
+    public override FighterActionSet Allowed(FighterCombat fighter)
+    {
+        // Only a strike that staggers the opponent opens a rush.
+        if (_attack == FighterAction.Strike)
+            return fighter.Opponent.Seen.Status.Condition == FighterCondition.HitByStrike ? RushState.Rushes : default;
+        return default;
+    }
+
+    public override void Order(FighterCombat fighter, in FighterOrders orders)
+    {
+        bool isStarted = fighter.TryStart(orders);
+    }
+
     public override void Touch(bool hasLanded)
     {
         _hasTouched = true;

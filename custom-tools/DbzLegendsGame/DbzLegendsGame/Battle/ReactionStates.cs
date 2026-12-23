@@ -17,6 +17,15 @@ internal abstract class ReactionState : CombatState
     }
 
     public override void Exit(FighterCombat fighter) => fighter.Publish(new ReactionEnded(fighter.Time, fighter.Seat, Reaction));
+
+    public override FighterActionSet Allowed(FighterCombat fighter)
+    {
+        if (Condition is not (FighterCondition.HitByLaunch or FighterCondition.HitByRush))
+            return default;
+        return fighter.Ki >= fighter.Settings.ActionKi ? FighterActionSet.Of(FighterAction.Escape) : default;
+    }
+
+    public override void Order(FighterCombat fighter, in FighterOrders orders) => fighter.TryStart(orders);
 }
 
 /// <summary>The fighter staggers and is pushed back. The blows of a rush push it as long as the rush lasts.</summary>
@@ -34,7 +43,13 @@ internal sealed class StaggerState(FighterCondition condition, Vector3 push, flo
     public override FighterActionSet Allowed(FighterCombat fighter)
         => condition == FighterCondition.HitByShot ? FighterActionSet.Of(FighterAction.Guard) : base.Allowed(fighter);
 
-    public override void Order(FighterCombat fighter, in FighterOrders orders) => fighter.TryStart(orders);
+    /// <summary>Another blow of the same rush.</summary>
+    public void Continue(Vector3 push, float pushSeconds)
+    {
+        _push = push;
+        _pushLeft = Math.Max(_pushLeft, 0) + pushSeconds;
+        _time = 0;
+    }
 
     public override void Update(FighterCombat fighter, float seconds)
     {
@@ -170,6 +185,8 @@ internal sealed class KnockedOutState : ReactionState
 
     public override FighterCondition Condition => FighterCondition.Defeated;
     public override FighterReaction Reaction => FighterReaction.KnockedOut;
+
+    public override FighterActionSet Allowed(FighterCombat fighter) => default;
 
     public override void Update(FighterCombat fighter, float seconds)
     {

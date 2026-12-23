@@ -81,6 +81,20 @@ public sealed class MeleeBlowsTests
     }
 
     [Fact]
+    public void Another_attack_is_refused_during_an_attack()
+    {
+        MeleeArena arena = new(60, 150);
+
+        arena.Attack(Player, FighterAction.LaunchUp);
+        arena.Update();
+        arena.Attack(Player, FighterAction.Strike);
+        arena.Update();
+
+        Assert.Equal([true, false], arena.Of<OrderRequested>().Select(order => order.IsAccepted));
+        Assert.Equal(FighterAction.LaunchUp, arena[Player].Status.Action);
+    }
+
+    [Fact]
     public void A_fighter_without_ki_is_exhausted_after_its_attack()
     {
         MeleeArena arena = new(60, 150);

@@ -134,6 +134,15 @@ internal sealed class FighterCombat
     public bool TryStart(in FighterOrders orders)
     {
         FighterActionSet allowed = State.Allowed(this);
+        if (orders.Escape && Accepts(allowed, FighterAction.Escape))
+        {
+            Spend(Stats.EscapeKi);
+            // Like a dash, it lights the aura.
+            Flight.Energy.SetAura(true);
+            Start(new EscapeState(orders.Flight.Dash ?? DashSide.Up));
+            return true;
+        }
+
         // The flight starts the dash itself.
         if (orders.Flight.Dash is not null && allowed.Contains(FighterAction.Dash) && (Flight.Energy.HasAura || orders.Flight.Power))
         {
@@ -169,6 +178,12 @@ internal sealed class FighterCombat
 
     public void StartAttack(FighterAction attack, BlowState.Start start)
     {
+        if (RushState.Rushes.Contains(attack))
+        {
+            Start(new RushState(attack));
+            return;
+        }
+
         Spend(Stats.Ki.Of(attack));
         Start(new BlowState(attack, start));
     }

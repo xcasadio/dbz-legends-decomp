@@ -54,10 +54,10 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
 
     /// <summary>No blow reaches the fighter at all.</summary>
     private static bool IsOut(FighterCombat fighter, CombatState state)
-        => state is KnockedOutState;
+        => state is KnockedOutState or EscapeState;
 
     private static bool Reaches(in HitRequest hit, ReactionState reaction)
-        => false;
+        => (reaction.Condition == FighterCondition.HitByRush && IsRush(hit.Attack));
 
     private float Contribution(FighterCombat attacker, in HitRequest hit)
     {
@@ -65,7 +65,7 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
             return hit.Power * battle.Settings.ShotGauge;
         bool hasAura = attacker.Flight.Energy.HasAura;
         float gauge = (hasAura ? attacker.Stats.AuraGauge : attacker.Stats.Gauge).Of(hit.Attack);
-        return gauge;
+        return IsRush(hit.Attack) ? gauge / battle.Settings.Rush.Blows : gauge;
     }
 
     private static FighterReaction ReactionTo(FighterAction attack) => attack switch
@@ -89,6 +89,13 @@ internal sealed class HitResolver(BattleFighters battle) : IHitResolver
                 break;
             case FighterReaction.LaunchedDown:
                 target.React(new FallingState(attacker.Seat));
+                break;
+            case FighterReaction.Stagger when StateOf(attacker) is RushState rush && IsRush(attack):
+                Vector3 push = rush.Push(attacker.Settings.Rush);
+                if (target.State is StaggerState { Condition: FighterCondition.HitByRush } stagger)
+                    stagger.Continue(push, battle.Settings.Rush.BlowSeconds);
+                else
+                    target.Stagger(FighterCondition.HitByRush, push, battle.Settings.Rush.BlowSeconds);
                 break;
             default:
                 target.Stagger(attack == FighterAction.Shoot ? FighterCondition.HitByShot : FighterCondition.HitByStrike,
