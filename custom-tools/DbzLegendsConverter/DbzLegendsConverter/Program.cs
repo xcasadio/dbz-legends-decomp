@@ -30,6 +30,7 @@ public static class Program
         TitleExeConstants titleConstants;
         VsExeConstants battleConstants;
         BattleFlightSource flight;
+        FighterAiConstants ai;
         IReadOnlyList<BattleArenaSource> arenas;
         IReadOnlyList<FighterSource> fighters;
         try
@@ -42,6 +43,7 @@ public static class Program
             TitleScreenUiWriter.StartButton(titleConstants);
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
             flight = BattleFlightSource.Read(inputs);
+            ai = FighterAiConstants.Read(inputs.VsExePath);
             inputs.Require(battleConstants.FighterFiles);
             arenas = BattleArenaSource.ReadAll(inputs);
             fighters = FighterSource.ReadAll(inputs, battleConstants);
@@ -61,9 +63,9 @@ public static class Program
 
         Console.WriteLine($"{ConverterInputs.TitleB}: {titleScreen.LoadEntries.Count} load-script entries, {titleScreen.Groups.Count} sprite groups.");
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
-        Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count} battle constants checked, {flight.Constants.Fighters.Count} fighter speeds read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
+        Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count + FighterAiConstants.Table.Count} battle constants checked, {flight.Constants.Fighters.Count} fighter speeds and {ai.Profiles.Count} AI profiles read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, arenas, fighters, battleConstants, flight);
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, arenas, fighters, battleConstants, flight, ai);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

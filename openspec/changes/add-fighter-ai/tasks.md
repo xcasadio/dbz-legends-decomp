@@ -18,7 +18,8 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 - [x] ✅ 1.1 Lire les tables de l'IA dans `VS.EXE` (design, « Tables » et décision 3), dans un fichier à part, `FighterAiConstants.cs`. Contrôler les instructions qui portent les seuils, et les limites de chaque valeur. Validation : tests des variantes 0 et 5 de chaque table, du personnage 1 dans les trois difficultés, et d'une instruction modifiée.
   - Fait : `FighterAiConstants.cs`, 28 constantes, la suite d'instructions du calcul d'indice, les neuf tables, le profil d'alerte et les 114 profils. Le pas de 38 est une constante, `ProfilesPerDifficulty`.
 - [ ] ⏳ 1.2 Relever dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` et sans point de sauvegarde, les décisions de l'IA en démonstration : situation, profil et ordre choisi. Validation : effectifs par situation notés ici ; profil lu par le jeu (+0x22D) confirmé en Normal et en Super.
-- [ ] ⏳ 1.3 Ajouter les trois schémas à `BattleData`, écrire les documents en secondes, et les brancher dans le convertisseur (design, décision 2). Validation : relecture des documents par la DLL du jeu ; conversion complète sans erreur ; deux conversions donnent les mêmes fichiers.
+- [x] ✅ 1.3 Ajouter les trois schémas à `BattleData`, écrire les documents en secondes, et les brancher dans le convertisseur (design, décision 2). Validation : relecture des documents par la DLL du jeu ; conversion complète sans erreur ; deux conversions donnent les mêmes fichiers.
+  - Fait : trois documents dans `Battle/`. Le contre de l'adversaire actif est une donnée, `ActiveFighterCounters`. Conversion complète réussie ; deux conversions donnent les mêmes trois fichiers.
 
 ## 2. Décisions
 
