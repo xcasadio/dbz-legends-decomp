@@ -105,7 +105,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## Points ouverts
 
-- Q14, pour l'auteur : si une ligne est prise et que le joueur valide 初期設定, les touches reviennent aux défauts mais la ligne reste prise ; la validation suivante échange donc encore deux touches. Faut-il relâcher la ligne ? L'action `reset_setting` du moteur ne le fait pas : ce serait un petit changement dans CasaEngine, utile à tout jeu. Rien n'est changé en attendant.
+- Q14, tranchée par l'auteur le 2026-12-23 (« OK relâcher ») : valider 初期設定 quand une ligne est prise doit relâcher cette ligne. Aujourd'hui, les touches reviennent aux défauts mais la ligne reste prise. Le changement se fait dans CasaEngine (lancé dans `D:/development/repo/ce-rebinding`), sans contournement dans le convertisseur. Reste ouvert ici : avancer le sous-module une fois ce changement livré, puis vérifier le comportement.
 
 - Q12, tranchée par l'auteur le 2026-12-23 : manettes 1 et 2, par `add-ui-input-for-every-gamepad` (CasaEngine). Livré (6.3).
 - Les changements CasaEngine sont approuvés par l'auteur (2026-12-23). `add-audio-mono-output`, `add-user-settings` et `add-ui-screen-settings-binding` sont dans le sous-module (4.0), pas encore archivés ni poussés. `add-runtime-input-rebinding` et `add-ui-input-for-every-gamepad` y sont aussi depuis `814dc0800`.
