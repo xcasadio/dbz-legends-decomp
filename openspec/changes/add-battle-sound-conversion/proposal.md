@@ -74,6 +74,6 @@ Aucune.
    - **Recommandation** : toutes. Elles pèsent 135 Mo hors de Git. Pour n'en garder qu'une partie, il faudrait d'abord lire les scripts des scènes (morceau 10).
 3. **Réverbération de la musique.** Le jeu en ajoute à la musique seule.
    - **Recommandation** : l'inclure dans le fichier rendu, pour garder le son d'origine. L'autre choix est une musique sèche, avec un effet de réverbération réglable dans le moteur.
-4. **Aigus des bruitages et des voix** (ajoutée le 2026-12-23, après la mesure de la tâche 4.3 ; non bloquante). La console étouffe les aigus des sons enregistrés à 11 kHz : 3 dB de moins à 2500 Hz, 10 dB à 4750 Hz. Les fichiers convertis sont donc plus clairs que le jeu. La musique n'est presque pas touchée (1,6 dB au plus).
+4. **Aigus des bruitages et des voix.** **Réponse de l'auteur (2026-12-23) : garder les fichiers clairs. La baisse des aigus est un effet du matériel de la console.** (ajoutée le 2026-12-23, après la mesure de la tâche 4.3 ; non bloquante). La console étouffe les aigus des sons enregistrés à 11 kHz : 3 dB de moins à 2500 Hz, 10 dB à 4750 Hz. Les fichiers convertis sont donc plus clairs que le jeu. La musique n'est presque pas touchée (1,6 dB au plus).
    - **Recommandation** : garder les fichiers clairs. Ce sont les enregistrements d'origine, sans la perte de la console.
    - Autre choix : appliquer la même baisse des aigus à la conversion, pour retrouver le son étouffé du jeu.

@@ -132,4 +132,4 @@ Aucune migration : le projet généré est refait à chaque conversion. Pour rev
 
 ## Open Questions
 
-Une seule : la question 4 de la proposition (aigus des bruitages et des voix), ajoutée après la comparaison au jeu. Les trois premières ont leur réponse.
+Aucune. Les quatre questions de la proposition ont leur réponse. Les bruitages et les voix gardent leurs aigus : la baisse vient du matériel de la console.
