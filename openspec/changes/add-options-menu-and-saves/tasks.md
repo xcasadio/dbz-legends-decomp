@@ -42,7 +42,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
   - Vu dans CasaEngine.Launcher : le titre ouvre Options après son délai d'inactivité, et l'écran à l'arrêt est identique au pixel près à la recomposition de 2.3, les trois libellés non choisis étant assombris. La sortie et les touches n'ont été jouées que dans les tests, sans fenêtre.
   - Mapping de l'interface : Rond valide, Croix annule, répétition de 217 ms puis 84 ms, lues dans `SELECT.EXE`.
   - Constat : à la sortie, les lignes 操作設定 et 設定 sautent en haut de l'écran au lieu de monter. Le jeu a les pas 1,44 et 1,76, probablement une erreur pour 14,4 et 17,6. Reproduit tel quel (design, décision 9) ; l'auteur garde ce saut (2026-12-23).
-  - Les valeurs montrent les défauts du jeu ; gauche, droite et valider n'agissent pas avant 4.2 et 4.3.
+  - Les valeurs montrent les défauts du jeu ; gauche, droite et valider agissent depuis 4.2 et 4.3.
 - [ ] 🧪 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
   - Fait : `Audio/menu-music.wav`, copie exacte de la piste, et `Audio/menu-music.sound` (streamé, en boucle depuis le début, bus `Music`). La piste devient une entrée obligatoire ; aucune ou plusieurs pistes `(1).wav`, ou un autre format, sont refusés avant toute écriture. Convertisseur : 295/295.
   - Reste : l'écoute par l'auteur, du début et du passage de boucle, dans l'aperçu de CasaEngine.Editor. Aucun écran ne joue ce son : il ira dans le menu de choix du mode (Q13).
@@ -56,7 +56,10 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 - [x] ✅ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`.
   - Fait : `PlayerSettingsWriter` écrit `player-settings.userSettings` (`audio.output`, `game.difficulty`), nommé par la clé `UserSettings` du projet. Convertisseur : 348/348.
   - Les touches des joueurs ne sont pas dans ce fichier : elles viendront avec `add-runtime-input-rebinding` (5.1).
-- [ ] ⚠️ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ». **Bloquée** : `add-ui-screen-settings-binding` (CasaEngine, approuvé, pas encore livré), 3.1, 4.1.
+- [x] ✅ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ».
+  - Fait : quatre `selectors` en boucle dans `options.uiscreen` ; `remember_state` retrouve la ligne et les choix 1P/2P et セーブ/ロード pendant la session. Convertisseur : 351/351.
+  - Les tests jouent la vraie boucle d'interface du moteur, sans fenêtre (`ScreenHost`) : sa pile d'écrans, son mapping et son service de réglages.
+  - Valider sur 操作設定 ne fait rien avant 5.2.
 - [ ] ⚠️ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris. **Bloquée** : `add-ui-screen-settings-binding`, 4.1.
 - [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, approuvé, pas encore livré), 4.1.
 

@@ -11,8 +11,8 @@ namespace DbzLegendsConverter;
 
 /// <summary>
 /// Writes the options screen: its XAML and its <c>.uiscreen</c> envelope, with the engine's own serializers. The four rows
-/// are buttons the player moves between; the values show the defaults of the game until they are bound to the settings
-/// (tasks.md, 4.2). Every duration is in seconds (<see cref="OptionsScreenMotion"/>).
+/// are buttons the player moves between; left and right change the value of a row. The first two rows are settings of the
+/// player (<see cref="PlayerSettingsWriter"/>), the last two are choices only this screen knows. Every duration is in seconds (<see cref="OptionsScreenMotion"/>).
 /// </summary>
 public static class OptionsScreenUiWriter
 {
@@ -28,10 +28,10 @@ public static class OptionsScreenUiWriter
     public static readonly string XamlRelativePath = Path.Combine(TitleScreenUiWriter.ScreensDirectory, XamlFileName);
 
     /// <summary>The rows from top to bottom: the element, its label and its values.</summary>
-    public static readonly IReadOnlyList<(string Element, string Label, string[] Values)> Rows = new[]
+    public static readonly IReadOnlyList<(string Element, string Label, IReadOnlyList<string> Values)> Rows = new (string, string, IReadOnlyList<string>)[]
     {
-        ("rowMusic", "music", new[] { "stereo", "mono" }),
-        ("rowDifficulty", "difficulty", new[] { "normal", "super", "potara" }),
+        ("rowMusic", "music", PlayerSettingsWriter.AudioOutputs),
+        ("rowDifficulty", "difficulty", PlayerSettingsWriter.Difficulties),
         ("rowButtons", "buttons", new[] { "player1", "player2" }),
         ("rowSaveLoad", "save-load", new[] { "save", "load" }),
     };
@@ -46,21 +46,20 @@ public static class OptionsScreenUiWriter
     public static string ChoiceElement(string value) => value + "Choice";
 
     /// <param name="cancelTarget">The screen the player goes back to.</param>
-    public static void Write(OptionsScreenSource source, BootExeConstants defaults, string cancelTarget)
+    public static void Write(OptionsScreenSource source, string cancelTarget)
     {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(defaults);
 
         Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, TitleScreenUiWriter.ScreensDirectory));
         File.WriteAllText(Path.Combine(EngineEnvironment.ProjectPath, XamlRelativePath),
-            new UIScreenXamlSerializer().Serialize(BuildDocument(source, defaults)));
+            new UIScreenXamlSerializer().Serialize(BuildDocument(source)));
 
         UIScreenAsset screen = BuildScreen(source, cancelTarget);
         EditorAssetWriterService.SaveAsset(ScreenRelativePath, screen);
         EditorAssetCatalogService.Add(screen.Id, ScreenName, ScreenRelativePath);
     }
 
-    private static UIScreenDocument BuildDocument(OptionsScreenSource source, BootExeConstants defaults)
+    private static UIScreenDocument BuildDocument(OptionsScreenSource source)
     {
         OptionsScreenMotion motion = source.Motion;
         UIScreenNode window = TitleScreenUiWriter.Window(source.ScreenSize);
@@ -79,16 +78,10 @@ public static class OptionsScreenUiWriter
         UIScreenNode values = TitleScreenUiWriter.Canvas(ValuesElement);
         SetTransform(values, $"Translation=\"{Text(-motion.SlideInDistance)},0\"");
         panel.AddChild(values);
-        string[] chosen = { Rows[0].Values[defaults.AudioOutput], Rows[1].Values[defaults.Difficulty], Rows[2].Values[0], Rows[3].Values[0] };
         foreach (string value in Rows.SelectMany(row => row.Values))
             values.AddChild(ValueImage(ValueElement(value), source.Sprite("options-value-" + value)));
         foreach (string value in Rows.SelectMany(row => row.Values))
-        {
-            UIScreenNode choice = ValueImage(ChoiceElement(value), source.Sprite("options-choice-" + value));
-            if (!chosen.Contains(value))
-                choice.SetProperty("Visibility", "Hidden");
-            values.AddChild(choice);
-        }
+            values.AddChild(ValueImage(ChoiceElement(value), source.Sprite("options-choice-" + value)));
 
         UIScreenNode front = TitleScreenUiWriter.Canvas("labels");
         panel.AddChild(front);
@@ -179,13 +172,31 @@ public static class OptionsScreenUiWriter
             NavigationDirections = UIScreenNavigationDirections.Vertical,
             OnOpenCommand = OpenCommandName,
             CancelCommand = LeaveCommandName,
+            RemembersState = true,
         };
         foreach ((string element, _, _) in Rows)
             screen.FocusMarkers.Add(new UIScreenFocusMarkerData { Element = element, Marker = MarkerElement(element) });
 
+        screen.Selectors.Add(Selector(Rows[0], setting: PlayerSettingsWriter.AudioOutput));
+        screen.Selectors.Add(Selector(Rows[1], setting: PlayerSettingsWriter.Difficulty));
+        screen.Selectors.Add(Selector(Rows[2], state: "player"));
+        screen.Selectors.Add(Selector(Rows[3], state: "file"));
+
+        // As in the game, the buttons of the second player need the second gamepad.
+        screen.Selectors[2].Options[1].RequiredGamePad = 2;
+
         screen.UICommands.Add(BuildOpen(source));
         screen.UICommands.Add(BuildLeave(source, cancelTarget));
         return screen;
+    }
+
+    private static UIScreenSelectorData Selector(
+        (string Element, string Label, IReadOnlyList<string> Values) row, string setting = "", string state = "")
+    {
+        var selector = new UIScreenSelectorData { Element = row.Element, Setting = setting, State = state };
+        foreach (string value in row.Values)
+            selector.Options.Add(new UIScreenSelectorOptionData { Value = value, Marker = ChoiceElement(value) });
+        return selector;
     }
 
     private static UIScreenCommandData BuildOpen(OptionsScreenSource source)
