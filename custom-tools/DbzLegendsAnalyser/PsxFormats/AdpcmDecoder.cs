@@ -22,10 +22,15 @@ public static class AdpcmDecoder
     private static readonly int[] OldFilter = [0, 60, 115, 98, 122];
     private static readonly int[] OlderFilter = [0, 0, -52, -55, -60];
 
-    /// <summary>Decodes up to the first block marked as the end, or all of the data without such a block.</summary>
+    /// <summary>
+    /// Decodes up to the first block marked as the end, or all of the data without such a block. A looped sample is
+    /// followed for <paramref name="loopTurns"/> turns: like the console, the filter keeps the last two points across the
+    /// jump, so the second turn can differ from the first one.
+    /// </summary>
     /// <exception cref="InvalidDataException">The data is not made of whole blocks.</exception>
-    public static AdpcmSound Decode(ReadOnlySpan<byte> data)
+    public static AdpcmSound Decode(ReadOnlySpan<byte> data, int loopTurns = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(loopTurns, 1);
         if (data.Length % BlockSize != 0)
             throw new InvalidDataException($"An ADPCM sample of {data.Length} bytes is not made of blocks of {BlockSize}.");
 
@@ -45,10 +50,13 @@ public static class AdpcmDecoder
             }
         }
 
-        var samples = new short[blockCount * SamplesPerBlock];
+        int loopLength = blockCount - loopBlock;
+        int playedCount = isLooped ? checked(loopBlock + loopLength * loopTurns) : blockCount;
+        var samples = new short[checked(playedCount * SamplesPerBlock)];
         int old = 0, older = 0, clipped = 0, position = 0;
-        for (int block = 0; block < blockCount; block++)
+        for (int played = 0; played < playedCount; played++)
         {
+            int block = played < blockCount ? played : loopBlock + (played - blockCount) % loopLength;
             ReadOnlySpan<byte> bytes = data.Slice(block * BlockSize, BlockSize);
             int shift = 12 - (bytes[0] & 0xF);
             int filter = (bytes[0] >> 4) & 7;

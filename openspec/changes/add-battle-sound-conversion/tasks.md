@@ -39,7 +39,8 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 
 ## 3. Bruitages et voix
 
-- [ ] ⏳ 3.1 Calculer la fréquence, appliquer l'enveloppe, placer la boucle, doubler les fréquences sous 8000 Hz.
+- [x] ✅ 3.1 Calculer la fréquence, appliquer l'enveloppe, placer la boucle, doubler les fréquences sous 8000 Hz.
+  - Deux précisions : un son sous 8000 Hz est doublé autant de fois qu'il faut (3898 Hz devient 15592 Hz). 59 boucles commencent par un filtre ADPCM : leur premier tour diffère des suivants, donc le fichier répète un tour suivant, comme la console.
   - Validation : build ; tests sur la fréquence de sons connus (11025 Hz pour le premier ton d'`ATB.B`, 11671 Hz pour le quatrième), le bruitage 11 qui s'éteint, et une boucle avec attaque. Commit : `feat(converter): …`.
 - [ ] ⏳ 3.2 Écrire les `.wav` et les `.sound` d'`ABTL.B`, `ATB.B` et `CHSE.B`, avec le partage des fichiers identiques. Rendre ces fichiers obligatoires dans `ConverterInputs`.
   - Validation : build ; tests : 506 assets, 351 fichiers, volumes et bus attendus, relecture par le moteur ; message clair si un fichier manque. Commit : `feat(converter): …`.

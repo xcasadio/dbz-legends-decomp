@@ -52,6 +52,20 @@ public class AdpcmDecoderTests
     }
 
     [Fact]
+    public void The_filter_keeps_its_last_points_across_the_loop_jump()
+    {
+        var silent = new byte[16];
+        silent[0] = 0x10; // filter 1: each point is 15/16 of the previous one
+        silent[1] = 4;
+        byte[] data = [.. silent, .. VabBuilder.FlatBlock(1, 3)];
+
+        short[] samples = AdpcmDecoder.Decode(data, loopTurns: 3).Samples;
+
+        Assert.Equal(6 * 28, samples.Length);
+        Assert.Equal([0, 4096, 3840, 4096, 3840], new[] { samples[0], samples[55], samples[56], samples[111], samples[112] }.Select(s => (int)s));
+    }
+
+    [Fact]
     public void A_sample_stops_at_its_first_end_block()
     {
         byte[] data = [.. VabBuilder.FlatBlock(1, 4), .. VabBuilder.FlatBlock(1, 1), .. VabBuilder.FlatBlock(1, 3)];
