@@ -1,9 +1,9 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, the 8 battle arenas, and the sprites and idle animations of the fighters; the
-author's visual checks are open in `openspec/changes/add-casaengine-project-converter` and
-`openspec/changes/add-battle-arena-conversion`; the fighters are not placed in a world yet, see
-`openspec/changes/add-fighter-sprite-conversion`).
+Status: Partial (the animated title screen, the 8 battle arenas, the sprites and idle animations of the fighters, and the
+battle sounds; the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
+`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the fighters are not
+placed in a world yet, see `openspec/changes/add-fighter-sprite-conversion`).
 
 ## Summary
 
@@ -26,7 +26,8 @@ not the expected one (nothing written).
 ## Code
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `VS.EXE`,
-  `STG/STG1TX.B` to `STG/STG8TX.B`, `CHR_DATA/EFF_AUTO.B`, and the 36 archives of `AT1` and `AT2` that `VS.EXE` names).
+  `STG/STG1TX.B` to `STG/STG8TX.B`, `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and
+  `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`, `CR.B` and `BGM.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
   every sprite inside a decoded image.
@@ -47,6 +48,12 @@ not the expected one (nothing written).
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
 - `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
+- `DbzLegendsConverter/BattleSoundConstants.cs` — the sound values and tables of `VS.EXE`: notes, volumes, pitches, reverb.
+- `DbzLegendsConverter/BattleSoundSource.cs` — reads the sound banks through the shared `VabLoader`, `AdpcmDecoder` and
+  `SeqLoader` (`PsxFormats`), and lists the sounds and the sequences.
+- `DbzLegendsConverter/ShortSound.cs`, `PsxPitch.cs`, `AdsrEnvelope.cs` — a sound effect or a voice: rate, loudness, loop.
+- `DbzLegendsConverter/SequenceRenderer.cs` — plays a sequence ahead of time into a stereo sound.
+- `DbzLegendsConverter/BattleSoundWriter.cs`, `WavFile.cs` — the `.wav` files, the `.sound` assets and their catalog entries.
 - `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
 
 ## Title screen images and sprites
@@ -216,7 +223,38 @@ Durations: a picture stays for its delay + 1 steps, at 59.826 / 3 steps per seco
 The converter checks the start of the animation stream 0 at 0x80102078, byte by byte: it chooses the sequences and the
 delay rows of the idle state.
 
+## Battle sounds
+
+2168 `.sound` assets that play 2013 `.wav` files, under `Sounds/` ([study](BATTLE_SOUND_STUDY.md)). Nothing plays them in
+the project yet: to hear one, double-click its `.sound` in the content browser of CasaEngine.Editor, then press Play.
+
+| Folder | Names | Source | Bus, volume |
+|---|---|---|---|
+| `Sounds/Cues` | `battle-cue-01` to `22` | `ABTL.B` | Sfx, 0.50 |
+| `Sounds/FighterVoices` | `fighter-bank-01-tone-1` to `fighter-bank-29-tone-7` | `ATB.B` | Voice, 0.44 |
+| `Sounds/SuperAttacks` | `scene-01-tone-1`… (63 scenes) | `CHSE.B` | Sfx, 1: the script of the scene sets it |
+| `Sounds/VoiceClips` | `voice-clip-0000` to `1642` | `CR.B` | Voice, 1 |
+| `Sounds/Music` | `sequence-00` to `18` | `BGM.B` | Music, 1, streamed |
+
+- Numbers, not roles: no role is proved for enough sounds. Clips and sequences keep the game's number, from 0.
+- Sound effects and voices are mono, at the rate of the game rounded to 1 Hz. A rate under 8000 Hz is doubled until it is
+  accepted by the audio backend, with the same pitch and duration.
+- The attack and the decay of a sound are in its file. Its release is not: a sound that is stopped needs a fade.
+- A looped sound effect holds its lead, then one turn to repeat, given by `loop_start_sample`.
+- Two sounds with the same sample, rate and envelope share one file, named after the first one.
+- Music: the sequence is rendered with its instruments and the reverb of the game
+  ([ADR-0010](decisions/0010-battle-music-is-rendered-to-audio-files.md)). The file holds the start, the loop and the loop
+  again; it repeats from the second turn, which already holds the end of the first one. Sequence 8 is the battle music
+  seen in the game; 0 to 7 belong to super attacks.
+
+Measured against two PCSX-Redux captures (2026-12-23): the battle music is 0.17 % faster than in the game (56.10 s per loop
+against 56.20) and within 0.5 dB up to 5000 Hz, then up to 1.6 dB brighter. The sound effects and the voices have the right
+level but more treble than the game: the console dulls a sound of 11025 Hz by 3 dB at 2500 Hz and 10 dB at 4750 Hz.
+
 ## Limits
+
+- The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
+  repeats the whole file (CasaEngine ADR-0410).
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
   2026-12-22: no CasaEngine change).

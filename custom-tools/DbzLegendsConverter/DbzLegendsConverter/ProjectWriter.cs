@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework;
 
 namespace DbzLegendsConverter;
 
-/// <summary>Writes the whole CasaEngine project: the title screen, the empty world it opens over, the battle arenas, the fighters, the gameplay assembly, the catalog and the project file.</summary>
+/// <summary>Writes the whole CasaEngine project: the title screen, the empty world it opens over, the battle arenas, the fighters, the battle sounds, the gameplay assembly, the catalog and the project file.</summary>
 public static class ProjectWriter
 {
     public const string ProjectName = "DbzLegends";
@@ -17,9 +17,10 @@ public static class ProjectWriter
     public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
+    /// <param name="sounds">The battle sounds; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
-        BattleFlightSource flight)
+        BattleFlightSource flight, BattleSoundSource? sounds = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -35,6 +36,8 @@ public static class ProjectWriter
             BattleArenaWriter.Write(arenas, battleConstants);
             FighterWriter.Write(fighters, battleConstants);
             BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
+            if (sounds is not null)
+                BattleSoundWriter.Write(sounds);
             EditorAssetCatalogService.Save();
 
             GameplayAssembly.CopyTo(fullOutput);

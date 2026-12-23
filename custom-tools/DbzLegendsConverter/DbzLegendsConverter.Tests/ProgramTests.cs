@@ -97,6 +97,65 @@ public class ProgramTests : IDisposable
     public void A_truncated_fighter_file_is_named_and_nothing_is_written(string truncated)
         => A_truncated_arena_file_is_named_and_nothing_is_written(truncated);
 
+    public static TheoryData<string> BattleSoundFiles => new(BattleSoundSource.RequiredFiles);
+
+    [Theory]
+    [MemberData(nameof(BattleSoundFiles))]
+    public void A_missing_sound_file_is_named_and_nothing_is_written(string missing)
+    {
+        string input = CopyInputs();
+        File.Delete(Path.Combine(input, missing));
+
+        (int exitCode, string error, string output) = Convert(input);
+
+        Assert.Equal(Program.ExitMissingInput, exitCode);
+        Assert.Contains($"'{missing}'", error);
+        Assert.False(Directory.Exists(output));
+    }
+
+    [Fact]
+    public void An_invalid_sound_file_is_named_and_nothing_is_written()
+    {
+        // The sound files of the copy are empty.
+        (int exitCode, string error, string output) = Convert(CopyInputs());
+
+        Assert.Equal(Program.ExitInvalidInput, exitCode);
+        Assert.Contains(BattleSoundSource.CueFile, error);
+        Assert.False(Directory.Exists(output));
+    }
+
+    // The first is refused when it is read, the second only when it is played.
+    [Theory]
+    [InlineData("ABTL.B", "ABTL.B, bank 1: sample 1")]
+    [InlineData("BGM.B", "BGM.B, sequence 0: it plays the program 99")]
+    public void A_damaged_sound_file_is_named_and_nothing_is_written(string damaged, string message)
+    {
+        string input = CopyInputs();
+        foreach (string name in BattleSoundSource.RequiredFiles)
+            File.Copy(GameData.File(name), Path.Combine(input, name), overwrite: true);
+        string path = Path.Combine(input, "SOUND", damaged);
+        byte[] file = File.ReadAllBytes(path);
+        if (damaged == "ABTL.B")
+        {
+            // The size table follows the tones; its first entry is not used.
+            file[0x820 + BitConverter.ToUInt16(file, 0x12) * 512 + 2]++;
+        }
+        else
+        {
+            // The first program change of sequence 0: a time of 0, then the event.
+            int change = Enumerable.Range(0x5300F, 200).First(i => file[i] == 0 && file[i + 1] >> 4 == 0xC);
+            file[change + 2] = 99;
+        }
+
+        File.WriteAllBytes(path, file);
+
+        (int exitCode, string error, string output) = Convert(input);
+
+        Assert.Equal(Program.ExitInvalidInput, exitCode);
+        Assert.Contains(message, error);
+        Assert.False(Directory.Exists(output));
+    }
+
     private static string[] ArenaInputs
         => [ConverterInputs.VsExe, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ConverterInputs.ArenaTextures)];
 
@@ -109,6 +168,14 @@ public class ProgramTests : IDisposable
             string target = Path.Combine(input, file);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(GameData.File(file), target);
+        }
+
+        // Read after all the others: empty files are enough here, and spare the copy of 130 MB.
+        foreach (string file in BattleSoundSource.RequiredFiles)
+        {
+            string target = Path.Combine(input, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.WriteAllBytes(target, []);
         }
 
         return input;
