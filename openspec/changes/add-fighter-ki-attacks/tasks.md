@@ -87,7 +87,8 @@ Commandes :
 - [ ] 🧪 2.7 Écrire les modèles, la texture et les 10 matériaux de l'aura. Dépend de 1.1. Validation : tests du nombre de faces et des couleurs, et ouverture dans l'éditeur.
   - La forme debout est écrite déjà dressée : le jeu la tourne d'un quart de tour au dessin.
   - Reste à faire : ouverture dans l'éditeur.
-- [ ] ⏳ 2.8 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` et écrire l'ADR des trois familles d'effets. Validation : l'index des ADR la cite et `openspec validate add-fighter-ki-attacks --strict` passe.
+- [x] ✅ 2.8 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` et écrire l'ADR des trois familles d'effets. Validation : l'index des ADR la cite et `openspec validate add-fighter-ki-attacks --strict` passe.
+  - ADR-0014. `openspec validate --strict` : valide.
 
 ## 3. Règles sans affichage
 
