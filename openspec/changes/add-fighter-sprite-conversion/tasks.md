@@ -100,6 +100,10 @@ Commandes, reprises de `add-battle-arena-conversion` :
   - Bloquée par la tâche 1.3.
 - [ ] ⚠️ 3.4 Écrire l'ombre partagée et les 36 mondes d'aperçu, avec le décalage de profondeur (design, décisions 5 à 8). Validation : tests des mondes relus (références résolues, échelle, mode d'orientation, décalage, ombre au sol) ; un test calcule que les pixels sous l'origine passent devant le sol sur un tour de caméra ; la cinématique passe `CutsceneValidator` ; le projet démarre sur l'écran titre.
   - Bloquée par la tâche 1.3.
+- [x] ✅ 3.5 Garder les images entières, dernière ligne et dernière colonne comprises (décision de l'auteur, « OK audit », 2026-12-23 ; design, décision 2). Validation : compte refait sur toutes les images converties ; pixels regardés ; tests de la taille, des pixels et des bords, avec un contrôle négatif.
+  - Fait (2026-12-23) : 79 des 900 sprites ont des pixels dans la dernière ligne et 4 dans la dernière colonne, soit 33
+    images différentes sur 540. Tous appartiennent au dessin : aucune image n'est coupée. Origines inchangées.
+    - `DbzLegendsConverter.Tests` : 383 sur 383.
 
 ## 4. Vérification
 

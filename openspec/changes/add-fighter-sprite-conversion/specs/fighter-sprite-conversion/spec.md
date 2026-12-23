@@ -43,14 +43,19 @@ Preuve : table des noms 0x8008330E, échelle 0x800478CC, ombre 0x80047A24. Nivea
 
 ### Requirement: Images des personnages
 
-Le convertisseur SHALL écrire pour chaque fichier une planche avec les images de ses deux animations d'attente. Chaque sprite SHALL garder les pixels et les couleurs d'origine, sans la dernière ligne ni la dernière colonne, que la console n'affiche pas. Son origine SHALL être le point du sol du personnage.
+Le convertisseur SHALL écrire pour chaque fichier une planche avec les images de ses deux animations d'attente. Chaque sprite SHALL garder les pixels et les couleurs d'origine, y compris la dernière ligne et la dernière colonne, que la console n'affichait pas. Son origine SHALL être le point du sol du personnage.
 
-Preuve : `DrawSpriteGroup` 0x80052DB4, coordonnées d'image bord inclus. Niveau : CERTAIN.
+Preuve : `DrawSpriteGroup` 0x80052DB4 pour l'origine et le bord non affiché ; images regardées pour ce bord (design, décision 2). Niveau : CERTAIN.
 
 #### Scenario: Pixels relus
 
 - **WHEN** on relit un sprite de la planche
-- **THEN** chaque pixel est celui de l'archive, et la couleur 0 est transparente
+- **THEN** il a la taille de l'image de l'archive, chaque pixel est celui de l'archive, et la couleur 0 est transparente
+
+#### Scenario: Bords propres
+
+- **WHEN** on contrôle la dernière ligne et la dernière colonne de chaque image convertie
+- **THEN** leurs pixels appartiennent au dessin : ni morceau d'un dessin voisin, ni trait parasite
 
 ### Requirement: Animations d'attente
 

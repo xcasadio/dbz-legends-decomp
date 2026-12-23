@@ -4,8 +4,8 @@ using PsxTools;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// One sprite sheet with the pictures of a fighter, each one once. The console gives a sprite the texture coordinates 0 to
-/// size - 1, both edges included, so the last row and the last column are never drawn; they are removed here.
+/// One sprite sheet with the pictures of a fighter, each one once and whole. The console never showed their last row and last
+/// column, but these hold the drawing: the tip of a foot, of a tail or of a cape.
 /// </summary>
 public sealed class FighterSheet
 {
@@ -35,8 +35,8 @@ public sealed class FighterSheet
             .SelectMany(view => view)
             .DistinctBy(picture => (picture.View, picture.Frame.Image))
             .ToArray();
-        int cellWidth = pictures.Max(picture => picture.Image.Width - 1) + Gap;
-        int cellHeight = pictures.Max(picture => picture.Image.Height - 1) + Gap;
+        int cellWidth = pictures.Max(picture => picture.Image.Width) + Gap;
+        int cellHeight = pictures.Max(picture => picture.Image.Height) + Gap;
         int columns = fighter.Animations.Max(animation => animation.Views.Count);
         int rows = pictures.GroupBy(picture => picture.View).Max(view => view.Count());
         int width = columns * cellWidth - Gap;
@@ -50,7 +50,7 @@ public sealed class FighterSheet
             foreach (FighterPicture picture in view)
             {
                 PsxImageDecoder.RgbaImage image = picture.Image;
-                var place = new Rectangle(view.Key * cellWidth, row * cellHeight, image.Width - 1, image.Height - 1);
+                var place = new Rectangle(view.Key * cellWidth, row * cellHeight, image.Width, image.Height);
                 for (int y = 0; y < place.Height; y++)
                     image.Rgba.AsSpan(y * image.Width * 4, place.Width * 4).CopyTo(rgba.AsSpan(((place.Y + y) * width + place.X) * 4));
 
