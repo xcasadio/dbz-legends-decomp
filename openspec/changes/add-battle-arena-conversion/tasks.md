@@ -43,7 +43,10 @@ Commandes :
     0x80062474 (`li a0,0x3`, délai de `jal` 0x80062470). `DbzLegendsConverter.Tests` : 78 tests verts, dont ceux de
     `TitleExeConstants` inchangés. Contrôles négatifs : instruction modifiée et couleur hors bornes, refusées en
     nommant la constante et l'adresse.
-- [ ] ⏳ 2.3 Ajouter `VS.EXE` et les 8 fichiers `STG/STGxTX.B` aux entrées obligatoires (`ConverterInputs`). Validation : un test par fichier manquant (code de sortie, message, aucun projet partiel).
+- [x] ✅ 2.3 Ajouter `VS.EXE` et les 8 fichiers `STG/STGxTX.B` aux entrées obligatoires (`ConverterInputs`). Validation : un test par fichier manquant (code de sortie, message, aucun projet partiel).
+  - Fait (2026-12-23) : `VS.EXE` et les 8 fichiers `STG/STGxTX.B` sont obligatoires, lus et contrôlés avant toute
+    écriture (`BattleArenaSource`). Un test par fichier manquant (code 2) et un par fichier tronqué (code 4) : le message
+    nomme le fichier, rien n'est écrit. `DbzLegendsConverter.Tests` : 96 tests verts.
 
 ## 3. Génération
 

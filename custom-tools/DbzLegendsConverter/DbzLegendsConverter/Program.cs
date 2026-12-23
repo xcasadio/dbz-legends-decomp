@@ -28,6 +28,8 @@ public static class Program
 
         TitleScreenSource titleScreen;
         TitleExeConstants titleConstants;
+        VsExeConstants battleConstants;
+        IReadOnlyList<BattleArenaSource> arenas;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -36,6 +38,8 @@ public static class Program
             // checked here so that nothing is written on refusal.
             TitleScreenTimeline.From(titleConstants);
             TitleScreenUiWriter.StartButton(titleConstants);
+            battleConstants = VsExeConstants.Read(inputs.VsExePath);
+            arenas = BattleArenaSource.ReadAll(inputs);
         }
         catch (InvalidDataException exception)
         {
@@ -45,6 +49,7 @@ public static class Program
 
         Console.WriteLine($"{ConverterInputs.TitleB}: {titleScreen.LoadEntries.Count} load-script entries, {titleScreen.Groups.Count} sprite groups.");
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
+        Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count} battle arena constants checked; {arenas.Count} arenas read.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants);
         Console.WriteLine($"Project written: {projectFile}");
