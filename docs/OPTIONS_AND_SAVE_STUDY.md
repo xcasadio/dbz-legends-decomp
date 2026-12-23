@@ -184,7 +184,7 @@ Aucune confirmation avant d'écraser, aucun message de réussite. **CERTAIN** (t
 | Identifiant | Résumé |
 |---|---|
 | `add-user-settings` | Réglages du joueur déclarés par le projet (nom, type, valeurs permises, défaut), lus au démarrage, modifiables, enregistrés à part des parties, avec résultat typé (réussi, absent, corrompu, erreur disque). |
-| `add-ui-screen-settings-binding` | Dans un `.uiscreen` : sélecteur lié à un réglage, ligne active selon une condition déclarée (manette présente, réglage), actions « enregistrer » et « recharger » avec une commande par résultat. |
+| `add-ui-screen-settings-binding` | Dans un `.uiscreen` : sélecteur lié à un réglage, ligne active selon une condition déclarée (manette présente, réglage), actions « enregistrer » et « recharger » avec une commande par résultat ; dernière ligne choisie gardée pendant la session (`default_focus` est fixe). |
 | `add-runtime-input-rebinding` | Couche de touches du joueur au-dessus d'un `.buttonsMapping`, par joueur, avec échange de deux affectations, retour aux défauts et enregistrement par `add-user-settings`. |
 | `add-audio-mono-output` | Réglage du mixeur qui replie la sortie en mono, sans changer le niveau perçu. |
 

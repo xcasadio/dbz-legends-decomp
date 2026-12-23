@@ -1,0 +1,49 @@
+# Tasks
+
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
+**Statuts :** ⏳ Todo · 🚧 In progress · 🧪 Needs testing · ✅ Done · ⚠️ Blocked. Une tâche = un commit, qui met à jour ce fichier.
+
+**Contrôles communs**, notés « contrôles » ci-dessous :
+- `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx` ;
+- `dotnet test custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx`.
+
+## 1. Décisions et mesures
+
+- [ ] ⚠️ 1.1 Reporter les réponses de l'auteur (Q1 à Q10) dans `proposal.md`, `design.md` et les specs, et créer l'ADR des décisions 2 et 3 (réglages déclarés, séparés des parties). Validation : `openspec validate add-options-menu-and-saves --strict`. **Bloquée** : réponses de l'auteur.
+- [ ] ⚠️ 1.2 Établir la cadence des écrans Options et touches, et le fichier de `data/tracks/` joué par le menu ; les noter dans `docs/OPTIONS_AND_SAVE_STUDY.md` avec la méthode. Validation : deux relevés donnent la même cadence. **Bloquée** : Q10.
+
+## 2. Images et constantes
+
+- [ ] ⏳ 2.1 Déplacer la lecture de `USAGI.B` de `USAGI_B_View` vers `PsxFormats` (`UsagiBLoader`), avec sa table lue dans `SELECT.EXE` ; le viewer l'utilise. Validation : `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx`, tests de `PsxFormats.Tests`, images du viewer identiques à l'octet avant et après.
+- [ ] ⏳ 2.2 Lire dans `SELECT.EXE` et `SLPS_003.55` les positions, tailles, tables et défauts, avec contrôle d'instruction. Validation : contrôles ; un test par constante, et un test avec un octet modifié.
+- [ ] ⏳ 2.3 Générer le fond, les libellés, les valeurs, les 11 actions, l'image de la manette et les messages. Validation : contrôles ; vérification visuelle notée contre le viewer.
+
+## 3. Écran Options
+
+- [ ] ⚠️ 3.1 Générer `options.uiscreen` : quatre lignes, navigation en boucle, entrée et sortie animées, entrée provisoire depuis le titre. Validation : contrôles ; l'écran se charge avec le code du moteur ; durée égale à 30 et 60 images/s. **Bloquée** : tâche 4.3 de `add-casaengine-project-converter` (écran titre animé, faite par la session principale), `add-ui-animation-document-writer` (CasaEngine), Q8, Q9 et 1.2.
+- [ ] ⚠️ 3.2 Générer la musique du menu : `.sound` streamé, en boucle. Validation : contrôles ; écoute par l'auteur. **Bloquée** : 1.2.
+
+## 4. Réglages et sauvegarde
+
+- [ ] ⚠️ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`. **Bloquée** : `add-user-settings` (CasaEngine, à créer), Q2, Q3.
+- [ ] ⚠️ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ». **Bloquée** : `add-ui-screen-settings-binding` (CasaEngine, à créer), 3.1, 4.1.
+- [ ] ⚠️ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris. **Bloquée** : `add-ui-screen-settings-binding`, 4.1, Q1, Q7.
+- [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, à créer), 4.1, Q5.
+
+## 5. Écran des touches
+
+- [ ] ⚠️ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu. **Bloquée** : `add-runtime-input-rebinding` (CasaEngine, à créer), Q4.
+- [ ] ⚠️ 5.2 Générer `button_config.uiscreen` : lignes, échange, abandon, traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches ». **Bloquée** : 4.2, 5.1, 1.2.
+
+## 6. Fin
+
+- [ ] ⚠️ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code. **Bloquée** : sections 3 à 5.
+- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : 6.1.
+
+## Points ouverts
+
+- Q1 à Q10 : en tête de `proposal.md`.
+- Les quatre changements CasaEngine « à créer » attendent l'accord de l'auteur ; ils se rédigent dans le dépôt CasaEngine, pas ici.
