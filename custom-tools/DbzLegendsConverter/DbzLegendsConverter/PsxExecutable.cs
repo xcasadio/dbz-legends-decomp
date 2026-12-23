@@ -86,13 +86,17 @@ public sealed class PsxExecutable
     /// <exception cref="InvalidDataException">The table is outside the text; the message names it.</exception>
     public uint[] ReadWords(string name, uint address, int count)
     {
-        int offset = FileOffset(name, address, checked(count * sizeof(uint)));
+        ReadOnlySpan<byte> bytes = ReadBytes(name, address, checked(count * sizeof(uint)));
         var words = new uint[count];
         for (int i = 0; i < count; i++)
-            words[i] = BinaryPrimitives.ReadUInt32LittleEndian(_file.AsSpan(offset + i * sizeof(uint)));
+            words[i] = BinaryPrimitives.ReadUInt32LittleEndian(bytes[(i * sizeof(uint))..]);
 
         return words;
     }
+
+    /// <summary>Reads the bytes of a data record or table.</summary>
+    /// <exception cref="InvalidDataException">The bytes are outside the text; the message names them.</exception>
+    public ReadOnlySpan<byte> ReadBytes(string name, uint address, int count) => _file.AsSpan(FileOffset(name, address, count), count);
 
     private int FileOffset(string name, uint address, int byteCount)
     {
