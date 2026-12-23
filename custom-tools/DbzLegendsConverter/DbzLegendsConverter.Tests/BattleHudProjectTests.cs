@@ -93,11 +93,11 @@ public sealed class BattleHudProjectTests(ConvertedProject project) : IClassFixt
     }
 
     [Fact]
-    public void There_are_26_parts_and_none_is_only_in_the_sheet()
+    public void There_are_28_parts_and_none_is_only_in_the_sheet()
     {
         string[] sprites = project.Files.Values.Select(file => Path.GetFileNameWithoutExtension(file)).Where(name => name.StartsWith("hud-", StringComparison.Ordinal)).ToArray();
 
-        Assert.Equal(26, sprites.Length);
+        Assert.Equal(28, sprites.Length);
         Assert.Equal(project.Hud.Pictures.Select(picture => picture.Name).Order(StringComparer.Ordinal), sprites.Order(StringComparer.Ordinal));
         Assert.All("hicone t".Replace(" ", ""), letter => Assert.Contains($"hud-letter-{letter}", sprites));
     }
