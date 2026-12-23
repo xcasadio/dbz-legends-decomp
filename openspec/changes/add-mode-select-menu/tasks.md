@@ -30,7 +30,7 @@ Plan approuvé par l'auteur le 2026-12-23, option A pour les six questions.
 
 ## 4. Intégration
 
-- [ ] ⏳ 4.1 Conversion complète et parcours dans CasaEngine.Launcher : titre, menu, Options, retour, délai du titre. Validation : aucune erreur au journal ; captures du menu comparées à une capture du jeu faite avec la méthode du §8 de l'étude ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 3.3.
+- [x] ✅ 4.1 Conversion complète et parcours dans CasaEngine.Launcher : titre, menu, Options, retour, délai du titre. Validation : aucune erreur au journal ; captures du menu comparées à une capture du jeu faite avec la méthode du §8 de l'étude ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 3.3. **Fait le 2026-12-23** : parcours titre, menu, Options, retour sans erreur ni avertissement au journal ; le titre recommence seul après 21,3 s. Deux défauts vus dans le lanceur et corrigés, avec un test chacun : l'entrée se terminait aussitôt après `change_world` (`design.md`, risques), et une bande noire restait à gauche pendant le glissement. Branche `xcasadio/options-menu-saves` fusionnée à 1bfad0f, puis 5022f78 (documentation). L'éclair n'a pas été capturé dans le lanceur : il est vérifié par les tests seulement.
 - [ ] ⏳ 4.2 Recette de l'auteur dans CasaEngine : entrée, navigation, musique et sa boucle, aller et retour d'Options. Validation : accord de l'auteur noté ici. Dépend de 4.1.
 
 ## Points ouverts

@@ -189,6 +189,8 @@ public static class ModeSelectUiWriter
             (band % 2 == 0 ? down : up).AddChild(Band(source, constants.Get("wall.startX") + band * source.Motion.BandSpacing));
 
         UIScreenNode left = Hidden(TitleScreenUiWriter.Canvas(WallLeftElement));
+        // A canvas does not count what is left of it in its size, and its clip moves with it: it would cut the band that comes in.
+        left.SetProperty("ClipToBounds", "False");
         foreach (string x in new[] { "wall.left0X", "wall.left1X" })
             left.AddChild(Band(source, constants.Get(x)));
         UIScreenNode right = Hidden(TitleScreenUiWriter.Canvas(WallRightElement));
@@ -342,8 +344,11 @@ public static class ModeSelectUiWriter
         ModeSelectMotion motion = source.Motion;
         var open = new UIScreenCommandData { Name = OpenCommandName };
 
-        // The title screen leaves its black veil over the UI; here all is black at the start.
-        open.Actions.Add(TitleScreenUiWriter.Fade(Color.Transparent, Color.Transparent, 0));
+        // The title screen leaves its black veil over the UI, and here all is black at the start. The entrance waits for the end
+        // of the fade: on the first frame of a new world, the UI animations take all the time since the game started
+        // (CasaEngine ADR-0082), and an entrance that ran on that frame would end at once. A fade has its own clock.
+        open.Actions.Add(TitleScreenUiWriter.Fade(Color.Black, Color.Transparent, OptionsScreenMotion.Seconds(1)));
+        open.Actions.Add(new UIScreenActionData { Type = UIScreenActionType.WaitFade });
 
         Move(WallDownElement, new Vector2(0, -motion.WallDistance), 0, motion.WallFrames);
         Move(WallUpElement, new Vector2(0, motion.WallDistance), 0, motion.WallFrames);

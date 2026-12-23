@@ -26,6 +26,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     private readonly ScreenHost _host;
     private DataDrivenScreen _screen;
     private MGWindow _window;
+    private readonly double _start;
 
     public ModeSelectUiWriterTests()
     {
@@ -35,6 +36,12 @@ public sealed class ModeSelectUiWriterTests : IDisposable
         _host = new ScreenHost(_output, Path.Combine(_output, "player"));
         _screen = _host.Open(ModeSelectUiWriter.ScreenName);
         _window = _host.Window(_screen);
+
+        // The world has just come after half a minute on the title: the entrance starts once the fade is over.
+        _host.StepFirstFrameOfWorld(30);
+        Assert.Equal(-240, Offset(ModeSelectUiWriter.WallDownElement).Y);
+        Step(GameFrame + 0.00001);
+        _start = _host.Time.TotalSeconds;
     }
 
     public void Dispose()
@@ -93,7 +100,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
 
     private void At(double image)
     {
-        double seconds = image * GameFrame + 0.00002 - _host.Time.TotalSeconds; // Past the exact limit between two images.
+        double seconds = _start + image * GameFrame + 0.00002 - _host.Time.TotalSeconds; // Past the exact limit between two images.
         Step(seconds);
     }
 
@@ -145,12 +152,44 @@ public sealed class ModeSelectUiWriterTests : IDisposable
             }
         }
 
-
         // The bands of the slide start next to the one that stays, on its two sides.
         Assert.Equal(new[] { -78, -19 }, Lefts(ModeSelectUiWriter.WallLeftElement));
         Assert.Equal(new[] { 99, 158, 217, 276, 335 }, Lefts(ModeSelectUiWriter.WallRightElement));
         Assert.Equal(new[] { -19, 99, 217 }, Lefts(ModeSelectUiWriter.WallDownElement));
         Assert.Equal(new[] { 40, 158, 276 }, Lefts(ModeSelectUiWriter.WallUpElement));
+    }
+
+    [Fact]
+    public void The_bands_cover_the_screen_while_they_slide()
+    {
+        string[] layers = { ModeSelectUiWriter.WallLeftElement, ModeSelectUiWriter.BandElement, ModeSelectUiWriter.WallRightElement };
+        for (double image = 31; image < 99; image += 0.5)
+        {
+            At(image);
+            int covered = 0;
+            foreach ((float left, float right) in layers.SelectMany(layer => Element(layer).TraverseVisualTree<MGImage>()).Select(Drawn).Order())
+            {
+                if (left <= covered)
+                    covered = Math.Max(covered, (int)MathF.Ceiling(right));
+            }
+
+            Assert.True(covered >= 320, $"image {image}: nothing at x = {covered}");
+        }
+    }
+
+    // What is left of an image once it is moved and cut by what holds it, from left to right. The layers here only move.
+    private static (float Left, float Right) Drawn(MGImage image)
+    {
+        (float left, float right) = (image.LayoutBounds.Left, image.LayoutBounds.Right);
+        for (MGElement? element = image; element != null; element = element.Parent)
+        {
+            if (element.ClipToBounds)
+                (left, right) = (Math.Max(left, element.LayoutBounds.Left), Math.Min(right, element.LayoutBounds.Right));
+            if (element is not MGWindow)
+                (left, right) = (left + element.RenderTransform.Translation.X, right + element.RenderTransform.Translation.X);
+        }
+
+        return (left, right);
     }
 
     private int[] Lefts(string layer)
@@ -234,7 +273,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     [Fact]
     public void Nothing_answers_during_the_entrance()
     {
-        while (_host.Time.TotalSeconds < (EntranceFrames - 4) * GameFrame)
+        while (_host.Time.TotalSeconds < _start + (EntranceFrames - 4) * GameFrame)
         {
             Press(Keys.Down);
             Press(Keys.Enter);
@@ -279,8 +318,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     public void A_row_with_no_screen_and_cancel_do_nothing(string row, Keys key)
     {
         FinishEntrance();
-        while (LitRow != row)
-            Press(Keys.Down);
+        Choose(row);
         Press(key);
         Step(1);
 
@@ -291,11 +329,24 @@ public sealed class ModeSelectUiWriterTests : IDisposable
         Assert.NotEqual(row, LitRow);
     }
 
+    private void Choose(string row)
+    {
+        for (int i = 0; i < ModeSelectSource.Rows.Count && LitRow != row; i++)
+            Press(Keys.Down);
+        Assert.Equal(row, LitRow);
+    }
+
+    private void StepUntil(Func<bool> isDone, double seconds)
+    {
+        for (int i = 0; i < 2000 && !isDone(); i++)
+            Step(seconds);
+        Assert.True(isDone());
+    }
+
     private void OpenOptions()
     {
         FinishEntrance();
-        while (LitRow != "options")
-            Press(Keys.Down);
+        Choose("options");
         Step(0.0001, Keys.Enter);
         Assert.True(_screen.IsCommandSuspended);
     }
@@ -341,8 +392,7 @@ public sealed class ModeSelectUiWriterTests : IDisposable
         Step(33 * GameFrame);
         Finish(OptionsScreenUiWriter.ScreenName);
         Step(0.0001, Keys.Escape);
-        while (_host.TopName == OptionsScreenUiWriter.ScreenName)
-            Step(0.001);
+        StepUntil(() => _host.TopName != OptionsScreenUiWriter.ScreenName, 0.001);
 
         _screen = _host.Top;
         _window = _host.Window(_screen);
@@ -419,8 +469,8 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     [Fact]
     public void The_balls_follow_the_path_of_the_game()
     {
-        while (_screen.IsCommandSuspended)
-            Step(0.0001 + Math.Max(0, EntranceFrames * GameFrame - _host.Time.TotalSeconds));
+        Step(_start + EntranceFrames * GameFrame - _host.Time.TotalSeconds);
+        StepUntil(() => !_screen.IsCommandSuspended, 0.0001);
 
         ModeSelectConstants constants = _source.Constants;
         int radius = 250;
