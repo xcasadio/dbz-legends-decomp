@@ -6,7 +6,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (question écrite sous la tâche, arrêt).
 
-**Aucune tâche ne commence avant l'accord de l'auteur et ses réponses aux questions de `proposal.md`.** `add-fighter-sprite-conversion` doit être terminé avant la tâche 2.2.
+**Plan approuvé par l'auteur le 2026-12-23 (« OK vol, menu et sons »), option A pour les 7 questions.** Les tâches 1.1, 1.2, 2.1 à 2.3 et 3.1 à 3.3 n'attendent pas le moteur. ADR réservées : 0007 et 0008.
 
 Commandes :
 
@@ -23,7 +23,7 @@ Commandes :
   - Vitesses d'un second personnage, le plus lent en avant (numéro 25, 31 par pas).
   - Cadence réelle avec deux auras allumées : images de l'écran par pas de jeu.
 - [ ] ⚠️ 1.3 Avancer le sous-module `custom-tools/CasaEngineMonogame` jusqu'à un commit qui contient les changements moteur, puis recontrôler les API du design. Vérifier que le brouillard agit dans la couche `Background` et que la couleur d'un sprite animé peut doubler. Validation : builds et tests passent ; écran titre, arènes et personnages se chargent comme avant.
-  - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations`, `add-sprite-depth-offset`, `add-fog-color-intensity`, `add-runtime-input-rebinding`, `add-input-sequence-recognition`, et par `add-character-flying-movement` et `add-target-group-camera`, à créer (questions 2 et 3).
+  - Bloquée par `add-billboard-animated-sprites`, `add-directional-sprite-animations`, `add-sprite-depth-offset`, `add-fog-color-intensity`, `add-runtime-input-rebinding`, `add-input-sequence-recognition`, `add-character-flying-movement` et `add-target-group-camera`. Les plans des deux derniers sont en cours d'écriture.
 
 ## 2. Données et images
 

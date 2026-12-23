@@ -1,6 +1,6 @@
 # Proposal
 
-**Statut : plan à approuver par l'auteur. Aucun code avant son accord.**
+**Statut : approuvé par l'auteur le 2026-12-23 (« OK vol, menu et sons »), avec l'option A pour les 7 questions.**
 
 ## Règle moteur moderne
 
@@ -12,7 +12,7 @@ Les durées sont en secondes, jamais en nombre d'images.
 
 ## Questions pour l'auteur
 
-Le plan est écrit avec l'option A de chaque question.
+Réponse de l'auteur le 2026-12-23 : option A pour les 7 questions. Le plan est écrit avec ces options.
 
 1. **Où vit le code du jeu ?** Le projet généré n'a pas encore de DLL de jeu, et le vol en demande une.
    - A (recommandée) : un projet C# dans ce dépôt, `custom-tools/DbzLegendsGame/`. Le convertisseur copie sa DLL dans le projet généré. Les menus restent sans code de jeu, comme décidé.
@@ -90,15 +90,15 @@ Vérifié dans le moteur, sans build ni lancement (`855a49aae`, plus la document
 | `add-fog-color-intensity` | Brouillard qui éclaircit, matériaux sans brouillard | Plan en cours d'écriture |
 | `add-runtime-input-rebinding` | Actions propres à chaque joueur | En cours |
 | `add-input-sequence-recognition` | Double appui | Plan écrit, à approuver |
-| `add-character-flying-movement` | Mode de vol | **À créer** (question 2) |
-| `add-target-group-camera` | Caméra de groupe | **À créer** (question 3) |
+| `add-character-flying-movement` | Mode de vol | Accordé, plan en cours d'écriture |
+| `add-target-group-camera` | Caméra de groupe | Accordé, plan en cours d'écriture |
 
 Les tâches concernées restent ⚠️ tant que ces changements ne sont pas archivés. Les deux manques sont décrits dans le design (décisions 3 et 6), sans plan.
 
 ### Dépendances dans ce dépôt
 
 - `add-battle-arena-conversion` : terminé sauf l'avis de l'auteur sur les arènes. Ce changement modifie deux de ses exigences ; il doit donc être archivé avant celui-ci.
-- `add-fighter-sprite-conversion` : approuvé, en cours. Il fournit les sprites, l'ombre et le lecteur d'archives.
+- `add-fighter-sprite-conversion` : lecteur d'archives, planches et animations de repos terminés, fusionnés ici au commit `f42302a`.
 
 ### Hors périmètre
 
