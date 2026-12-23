@@ -1,7 +1,11 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
+using CasaEngine.Engine.Primitives.ThreeD;
 using CasaEngine.Framework.Materials.Runtime;
+using CasaEngine.Framework.Rendering.Models;
 using DbzLegendsConverter;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Newtonsoft.Json.Linq;
 using PsxFormats.Tests;
 using PsxTools;
@@ -118,5 +122,101 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
             Assert.True(material.GetPropertyValueOrDefault("base_color_texture").TryGetTextureId(out Guid textureId));
             Assert.Equal(Path.Combine(TitleScreenAssetWriter.ImagesDirectory, name + ".texture"), project.Files[textureId]);
         }
+    }
+
+    private StaticModelMesh Mesh(string name)
+    {
+        var model = new StaticModel();
+        model.Load(project.Json(BattleArenaWriter.ModelPath(name)));
+        Assert.Equal(0, model.RootNode.MeshIndex);
+        StaticModelMesh mesh = Assert.Single(model.Meshes);
+        Assert.Equal(BattleArenaWriter.MaterialPath(name), project.Files[mesh.MaterialAssetId]);
+        return mesh;
+    }
+
+    private static IEnumerable<VertexPositionNormalTexture[]> Triangles(StaticModelMesh mesh)
+        => mesh.GetIndices().Chunk(3).Select(triangle => triangle.Select(index => mesh.GetVertices()[(int)index]).ToArray());
+
+    // The engine draws the triangles whose vertices are clockwise for the viewer: seen from the side of the normal, the
+    // cross product points away. The engine's own plane, visible from above, is the reference.
+    private static bool FacesItsNormal(VertexPositionNormalTexture[] triangle)
+        => Vector3.Dot(Vector3.Cross(triangle[1].Position - triangle[0].Position, triangle[2].Position - triangle[0].Position), triangle[0].Normal) < 0;
+
+    [Fact]
+    public void The_engine_plane_confirms_the_face_rule_used_here()
+    {
+        StaticModelMesh plane = StaticModel.CreateFromPrimitive(new PlanePrimitive()).Meshes[0];
+        Assert.All(plane.GetVertices(), vertex => Assert.Equal(Vector3.UnitY, vertex.Normal));
+        Assert.All(Triangles(plane), triangle => Assert.True(FacesItsNormal(triangle)));
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void The_ground_is_a_square_at_height_0_that_repeats_its_picture_every_512_units(int number)
+    {
+        StaticModelMesh mesh = Mesh(BattleArenaWriter.GroundName(number));
+
+        Assert.Equal(new Vector3(-3072, 0, -3072), mesh.Min);
+        Assert.Equal(new Vector3(3072, 0, 3072), mesh.Max);
+        Assert.All(mesh.GetVertices(), vertex =>
+        {
+            Assert.Equal(Vector3.UnitY, vertex.Normal);
+            // The game's z is -z here: u follows x and v follows the game's z, from the origin.
+            Assert.Equal(new Vector2(vertex.Position.X, -vertex.Position.Z) / 512, vertex.TextureCoordinate);
+        });
+        Assert.All(Triangles(mesh), triangle => Assert.True(FacesItsNormal(triangle)));
+        // 62 shown pixels over 512 units: 31 pixels over 256.
+        Assert.Equal(62, Png(BattleArenaWriter.GroundName(number)).Width);
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void The_backdrop_is_a_closed_cylinder_seen_from_the_inside(int number)
+    {
+        StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
+        IReadOnlyList<VertexPositionNormalTexture> vertices = mesh.GetVertices();
+
+        Assert.Equal(-28, mesh.Min.Y);
+        Assert.Equal(868, mesh.Max.Y);
+        Assert.All(vertices, vertex =>
+        {
+            var flat = new Vector3(vertex.Position.X, 0, vertex.Position.Z);
+            Assert.Equal(2281.7f, flat.Length(), 0.1f);
+            Assert.Equal(-1, Vector3.Dot(vertex.Normal, Vector3.Normalize(flat)), 1e-4f);
+            Assert.Equal(vertex.Position.Y > 0 ? 0 : 1, vertex.TextureCoordinate.Y);
+        });
+        Assert.All(Triangles(mesh), triangle => Assert.True(FacesItsNormal(triangle)));
+
+        // Closed, with 8 whole pairs of views in a turn: the picture meets itself at the seam.
+        Assert.Equal(vertices[0].Position, vertices[^2].Position);
+        Assert.Equal(vertices[1].Position, vertices[^1].Position);
+        Assert.Equal(0, vertices[0].TextureCoordinate.X);
+        Assert.Equal(8, vertices[^1].TextureCoordinate.X);
+    }
+
+    [Theory]
+    [MemberData(nameof(ArenaNumbers))]
+    public void The_backdrop_starts_straight_ahead_and_reads_from_left_to_right(int number)
+    {
+        StaticModelMesh mesh = Mesh(BattleArenaWriter.BackdropName(number));
+
+        Assert.Equal(new Vector2(0, -2281.7f), new Vector2(mesh.GetVertices()[0].Position.X, mesh.GetVertices()[0].Position.Z), new Near(0.1f));
+        foreach (VertexPositionNormalTexture[] triangle in Triangles(mesh))
+        {
+            // From the centre, looking outward, the viewer's right is forward x up.
+            Vector3 right = Vector3.Cross(-triangle[0].Normal, Vector3.UnitY);
+            foreach (VertexPositionNormalTexture other in triangle[1..])
+            {
+                float moved = Vector3.Dot(other.Position - triangle[0].Position, right);
+                float u = other.TextureCoordinate.X - triangle[0].TextureCoordinate.X;
+                Assert.True(u == 0 ? MathF.Abs(moved) < 0.01f : MathF.Sign(u) == MathF.Sign(moved));
+            }
+        }
+    }
+
+    private sealed class Near(float tolerance) : IEqualityComparer<Vector2>
+    {
+        public bool Equals(Vector2 a, Vector2 b) => Vector2.Distance(a, b) <= tolerance;
+        public int GetHashCode(Vector2 value) => 0;
     }
 }

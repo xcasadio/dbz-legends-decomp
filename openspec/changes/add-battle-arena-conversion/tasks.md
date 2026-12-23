@@ -56,7 +56,11 @@ Commandes :
     colonnes 31 et 63 manquent au sol, les deux vues sont côte à côte, aucun pixel n'est transparent, et chaque matériau
     rechargé par le moteur désigne sa propre image. `VsExeConstants` lit deux valeurs de plus : hauteur d'image (240,
     0x8006229C) et masque de défilement des montagnes (0x3FF, 0x80041E34). `DbzLegendsConverter.Tests` : 130 tests verts.
-- [ ] ⏳ 3.2 Générer les `.staticModel` du sol et du cylindre (design, décisions 3 et 4). Validation : tests des dimensions, de la répétition des images, du sens des faces (dessus du sol, intérieur du cylindre) et de l'absence d'image inversée ; relecture par le chargeur du moteur.
+- [x] ✅ 3.2 Générer les `.staticModel` du sol et du cylindre (design, décisions 3 et 4). Validation : tests des dimensions, de la répétition des images, du sens des faces (dessus du sol, intérieur du cylindre) et de l'absence d'image inversée ; relecture par le chargeur du moteur.
+  - Fait (2026-12-23) : `BattleArenaModels` écrit un `.staticModel` pour le sol et un pour les montagnes, par arène. Les
+    tests les relisent avec le chargeur du moteur : dimensions, répétition tous les 512 unités, 8 paires de vues par tour,
+    couture fermée, sens des faces (le plan du moteur sert de référence), vues non inversées. `DbzLegendsConverter.Tests` :
+    155 tests verts. Contrôle négatif : faces retournées et image inversée, les tests concernés échouent.
 - [ ] ⏳ 3.3 Générer les 8 mondes avec le sol, les montagnes, la couleur de fond et le brouillard (design, décision 5). Validation : tests des mondes relus (références d'assets résolues, couleur, valeurs du brouillard) ; le projet démarre toujours sur l'écran titre.
 - [ ] ⏳ 3.4 Générer la caméra et sa cinématique (design, décision 6). Validation : tests du champ, du décalage, de l'orbite et de la durée d'un tour (34,2 s) ; la cinématique passe `CutsceneValidator` ; aucune action en frames.
 
