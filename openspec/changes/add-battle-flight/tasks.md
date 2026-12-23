@@ -151,5 +151,9 @@ Commandes :
   - Conversion complète réussie, puis deux mondes essayés au clavier par la session, avec captures et sans avertissement au journal. Restent une vraie manette et l'éditeur.
   - Vérifié par le coordinateur le 2026-12-24, sur `fighter-flight-air.json` : ouverture, START, avancer vers l'adversaire en l'air, arrêt devant lui, recul, arrêt.
   - Épuisement vérifié par la session le 2026-12-24 : 19 s d'aura vident le ki, avancer est refusé, puis de nouveau accepté après la récupération.
-- [ ] ⏳ 6.2 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`, et enregistrer en ADR la DLL de jeu et le décor qui suit la caméra (skill `adr`). Validation : liens vérifiés, index à jour.
-- [ ] ⏳ 6.3 Lancer les builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+- [x] ✅ 6.2 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`, et enregistrer en ADR la DLL de jeu et le décor qui suit la caméra (skill `adr`). Validation : liens vérifiés, index à jour.
+  - Fait le 2026-12-24 : ADR-0007, ADR-0008, index, sections « Battle arenas » et « Flight » de la documentation. Liens vérifiés par script.
+- [ ] 🧪 6.3 Lancer les builds, tous les tests et `openspec validate --all`, puis faire vérifier le changement par l'agent `verifier`. Validation : sorties et verdict notés ici.
+  - Le 2026-12-24 : builds réussis ; 133 tests de `DbzLegendsGame.Tests` et 284 tests ciblés du convertisseur réussis ; `openspec validate --all` : 10 réussis, 0 échec.
+  - Reste la suite complète, lancée par la session d'intégration sur `xcasadio/vs-mode`, et la relecture par `verifier` : cette session a pour consigne de ne pas lancer d'autre agent.
+  - `openspec` refusera l'archivage tant que la spec de l'arène n'est pas archivée.

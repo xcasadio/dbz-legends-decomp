@@ -19,5 +19,7 @@ This folder records the architecture decisions of this repository: architecture,
 | ADR-0003 | Declare player settings as project data, apart from game saves | Accepted | 2026-12-23 |
 | [ADR-0004](0004-one-game-unit-is-one-world-unit.md) | One game unit is one CasaEngine world unit in battles | Accepted | 2026-12-23 |
 | [ADR-0005](0005-fighters-are-directional-sprites.md) | Fighters are screen-parallel directional sprites with a shadow flat on the ground | Accepted | 2026-12-23 |
+| [ADR-0007](0007-game-rules-live-in-a-game-dll.md) | The rules of the fight live in a game DLL, their values in project data | Accepted | 2026-12-23 |
+| [ADR-0008](0008-arena-backdrop-follows-the-camera.md) | The mountains are a flat panel that follows the camera | Accepted | 2026-12-23 |
 | [ADR-0010](0010-battle-music-is-rendered-to-audio-files.md) | Battle music is rendered to audio files at conversion time | Accepted | 2026-12-23 |
 | [ADR-0013](0013-battle-parts-share-contracts.md) | The parts of a battle share contracts, and one resolver decides every blow | Accepted | 2026-12-23 |
