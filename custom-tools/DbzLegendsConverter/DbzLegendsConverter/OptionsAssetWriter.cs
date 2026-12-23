@@ -20,6 +20,8 @@ public static class OptionsAssetWriter
         Dictionary<string, Guid> textureIds = source.Images.ToDictionary(
             image => image.Name, image => TitleScreenAssetWriter.WriteTexture(image.Pixels, image.Name));
 
+        DefaultsLabel.WriteLicense(EngineEnvironment.ProjectPath);
+
         foreach (OptionsSprite sprite in source.Sprites)
         {
             string relativePath = Path.Combine(TitleScreenAssetWriter.SpritesDirectory, sprite.Name + ".sprite");

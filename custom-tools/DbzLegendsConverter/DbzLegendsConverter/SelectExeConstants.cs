@@ -219,6 +219,8 @@ public sealed class SelectExeConstants
         new ExeConstant("message.clutX", 0x80027B50, 0x3402, "ori v0,zero,0x170"),
         new ExeConstant("message.clutY", 0x80027BA0, 0x3402, "ori v0,zero,0x1f6"),
         new ExeConstant("message.vOffset", 0x800281FC, 0x2442, "addiu v0,v0,0x80"),
+        // The box that darkens the screen, when a message is shown.
+        new ExeConstant("message.veilAttributeHigh", 0x8002826C, 0x3C04, "lui a0,0x4000"),
         // Messages 1 (loading) and 5 (saving): one image.
         new ExeConstant("busy.x", 0x80027C40, 0x2402, "addiu v0,zero,-0x30"),
         new ExeConstant("busy.y", 0x80027C4C, 0x2402, "addiu v0,zero,-0xc"),

@@ -55,6 +55,8 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 
 13. **Entrée provisoire (Q9).** La sortie de l'écran titre ouvre Options, et Annuler y ramène. Le lien est isolé dans une seule commande, pour être remplacé sans toucher à l'écran.
 
+14. **Le libellé 初期設定 est une image (Q11).** Le convertisseur dessine seulement 初 et 期, en pixels tirés de Yuji Boku ; le reste vient du libellé du jeu. La police (8,5 Mo) n'est pas embarquée. Autre choix : livrer la police et dessiner le texte à l'exécution ; plus lourd, et le trait ne serait pas celui des autres libellés. La SIL OFL demande le copyright et la licence avec la police, pas avec une image faite avec elle ; ils sont livrés quand même, dans `Licenses/YujiBoku-OFL.txt` de chaque projet généré. *Règle : une image d'interface ordinaire.*
+
 ## Risks / Trade-offs
 
 - **Quatre changements moteur avant l'écran complet** → les tâches sont ordonnées pour livrer d'abord les images et l'écran sans réglages.
@@ -68,5 +70,4 @@ Rien à migrer : aucun projet généré n'a encore de réglages. Le projet se r�
 
 ## Open Questions
 
-- Q13 (musique du menu), dans les points ouverts de `tasks.md`.
-- La police libre de la ligne 初期設定 (Q11, tranchée) reste à soumettre à l'auteur avant la tâche 5.2.
+Aucune.

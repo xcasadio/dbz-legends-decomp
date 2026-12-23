@@ -31,8 +31,11 @@ public static class ProjectWriter
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, OptionsScreenUiWriter.ScreenName, options.Motion);
             OptionsAssetWriter.Write(options);
-            OptionsScreenUiWriter.Write(options, defaults, TitleScreenUiWriter.ScreenName);
+            OptionsScreenUiWriter.Write(options, TitleScreenUiWriter.ScreenName);
+            OptionsMessages.WriteScreens(options);
             MenuMusicWriter.Write(menuMusic);
+            GameInputWriter.Write(options.Constants, defaults);
+            PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
             EditorAssetCatalogService.Save();
 
@@ -44,6 +47,8 @@ public static class ProjectWriter
                 FirstWorldLoaded = WorldRelativePath,
                 FirstScreenName = TitleScreenUiWriter.ScreenName,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,
+                PlayerInputMapping = GameInputWriter.AssetName,
+                UserSettings = PlayerSettingsWriter.AssetName,
                 AllowUserResizing = true,
                 IsFixedTimeStep = false,
                 IsMouseVisible = true,

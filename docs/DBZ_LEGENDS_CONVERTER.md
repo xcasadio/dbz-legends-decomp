@@ -44,6 +44,10 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   the default options, with the same instruction check (`PsxExecutable.cs`).
 - `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
   screens.
+- `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
+  Yuji Boku drawn over a label of the game. The license of the font is written to `Licenses/` of the project.
+- `DbzLegendsConverter/PlayerSettingsWriter.cs` — the settings of the player (`player-settings.userSettings`): the audio
+  output and the difficulty, with the defaults of `SLPS_003.55`.
 - `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
@@ -71,13 +75,13 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 
 - Images, decoded from `SUB/USAGI.B` by the shared `UsagiBLoader`: `options-background-sheet` (320x240), `options-sheet`
   (256x256), `options-messages` (256x128) and `options-gamepad` (128x80).
-- Sprites (48): the background, the title, the labels (`options-label-*`), the values (`options-value-*`), the values
+- Sprites (49): the background, the title, the labels (`options-label-*`), the values (`options-value-*`), the values
   once chosen (`options-choice-*`), the button screen (`buttons-*`, `button-action-*`) and the messages (`message-*`).
   `OptionsSprite.Position` is the place of each one on the 320x240 screen once the entrance is over.
 - A sprite here is its whole width by height: `GsSortSprite` draws a sprite without scale or rotation texel for texel.
   Only `buttons-gamepad`, which the game leaves scaled (4168/4096), has one texel less each way.
 - An image never has the name of a sprite: a UI screen names its images by their catalog name.
-- The button screen and the messages are not used yet (`openspec/changes/add-options-menu-and-saves`, sections 4 and 5).
+- The button screen is not used yet (`openspec/changes/add-options-menu-and-saves`, section 5).
 
 ## Options screen
 
@@ -85,9 +89,11 @@ unexpected layout, or title constants that do not make whole states (nothing wri
 limit, and Cancel goes back to the title: a temporary link, held by one `open_screen` action on each side.
 
 - The four rows are `Button`s that show only images: the label dimmed to half, and the same label at its normal colour as
-  the `focus_markers` marker. Up and down move in a loop. Left, right and confirm do nothing yet.
-- Every value has a box (`stereoValue`) and a text for when it is chosen (`stereoChoice`). The texts of the defaults of
-  `SLPS_003.55` are visible, the others are `Hidden`, ready to be the markers of the engine's selectors.
+  the `focus_markers` marker. Up and down move in a loop.
+- Every value has a box (`stereoValue`) and a text for when it is chosen (`stereoChoice`). One `selectors` entry
+  a row shows the text of the chosen value; left and right change it, in a loop.
+- 音楽 and 難易度 change the settings of the player (below) at once. 1P/2P and セーブ/ロード are states of the screen, kept
+  until the game closes; 2P needs a second gamepad. Confirming 操作設定 does nothing yet.
 - `Open` and `Leave` are `animate` actions, one game image a vertical blank (59.826 Hz), 32 images each. A test compares
   every image with the positions of the game.
 - The last two labels jump to the top of the screen when they leave, and hardly move: the executable has the steps 1.44 and
@@ -96,11 +102,26 @@ limit, and Cancel goes back to the title: a temporary link, held by one `open_sc
 - `ui-input.buttonsMapping`: Circle confirms (`B` of a gamepad), Cross cancels (`A`), and a held direction repeats after 13
   images, then every 5 (217 ms and 84 ms).
 
+## Player settings and messages
+
+`player-settings.userSettings` declares `audio.output` (`stereo`, `mono`) and `game.difficulty` (`normal`, `super`,
+`potara`), with the defaults `SLPS_003.55` writes at boot. The engine reads the file of the player when the game starts,
+`%LOCALAPPDATA%/<ProjectName>/UserSettings/settings.json`; a missing or damaged one leaves the defaults.
+`audio.output` drives the output of the engine (`engine_target`): `mono` sends the same mix to both channels.
+
+- Confirming セーブ shows セーブ中 for 0.5 s, then writes the file. Confirming ロード shows ロード中 for 0.25 s, then reads it
+  again. Both messages are layers of `options.xaml`.
+- `options-no-file`, `options-save-failed` and `options-load-failed` (`.uiscreen` and `.xaml`) are modal screens over the
+  options, closed by Cancel only. A load that fails changes no value.
+- Behind a message the screen is darkened by half, the rate of the semi-transparent box of the game (0x8002826C).
+- The engine gives a screen its focus on its third frame: a direction pressed in the first two frames of a message still
+  moves the row below it.
+
 ## Menu music
 
 `Audio/menu-music.wav` is an unchanged copy of track 3 of the disc (`docs/OPTIONS_AND_SAVE_STUDY.md`, 1.6), and
 `Audio/menu-music.sound` streams it in a loop, from its start, on the `Music` bus. A file that is not 44.1 kHz, 16 bit,
-stereo is refused (exit code 4). Nothing plays it yet.
+stereo is refused (exit code 4). Nothing plays it yet: it is for the menu that chooses the mode.
 
 ## Title screen layout
 

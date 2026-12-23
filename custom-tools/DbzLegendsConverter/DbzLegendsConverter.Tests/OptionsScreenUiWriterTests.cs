@@ -3,11 +3,9 @@ using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Input;
 using CasaEngine.Framework.UI;
 using CasaEngine.Framework.UI.MGUI;
-using CasaEngine.Tests.UI;
 using DbzLegendsConverter;
 using MGUI.Core.UI;
 using MGUI.Shared.Input.Semantic;
-using MGUI.Shared.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Newtonsoft.Json.Linq;
@@ -36,13 +34,9 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
 
     private readonly string _output = Path.Combine(Path.GetTempPath(), $"dbz-options-ui-{Guid.NewGuid():N}");
     private readonly string _previousProjectPath = EngineEnvironment.ProjectPath;
-    private readonly MGDesktop _desktop;
-    private readonly HeadlessUiTestHarness.HeadlessRuntime _runtime;
-    private readonly List<string> _calls = new();
-    private UINavigationInput _navigation = null!;
-    private DataDrivenScreen _screen = null!;
-    private MGWindow _window = null!;
-    private TimeSpan _time;
+    private readonly ScreenHost _host;
+    private DataDrivenScreen _screen;
+    private MGWindow _window;
 
     public OptionsScreenUiWriterTests()
     {
@@ -51,69 +45,29 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
         ProjectWriter.Write(_output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)),
             BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath));
-        (_desktop, _runtime) = HeadlessUiTestHarness.NewDesktop(320, 240);
-        Open();
+        _host = new ScreenHost(_output, Path.Combine(_output, "player"));
+        (_screen, _window) = Open();
     }
 
     public void Dispose()
     {
+        _host.Dispose();
         EngineEnvironment.ProjectPath = _previousProjectPath;
         EditorAssetCatalogService.Clear();
         if (Directory.Exists(_output))
             Directory.Delete(_output, recursive: true);
     }
 
-    private JObject Json(string relativePath) => JObject.Parse(File.ReadAllText(Path.Combine(_output, relativePath)));
+    private JObject Json(string relativePath) => _host.Json(relativePath);
 
-    private void Open()
+    private (DataDrivenScreen Screen, MGWindow Window) Open()
     {
-        var mapping = new ButtonsMapping();
-        mapping.Load(Json(TitleScreenUiWriter.InputMappingName + ".buttonsMapping"));
-        _navigation = new UINavigationInput(_desktop, mapping);
-        var asset = new UIScreenAsset();
-        asset.Load(Json(OptionsScreenUiWriter.ScreenRelativePath));
-        bool isVeilBlack = true;
-        _screen = new DataDrivenScreen(asset, Path.Combine(_output, OptionsScreenUiWriter.ScreenRelativePath), new UIScreenActionContext
-        {
-            ScreenExists = name => name == TitleScreenUiWriter.ScreenName,
-            WorldExists = _ => false,
-            AcquireSound = name => throw new InvalidOperationException($"No sound, but the screen asks for '{name}'."),
-            IsTopScreen = _ => true,
-            OpenScreen = name => _calls.Add($"open:{name}"),
-            CloseScreen = screen =>
-            {
-                _calls.Add("close");
-                screen.Hide();
-            },
-            ChangeWorld = name => _calls.Add($"world:{name}"),
-            PlaySound = _ => _calls.Add("sound"),
-            Quit = () => _calls.Add("quit"),
-            StartFade = action => isVeilBlack = action.To != Color.Transparent || action.DurationSeconds != 0,
-            IsFadeRunning = () => false,
-            HasUIInputMapping = true,
-            InputExists = name => _navigation.HasEntry(name),
-            WasInputPressed = name => _navigation.WasEntryPressed(name),
-        });
-        _navigation.CancelNotHandled = _screen.ReportCancel;
-        _window = _screen.BuildWindow(_desktop);
-        _desktop.Windows.Add(_window);
-
-        Assert.False(isVeilBlack, "The black veil of the title screen hides the options screen.");
+        DataDrivenScreen screen = _host.Open(OptionsScreenUiWriter.ScreenName);
+        Assert.False(_host.IsVeilBlack, "The black veil of the title screen hides the options screen.");
+        return (screen, _host.Window(screen));
     }
 
-    // The order of the engine's UIRoot.RunFrame.
-    private void Step(double seconds, params Keys[] keys)
-    {
-        TimeSpan step = TimeSpan.FromSeconds(seconds);
-        _time += step;
-        _runtime.ApplyFrame(new UpdateBaseArgs(_time, step, default, new KeyboardState(keys)));
-        _desktop.Update();
-        _navigation.IsSuspended = _screen.IsCommandSuspended;
-        _navigation.NavigationDirections = _screen.NavigationDirections;
-        _navigation.Update(_time);
-        _screen.Update(new GameTime());
-        _desktop.IsNavigationInputSuspended = _screen.IsCommandSuspended;
-    }
+    private void Step(double seconds, params Keys[] keys) => _host.Step(seconds, keys);
 
     private void Press(Keys key)
     {
@@ -205,7 +159,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
 
         Step(GameFrame);
         Step(GameFrame);
-        Assert.Equal(new[] { "open:Title", "close" }, _calls);
+        Assert.Equal(new[] { "open:Title", "close" }, _host.Calls);
     }
 
     [Theory]
@@ -217,10 +171,10 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
         double step = 1.0 / framesPerSecond;
         double Wait()
         {
-            TimeSpan start = _time;
+            TimeSpan start = _host.Time;
             while (_screen.IsCommandSuspended)
                 Step(step);
-            return (_time - start).TotalSeconds;
+            return (_host.Time - start).TotalSeconds;
         }
 
         // 32 images of the game; the end is seen at the next image, and the wait takes one.
@@ -247,11 +201,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
         Assert.Equal(new[] { "rowDifficulty", "rowButtons", "rowSaveLoad", "rowMusic" }, seen);
         Press(Keys.Up);
         Assert.Equal("rowSaveLoad", FocusedRow);
-        Press(Keys.Left);
-        Press(Keys.Right);
-        Press(Keys.Enter);
-        Assert.Equal("rowSaveLoad", FocusedRow);
-        Assert.Empty(_calls);
+        Assert.Empty(_host.Calls);
     }
 
     // 13 images, then every 5: docs/OPTIONS_AND_SAVE_STUDY.md, 1.4.
@@ -261,12 +211,12 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
         FinishEntrance();
         var changes = new List<double>();
         string row = FocusedRow;
-        double start = _time.TotalSeconds;
+        double start = _host.Time.TotalSeconds;
         for (int i = 0; i < 400; i++)
         {
             Step(0.001, Keys.Down);
             if (FocusedRow != row)
-                changes.Add(_time.TotalSeconds - start);
+                changes.Add(_host.Time.TotalSeconds - start);
             row = FocusedRow;
         }
 
@@ -287,7 +237,7 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
         }
 
         FinishEntrance();
-        Assert.Empty(_calls);
+        Assert.Empty(_host.Calls);
         Assert.Equal("rowMusic", FocusedRow);
     }
 
@@ -309,13 +259,75 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
             Assert.Equal(160 + x, Element(value).LayoutBounds.X);
     }
 
+    // The values whose text is shown, one a row.
+    private string[] Chosen => OptionsScreenUiWriter.Rows.SelectMany(row => row.Values)
+        .Where(value => Element(OptionsScreenUiWriter.ChoiceElement(value)).Visibility == Visibility.Visible).ToArray();
+
     [Fact]
     public void The_chosen_values_are_the_defaults_of_the_game()
     {
-        string[] shown = OptionsScreenUiWriter.Rows.SelectMany(row => row.Values)
-            .Where(value => Element(OptionsScreenUiWriter.ChoiceElement(value)).Visibility == Visibility.Visible).ToArray();
+        Assert.Equal(new[] { "stereo", "normal", "player1", "save" }, Chosen);
+    }
 
-        Assert.Equal(new[] { "stereo", "normal", "player1", "save" }, shown);
+    [Fact]
+    public void Left_and_right_change_the_value_of_the_row_in_a_loop_and_at_once()
+    {
+        FinishEntrance();
+        Press(Keys.Down);
+        Assert.Equal("rowDifficulty", FocusedRow);
+
+        var seen = new List<string>();
+        foreach (Keys key in new[] { Keys.Right, Keys.Right, Keys.Right, Keys.Left })
+        {
+            Press(key);
+            Assert.Equal(_host.Settings.GetValue("game.difficulty"), Chosen[1]);
+            seen.Add(Chosen[1]);
+        }
+
+        Assert.Equal(new[] { "super", "potara", "normal", "potara" }, seen);
+        Assert.Equal("rowDifficulty", FocusedRow);
+
+        Press(Keys.Up);
+        Press(Keys.Right);
+        Assert.Equal("mono", _host.Settings.GetValue("audio.output"));
+        Assert.Equal(new[] { "mono", "potara", "player1", "save" }, Chosen);
+        Assert.False(File.Exists(_host.SettingsFile));
+        Assert.Empty(_host.Calls);
+    }
+
+    [Fact]
+    public void The_second_player_needs_the_second_gamepad()
+    {
+        FinishEntrance();
+        Press(Keys.Down);
+        Press(Keys.Down);
+        Press(Keys.Right);
+        Assert.Equal("player1", Chosen[2]);
+
+        _host.GamePads.Add(2);
+        Press(Keys.Right);
+        Assert.Equal("player2", Chosen[2]);
+    }
+
+    [Fact]
+    public void Leaving_keeps_the_values_the_row_and_the_choices_and_writes_nothing()
+    {
+        FinishEntrance();
+        Press(Keys.Down);
+        Press(Keys.Right);
+        Press(Keys.Down);
+        Press(Keys.Down);
+        Press(Keys.Right);
+        Press(Keys.Escape);
+        for (int i = 0; i < 40; i++)
+            Step(GameFrame);
+        Assert.Equal(new[] { "open:Title", "close" }, _host.Calls);
+        Assert.False(File.Exists(_host.SettingsFile));
+
+        (_screen, _window) = Open();
+        FinishEntrance();
+        Assert.Equal("rowSaveLoad", FocusedRow);
+        Assert.Equal(new[] { "stereo", "super", "player1", "load" }, Chosen);
     }
 
     [Fact]
@@ -325,8 +337,8 @@ public sealed class OptionsScreenUiWriterTests : IDisposable
             .ToLookup(info => (string)info["name"]!, info => (string)info["file_name"]!);
         List<MGImage> images = _window.TraverseVisualTree<MGImage>().ToList();
 
-        // The background, the title, two images a label, a box and a text a value.
-        Assert.Equal(2 + 4 * 2 + 9 * 2, images.Count);
+        // The background, the title, two images a label, a box and a text a value, and the two messages.
+        Assert.Equal(2 + 4 * 2 + 9 * 2 + 2, images.Count);
         Assert.All(images, image => Assert.EndsWith(".sprite", Assert.Single(catalog[image.SourceName])));
     }
 
