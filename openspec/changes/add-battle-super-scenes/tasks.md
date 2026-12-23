@@ -68,7 +68,9 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
 
 ## 3. Première scène complète : CH_01
 
-- [ ] ⏳ 3.1 Écrire `SuperSceneSelector` et `SuperSceneOutcome`. Validation : tests du tour de rôle, du personnage 36, des dégâts, du coup fatal, du ki et des places.
+- [x] ✅ 3.1 Écrire `SuperSceneSelector` et `SuperSceneOutcome`. Validation : tests du tour de rôle, du personnage 36, des dégâts, du coup fatal, du ki et des places.
+  - Fait le 2026-12-23. `DbzLegendsGame.Tests` : 119 réussis sur 119.
+  - `BattleConfiguration.Create` refuse deux fois le même personnage : les scènes 52 et 53, qui demandent plusieurs personnages 36, ne peuvent donc pas être tirées aujourd'hui. La règle est gardée telle que la spec la décrit.
 - [ ] ⏳ 3.2 Écrire les modèles et les planches de `CH_01`, avec leurs modes de transparence. Validation : test de conversion ; modèles et textures ouverts dans l'éditeur.
 - [ ] ⚠️ 3.3 Écrire la cinématique, la caméra et les effets de `CH_01`. Validation : validateur du moteur sans message ; test des assets cités ; scène vue dans l'éditeur.
   - Attend `add-cutscene-sprite-animations`, `add-cutscene-transform-tracks` et `add-effect-mesh-uv-tracks` dans le moteur. Aucun n'existe encore.
