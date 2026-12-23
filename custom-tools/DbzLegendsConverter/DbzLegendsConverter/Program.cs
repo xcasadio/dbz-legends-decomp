@@ -28,6 +28,9 @@ public static class Program
 
         TitleScreenSource titleScreen;
         TitleExeConstants titleConstants;
+        BootExeConstants defaults;
+        OptionsScreenSource options;
+        MenuMusicSource menuMusic;
         VsExeConstants battleConstants;
         BattleFlightSource flight;
         IReadOnlyList<BattleArenaSource> arenas;
@@ -41,6 +44,13 @@ public static class Program
             // checked here so that nothing is written on refusal.
             TitleScreenTimeline.From(titleConstants);
             TitleScreenUiWriter.StartButton(titleConstants);
+
+            defaults = BootExeConstants.Read(inputs.BootExePath);
+            options = OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath));
+            // Checked here too: both executables together give the rows of the button screens.
+            GameInputWriter.ReadRows(options.Constants, defaults);
+            menuMusic = MenuMusicSource.Read(inputs.MenuMusicPath);
+
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
             flight = BattleFlightSource.Read(inputs);
             inputs.Require(battleConstants.FighterFiles);
@@ -65,8 +75,11 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count} battle constants checked, {flight.Constants.Fighters.Count} fighter speeds read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {BattleSoundConstants.Table.Count} battle sound constants checked; {sounds.Sounds.Count} sounds and {sounds.Music.Count} sequences read.");
+        Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
+        Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count} constants checked.");
+        Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
-        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, arenas, fighters, battleConstants, flight, sounds);
+        string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, arenas, fighters, battleConstants, flight, sounds);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

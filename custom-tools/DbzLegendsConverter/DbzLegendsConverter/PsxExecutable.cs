@@ -11,7 +11,7 @@ namespace DbzLegendsConverter;
 /// <param name="Disassembly">The instruction as disassembled, for the error message and the doc.</param>
 public sealed record ExeConstant(string Name, uint Address, ushort Instruction, string Disassembly)
 {
-    /// <summary>addiu, slti and sltiu sign-extend their immediate; andi and ori zero-extend it.</summary>
+    /// <summary>addiu, slti and sltiu sign-extend their immediate; andi and ori zero-extend it, and lui takes it as it is.</summary>
     public bool IsSigned
     {
         get
@@ -20,8 +20,8 @@ public sealed record ExeConstant(string Name, uint Address, ushort Instruction, 
             return opcode switch
             {
                 0x09 or 0x0A or 0x0B => true,
-                0x0C or 0x0D => false,
-                _ => throw new InvalidOperationException($"Constant '{Name}': opcode 0x{opcode:X2} is not addiu, slti, sltiu, andi or ori."),
+                0x0C or 0x0D or 0x0F => false,
+                _ => throw new InvalidOperationException($"Constant '{Name}': opcode 0x{opcode:X2} is not addiu, slti, sltiu, andi, ori or lui."),
             };
         }
     }
@@ -59,9 +59,12 @@ public sealed class PsxExecutable
     }
 
     /// <exception cref="InvalidDataException">The file is not a PS-X EXE.</exception>
-    public static PsxExecutable Open(string path)
+    public static PsxExecutable Open(string path) => FromBytes(File.ReadAllBytes(path), path);
+
+    /// <param name="path">What error messages call the file.</param>
+    /// <exception cref="InvalidDataException">The bytes are not a PS-X EXE.</exception>
+    public static PsxExecutable FromBytes(byte[] file, string path)
     {
-        byte[] file = File.ReadAllBytes(path);
         if (file.Length < HeaderSize || !file.AsSpan(0, Magic.Length).SequenceEqual(Magic))
             throw new InvalidDataException($"'{path}' is not a PS-X EXE file.");
 

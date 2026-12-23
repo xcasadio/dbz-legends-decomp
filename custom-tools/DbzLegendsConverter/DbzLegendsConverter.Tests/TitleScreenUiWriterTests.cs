@@ -42,9 +42,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
 
     public TitleScreenUiWriterTests()
     {
-        _projectFile = ProjectWriter.Write(_output, TitleScreenSource.Read(GameData.File(ConverterInputs.TitleB)), _constants,
-            [], [], VsExeConstants.Read(GameData.File(ConverterInputs.VsExe)),
-            new BattleFlightSource(BattleFlightConstants.Read(GameData.File(ConverterInputs.VsExe)), []));
+        _projectFile = TestProject.WriteMenus(_output);
         _timeline = TitleScreenTimeline.From(_constants);
         (_desktop, _runtime) = HeadlessUiTestHarness.NewDesktop(_constants.DisplayWidth, _constants.DisplayHeight);
     }
@@ -78,7 +76,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         _navigation = new UINavigationInput(_desktop, mapping);
         var context = new UIScreenActionContext
         {
-            ScreenExists = _ => false,
+            ScreenExists = name => name == OptionsScreenUiWriter.ScreenName,
             WorldExists = _ => false,
             AcquireSound = name => throw new InvalidOperationException($"The title screen plays no sound, but asks for '{name}'."),
             IsTopScreen = _ => true,
@@ -157,7 +155,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
             new[] { "FadeScreen", "Animate", "Animate", "Animate", "Animate", "WaitAnimations", "PlayAnimation" },
             ActionTypes(asset, asset.OnOpenCommand));
         Assert.Equal(
-            new[] { "Animate", "FadeScreen", "WaitFade", "CloseScreen" },
+            new[] { "Animate", "FadeScreen", "WaitFade", "OpenScreen", "CloseScreen" },
             ActionTypes(asset, TitleScreenUiWriter.ExitCommandName));
         Assert.Equal(TitleScreenUiWriter.ExitCommandName, asset.UIAnimations.Single().CompletedCommand);
     }
@@ -223,7 +221,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         double idleEnd = EntranceEnd + _timeline.Seconds(_constants.IdleLimitFrames);
         double fadeOut = _timeline.Seconds(_timeline.FadeOutFrames);
         AdvanceTo(screen, idleEnd + fadeOut + 1);
-        Assert.Equal(new[] { "fade in", "fade out", "close" }, _calls.Select(call => call.Call));
+        Assert.Equal(new[] { "fade in", "fade out", "open:Options", "close" }, _calls.Select(call => call.Call));
         Assert.InRange(_calls[1].Time, idleEnd - Tolerance, idleEnd + Tolerance);
         Assert.InRange(_calls[2].Time, idleEnd + fadeOut - Tolerance, idleEnd + fadeOut + Tolerance);
     }
@@ -246,7 +244,7 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         }
 
         AdvanceTo(screen, _time + 25);
-        Assert.Equal(new[] { "fade in", "fade out", "close" }, _calls.Select(call => call.Call));
+        Assert.Equal(new[] { "fade in", "fade out", "open:Options", "close" }, _calls.Select(call => call.Call));
         Assert.InRange(_calls[1].Time, pressed - Tolerance, pressed + Tolerance);
         Assert.InRange(_calls[2].Time, closing - Tolerance, closing + Tolerance);
     }
@@ -367,7 +365,8 @@ public sealed class TitleScreenUiWriterTests : IDisposable
     public void No_cutscene_is_written()
     {
         Assert.Empty(Directory.EnumerateFiles(_output, "*.cutscene", SearchOption.AllDirectories));
-        Assert.Single(Directory.EnumerateFiles(_output, "*.buttonsMapping", SearchOption.AllDirectories));
+        Assert.Equal(new[] { GameInputWriter.RelativePath, TitleScreenUiWriter.InputMappingName + ".buttonsMapping" },
+            Directory.GetFiles(_output, "*.buttonsMapping", SearchOption.AllDirectories).Select(Path.GetFileName).Order());
     }
 
     [Fact]

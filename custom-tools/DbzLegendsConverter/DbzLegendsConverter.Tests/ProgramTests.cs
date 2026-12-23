@@ -26,11 +26,7 @@ public class ProgramTests : IDisposable
         exe[0x28F0] = 0x07;
         File.WriteAllBytes(Path.Combine(input, ConverterInputs.TitleExe), exe);
 
-        string output = Path.Combine(_root, "project");
-        int exitCode = Program.Main(new[] { input, output });
-
-        Assert.Equal(Program.ExitInvalidInput, exitCode);
-        Assert.False(Directory.Exists(output));
+        AssertRefused(input);
     }
 
     [Fact]
@@ -45,10 +41,48 @@ public class ProgramTests : IDisposable
         exe[0x2961] = 0x04;
         File.WriteAllBytes(Path.Combine(input, ConverterInputs.TitleExe), exe);
 
-        string output = Path.Combine(_root, "project");
-        int exitCode = Program.Main(new[] { input, output });
+        AssertRefused(input);
+    }
 
-        Assert.Equal(Program.ExitInvalidInput, exitCode);
+    // The instruction check only sees the upper half of an instruction and no table, so each of these passes it.
+    [Theory]
+    [InlineData("SELECT.EXE", 0x8002C6C4, 0x1001)] // the size the gamepad grows to
+    [InlineData("SELECT.EXE", 0x8002C750, 0)]      // a step of the button screen
+    [InlineData("SELECT.EXE", 0x8002C6DC, 0)]      // the step of the gamepad
+    [InlineData("SELECT.EXE", 0x8002062C, 0x20)]   // a row for a button that does not exist
+    [InlineData("SELECT.EXE", 0x8002062C, 0x07)]   // two rows for one button
+    [InlineData("SELECT.EXE", 0x800343A4, 0x04)]   // two actions with one mask
+    [InlineData("SELECT.EXE", 0x8002826C, 0x5000)] // the box behind the messages
+    [InlineData("SLPS_003.55", 0x8002166C, 0x21)]  // a mask that is no button
+    public void An_executable_with_impossible_values_is_refused_before_anything_is_written(string executable, uint address, int value)
+    {
+        string input = CopyInputs();
+        string path = Path.Combine(input, executable);
+        byte[] exe = File.ReadAllBytes(path);
+        int offset = (int)(address - BitConverter.ToUInt32(exe, 0x18)) + 0x800;
+        BitConverter.GetBytes((ushort)value).CopyTo(exe, offset);
+        File.WriteAllBytes(path, exe);
+
+        AssertRefused(input);
+    }
+
+    public static TheoryData<string> MenuFiles => new(ConverterInputs.UsagiB, ConverterInputs.SelectExe, ConverterInputs.BootExe);
+
+    [Theory]
+    [MemberData(nameof(MenuFiles))]
+    public void A_missing_menu_file_is_named_and_nothing_is_written(string missing)
+        => A_missing_arena_file_is_named_and_nothing_is_written(missing);
+
+    [Fact]
+    public void A_missing_music_track_is_named_and_nothing_is_written()
+    {
+        string input = CopyInputs();
+        File.Delete(ConverterInputs.FindMenuMusic(input));
+
+        (int exitCode, string error, string output) = Convert(input);
+
+        Assert.Equal(Program.ExitMissingInput, exitCode);
+        Assert.Contains(ConverterInputs.MenuMusicSuffix, error);
         Assert.False(Directory.Exists(output));
     }
 
@@ -163,7 +197,7 @@ public class ProgramTests : IDisposable
     {
         string input = Path.Combine(_root, "data");
         IEnumerable<string> fighters = VsExeConstants.Read(GameData.File(ConverterInputs.VsExe)).FighterFiles.Distinct();
-        foreach (string file in (string[])[ConverterInputs.TitleExe, ConverterInputs.TitleB, ConverterInputs.EffectPicture, .. ArenaInputs, .. fighters])
+        foreach (string file in ConverterInputs.RequiredFiles.Except(BattleSoundSource.RequiredFiles).Concat(fighters))
         {
             string target = Path.Combine(input, file);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -178,7 +212,25 @@ public class ProgramTests : IDisposable
             File.WriteAllBytes(target, []);
         }
 
+        // Only the header of the music is read: a tenth of a second of silence is enough.
+        string music = Path.Combine(input, ConverterInputs.TracksDirectory, "disc" + ConverterInputs.MenuMusicSuffix);
+        Directory.CreateDirectory(Path.GetDirectoryName(music)!);
+        WavFile.Write(music, new short[8820], channelCount: 2, sampleRate: 44100);
+
         return input;
+    }
+
+    /// <summary>
+    /// The conversion is refused, and not for the empty sound files of the copy, which it reads last: they would refuse
+    /// inputs that are accepted by mistake.
+    /// </summary>
+    private void AssertRefused(string input)
+    {
+        (int exitCode, string error, string output) = Convert(input);
+
+        Assert.Equal(Program.ExitInvalidInput, exitCode);
+        Assert.DoesNotContain(BattleSoundSource.CueFile, error);
+        Assert.False(Directory.Exists(output));
     }
 
     private (int ExitCode, string Error, string Output) Convert(string input)

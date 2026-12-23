@@ -19,6 +19,7 @@ public static class ProjectWriter
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
+        OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
         BattleFlightSource flight, BattleSoundSource? sounds = null)
     {
@@ -31,7 +32,14 @@ public static class ProjectWriter
         try
         {
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
-            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants);
+            TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, OptionsScreenUiWriter.ScreenName, options.Motion);
+            OptionsAssetWriter.Write(options);
+            OptionsScreenUiWriter.Write(options, TitleScreenUiWriter.ScreenName);
+            OptionsMessages.WriteScreens(options);
+            ButtonScreenUiWriter.Write(options, defaults);
+            MenuMusicWriter.Write(menuMusic);
+            GameInputWriter.Write(options.Constants, defaults);
+            PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
             BattleArenaWriter.Write(arenas, battleConstants);
             FighterWriter.Write(fighters, battleConstants);
@@ -51,6 +59,10 @@ public static class ProjectWriter
                 FirstWorldLoaded = WorldRelativePath,
                 FirstScreenName = TitleScreenUiWriter.ScreenName,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,
+                // Both players choose in the menus (author, 2026-12-23).
+                UIGamePads = UIGamePadSelection.Of(PlayerIndex.One, PlayerIndex.Two),
+                PlayerInputMapping = GameInputWriter.AssetName,
+                UserSettings = PlayerSettingsWriter.AssetName,
                 AllowUserResizing = true,
                 IsFixedTimeStep = false,
                 IsMouseVisible = true,

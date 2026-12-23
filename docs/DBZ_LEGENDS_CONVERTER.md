@@ -1,7 +1,8 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, the 8 battle arenas, the sprites and idle animations of the fighters, and the
-battle sounds; the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
+Status: Partial (the animated title screen, the options screen, the two button screens, the settings of the player, the menu
+music, the 8 battle arenas, the sprites and idle animations of the fighters, and the battle sounds; the author's checks are
+open in `openspec/changes/add-casaengine-project-converter`, `openspec/changes/add-options-menu-and-saves`,
 `openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the fighters are not
 placed in a world yet, see `openspec/changes/add-fighter-sprite-conversion`).
 
@@ -20,14 +21,15 @@ For example `DbzLegendsConverter data projects/DbzLegends` writes `projects/DbzL
 CasaEngine.Editor opens.
 
 Exit codes: 0 done, 1 usage, 2 missing input file (named in the message, nothing written), 4 input file with an
-unexpected layout, title constants that do not make whole states, battle sizes that cannot be used, or an idle state that is
-not the expected one (nothing written).
+unexpected layout, or constants the converter cannot use: title states that are not whole, a step of 0, a button that does
+not exist, battle sizes that cannot be used, an idle state that is not the expected one (nothing written).
 
 ## Code
 
-- `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `VS.EXE`,
-  `STG/STG1TX.B` to `STG/STG8TX.B`, `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and
-  `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`, `CR.B` and `BGM.B`).
+- `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
+  `SUB/USAGI.B`, the one file of `tracks/` that ends with ` (1).wav`, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
+  `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
+  `CR.B` and `BGM.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
   every sprite inside a decoded image.
@@ -45,6 +47,23 @@ not the expected one (nothing written).
   checked instruction by instruction.
 - `DbzLegendsConverter/PsxExecutable.cs` — reads values by address in a PSX executable and refuses it when an
   instruction is not the expected one. Shared by the `*ExeConstants` classes.
+- `DbzLegendsConverter/SelectExeConstants.cs`, `BootExeConstants.cs` — the options menu's places, sizes and tables, and
+  the default options, with the same instruction check (`PsxExecutable.cs`).
+- `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
+  screens.
+- `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
+  Yuji Boku drawn over a label of the game. The license of the font is written to `Licenses/` of the project.
+- `DbzLegendsConverter/PlayerSettingsWriter.cs` — the settings of the player (`player-settings.userSettings`): the audio
+  output, the difficulty and the buttons of both players, with the defaults of `SLPS_003.55`.
+- `DbzLegendsConverter/GameInputWriter.cs` — the actions of the fight and their default buttons
+  (`game-input.buttonsMapping`).
+- `DbzLegendsConverter/OptionsMessages.cs` — the messages of the save and of the load.
+- `DbzLegendsConverter/ButtonScreenMotion.cs`, `ButtonScreenUiWriter.cs` — how the button screen comes and goes, and the
+  two button screens.
+- `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
+  seconds.
+- `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
+- `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
 - `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
@@ -54,7 +73,7 @@ not the expected one (nothing written).
 - `DbzLegendsConverter/ShortSound.cs`, `PsxPitch.cs`, `AdsrEnvelope.cs` — a sound effect or a voice: rate, loudness, loop.
 - `DbzLegendsConverter/SequenceRenderer.cs` — plays a sequence ahead of time into a stereo sound.
 - `DbzLegendsConverter/BattleSoundWriter.cs`, `WavFile.cs` — the `.wav` files, the `.sound` assets and their catalog entries.
-- `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids, so two runs give the same ids.
+- `DbzLegendsConverter/Ids.cs` — name-based UUID v5 ids for the assets whose type takes one (see "Limits").
 
 ## Title screen images and sprites
 
@@ -72,6 +91,84 @@ not the expected one (nothing written).
   `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). The 128
   is read from `TITLE.EXE` (`LocalOriginBias`, see "Title screen constants"). An
   MGUI `Image` does not apply this origin: `TitleScreenLayout` computes the top-left corner instead.
+
+## Options images and sprites
+
+- Images, decoded from `SUB/USAGI.B` by the shared `UsagiBLoader`: `options-background-sheet` (320x240), `menu-sheet`
+  (256x240, the page of the mode menu), `options-sheet`
+  (256x256), `options-messages` (256x128) and `options-gamepad` (128x80).
+- Sprites (51): the background, the band and the logo of the mode menu (`menu-band`, `menu-logo`), the title, the labels (`options-label-*`), the values (`options-value-*`), the values
+  once chosen (`options-choice-*`), the button screen (`buttons-*`, `button-action-*`) and the messages (`message-*`).
+  `OptionsSprite.Position` is the place of each one on the 320x240 screen once the entrance is over.
+- A sprite here is its whole width by height. The console does not draw the last column and row of `menu-logo` and
+  `buttons-gamepad`, which it leaves scaled; they are kept, because they belong to the picture (the end of the outline of
+  the Z) or are empty.
+- An image never has the name of a sprite: a UI screen names its images by their catalog name.
+
+## Options screen
+
+`Screens/options.uiscreen` with `Screens/options.xaml`. The exit of the title screen opens it, on Start or at the idle
+limit, and Cancel goes back to the title: a temporary link, held by one `open_screen` action on each side.
+
+- The band and the logo of the mode menu stay in place during the entrance and the exit: BuildOptionsScreen @ 0x8002B2DC
+  leaves them alone.
+- The four rows are `Button`s that show only images: the label dimmed to half, and the same label at its normal colour as
+  the `focus_markers` marker. Up and down move in a loop.
+- Every value has a box (`stereoValue`) and a text for when it is chosen (`stereoChoice`). One `selectors` entry
+  a row shows the text of the chosen value; left and right change it, in a loop.
+- 音楽 and 難易度 change the settings of the player (below) at once. 1P/2P and セーブ/ロード are states of the screen, kept
+  until the game closes; 2P needs a second gamepad. Confirming 操作設定 opens the button
+  screen of the player.
+- `Open` and `Leave` are `animate` actions, one game image a vertical blank (59.826 Hz), 32 images each. A test compares
+  every image with the positions of the game.
+- The last two labels jump to the top of the screen when they leave, and hardly move: the executable has the steps 1.44 and
+  1.76 there (0x8002BEFC, 0x8002BF50), where 14.4 and 17.6 would raise them from their place. It is kept as it is.
+- The game also moves the captions of its mode menu during these animations. They belong to that menu and are not here.
+- `ui-input.buttonsMapping`: Circle confirms (`B` of a gamepad), Cross cancels (`A`), and a held direction repeats after 13
+  images, then every 5 (217 ms and 84 ms).
+
+## Button screens
+
+`Screens/button_config_1p` and `button_config_2p` (`.uiscreen` and `.xaml`), one a player because a screen takes no
+parameter. Both are written by the same code and open over the options.
+
+- 11 rows, one a button, are the `input_binding_rows` of the engine on the setting `input.player1` or `input.player2`.
+  Confirming a row takes it, confirming another exchanges their actions, and Cancel releases a taken row. A change counts at
+  once; only セーブ writes it.
+- The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
+- Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
+  own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
+  none.
+- The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
+  @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
+- What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
+  focused row stays blue and that of the taken row is yellow, the reverse of the game; both rows of an exchange slide to
+  the left; every UI gamepad acts, not only that of the player; the gamepad ends at its size (4168/4096 in the game), turns
+  from the start of the entrance, and the caption and the lines show as soon as everything is in place, and the title, the
+  labels and the rows start with the header. The game is half an image to two images late there, from the order of its code.
+
+## Player settings and messages
+
+`player-settings.userSettings` declares `audio.output` (`stereo`, `mono`), `game.difficulty` (`normal`, `super`,
+`potara`), `input.player1` and `input.player2` (the 11 actions of the button screens), with the defaults `SLPS_003.55` writes at boot. The engine reads the file of the player when the game starts,
+`%LOCALAPPDATA%/<ProjectName>/UserSettings/settings.json`; a missing or damaged one leaves the defaults.
+`audio.output` drives the output of the engine (`engine_target`): `mono` sends the same mix to both channels.
+
+- Confirming セーブ shows セーブ中 for 0.5 s, then writes the file. Confirming ロード shows ロード中 for 0.25 s, then reads it
+  again. Both messages are layers of `options.xaml`.
+- `options-no-file`, `options-save-failed` and `options-load-failed` (`.uiscreen` and `.xaml`) are modal screens over the
+  options, closed by Cancel only. A load that fails changes no value.
+- Behind a message the screen is darkened by half, the rate of the semi-transparent box of the game (0x8002826C).
+- The engine gives a screen its focus on its third frame: a direction pressed in the first two frames of a message still
+  moves the row below it.
+
+Gamepads one and two both drive the menus (`UIGamePads` of the project file).
+
+## Menu music
+
+`Audio/menu-music.wav` is an unchanged copy of track 3 of the disc (`docs/OPTIONS_AND_SAVE_STUDY.md`, 1.6), and
+`Audio/menu-music.sound` streams it in a loop, from its start, on the `Music` bus. A file that is not 44.1 kHz, 16 bit,
+stereo is refused (exit code 4). Nothing plays it yet: it is for the menu that chooses the mode.
 
 ## Title screen layout
 
@@ -137,10 +234,10 @@ the `.uiscreen`, every duration in seconds (frames / `TitleExeConstants.FramesPe
 - `Blink`, state 3: 25 rounds of 8 frames hidden and 8 shown on the element `pressStartBlink`, then the one-frame tail:
   the 0x191-frame idle limit. Its end runs `Exit`.
 - `Exit`, state 4: `pressStart`, the parent of the blinking element, goes to opacity 0 at once; then `fade_screen` to
-  black, 16 frames, `wait_fade` and `close_screen`, which cancels the blink.
+  black, 16 frames, `wait_fade`, `open_screen` of the options screen and `close_screen`, which cancels the blink.
 - `ui-input.buttonsMapping`, the project's `UIInputMapping`: `start` = game pad one Start, or Enter on the keyboard (a
   choice of the converter), runs `Exit`. It also binds the six navigation actions the engine requires (`Submit`,
-  `Cancel`, four directions) to MGUI's default inputs; nothing on the title screen uses them.
+  `Cancel`, four directions), which the options screen uses; nothing on the title screen does.
 
 Each half of a blink round sets its opacity when it begins, not when it ends: MGUI (`UISequenceAnimation`) does not start
 a child placed at the very end of an iteration that repeats.
@@ -255,10 +352,13 @@ level but more treble than the game: the console dulls a sound of 11025 Hz by 3 
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
+- Nothing uses the difficulty or the buttons of the players yet.
+- The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
   2026-12-22: no CasaEngine change).
 
 - The ids of the arena materials, models, worlds and cutscene also change from run to run, for the same reason.
 - `Texture` has no constructor taking its own id, so each run gives the textures new ids, and the sprites that
-  name them change too. The PNGs are byte-identical from run to run.
+  name them change too. `SoundAsset`, the UI screens, the player settings and the two button mappings
+  have the same limit. The PNGs are byte-identical from run to run.

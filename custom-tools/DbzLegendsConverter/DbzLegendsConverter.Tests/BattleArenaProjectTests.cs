@@ -31,7 +31,9 @@ public sealed class ConvertedProject : IDisposable
         Arenas = BattleArenaSource.ReadAll(inputs);
         Fighters = FighterSource.ReadAll(inputs, Constants);
         Flight = BattleFlightSource.Read(inputs);
-        ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath), Arenas, Fighters, Constants, Flight);
+        ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
+            OptionsScreenSource.Read(inputs.UsagiBPath, SelectExeConstants.Read(inputs.SelectExePath)), BootExeConstants.Read(inputs.BootExePath),
+            MenuMusicSource.Read(inputs.MenuMusicPath), Arenas, Fighters, Constants, Flight);
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }
