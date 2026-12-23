@@ -1,0 +1,117 @@
+# Tasks
+
+## Règle moteur moderne
+
+Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
+
+Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce fichier. L'icône donne le statut : ⏳ Todo, 🚧 In progress, 🧪 Needs testing, ✅ Done (case cochée), ⚠️ Blocked (raison écrite sous la tâche).
+
+**Le code attend le feu vert du coordinateur.** Ensuite, les groupes 1 à 3 peuvent commencer tout de suite. Les groupes 4 à 6 attendent le moteur ou une autre partie.
+
+Commandes :
+
+- `dotnet build custom-tools/DbzLegendsConverter/DbzLegendsConverter.slnx -m:4`
+- `dotnet build custom-tools/DbzLegendsAnalyser/DbzLegendsAnalyser.slnx -m:4`
+- `dotnet test` sur `DbzLegendsConverter.Tests`, `PsxFormats.Tests` et `DbzLegendsGame.Tests`, filtré sur les classes touchées, puis en entier au groupe 7
+
+« Trois cadences » veut dire 30, 60 et 144 mises à jour par seconde.
+
+## 1. Preuves
+
+- [x] ✅ 1.1 Relire dans Ghidra, en lecture seule, ce que les specs citent d'après la transcription seule : 0x8005CBE0, 0x800596E4, 0x80058120, 0x80058338, 0x8005C048, 0x8005C6E4, 0x8005CF78, 0x800578E0, 0x8005EE5C et les éclairs de 0x80042054. Validation : tableau « adresse, attendu, trouvé » sous cette tâche ; un écart corrige la spec dans le même commit.
+
+  Relecture du 2026-12-23, dans Ghidra et par désassemblage de `VS.EXE` :
+
+  | Adresse | Attendu | Trouvé |
+  |---|---|---|
+  | 0x8005CBE0 | équipes serrées ; tête n = personnage n | confirmé : la tête du personnage n est à (n − 1) × 0x1000 de `FACE.B`. Les cinq blocs d'`OV_CHR_A.B` (+0x300, +0x2300, +0x4600, +0x6400 et les palettes) ont les tailles utilisées par l'analyseur |
+  | 0x800596E4 | cible = même place ; sinon premier présent (PROBABLE) | place vide : première place adverse, toujours occupée car les équipes sont serrées. **Passe à CERTAIN** |
+  | 0x80058120 | santé 20 puis 1 par pas ; ki direct ; panneaux en 8 et 4 pas | confirmé. **Deux ajouts** : une santé à 0 vide la barre aussitôt ; après une baisse, la barre attend 30 pas avant de remonter |
+  | 0x80058338 | compteur à partir de 2, retournement en 8 pas | confirmé ; le contenu change au 4e pas |
+  | 0x8005C048 | bandeau 8, 64, 8 pas ; places 0 à 6 contre l'IA | confirmé ; il sort plus tôt si une super attaque ou START arrive |
+  | 0x8005C6E4 | limite des couleurs, défilement de 1 à 8 pixels, sortie de 8 pixels par pas | confirmé. **Précision** : pleine, la jauge clignote en entier, une fois par pas |
+  | 0x8005CF78 | gagnant de la jauge = combattant actif de l'équipe favorisée | confirmé : équipe 1 si la valeur est 30000, sinon équipe 2 |
+  | 0x800578E0 | résultat 3, 4 ou 5 | confirmé : équipe 1 → 3 (modes 0 et 1) ou 5 ; équipe 2 → 4 (mode 0) ou 5 |
+  | 0x8005EE5C, 0x8005E1EC | volumes 82 et 54 ; durée en 3e argument (PROBABLE) | volumes confirmés. L'argument est le nombre de mises à jour d'une rampe linéaire : 16 au lancement, 40 jusqu'à 0 au départ d'une super attaque. **Passe à CERTAIN**, sauf la durée d'une mise à jour du son |
+  | 0x80042054, 0x800424B0 | éclair blanc du K.-O. | montée additive de 16 sur 255 par pas, de 2,51 à 3,01 s, jusqu'à 160 ; puis descente en trois pas environ |
+- [x] ✅ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : durée d'un K.-O., visage montré quand on frappe et quand on est touché, cible d'une super attaque. Validation : valeurs notées ici, captures hors de git.
+
+  Mesures du 2026-12-23, point 7 chargé, un relevé par pas du jeu. Un pas dure 3 images d'écran.
+
+  | Mesure | Méthode | Résultat |
+  |---|---|---|
+  | Durée d'un K.-O. | santé de la place 6 mise à 0 en combat | compteur à 64 au pas suivant, disparition 65 pas plus tard ; 195 images d'écran, soit 3,25 s avec le pas de détection |
+  | Sens des visages | 1100 pas d'IA contre IA ; 271 pas où la jauge monte | 263 fois sur 271, l'équipe qui gagne a les bits 0x200FF et l'autre les bits 0x7F00. Aucun cas inverse. **0x7F00 = touché (2e dessin), 0x200FF = attaque (3e dessin)** : CERTAIN |
+  | Cible d'une super attaque | jauge mise à 30000, cible de la place 0 mise à 7, place d'en face = 6 | la place 7 perd 500 de santé, la place 6 rien. **La cible est celle du combattant actif** : CERTAIN |
+  | Rampe de volume | volume lu à chaque pas | elle avance d'un cran par pas : 82 → 15 en 33 pas au départ d'une super attaque. **Après le dernier K.-O., 82 → 0 en 16 pas** |
+  | Affichage pendant une super attaque | capture au pas 25 | panneaux et jauge sont tous sortis de l'écran |
+- [x] ✅ 1.3 Corriger `docs/CASAENGINE_BATTLE_STUDY.md` : durée du K.-O., équipe aidée par le multiplicateur, boutons du joueur 2. Validation : relecture ; chaque correction cite son adresse. Fait : trois lignes corrigées, adresses 0x8005A7D8, 0x80055FE4 et 0x80057064.
+
+## 2. Lecteurs et données
+
+- [x] ✅ 2.1 Écrire `FaceLoader` dans `PsxFormats` et l'utiliser dans `FACE_B_View`. Validation : tests sur un fichier fabriqué, une taille fausse et le vrai disque (38 têtes, 3 dessins) ; build de l'analyseur.
+- [x] ✅ 2.2 Écrire `BattleHudImageLoader` dans `PsxFormats` et l'utiliser dans `OV_CHR_A_View`. Validation : tests des tailles de chaque bloc et d'un fichier tronqué ; build de l'analyseur.
+- [ ] ⏳ 2.3 Écrire `BattleRulesConstants` : valeurs des règles et de l'affichage, avec le contrôle des instructions. Validation : tests des valeurs du design et d'une instruction modifiée.
+- [ ] ⏳ 2.4 Écrire les types et schémas de données (`battle-rules`, `battle-hud-settings`, `default-battle`), et les documents du convertisseur. Validation : les documents générés se relisent ; durées en secondes contrôlées.
+- [ ] ⏳ 2.5 Écrire la planche des portraits et ses 114 sprites. Validation : tests du nombre, des tailles et du lien avec le numéro du personnage ; empreintes comparées à un décodeur écrit à part.
+- [ ] ⏳ 2.6 Écrire la planche de l'affichage et ses sprites, avec leurs palettes, et les deux dégradés de la jauge. Validation : tests des découpes et des couleurs bleue et rouge ; planche regardée ; conversion complète sans fichier dans git ; `docs/DBZ_LEGENDS_CONVERTER.md` à jour.
+
+## 3. Règles sans affichage
+
+- [x] ✅ 3.1 Écrire les types du contrat commun : `BattleConfiguration`, `BattleTeam`, `BattleResult`, `GameSession`, `SuperAttackRequested` et `SuperAttackFinished`. Aligner ce plan sur le contrat. Validation : tests d'une équipe vide, d'un doublon, de l'égalité et de la configuration par défaut.
+  - Fait : 89 tests de `DbzLegendsGame.Tests` passent. `dotnet test` reste bloqué au lancement de `testhost.exe` sur cette machine, dans toutes les sessions. Les tests sont donc lancés avec le lanceur officiel `xunit.runner.utility`, dans un seul processus.
+- [ ] ⏳ 3.2 Écrire `BattleRoster` : combattant actif, cibles, vaincus et remplacement. Validation : tests de chaque scénario de `battle-teams`, sauf les ordres.
+- [ ] ⏳ 3.3 Écrire `PowerBalance`. Validation : tests des scénarios de `power-balance` et des trois multiplicateurs, dans les deux sens.
+- [ ] ⏳ 3.4 Écrire `BattleFlow` : ouverture, combat, K.-O. et K.-O. simultanés. Validation : tests des durées et de deux K.-O. à 0,03 s et 0,08 s d'écart, aux trois cadences.
+- [ ] ⏳ 3.5 Ajouter à `BattleFlow` la super attaque, la victoire et le départage. Validation : tests de la jauge pleine pendant un K.-O., d'un K.-O. causé par la scène et des trois départages ; combat rejoué, identique aux trois cadences.
+- [ ] ⏳ 3.6 Écrire les modèles de vue : santé suivie, ordre des panneaux, visages, compteur, bandeau et jauge. Validation : tests des durées de `battle-hud` aux trois cadences ; aucune notification quand rien ne change.
+- [ ] ⏳ 3.7 Écrire le tirage et les niveaux de `BattleMusic`, sans la lecture. Validation : test des huit séquences et d'aucune autre, avec un hasard fixé.
+- [ ] ⏳ 3.8 Écrire l'ADR « Battle rules run in a gameplay mode and exchange events with the other systems », avec le skill `adr`. Prendre un numéro libre sur toutes les branches. Validation : index à jour, sources citées.
+
+## 4. Écrans
+
+- [ ] ⚠️ 4.1 Avancer le sous-module du moteur, si une autre partie ne l'a pas fait, et inscrire les schémas par le plugin. Validation : builds et tests ; écran titre, arènes et personnages comme avant.
+  - Attend les changements moteur de `add-battle-flight` (tâche 1.3) et `add-plugin-data-schema-registration`.
+- [ ] ⚠️ 4.2 Écrire l'écran du combat : panneaux et jauge centrale. Validation : chargement dans un test ; captures en 4:3 et 16:9 avec des données d'essai, comparées au jeu.
+  - Attend 4.1 et `add-bound-screen-design-scale`, à créer dans CasaEngine.
+- [ ] ⚠️ 4.3 Ajouter le compteur d'enchaînement, le bandeau et les animations des panneaux. Validation : captures aux instants 0, 0,20 et 0,40 s ; aucun travail de mise en page répété quand rien ne change.
+  - Attend 4.2.
+- [ ] ⚠️ 4.4 Écrire l'écran de pause. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
+  - Attend 4.2.
+
+## 5. Combat dans le monde
+
+- [ ] ⚠️ 5.1 Écrire `BattleGameplayMode` et le monde de combat : entrée des six combattants, ouverture et START. Validation : test dans un monde sans affichage ; places et cibles de départ ; monde ouvert avec la configuration par défaut.
+  - Attend 4.1 et la tâche 5.1 de `add-battle-flight`.
+- [ ] ⚠️ 5.2 Brancher les joueurs : possession, quatre actions de changement, caméra sur le combattant actif et sa cible. Validation : tests des deux joueurs et des trois sortes de combat, avec des entrées simulées.
+  - Attend 5.1 et la caméra de `add-battle-flight`.
+- [ ] ⚠️ 5.3 Ajouter la pause. Validation : tests de l'arrêt du temps, des sons et de la musique, de la reprise exacte et de `TimeScale` rendu à 1 en quittant le monde.
+  - Attend 4.4 et 5.1.
+- [ ] ⚠️ 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
+  - Attend 5.1.
+- [ ] ⚠️ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
+  - Attend 5.1.
+- [ ] ⚠️ 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
+  - Attend 5.1 et la fusion de `add-battle-sound-conversion`.
+
+## 6. Branchement des autres parties
+
+- [ ] ⚠️ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
+- [ ] ⚠️ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
+  - Attend `add-fighter-melee-combat`.
+- [ ] ⚠️ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
+  - Attend `add-fighter-ai` et 6.2.
+- [ ] ⚠️ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.
+  - Attend `add-vs-character-select`.
+
+## 7. Contrôles finaux
+
+- [ ] ⚠️ 7.1 Convertir le vrai disque et jouer un combat complet dans chacune des trois sortes. Validation : tous les tests ; captures comparées au jeu ; cadence et mémoire notées ici ; `openspec validate --all`.
+  - Attend les groupes 4 à 6.
+- [ ] ⚠️ 7.2 Relecture indépendante, puis correction de ce qui est confirmé. Validation : constats et suites notés ici.
+  - Attend 7.1.
+
+## Workflow follow-up
+
+- Essai par l'auteur : lisibilité des panneaux, changement de combattant et pause.
+- Archivage du changement après cet essai.

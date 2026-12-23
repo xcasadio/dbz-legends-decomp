@@ -196,10 +196,10 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
     }
 
     [Fact]
-    public void The_fighters_have_36_sheets_and_10_animations_of_5_views()
+    public void The_fighters_have_36_sheets_10_animations_of_5_views_and_one_shadow()
     {
         Assert.Equal(36 * 10 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
-        Assert.Equal(36, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
-        Assert.Equal(3060, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
+        Assert.Equal(36 + 1, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
+        Assert.Equal(3060 + 1, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
     }
 }

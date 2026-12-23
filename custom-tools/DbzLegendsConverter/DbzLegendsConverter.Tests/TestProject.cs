@@ -14,6 +14,6 @@ internal static class TestProject
         VsExeConstants constants = VsExeConstants.Read(inputs.VsExePath);
         return ProjectWriter.Write(output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect,
-            [], [], constants, new BattleFlightSource(BattleFlightConstants.Read(inputs.VsExePath), []), KiAttackSource.Read(inputs, constants));
+            [], [], null, constants, new BattleFlightSource(BattleFlightConstants.Read(inputs.VsExePath), []), KiAttackSource.Read(inputs, constants));
     }
 }

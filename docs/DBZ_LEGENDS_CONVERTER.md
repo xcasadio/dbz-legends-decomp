@@ -4,8 +4,8 @@ Status: Partial (the animated title screen, the mode select menu, the options sc
 of the player, the menu music, the 8 battle arenas, the sprites and idle animations of the fighters, and the battle sounds;
 the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
 `openspec/changes/add-options-menu-and-saves`, `openspec/changes/add-mode-select-menu`,
-`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the fighters are not
-placed in a world yet, see `openspec/changes/add-fighter-sprite-conversion`).
+`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the
+fighters, see `openspec/changes/add-fighter-sprite-conversion`).
 
 ## Summary
 
@@ -73,7 +73,7 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
-- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
+- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, animations, preview worlds and duel.
 - `DbzLegendsConverter/KiAttackConstants.cs`, `KiAttackSource.cs`, `KiAttackDataWriter.cs` — the ki blasts and the aura:
   the values of `VS.EXE` with their instruction check, everything that is read, and the two documents of the game.
 - `DbzLegendsConverter/BattleEffect.cs`, `BattleEffectSheet.cs`, `BattleEffectWriter.cs` — the battle effects: their
@@ -367,7 +367,22 @@ case: the names of the fighters are not known. See [ADR-0005](decisions/0005-fig
 - `<code>-view<v>-image<i>-group<g>.sprite`: 25 sprites, numbered as in the archive. The origin is the ground point under
   the fighter. In the air one picture moves up and down: several sprites share its pixels.
 - `<code>-idle-ground-view<v>.anim2d` and `<code>-idle-air-view<v>.anim2d`: the two idle animations, looping in 0.4012
-  second, with 2 and 4 pictures.
+  second, with 2 and 4 pictures. The animations of the flight states follow the same names.
+- `<code>-<animation>.directionalAnim2d`: the animation to give to a component. It has 8 directions: 5 drawn views and 3
+  mirrors, the front first, in the order of the table at 0x80082E24.
+- `<code>-preview.world`: the fighter on the ground and in the air, in arena 1, with a camera that turns around it. At its
+  distance a pixel of a fighter is a pixel of a picture of 240 lines. The places and the camera are choices.
+
+`Fighters/fighter-duel.world` shows `gkn` and `ghn` at rest in arena 4, at the places and with the framing of the start of a
+battle (read in `VS.EXE`); only the turn of the camera is a choice. Nobody moves: that is `add-battle-flight`.
+
+To see one of these worlds, open it in CasaEngine.Editor and press Play. To start on it with the launcher, use a copy of
+`DbzLegends.json`, next to it, whose `FirstWorldLoaded` is the world and whose `FirstScreenName` is empty.
+
+A fighter is an `AnimatedSpriteComponent` in the mode `FaceCamera`, at 1.1428 unit per pixel. Its forward is -Z. Its
+`depth_offset` keeps the ground from hiding what is drawn under its feet; it depends on the camera of the world
+(`FighterWorldWriter.DepthOffset`). The shadow (`Fighters/fighter-shadow.sprite`, from `CHR_DATA/EFF_AUTO.B`) is an entity of
+its own, flat on the ground.
 
 Durations: a picture stays for its delay + 1 steps, at 59.826 / 3 steps per second. Measured in PCSX-Redux on 2026-12-23:
 24 vertical blanks per loop, on the ground and in the air, in a calm scene. A busy fight is not measured.

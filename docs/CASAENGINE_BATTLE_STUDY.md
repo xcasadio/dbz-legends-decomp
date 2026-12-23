@@ -75,9 +75,9 @@ Corrections apportées à la liste de départ :
 | Santé | 0 à 1600 | SlotRecord +2 | CERTAIN |
 | Ki | 0 à 16000 | SlotRecord +4 | CERTAIN |
 | POWER BALANCE | −30000 à +30000, somme des apports de chaque équipe | 0x80055FE4 à 0x80056274 | CERTAIN |
-| Équipe en surnombre | Ses apports sont multipliés par 5/4, 8/4 ou 6/4 selon l'écart | 0x80055FE4 | CERTAIN |
+| Équipe la moins nombreuse | Ses apports sont multipliés par 5/4 à 1 contre 3, par 8/4 à 2 contre 3 et par 6/4 à 1 contre 2 | 0x80055FE4 à 0x80056274 | CERTAIN |
 | Jauge pleine | Lance la scène de super attaque, puis revient à 0 | 0x800563F8 et 0x800565FC | CERTAIN |
-| K.-O. | Santé à 0, disparition en 128 pas (environ 6,4 s) | `EnterFighterKoState` 0x800507D0 ; 0x80056C64 | CERTAIN |
+| K.-O. | Santé à 0, disparition en 64 pas (environ 3,2 s) ; mesuré en jeu. La valeur 128 ne sert que si le combat n'est pas lancé | `EnterFighterKoState` 0x800507D0 ; 0x8005A7D8 et 0x8005A7DC ; 0x80056C64 | CERTAIN |
 | Fin du combat | Une équipe entièrement éliminée | `RunBattleRound` | CERTAIN |
 
 **Attention.** `docs/tasks/VS_EXE_REPRISE.md` est dépassé sur deux points. Le combat se lance avec START (0x800), pas R1. Le chemin `DeliverPendingHitEvent` 0x8004E758, qu'il dit mort, est le chemin réel des coups dans [B] : appelé 54 fois sur le banc d'essai du portage (plan de la branche `xcasadio/remove-psxram-class`).
@@ -202,8 +202,8 @@ Corrections apportées à la liste de départ :
 | Haut puis Rond, bas puis Rond, 2 pas d'écart au plus | 0x26, 0x27 | Attaques avancées |
 | À l'opposé de l'adversaire, puis vers lui 3 pas au plus après, puis Rond 3 pas au plus après | 0x28 | Attaque avancée |
 | Vers l'adversaire deux fois puis Rond, tour horaire, tour antihoraire | 0x25, 0x23, 0x24 | Suites possibles pendant un enchaînement |
-| L1 et L2 | – | Change de combattant actif |
-| R1 et R2 | – | Change de cible |
+| L1 et L2 | – | Change de combattant actif ; change de cible pour le joueur 2 (0x80057064) |
+| R1 et R2 | – | Change de cible ; change de combattant actif pour le joueur 2 (0x80057064) |
 
 - Le lien entre bits et ordres est CERTAIN.
 - Le nom des boutons est PROBABLE. Il suit la disposition standard de la manette PSX, que START (0x800) confirme. Les commentaires de [B] parlent de « boutons de face » pour les bits 0x1000 à 0x8000 : dans cette disposition, ce sont les directions.
