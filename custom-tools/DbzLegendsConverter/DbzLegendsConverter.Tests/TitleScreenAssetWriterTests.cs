@@ -45,7 +45,7 @@ public sealed class TitleScreenAssetWriterTests : IDisposable
 
             Assert.Equal(sprite.Id, loaded.Id);
             Assert.True(TitleBLoader.TryResolveSprite(sprite.Record, source.Atlases, out TitleBSpriteSource origin));
-            Assert.Equal(new Microsoft.Xna.Framework.Rectangle(origin.X, origin.Y, sprite.Record.Width, sprite.Record.Height), loaded.PositionInTexture);
+            Assert.Equal(new Microsoft.Xna.Framework.Rectangle(origin.X, origin.Y, sprite.Record.Width - 1, sprite.Record.Height - 1), loaded.PositionInTexture);
             Assert.Equal(new Microsoft.Xna.Framework.Point(128 - sprite.Record.LocalX, 128 - sprite.Record.LocalY), loaded.Origin);
             Assert.Contains(loaded.SpriteSheetAssetId, assets.TextureIdsByAtlas.Values);
         }

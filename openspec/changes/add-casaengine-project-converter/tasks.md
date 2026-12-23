@@ -173,7 +173,8 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Le mapping porte aussi `Submit`, `Cancel` et les quatre directions, exigés par le moteur (`UINavigationInput.RequiredActions`), sur les entrées par défaut de MGUI. Trouvé au premier lancement : le jeu s'arrêtait. Les tests passent maintenant par `UINavigationInput`.
   - Tests `TitleScreenUiWriterTests` : l'écran est rechargé et joué par `DataDrivenScreen` sur un bureau sans carte graphique (`HeadlessUiTestHarness` du moteur, lié). Convertisseur : 53/53, 0 avertissement. Contrôles négatifs, chacun fait échouer les tests attendus : sans `wait_animations`, sans masquage à la sortie, sans la frame de l'état 0, sans `Submit`.
   - Lancement (`CasaEngine.Launcher`, 2026-12-23, captures datées) : fondu puis glissements finis à environ 1,2 s ; quatre appuis sur Entrée pendant l'entrée, sans effet ; clignotement ; Entrée à 9,03 s : fondu puis écran noir à 9,9 s ; sans appui : fondu à 21,3 s, noir à 22,1 s. Aucun avertissement ni erreur au journal. Le bouton Start d'une manette n'a pas été essayé en vrai.
-  - Comparaison avec la capture PCSX-Redux de l'état 4 : écart absolu moyen 11,54 / 11,29 / 8,70 (4.1 : 11,78 / 11,51 / 8,77). La ligne blanche à x 160 du copyright reste (doc, « Limits »).
+  - Comparaison avec la capture PCSX-Redux de l'état 4 : écart absolu moyen 11,54 / 11,29 / 8,70 (4.1 : 11,78 / 11,51 / 8,77). La ligne blanche à x 160 du copyright est retirée ensuite, voir plus bas.
+  - Retouche (réponse de l'auteur, 2026-12-23) : le `.sprite` garde w − 1 par h − 1 texels, les seuls que la console affiche, et l'`Image` les étire sur w par h pixels (`Stretch="Fill"`). Un rognage sans étirement laisserait un trou noir à x 255, entre les deux moitiés du fond. La ligne blanche disparaît, et l'écart avec PCSX-Redux passe à 0,29 / 0,27 / 0,26 dans le jeu lancé. L'écart relevé en 4.1 venait donc de là. Convertisseur : 54/54.
   - Reste pour ✅ : la vérification visuelle de l'auteur, Start de la manette compris.
 
 ## 5. Intégration
@@ -197,7 +198,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 - **4.3, réponse de l'auteur (2026-12-23), option B :** Start n'agit qu'après l'entrée, comme dans le jeu. L'entrée passe par `animate` et `wait_animations` (ADR-0334 de CasaEngine) ; spec « Écran titre animé », design décision 8 et tâche 4.3 révisés.
 
 - **4.3, constat à signaler à CasaEngine :** une `UISequenceAnimation` qui se répète ne lance pas un enfant de durée nulle placé à la toute fin d'un tour (`UIAnimation.Advance` remet la séquence au début avant). Sans effet ici : chaque demi-tour pose son opacité en commençant.
-- **4.3, question à l'auteur (non bloquante) :** la console n'affiche jamais la dernière colonne de texels d'un sprite, d'où la ligne blanche du copyright. Faut-il rogner cette colonne à la conversion ?
+- **4.3, réponse de l'auteur (2026-12-23) :** oui, retirer la dernière colonne et la dernière ligne de texels, que la console n'affiche jamais. Le défaut MGUI ci-dessus n'est pas à corriger pour l'instant.
 
 ## Workflow follow-up
 

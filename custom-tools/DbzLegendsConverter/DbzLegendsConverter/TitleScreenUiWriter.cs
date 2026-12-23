@@ -97,7 +97,10 @@ public static class TitleScreenUiWriter
             {
                 var node = new UIScreenNode("Image");
                 node.SetProperty("SourceName", image.SpriteName);
-                node.SetProperty("Stretch", "None");
+                // The size on the screen, one pixel more each way than the sprite's rectangle (TitleScreenAssetWriter).
+                node.SetProperty("Stretch", "Fill");
+                node.SetProperty("Width", Text(image.Size.X));
+                node.SetProperty("Height", Text(image.Size.Y));
                 node.SetProperty("CanvasLeft", Text(image.Position.X));
                 node.SetProperty("CanvasTop", Text(image.Position.Y));
                 if (layer.IsBand)

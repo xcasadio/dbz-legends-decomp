@@ -50,7 +50,8 @@ unexpected layout, or title constants that do not make whole states (nothing wri
   `custom-tools/PsxSdkMonogame/PsxSdkMonogame/LibGpu.cs`, correction of 2026-08-01). In the logo atlas this makes
   index 144 transparent (25 603 texels) as well as index 0. The TITLE.B viewer still uses the index-0 convention.
 - Sprites: one `Sprites/title-<group>-<n>.sprite` per TITLE.B record (11). The rectangle is the record's UV
-  resolved in its atlas, the size is the record's width and height, and the origin is
+  resolved in its atlas, w - 1 by h - 1 texels for a record of w by h: the console draws it with texture coordinates
+  u0 to u0 + w - 1 (`SpriteRenderer.cs`, inclusive-edge UV) and never shows the last column and row. The origin is
   `(128 - localX, 128 - localY)`: `DrawSpriteGroup` @ 0x80048F88 puts the quad's top-left corner at
   `(localX - 128, localY - 128)` from the group origin (`DbzLegendsRemaster/TITLE_EXE/SpriteRenderer.cs`). The 128
   is read from `TITLE.EXE` (`LocalOriginBias`, see "Title screen constants"). An
@@ -68,7 +69,10 @@ is 320x240 (`IntegerFit`, `ScaleUI`).
   `UpdateTitleScreen` (`TitleScreenLayout.GroupX`). The factor 1/2 (`GroupProjectionScale`) is measured, not derived
   from the GTE registers: a composite of the final layout built from the generated files against a PCSX-Redux capture
   of the title screen gives a mean absolute difference of 11.5 / 11.3 / 8.7 (RGB) for 1/2, against 43 to 81 for 1/4,
-  3/4 and 1. The running game gives 11.54 / 11.29 / 8.70.
+  3/4 and 1.
+- Size: each `Image` fills the record's w by h pixels (`Stretch="Fill"`) with the w - 1 by h - 1 texels of its sprite, as
+  the console does. The running game then differs from the capture by 0.29 / 0.27 / 0.26, against 11.54 / 11.29 / 8.70
+  with the whole rectangle drawn 1:1.
 - Start: the logo and the upper band 320 pixels to the left, the copyright and the lower band 320 pixels to the right,
   PRESS START at opacity 0.
 - Bands (design, decision 9): `UpdateTitleScreen` uploads one 0xFFFF texel to VRAM (0x180, 0xfe) with
@@ -147,10 +151,6 @@ The title screen advances one game frame every 3 vertical blanks, at 59.826 / 3 
 
 ## Limits
 
-- The console draws a sprite of width w with texture coordinates u0 to u0 + w - 1 over w pixels, so it stretches the
-  texels slightly and never shows the last column (`SpriteRenderer.cs`, inclusive-edge UV). The converter keeps the
-  record's w x h rectangle and draws it 1:1, as a modern engine does: parts of some sprites sit one pixel off the
-  capture, and the copyright sprites show their last column, a white line at x 160 that the console never displays.
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of
   2026-12-22: no CasaEngine change).
 

@@ -5,8 +5,8 @@ using PsxTools;
 
 namespace DbzLegendsConverter;
 
-/// <summary>One image of a layer: a sprite asset and its top-left corner on the screen, once the entrance is over.</summary>
-public sealed record TitleScreenImage(string SpriteName, Point Position);
+/// <summary>One image of a layer: a sprite asset, its top-left corner on the screen once the entrance is over, and its size there.</summary>
+public sealed record TitleScreenImage(string SpriteName, Point Position, Point Size);
 
 /// <summary>A part of the title screen that moves and shows as a whole, with how far from its place the entrance starts it.</summary>
 public sealed record TitleScreenLayer(string ElementName, bool IsBand, int StartOffsetX, IReadOnlyList<TitleScreenImage> Images);
@@ -70,7 +70,8 @@ public static class TitleScreenLayout
             .Where(sprite => sprite.GroupIndex == groupIndex)
             .Select(sprite => new TitleScreenImage(sprite.Name, new Point(
                 origin.X + sprite.Record.LocalX - constants.LocalOriginBias,
-                origin.Y + sprite.Record.LocalY - constants.LocalOriginBias)))
+                origin.Y + sprite.Record.LocalY - constants.LocalOriginBias),
+                new Point(sprite.Record.Width, sprite.Record.Height)))
             .ToList();
 
         return new TitleScreenLayer(elementName, IsBand: false, start.X - origin.X, images);
@@ -131,9 +132,9 @@ public static class TitleScreenLayout
         // The bands are screen-space quads: x0 = -x for the upper band and x0 = x for the lower one, x going from
         // BandStartX to 0 (UpdateTitleScreen states 0 and 2).
         yield return new TitleScreenLayer("bandUpper", IsBand: true, -constants.BandStartX,
-            new[] { new TitleScreenImage(upper, Point.Zero) });
+            new[] { new TitleScreenImage(upper, Point.Zero, new Point(width, upperHeight)) });
         yield return new TitleScreenLayer("bandLower", IsBand: true, constants.BandStartX,
-            new[] { new TitleScreenImage(lower, new Point(0, constants.LowerBandTop)) });
+            new[] { new TitleScreenImage(lower, new Point(0, constants.LowerBandTop), new Point(width, lowerHeight)) });
     }
 
     private static string WriteBandSprite(string name, Guid textureId, int width, int height)

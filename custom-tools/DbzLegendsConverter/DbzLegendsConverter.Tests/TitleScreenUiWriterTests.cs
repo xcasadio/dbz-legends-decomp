@@ -278,6 +278,21 @@ public sealed class TitleScreenUiWriterTests : IDisposable
         Assert.Equal(new Vector2(384, 128), TitleScreenLayout.GroupOriginOnScreen(_constants.BackgroundRightX, _constants));
     }
 
+    // The console shows w - 1 by h - 1 texels of each sprite over w by h pixels: no gap, and no last column.
+    [Fact]
+    public void The_images_fill_the_size_the_game_draws()
+    {
+        Open();
+
+        MGImage left = Images("backgroundLeft").Single();
+        Assert.Equal((256, 240), (left.PreferredWidth, left.PreferredHeight));
+        Assert.Equal(new int?[] { 161, 161, 160, 160 }, Images("copyright").Select(image => image.PreferredWidth));
+        Assert.All(_window.TraverseVisualTree<MGImage>(), image => Assert.Equal(Stretch.Fill, image.Stretch));
+
+        JToken sprite = Json(Catalog()["title-copyright-0"])["location"]!;
+        Assert.Equal((160, 39), ((int)sprite["w"]!, (int)sprite["h"]!));
+    }
+
     private IEnumerable<MGImage> Images(string layer) => Element(layer).TraverseVisualTree<MGImage>();
 
     private Point[] Corners(string layer)

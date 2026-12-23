@@ -76,7 +76,9 @@ public static class TitleScreenAssetWriter
             {
                 Name = name,
                 SpriteSheetAssetId = textureIds[IndexOf(source.Atlases, spriteSource.Atlas)],
-                PositionInTexture = new Rectangle(spriteSource.X, spriteSource.Y, record.Width, record.Height),
+                // DrawSpriteGroup gives a quad of width w the texture coordinates u0 to u0 + w - 1, so its last column and
+                // its last row are never shown (they hold the neighbouring art, or a white line under the copyright).
+                PositionInTexture = new Rectangle(spriteSource.X, spriteSource.Y, record.Width - 1, record.Height - 1),
                 // The quad's top-left corner sits at (localX - bias, localY - bias) from the group origin
                 // (TitleExeConstants.LocalOriginBias, read from DrawSpriteGroup).
                 Origin = new Point(constants.LocalOriginBias - record.LocalX, constants.LocalOriginBias - record.LocalY),
