@@ -58,7 +58,7 @@ Aucune question ne reste pour l'auteur.
 - **Choix du mode** : écran converti, ouvert par la ligne VSバトル.
 - **Choix des équipes** : écran converti, deux curseurs indépendants, règles dans une classe sans affichage.
 - **Liste des personnages** en données : 38 entrées, 35 sélectionnables, dans l'ordre du jeu.
-- **Session de jeu** : garde la configuration et le résultat, dont E écrit les types.
+- **Session de jeu** : la classe `GameSession` de E garde la configuration et le résultat ; F y ajoute les passages entre les mondes.
 - **Départ** : boules de cristal, tirage de l'arène, passage au monde de combat.
 - **Retour** : écran de résultat et sa musique, puis revanche, nouveau choix ou menu de mode.
 
@@ -68,8 +68,8 @@ Aucune question ne reste pour l'auteur.
 
 | Changement | Ce que F attend | Tâches |
 |---|---|---|
-| **Réunion des branches des menus et du combat** | `custom-tools/DbzLegendsGame` n'existe pas sur la branche des menus. Un essai de fusion avec `xcasadio/vs-mode` donne six fichiers en conflit : `Program.cs`, `ProjectWriter.cs`, `PsxExecutable.cs` et trois documents | 3.x à 5.x |
-| E `add-battle-teams-and-hud` | **écrit les types de configuration et de résultat** (sa tâche 3.1), lit la configuration, signale la fin et le gagnant | 3.x, 5.2, 5.3 |
+| Réunion des branches des menus et du combat | `custom-tools/DbzLegendsGame` à côté des menus. **Faite le 2026-12-23** | 3.x à 5.x |
+| E `add-battle-teams-and-hud` | **écrit les types de configuration et de résultat, et `GameSession`** (faits, e4322b7), lit la configuration, signale la fin et le gagnant | 3.x, 5.2, 5.3 |
 | `add-battle-arena-conversion` | les huit arènes | 5.2 |
 | `add-options-menu-and-saves` | réglage `game.difficulty` | présent sur cette branche |
 

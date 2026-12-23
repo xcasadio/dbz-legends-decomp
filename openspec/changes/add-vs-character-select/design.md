@@ -7,8 +7,8 @@ Motivation, faits et décisions F1 à F10 : `proposal.md`. Tables, positions et 
 État du code :
 
 - Branche des menus : titre, menu de mode, Options, musique, réglages, `MainMenu.world`. Tous les écrans sont des `.uiscreen` écrits par le convertisseur (ADR 0002).
-- Branches du combat : `custom-tools/DbzLegendsGame`, arènes, combattants. Elles ne sont pas réunies avec les menus.
-- Moteur lu dans `ce-union`, à `b0c683740`.
+- Combat : `custom-tools/DbzLegendsGame`, arènes, combattants, types de E. Réuni avec les menus le 2026-12-23.
+- Moteur : `ce-union`, à `e0cd0e080`.
 
 ## Goals / Non-Goals
 
@@ -72,7 +72,7 @@ Une entrée par combattant : numéro, sélectionnable ou non, sprite du portrait
 
 ### 6. Configuration, résultat et session
 
-Contrat commun, fixé par le coordinateur le 2026-12-23. **E écrit ces types**, F et C les utilisent. Espace de noms `DbzLegendsGame.Battle` :
+Contrat commun, fixé par le coordinateur le 2026-12-23. **E écrit ces types**, F et C les utilisent. Espace de noms `DbzLegendsGame.Battle.Contracts` :
 
 ```csharp
 public enum BattleController { Player1, Player2, Ai }
@@ -85,7 +85,7 @@ public sealed record BattleResult(BattleSide Winner, BattleConfiguration Configu
 
 - La création passe par une méthode qui contrôle les valeurs. L'égalité compare le contenu des équipes.
 - Le mode n'est pas un champ : il se déduit des deux contrôleurs. Deux sources ne peuvent donc pas se contredire.
-- E garde `BattleSession`, qui ne vit que pendant un combat. F écrit `GameSession`.
+- `GameSession` est une seule classe (`DbzLegendsGame.Battle`). E l'écrit avec la configuration et le dernier résultat ; F y ajoute les passages entre les mondes.
 
 `GameSession` vit autant que le jeu, comme la *Game Instance* d'Unreal :
 
@@ -113,7 +113,7 @@ Le hasard entre par un `System.Random` donné à la création, pour des tests re
 
 L'aller se fait dans `MainMenu.world`, donc sans coupure de la musique. Les deux mondes de retour ne servent qu'après un combat. Chacun ouvre son écran par sa cinématique de démarrage, comme `MainMenu.world`.
 
-Le nom du monde de combat d'une arène est donné par E, dans une seule fonction.
+Le nom du monde de combat d'une arène est donné par une seule fonction de la DLL. Il s'écrit avec le séparateur du catalogue du moteur (`Arenas\arena-1.world`) : avec « / », le monde n'est pas trouvé.
 
 ### 8. Durées
 
@@ -134,7 +134,7 @@ Les boules réutilisent les images et les calculs de trajectoire du menu de mode
 ### 9. Lecture des fichiers
 
 - `VsSelectConstants` lit les tables et les positions de `SELECT.EXE`, avec le même contrôle d'instruction que `ModeSelectConstants`. Fichier à part, pour éviter les conflits.
-- `VSEXT.B` a la même forme que les fichiers d'arène. Son lecteur va dans `PsxFormats` et reprend `StgTxLoader` et `SpriteGroupPart`, présents sur les branches du combat.
+- `VSEXT.B` a la même forme que les fichiers d'arène. Son lecteur va dans `PsxFormats` et reprend `StgTxLoader` et `SpriteGroupPart`, déjà présents.
 - La piste 5 est le fichier de `data/tracks/` qui finit par `(3).wav`. La recherche de la musique du menu est généralisée.
 - Rien de `data/` ni du projet généré n'entre dans git.
 
@@ -145,7 +145,6 @@ Les trois choix du résultat sont du texte, avec la police choisie par E pour la
 ## Risks / Trade-offs
 
 - **[`add-ui-screen-class` tarde]** → règles, données, images, configuration et session avancent sans lui. Seuls les écrans attendent.
-- **[La réunion des branches tarde]** → le groupe 2 ne touche que le convertisseur et avance seul, sauf 2.4.
 - **[Un service ne survit pas au changement de monde]** → tâche 3.4 passée en ⚠️, et le manque « session de jeu » devient bloquant. Pas de variable statique pour le cacher.
 - **[Deux joueurs avec une seule manette]** → le menu marche avec le clavier ; en combat, le clavier peut agir pour les deux joueurs. Signalé à `add-battle-flight`.
 - **[Conflits dans `Program.cs` et `ProjectWriter.cs`]** → tout le code nouveau va dans des fichiers neufs ; ces deux fichiers reçoivent quelques lignes.
