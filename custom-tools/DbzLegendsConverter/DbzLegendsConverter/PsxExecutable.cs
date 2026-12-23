@@ -11,7 +11,7 @@ namespace DbzLegendsConverter;
 /// <param name="Disassembly">The instruction as disassembled, for the error message and the doc.</param>
 public sealed record ExeConstant(string Name, uint Address, ushort Instruction, string Disassembly)
 {
-    /// <summary>addiu and slti sign-extend their immediate; andi and ori zero-extend it, and lui takes it as it is.</summary>
+    /// <summary>addiu, slti and sltiu sign-extend their immediate; andi and ori zero-extend it, and lui takes it as it is.</summary>
     public bool IsSigned
     {
         get
@@ -19,9 +19,9 @@ public sealed record ExeConstant(string Name, uint Address, ushort Instruction, 
             int opcode = Instruction >> 10;
             return opcode switch
             {
-                0x09 or 0x0A => true,
+                0x09 or 0x0A or 0x0B => true,
                 0x0C or 0x0D or 0x0F => false,
-                _ => throw new InvalidOperationException($"Constant '{Name}': opcode 0x{opcode:X2} is not addiu, slti, andi, ori or lui."),
+                _ => throw new InvalidOperationException($"Constant '{Name}': opcode 0x{opcode:X2} is not addiu, slti, sltiu, andi, ori or lui."),
             };
         }
     }

@@ -42,7 +42,7 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 
 10. **Le titre a deux commandes au lieu d'une.** Start : fondu, puis `change_world`. Fin du délai : fondu, puis réouverture du titre (Q2). Le lien provisoire vers Options est supprimé. Un test vérifie qu'un seul écran titre reste ouvert.
 
-11. **Constantes et images par les lecteurs existants.** `SelectExeConstants` est étendu, avec le même contrôle d'instruction. Les pages viennent de `UsagiBLoader`. Aucun nouveau lecteur. Un sprite sans échelle est découpé en entier ; le logo, à l'échelle `0xFEE/0x1000`, suit la règle déjà établie pour la manette d'Options.
+11. **Constantes et images par les lecteurs existants.** `ModeSelectConstants` lit les constantes du menu dans un fichier à part, avec le même contrôle d'instruction que `SelectExeConstants`, dont il reprend les constantes déjà lues. Les pages viennent de `UsagiBLoader`. Aucun nouveau lecteur. Un sprite sans échelle est découpé en entier ; le logo, à l'échelle `0xFEE/0x1000`, suit la règle déjà établie pour la manette d'Options.
 
 12. **Le portrait de campagne est celui du palier 0.** Les huit autres viendront avec la progression.
 
