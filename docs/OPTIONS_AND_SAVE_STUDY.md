@@ -185,9 +185,9 @@ Aucune confirmation avant d'écraser, aucun message de réussite. **CERTAIN** (t
 | Changer une touche en jeu et la garder, par joueur | **manque** | `CasaEngine/Framework/Input/InputMapping.cs` : lu depuis l'asset, sans couche joueur ni écriture à l'exécution |
 | Sortie mono | **manque** | aucun réglage ni effet dans `CasaEngine/Framework/Audio` |
 
-## 5. Changements CasaEngine à proposer
+## 5. Changements CasaEngine proposés
 
-À créer dans CasaEngine après accord de l'auteur. Identifiants proposés.
+Rédigés le 2026-12-23 dans la branche `xcasadio/options-engine-plans` de CasaEngine ; ils attendent l'accord de l'auteur. Un besoin reste sans changement : lire la manette 2 dans les menus (Q12 de `proposal.md`).
 
 | Identifiant | Résumé |
 |---|---|

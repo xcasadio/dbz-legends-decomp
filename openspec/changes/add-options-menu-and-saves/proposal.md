@@ -28,6 +28,11 @@ Le jeu n'a ni la ligne, ni une image pour elle. Cela ne bloque que la tâche 5.2
 - A (recommandée) : 初期設定, le terme courant en japonais, écrit avec une police libre qui a les caractères japonais, dans le style des autres lignes. La police est à valider par l'auteur, avec sa licence.
 - B : une image dessinée par l'auteur.
 
+**Q12. La manette 2 dans les menus.**
+Dans le jeu, les deux manettes pilotent Options, et l'écran des touches de 2P se pilote à la manette 2. CasaEngine ne lit que la première manette pour l'interface, et le refuse au chargement sinon.
+- A (recommandée) : un cinquième changement moteur, petit, qui laisse l'interface lire plusieurs manettes. L'écran se fait d'abord avec la manette 1, et la manette 2 s'ajoute ensuite.
+- B : la manette 1 seule pilote les menus.
+
 ## Why
 
 Le projet CasaEngine généré n'a aujourd'hui que l'écran titre. Le menu Options est l'écran suivant le plus simple à isoler, et il apporte deux bases dont le reste du jeu a besoin : des réglages que le joueur retrouve, et des touches qu'il choisit.
@@ -73,6 +78,6 @@ Aucune.
 | Changement CasaEngine | Résumé |
 |---|---|
 | `add-user-settings` | Réglages du joueur déclarés par le projet, avec défaut et valeurs permises, enregistrés à part des parties. |
-| `add-ui-screen-settings-binding` | Sélecteur lié à un réglage, lignes actives sous condition, actions « enregistrer » et « recharger » avec une commande par résultat ; dernière ligne choisie retrouvée pendant la session. |
-| `add-runtime-input-rebinding` | Touches du joueur au-dessus d'un `.buttonsMapping`, par joueur, avec échange et retour aux défauts. |
+| `add-ui-screen-settings-binding` | Sélecteur lié à un réglage, options et commandes sous condition (manette branchée), actions « enregistrer » et « recharger » avec une commande par résultat ; dernière ligne choisie retrouvée pendant la session. |
+| `add-runtime-input-rebinding` | Touches du joueur au-dessus d'un `.buttonsMapping`, par joueur, avec échange et retour aux défauts ; écran de touches décrit en données. |
 | `add-audio-mono-output` | Repli de la sortie audio en mono, par un réglage du mixeur. |

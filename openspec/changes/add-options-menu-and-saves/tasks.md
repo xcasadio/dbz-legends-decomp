@@ -36,14 +36,15 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 ## 5. Écran des touches
 
 - [ ] ⚠️ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu. **Bloquée** : `add-runtime-input-rebinding` (CasaEngine, proposé).
-- [ ] ⚠️ 5.2 Générer `button_config.uiscreen` : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1, Q11.
+- [ ] ⚠️ 5.2 Générer l'écran des touches, un fichier par joueur : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1, Q11.
 
 ## 6. Fin
 
 - [ ] ⚠️ 6.1 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` : nouvelles entrées, écrans générés, réglages, limites. Validation : relecture contre le code. **Bloquée** : sections 3 à 5.
-- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : 6.1.
+- [ ] ⚠️ 6.2 Recette de l'auteur dans CasaEngine : parcourir les deux écrans, enregistrer, relancer, recharger. **Bloquée** : 6.1, Q12.
 
 ## Points ouverts
 
 - Q11 (texte et police de la ligne « valeurs par défaut ») : en tête de `proposal.md`. Ne bloque que 5.2.
+- Q12 (manette 2 dans les menus) : en tête de `proposal.md`. Tant qu'elle est ouverte, les écrans se pilotent à la manette 1, et la recette 6.2 ne peut pas valider la manette 2.
 - Les quatre changements CasaEngine sont rédigés dans la branche `xcasadio/options-engine-plans` de CasaEngine ; ils attendent l'accord de l'auteur, puis leur réalisation.

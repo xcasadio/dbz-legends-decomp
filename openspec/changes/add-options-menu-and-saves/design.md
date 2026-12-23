@@ -21,7 +21,7 @@
 
 Chaque décision est vérifiée contre la règle « moteur moderne ». Un numéro Q renvoie aux décisions de l'auteur du 2026-12-23, en tête de `proposal.md`. Les décisions 2 et 3 sont enregistrées dans l'ADR-0003.
 
-1. **Deux écrans en données, sans DLL de jeu (Q3).** `Screens/options.uiscreen` et `Screens/button_config.uiscreen`, écrits par les types du moteur comme l'écran titre. Autre choix : une sous-classe de `XamlUIScreenBase` avec un modèle de vue ; elle perdrait `ui_commands`, `focus_wrap` et `input_commands`. *Règle : usage normal des features du moteur.*
+1. **Deux écrans en données, sans DLL de jeu (Q3).** `Screens/options.uiscreen` et l'écran des touches (décision 7), écrits par les types du moteur comme l'écran titre. Autre choix : une sous-classe de `XamlUIScreenBase` avec un modèle de vue ; elle perdrait `ui_commands`, `focus_wrap` et `input_commands`. *Règle : usage normal des features du moteur.*
 
 2. **Les réglages sont des données déclarées par le projet.** Avec `add-user-settings`, le projet déclare :
 
@@ -37,11 +37,11 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Un numér
 
 4. **Un changement s'applique tout de suite ; seul セーブ l'écrit (Q1).** ロード remplace tous les réglages par ceux du fichier. Au démarrage, les réglages sont lus avant le premier écran ; sans fichier, les défauts servent et rien ne s'affiche. *Règle : le moteur garde les valeurs, l'écran ne fait que demander.*
 
-5. **Les lignes utilisent un sélecteur du moteur.** `add-ui-screen-settings-binding` lie la ligne à un réglage : gauche et droite changent la valeur, en boucle. Le choix 1P/2P et le choix セーブ/ロード sont des états de l'écran, non enregistrés, gardés pendant la session comme la dernière ligne choisie (`default_focus` est fixe aujourd'hui). 2P n'est accessible que si une deuxième manette est branchée. *Règle : une feature générique, sans nom ni cas propre à ce jeu.*
+5. **Les lignes utilisent un sélecteur du moteur.** `add-ui-screen-settings-binding` lie la ligne à un réglage : gauche et droite changent la valeur, en boucle. Le choix 1P/2P et le choix セーブ/ロード sont des états de l'écran, non enregistrés, gardés pendant la session comme la dernière ligne choisie (`default_focus` est fixe aujourd'hui). 2P n'est accessible que si une deuxième manette est branchée. Chaque choix porte sa propre commande : セーブ ou ロード, écran des touches de 1P ou de 2P. *Règle : une feature générique, sans nom ni cas propre à ce jeu.*
 
 6. **L'enregistrement donne un résultat, et chaque résultat a sa commande (Q7).** Réussi : retour à l'écran. Absent, illisible ou erreur d'écriture : un panneau modal avec l'image du message, fermé par Annuler. Les panneaux « en cours » restent 0,5 s et 0,25 s : ce sont des durées de lecture, pas une attente du disque.
 
-7. **Les touches passent par la couche joueur de `add-runtime-input-rebinding` (Q4).** Un `.buttonsMapping` de jeu contient les actions et les boutons par défaut. L'écran échange deux affectations ; un échange ne laisse ni doublon ni action sans bouton. Droite, Gauche et Start ne sont pas proposés. Une ligne ajoutée remet les touches du joueur choisi à leurs défauts. Les touches de l'interface sont dans un autre mapping, que le joueur ne peut pas changer : il ne peut donc pas se bloquer hors du menu.
+7. **Les touches passent par la couche joueur de `add-runtime-input-rebinding` (Q4).** Un `.buttonsMapping` de jeu contient les actions et les boutons par défaut. L'écran existe en deux fichiers, `button_config_1p.uiscreen` et `button_config_2p.uiscreen`, générés par le même code : un écran en données ne reçoit pas de paramètre. L'écran échange deux affectations ; un échange ne laisse ni doublon ni action sans bouton. Droite, Gauche et Start ne sont pas proposés. Une ligne ajoutée remet les touches du joueur choisi à leurs défauts. Les touches de l'interface sont dans un autre mapping, que le joueur ne peut pas changer : il ne peut donc pas se bloquer hors du menu.
 
 8. **Mono (Q5).** `audio.output` pilote le réglage de mixeur de `add-audio-mono-output`, avec effet immédiat. Les volumes `7F/08` et `3F` du CD ne sont pas repris : ils règlent le mélange de la puce audio.
 
@@ -68,4 +68,4 @@ Rien à migrer : aucun projet généré n'a encore de réglages. Le projet se r�
 
 ## Open Questions
 
-- Q11 (texte et police de la ligne « valeurs par défaut »), en tête de `proposal.md`.
+- Q11 (ligne « valeurs par défaut ») et Q12 (manette 2 dans les menus), en tête de `proposal.md`.
