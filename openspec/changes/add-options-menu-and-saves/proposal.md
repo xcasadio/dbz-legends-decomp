@@ -4,55 +4,29 @@
 
 Toute décision suit cette règle : le jeu et les features s'implémentent comme dans un moteur de jeu moderne (Unity, Unreal, Godot). On ne recrée pas le fonctionnement de la PSX ; on n'ajoute au moteur aucune exception de feature qui ne soit pas « moderne » ; on ne contourne pas les features du moteur dans la DLL gameplay (décision de l'auteur du 2026-12-22).
 
+## Décisions de l'auteur (2026-12-23)
+
+L'auteur a répondu « OK partout » : l'option A est retenue pour les dix questions.
+
+| N° | Sujet | Décision |
+|---|---|---|
+| Q1 | Ligne 設定 | Elle reste. セーブ écrit, ロード revient à ce qui est enregistré, et les réglages sont relus au démarrage. |
+| Q2 | Déblocages et progression | Séparés des réglages. Ils iront dans une sauvegarde de partie, avec un autre changement. ロード ne rend donc plus les déblocages. |
+| Q3 | Logique des réglages | Dans CasaEngine, par des features génériques. Le projet généré reste sans DLL de jeu. |
+| Q4 | Écran des touches | La manette seulement : les 11 boutons du jeu, l'échange, et une ligne « valeurs par défaut » ajoutée. Le clavier reste fixe. |
+| Q5 | モノラル | Passe vraiment le son en mono, tout de suite, par un réglage du mixeur du moteur. |
+| Q6 | Test sonore | Dans un changement à part. D'ici là, Rond sur 音楽 ne fait rien. |
+| Q7 | Messages | セーブ中 (0,5 s), ロード中 (0,25 s), pas de fichier, échec de sauvegarde, échec de chargement (ロードに失敗しました). Ni confirmation avant d'écraser, ni message de réussite. |
+| Q8 | Langue | Les images japonaises du jeu. |
+| Q9 | Accès provisoire | La sortie de l'écran titre ouvre Options, et Croix ramène au titre, jusqu'au changement du menu de mode. |
+| Q10 | Mesures | Faites dans PCSX-Redux (étude, §1.4 et §1.6). |
+
 ## Questions pour l'auteur
 
-Les réponses changent le travail. Les tâches concernées sont ⚠️ jusque-là. La proposition est écrite avec les réponses recommandées.
-
-**Q1. La ligne 設定 (セーブ / ロード) reste-t-elle, ou les réglages s'enregistrent-ils tout seuls ?**
-Dans le jeu, quitter Options garde les changements jusqu'à l'arrêt, et seul セーブ les écrit.
-- A (recommandée) : garder la ligne. セーブ écrit, ロード revient à ce qui est enregistré, et les réglages sont relus au démarrage. C'est le comportement du jeu, et un « appliquer / annuler » courant.
-- B : enregistrer à chaque changement et retirer la ligne. Plus simple pour le joueur, mais l'écran n'est plus celui du jeu.
-
-**Q2. Où vont les déblocages et la progression ?**
-Le jeu range dans un même fichier les options, deux déblocages (mode SP, test sonore) et six emplacements de progression (histoire et SP).
-- A (recommandée) : deux données séparées. Les réglages dans un fichier de réglages ; les déblocages et les six emplacements dans une sauvegarde de partie, traitée par un autre changement avec les modes histoire et SP. Conséquence : ロード ne rend plus les déblocages.
-- B : tout dans un seul fichier, comme le jeu.
-
-**Q3. Où vit la logique des réglages ?**
-- A (recommandée) : dans CasaEngine, par des features génériques (réglages déclarés, lien avec un écran). Le projet généré reste sans DLL. Il faut quatre changements moteur, cités dans « Impact ».
-- B : dans une DLL de jeu, avec un modèle de vue. Moins de travail dans le moteur, mais l'écran perd les champs de données (`ui_commands`, `focus_wrap`…), réservés aux écrans sans code.
-
-**Q4. Que règle l'écran des touches ?**
-Le jeu échange les actions de 11 boutons de manette, pour 1P et 2P.
-- A (recommandée) : la manette seulement, avec les 11 mêmes boutons et l'échange, plus une ligne « valeurs par défaut », que le jeu n'a pas. Les touches du clavier restent fixes.
-- B : la manette et le clavier. Il faut alors dessiner un écran que le jeu n'a pas.
-- C : comme A, sans la ligne ajoutée.
-
-**Q5. Le choix モノラル doit-il vraiment passer le son en mono ?**
-- A (recommandée) : oui, tout de suite, avec un réglage de mixeur ajouté au moteur. Dans le jeu, le changement ne s'entend probablement qu'au chargement suivant.
-- B : garder la ligne sans effet pour l'instant.
-
-**Q6. Le test sonore entre-t-il dans ce changement ?**
-Il s'ouvre par Rond sur 音楽, une fois débloqué par le mode SP.
-- A (recommandée) : non, un changement à part. Il demande la conversion de tous les sons, et son déblocage vient du mode SP. D'ici là, Rond n'y fait rien, comme dans le jeu avant le déblocage.
-- B : oui.
-
-**Q7. Quels messages garder pour la sauvegarde ?**
-- A (recommandée) : セーブ中 (0,5 s) et ロード中 (0,25 s), pas de fichier, échec de sauvegarde, et échec de chargement (ロードに失敗しました). Ce dernier texte est dans les images du jeu mais n'est jamais affiché : le jeu dit « pas de fichier » quand les données sont illisibles. Les messages de carte absente, non formatée ou pleine disparaissent. Pas de confirmation ni de message de réussite, comme dans le jeu.
-- B : comme A, avec une confirmation avant d'écraser et un message de réussite. Ces textes n'existent pas dans les images du jeu.
-
-**Q8. En quelle langue sont les textes ?**
-- A (recommandée) : les images japonaises du jeu.
-- B : du texte traduit, avec une police à choisir.
-
-**Q9. Comment entre-t-on dans Options avant que le menu de mode existe ?**
-- A (recommandée) : la sortie de l'écran titre ouvre Options, et Croix ramène au titre. Ce lien est provisoire ; le changement du menu de mode le remplacera.
-- B : faire d'abord le menu de mode.
-
-**Q10. Puis-je utiliser PCSX-Redux pour deux mesures ?**
-La cadence de l'écran Options (59,826 images/s, déduite du code) et la piste de musique jouée.
-- A (recommandée) : oui, quand l'émulateur est libre. Il me faut un point de sauvegarde sur le menu.
-- B : non. L'auteur valide les durées à l'œil et désigne la piste à l'oreille.
+**Q11. Quel texte pour la ligne « valeurs par défaut » de l'écran des touches ?**
+Le jeu n'a ni la ligne, ni une image pour elle. Cela ne bloque que la tâche 5.2.
+- A (recommandée) : 初期設定, le terme courant en japonais, écrit avec une police libre qui a les caractères japonais, dans le style des autres lignes. La police est à valider par l'auteur, avec sa licence.
+- B : une image dessinée par l'auteur.
 
 ## Why
 
@@ -62,7 +36,7 @@ Le projet CasaEngine généré n'a aujourd'hui que l'écran titre. Le menu Optio
 
 **Périmètre**
 - Le convertisseur génère l'écran Options : quatre lignes, images japonaises, animations d'entrée et de sortie, musique en boucle.
-- Le convertisseur génère l'écran de réglage des touches, pour les joueurs 1 et 2.
+- Le convertisseur génère l'écran de réglage des touches, pour les joueurs 1 et 2, avec une ligne « valeurs par défaut » que le jeu n'a pas.
 - Le projet déclare ses réglages (son, difficulté, touches) avec les valeurs par défaut du jeu. Le joueur peut les enregistrer et les recharger ; ils sont relus au démarrage.
 - Les messages de sauvegarde et de chargement reprennent les images du jeu.
 - Le lecteur de `SUB/USAGI.B` passe du viewer à `PsxFormats`, sans être copié.
@@ -75,7 +49,7 @@ Le projet CasaEngine généré n'a aujourd'hui que l'écran titre. Le menu Optio
 
 **Faits et hypothèses**
 - Les faits sont dans [`docs/OPTIONS_AND_SAVE_STUDY.md`](../../../docs/OPTIONS_AND_SAVE_STUDY.md), avec preuve et niveau.
-- Deux points ne sont pas prouvés : la cadence de l'écran (PROBABLE) et la piste de musique (INCONNU). La tâche 1.2 les traite.
+- La cadence des écrans et la piste de musique sont mesurées (tâche 1.2). Aucune hypothèse ne reste pour ce changement.
 
 ## Capabilities
 
@@ -94,7 +68,7 @@ Aucune.
 - **Lecteurs** : `custom-tools/DbzLegendsAnalyser/PsxFormats` et le viewer `USAGI_B_View.cs`.
 - **Entrées du convertisseur** : `SELECT.EXE`, `SLPS_003.55`, `SUB/USAGI.B` et une piste de `tracks/` s'ajoutent. Rien de `data/` n'est commité ; le projet généré reste ignoré par git.
 - **Dépendance dans ce dépôt** : tâche 4.3 de `add-casaengine-project-converter` (écran titre animé).
-- **Dépendances CasaEngine** : `add-ui-animation-document-writer` (ouvert), et quatre changements **à créer** après accord de l'auteur. La tâche qui en dépend reste ⚠️ jusqu'à leur archivage.
+- **Dépendances CasaEngine** : `add-ui-animation-document-writer` (archivé), et quatre changements **rédigés, en attente de l'accord de l'auteur** (branche `xcasadio/options-engine-plans` de CasaEngine). La tâche qui en dépend reste ⚠️ jusqu'à leur archivage.
 
 | Changement CasaEngine | Résumé |
 |---|---|

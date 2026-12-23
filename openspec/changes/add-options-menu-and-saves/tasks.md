@@ -12,7 +12,7 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 1. Décisions et mesures
 
-- [ ] ⚠️ 1.1 Reporter les réponses de l'auteur (Q1 à Q10) dans `proposal.md`, `design.md` et les specs, et créer l'ADR des décisions 2 et 3 (réglages déclarés, séparés des parties). Validation : `openspec validate add-options-menu-and-saves --strict`. **Bloquée** : réponses de l'auteur.
+- [x] ✅ 1.1 Reporter les réponses de l'auteur (Q1 à Q10) dans `proposal.md`, `design.md` et les specs, et créer l'ADR des décisions 2 et 3 (réglages déclarés, séparés des parties). Validation : `openspec validate add-options-menu-and-saves --strict`. **Fait le 2026-12-23** : ADR-0003.
 - [x] ✅ 1.2 Établir la cadence des écrans Options et touches, et le fichier de `data/tracks/` joué par le menu ; les noter dans `docs/OPTIONS_AND_SAVE_STUDY.md` avec la méthode. Validation : deux relevés donnent la même cadence. **Fait le 2026-12-23** : un tour par balayage (59,826 images/s), deux relevés identiques ; piste 3 du disque, soit le fichier `(1).wav` (étude, §1.4 et §1.6).
 
 ## 2. Images et constantes
@@ -23,20 +23,20 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## 3. Écran Options
 
-- [ ] ⚠️ 3.1 Générer `options.uiscreen` : quatre lignes, navigation en boucle, entrée et sortie animées, entrée provisoire depuis le titre. Validation : contrôles ; l'écran se charge avec le code du moteur ; durée égale à 30 et 60 images/s. **Bloquée** : tâche 4.3 de `add-casaengine-project-converter` (écran titre animé, faite par la session principale), `add-ui-animation-document-writer` (CasaEngine), Q8, Q9 et 1.2.
-- [ ] ⚠️ 3.2 Générer la musique du menu : `.sound` streamé, en boucle. Validation : contrôles ; écoute par l'auteur. **Bloquée** : 1.2.
+- [ ] ⚠️ 3.1 Générer `options.uiscreen` : quatre lignes, navigation en boucle, entrée et sortie animées, entrée provisoire depuis le titre. Validation : contrôles ; l'écran se charge avec le code du moteur ; durée égale à 30 et 60 images/s. **Bloquée** : tâche 4.3 de `add-casaengine-project-converter` (écran titre animé, faite par la session principale).
+- [ ] ⏳ 3.2 Générer la musique du menu : `.sound` streamé, en boucle, depuis la piste 3 du disque (`data/tracks/`, fichier `(1).wav`). Validation : contrôles ; écoute par l'auteur.
 
 ## 4. Réglages et sauvegarde
 
-- [ ] ⚠️ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`. **Bloquée** : `add-user-settings` (CasaEngine, à créer), Q2, Q3.
-- [ ] ⚠️ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ». **Bloquée** : `add-ui-screen-settings-binding` (CasaEngine, à créer), 3.1, 4.1.
-- [ ] ⚠️ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris. **Bloquée** : `add-ui-screen-settings-binding`, 4.1, Q1, Q7.
-- [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, à créer), 4.1, Q5.
+- [ ] ⚠️ 4.1 Déclarer les réglages du projet et leurs défauts. Validation : contrôles ; un test compare les défauts aux octets de `SLPS_003.55`. **Bloquée** : `add-user-settings` (CasaEngine, proposé).
+- [ ] ⚠️ 4.2 Lier les lignes 音楽 et 難易度 aux réglages, et 1P/2P à la présence de la manette. Validation : contrôles ; scénarios « Changement d'une valeur ». **Bloquée** : `add-ui-screen-settings-binding` (CasaEngine, proposé), 3.1, 4.1.
+- [ ] ⚠️ 4.3 Brancher セーブ et ロード, avec les panneaux de message et la lecture au démarrage. Validation : contrôles ; scénarios de `player-settings-save`, fichier absent, corrompu et non inscriptible compris. **Bloquée** : `add-ui-screen-settings-binding`, 4.1.
+- [ ] ⚠️ 4.4 Relier `audio.output` à la sortie mono. Validation : contrôles ; un rendu hors ligne donne deux canaux identiques. **Bloquée** : `add-audio-mono-output` (CasaEngine, proposé), 4.1.
 
 ## 5. Écran des touches
 
-- [ ] ⚠️ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu. **Bloquée** : `add-runtime-input-rebinding` (CasaEngine, à créer), Q4.
-- [ ] ⚠️ 5.2 Générer `button_config.uiscreen` : lignes, échange, abandon, traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches ». **Bloquée** : 4.2, 5.1, 1.2.
+- [ ] ⚠️ 5.1 Générer le `.buttonsMapping` de jeu (11 actions réglables, directions et Start fixes), séparé de celui de l'interface. Validation : contrôles ; un test compare l'affectation à la table du jeu. **Bloquée** : `add-runtime-input-rebinding` (CasaEngine, proposé).
+- [ ] ⚠️ 5.2 Générer `button_config.uiscreen` : lignes, échange, abandon, ligne « valeurs par défaut », traits vers la manette, animations. Validation : contrôles ; scénarios « Réglage des touches » et « Retour aux touches par défaut ». **Bloquée** : 4.2, 5.1, Q11.
 
 ## 6. Fin
 
@@ -45,5 +45,5 @@ Toute décision suit cette règle : le jeu et les features s'implémentent comme
 
 ## Points ouverts
 
-- Q1 à Q10 : en tête de `proposal.md`.
-- Les quatre changements CasaEngine « à créer » attendent l'accord de l'auteur ; ils se rédigent dans le dépôt CasaEngine, pas ici.
+- Q11 (texte et police de la ligne « valeurs par défaut ») : en tête de `proposal.md`. Ne bloque que 5.2.
+- Les quatre changements CasaEngine sont rédigés dans la branche `xcasadio/options-engine-plans` de CasaEngine ; ils attendent l'accord de l'auteur, puis leur réalisation.

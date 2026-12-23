@@ -24,7 +24,7 @@ Preuve : `BuildOptionsScreen @ 0x8002B2DC`, `RunOptionsScreen @ 0x800315C0` ; te
 
 Haut et Bas SHALL changer de ligne en boucle, et SHALL se répéter quand la direction reste tenue. La ligne choisie SHALL être affichée à sa couleur normale et les autres à la moitié. L'écran SHALL accepter les manettes 1 et 2.
 
-Preuve : `RunOptionsScreen @ 0x800315C0`, `FUN_80026208 @ 0x80026208`. Niveau : CERTAIN pour les règles, PROBABLE pour les durées de répétition.
+Preuve : `RunOptionsScreen @ 0x800315C0`, `FUN_80026208 @ 0x80026208`. Niveau : CERTAIN pour les règles et pour la cadence (étude, §1.4) ; les durées de répétition sont lues dans le code.
 
 #### Scenario: Boucle vers le bas
 
@@ -67,7 +67,7 @@ Preuve : `RunOptionsScreen @ 0x800315C0`, `UnwindOptionsScreen @ 0x8002BCBC`. Ni
 
 L'entrée et la sortie SHALL être décrites en secondes, à partir des pas du jeu et d'une cadence dont la source est notée. L'écran ne SHALL contenir aucune action comptée en frames.
 
-Preuve : 32 images à l'entrée et à la sortie (`0x8002B2DC`, `0x8002BCBC`), CERTAIN ; cadence de 59,826 images/s, PROBABLE.
+Preuve : 32 images à l'entrée et à la sortie d'Options, 36 et 34 pour l'écran des touches, une image par balayage à 59,826 Hz (étude, §1.4). Niveau : CERTAIN.
 
 #### Scenario: Même durée à deux cadences
 
@@ -76,7 +76,7 @@ Preuve : 32 images à l'entrée et à la sortie (`0x8002B2DC`, `0x8002BCBC`), CE
 
 ### Requirement: Réglage des touches
 
-L'écran des touches SHALL montrer les 11 boutons réglables du joueur choisi et l'action de chacun. Valider SHALL prendre une ligne ; valider sur une autre ligne SHALL échanger les deux actions. Droite, Gauche et Start ne SHALL pas être réglables.
+L'écran des touches SHALL montrer les 11 boutons réglables du joueur choisi et l'action de chacun. Valider SHALL prendre une ligne ; valider sur une autre ligne SHALL échanger les deux actions. Quand une ligne est prise, la sélection SHALL passer à la ligne suivante et SHALL sauter la ligne prise pendant la navigation. Droite, Gauche et Start ne SHALL pas être réglables.
 
 Preuve : `FUN_80028B38 @ 0x80028B38`, table `0x8002062C`, `PadMaskToButtonIndex @ 0x800343A4`. Niveau : CERTAIN.
 
@@ -88,7 +88,7 @@ Preuve : `FUN_80028B38 @ 0x80028B38`, table `0x8002062C`, `PadMaskToButtonIndex 
 #### Scenario: Abandon d'un échange
 
 - **WHEN** une ligne est prise et le joueur appuie sur Annuler
-- **THEN** la ligne est relâchée, aucune action n'a changé, et l'écran reste ouvert
+- **THEN** la ligne est relâchée et redevient la ligne choisie, aucune action n'a changé, et l'écran reste ouvert
 
 #### Scenario: Joueurs indépendants
 
@@ -99,6 +99,17 @@ Preuve : `FUN_80028B38 @ 0x80028B38`, table `0x8002062C`, `PadMaskToButtonIndex 
 
 - **WHEN** les actions de Rond et de Croix ont été échangées
 - **THEN** Rond valide toujours et Croix annule toujours dans les menus
+
+### Requirement: Retour aux touches par défaut
+
+L'écran des touches SHALL proposer une ligne « valeurs par défaut » qui remet les 11 actions du joueur choisi à l'affectation d'origine, avec effet immédiat et sans écrire sur le disque.
+
+Source : décision de l'auteur du 2026-12-23 (Q4). Le jeu d'origine n'a pas cette ligne.
+
+#### Scenario: Remise aux défauts
+
+- **WHEN** le joueur a changé les touches de 1P et de 2P, puis valide « valeurs par défaut » sur l'écran de 1P
+- **THEN** les touches de 1P sont celles d'origine, et celles de 2P n'ont pas changé
 
 ### Requirement: Lecture contrôlée des fichiers du jeu
 

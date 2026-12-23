@@ -19,7 +19,7 @@
 
 ## Decisions
 
-Chaque décision est vérifiée contre la règle « moteur moderne ». Celles qui suivent une recommandation non encore validée citent leur question.
+Chaque décision est vérifiée contre la règle « moteur moderne ». Un numéro Q renvoie aux décisions de l'auteur du 2026-12-23, en tête de `proposal.md`. Les décisions 2 et 3 sont enregistrées dans l'ADR-0003.
 
 1. **Deux écrans en données, sans DLL de jeu (Q3).** `Screens/options.uiscreen` et `Screens/button_config.uiscreen`, écrits par les types du moteur comme l'écran titre. Autre choix : une sous-classe de `XamlUIScreenBase` avec un modèle de vue ; elle perdrait `ui_commands`, `focus_wrap` et `input_commands`. *Règle : usage normal des features du moteur.*
 
@@ -41,11 +41,11 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Celles qu
 
 6. **L'enregistrement donne un résultat, et chaque résultat a sa commande (Q7).** Réussi : retour à l'écran. Absent, illisible ou erreur d'écriture : un panneau modal avec l'image du message, fermé par Annuler. Les panneaux « en cours » restent 0,5 s et 0,25 s : ce sont des durées de lecture, pas une attente du disque.
 
-7. **Les touches passent par la couche joueur de `add-runtime-input-rebinding` (Q4).** Un `.buttonsMapping` de jeu contient les actions et les boutons par défaut. L'écran échange deux affectations ; un échange ne laisse ni doublon ni action sans bouton. Droite, Gauche et Start ne sont pas proposés. Les touches de l'interface sont dans un autre mapping, que le joueur ne peut pas changer : il ne peut donc pas se bloquer hors du menu.
+7. **Les touches passent par la couche joueur de `add-runtime-input-rebinding` (Q4).** Un `.buttonsMapping` de jeu contient les actions et les boutons par défaut. L'écran échange deux affectations ; un échange ne laisse ni doublon ni action sans bouton. Droite, Gauche et Start ne sont pas proposés. Une ligne ajoutée remet les touches du joueur choisi à leurs défauts. Les touches de l'interface sont dans un autre mapping, que le joueur ne peut pas changer : il ne peut donc pas se bloquer hors du menu.
 
 8. **Mono (Q5).** `audio.output` pilote le réglage de mixeur de `add-audio-mono-output`, avec effet immédiat. Les volumes `7F/08` et `3F` du CD ne sont pas repris : ils règlent le mélange de la puce audio.
 
-9. **Tout est en secondes.** Entrée et sortie de l'écran : `n / cadence`, avec la cadence retenue par la tâche 1.2. Les courbes deviennent des glissements et des échelles ; la sortie, dont les pas ne sont pas réguliers, est rendue par des images clés en temps. La répétition des directions devient un délai et un intervalle en millisecondes dans le mapping de l'interface.
+9. **Tout est en secondes.** Entrée et sortie de l'écran : `n / cadence`, avec `n` mesuré et une cadence de 59,826 images/s (étude, §1.4). Les courbes deviennent des glissements et des échelles ; la sortie, dont les pas ne sont pas réguliers, est rendue par des images clés en temps. La répétition des directions devient un délai et un intervalle en millisecondes dans le mapping de l'interface.
 
 10. **Les constantes sont lues dans les exécutables, avec contrôle.** Même méthode que `TitleExeConstants` : positions, tailles, tables et défauts viennent de `SELECT.EXE` et `SLPS_003.55`, et une instruction inattendue arrête la conversion.
 
@@ -58,9 +58,8 @@ Chaque décision est vérifiée contre la règle « moteur moderne ». Celles qu
 ## Risks / Trade-offs
 
 - **Quatre changements moteur avant l'écran complet** → les tâches sont ordonnées pour livrer d'abord les images et l'écran sans réglages.
-- **Cadence déduite et non mesurée** → tâche 1.2 avant toute durée ; la cadence est une seule constante du convertisseur.
 - **Les libellés d'action supposent un combat qui n'existe pas** → le mapping est généré et testé seul ; le combat s'y branchera.
-- **ロード ne rend plus les déblocages** → conséquence voulue de la décision 3, posée en Q2.
+- **ロード ne rend plus les déblocages** → conséquence voulue de la décision 3, acceptée par l'auteur (Q2).
 - **La couche de touches et le mapping de l'interface peuvent se gêner** → les deux mappings sont séparés, et un test le vérifie.
 
 ## Migration Plan
@@ -69,5 +68,4 @@ Rien à migrer : aucun projet généré n'a encore de réglages. Le projet se r�
 
 ## Open Questions
 
-- Q1 à Q10, en tête de `proposal.md`.
-- Le fichier de `data/tracks/` qui porte la musique du menu.
+- Q11 (texte et police de la ligne « valeurs par défaut »), en tête de `proposal.md`.
