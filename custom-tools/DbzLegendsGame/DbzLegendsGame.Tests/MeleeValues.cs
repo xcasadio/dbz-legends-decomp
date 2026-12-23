@@ -44,7 +44,7 @@ internal static class MeleeValues
             Blows = 50, BlowSeconds = Steps(2), Seconds = Steps(112), Distance = 60, TurnSeconds = Steps(16), SwayDistance = 60, SwaySeconds = Steps(8),
             RiseSpeed = Speed(2), SinkSpeed = Speed(2), PushSpeed = Speed(4),
         },
-        Chase = new MeleeChase { Speed = Speed(100), Distance = 100 },
+        Chase = new MeleeChase { Speed = Speed(100), Distance = 100, MinimumSeconds = Steps(1) },
         Reactions = new MeleeReactions
         {
             StaggerSeconds = Steps(15), StaggerPushSpeed = Speed(2), StaggerPushSeconds = Steps(8),
@@ -56,12 +56,12 @@ internal static class MeleeValues
                 new MeleeBounce { Speed = Speed(30), Gravity = Gravity(12) },
                 new MeleeBounce { Speed = Speed(14), Gravity = Gravity(4) },
             ],
-            LieSeconds = Steps(41), GetUpSeconds = Steps(10), StageDizzySeconds = Steps(20),
+            LieSeconds = Steps(41), GetUpSeconds = Steps(10),
         },
         Combo = new MeleeCombo { First = 2, Maximum = 99, Seconds = Steps(21), DizzySeconds = Steps(12) },
         CounterSeconds = Steps(5),
         CounterApproachSeconds = Steps(4),
-        EscapeSeconds = Steps(5),
+        EscapeSeconds = Steps(6),
         EscapeSpeed = Speed(50),
         TargetLockSeconds = Steps(60),
         ShotGauge = 133.2f,

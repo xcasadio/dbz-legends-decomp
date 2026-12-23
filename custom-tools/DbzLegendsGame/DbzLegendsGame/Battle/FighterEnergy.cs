@@ -29,12 +29,18 @@ public sealed class FighterEnergy
     /// <summary>Lights the aura or puts it out. An exhausted fighter has none.</summary>
     public void SetAura(bool lit) => HasAura = lit && !IsExhausted;
 
-    /// <summary>Sets the ki, within its limits.</summary>
-    public void SetKi(float ki) => Ki = Math.Clamp(ki, 0, _settings.MaximumKi);
+    /// <summary>Sets the ki, within its limits. Enough ki ends the exhaustion.</summary>
+    public void SetKi(float ki)
+    {
+        Ki = Math.Clamp(ki, 0, _settings.MaximumKi);
+        if (Ki >= _settings.ExhaustionKi)
+            _exhaustionLeft = 0;
+    }
 
     /// <summary>Spends or gives back the ki of <paramref name="seconds"/>.</summary>
     /// <param name="isCharging">The fighter charges its ki. The aura prevents it.</param>
-    public void Update(float seconds, bool isCharging)
+    /// <param name="isActing">The fighter attacks or is hit: it only rests afterwards, for the whole time.</param>
+    public void Update(float seconds, bool isCharging, bool isActing = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);
         if (!IsExhausted)
@@ -48,7 +54,11 @@ public sealed class FighterEnergy
                 BecomeExhausted();
         }
 
-        if (IsExhausted)
+        if (!IsExhausted)
+            return;
+        if (isActing)
+            _exhaustionLeft = _settings.ExhaustionSeconds;
+        else
             Recover(seconds);
     }
 

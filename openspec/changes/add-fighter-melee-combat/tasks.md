@@ -28,7 +28,8 @@ Commandes :
   - Fait : 35 types dans `Battle/Contracts/`, ADR-0013, 89 tests réussis.
 - [x] ✅ 2.2 Écrire les types de données d'attaque et leurs schémas (design, décision 2). Validation : tests de lecture et d'écriture, et de refus d'une valeur invalide.
   - Fait : données communes `BattleMeleeSettings`, données d'un personnage `FighterMeleeTable`, deux schémas ; 103 tests réussis.
-- [ ] ⏳ 2.3 Écrire les coups légers et les trois lourds : phases, recalage, fenêtre de coup, coût (design, décisions 3 et 4). Validation : tests contre les mesures du personnage 1, à 30, 60 et 144 mises à jour par seconde.
+- [x] ✅ 2.3 Écrire les coups légers et les trois lourds : phases, recalage, fenêtre de coup, coût (design, décisions 3 et 4). Validation : tests contre les mesures du personnage 1, à 30, 60 et 144 mises à jour par seconde.
+  - Fait : `BattleFighters` et ses états ; 130 tests réussis, vérifié par la session.
 - [ ] ⏳ 2.4 Écrire la règle de touche et les réactions : garde, projection, décor, relevé, aura éteinte, coups simultanés (design, décision 5). Validation : un test par scénario des specs.
 - [ ] ⏳ 2.5 Écrire les rafales et l'échappée. Validation : 50 coups, coût, apport et déplacement de la cible, aux trois cadences.
 - [ ] ⏳ 2.6 Écrire la poursuite, les chaînes, le compteur et l'étourdissement. Validation : tests de la chaîne mesurée, du plafond de 99 et de la remise à zéro.

@@ -1,0 +1,195 @@
+using CasaEngine.Framework.AI.StateMachines;
+using DbzLegendsGame.Battle.Contracts;
+using Microsoft.Xna.Framework;
+
+namespace DbzLegendsGame.Battle;
+
+/// <summary>One fighter of a battle: its flight, its ki, its health and what it is doing. It reads the other fighters as they were
+/// when the update started, so the order of the fighters does not matter.</summary>
+internal sealed class FighterCombat
+{
+    private readonly BattleFighters _battle;
+    private readonly FiniteStateMachine<FighterCombat> _states;
+
+    private (FighterAction Action, FighterCondition Condition) _shown;
+    private int _changes;
+
+    // What asked for the last movement: only this one can say that it was blocked.
+    private CombatState? _mover;
+
+    public FighterCombat(BattleFighters battle, int seat, FighterSetup setup)
+    {
+        _battle = battle;
+        Seat = seat;
+        Target = setup.Target;
+        Body = setup.Body;
+        Orders = setup.Orders;
+        Stats = setup.Melee;
+        Flight = new FighterFlight(battle.FlightSettings, setup.Flight, setup.Facing);
+        Health = new FighterHealth(setup.Health);
+        _states = new FiniteStateMachine<FighterCombat>(this) { CurrentState = new FreeState() };
+        Seen = Snapshot();
+    }
+
+    public int Seat { get; }
+    public int Target { get; set; }
+    public IFighterBody Body { get; }
+    public IFighterOrderSource Orders { get; set; }
+    public FighterMeleeStats Stats { get; }
+    public FighterFlight Flight { get; }
+    public FighterHealth Health { get; }
+    public int Combo { get; private set; }
+
+    public CombatState State => (CombatState)_states.CurrentState;
+
+    /// <summary>What the fighter was doing before the blows of this update.</summary>
+    public CombatState? StateBeforeBlows { get; set; }
+
+    /// <summary>The fighter when the update started.</summary>
+    public FighterSnapshot Seen { get; private set; }
+
+    /// <summary>The movement it wants in this update.</summary>
+    public FlightMotion Motion { get; set; }
+
+    public BattleMeleeSettings Settings => _battle.Settings;
+    public BattleFlightSettings FlightSettings => _battle.FlightSettings;
+    public IBattleSpace Space => _battle.Space;
+    public float Time => _battle.Time;
+    public FighterCombat Opponent => _battle.Fighter(Target);
+    public Vector3 Facing => Flight.Facing;
+    public float Ki => Flight.Energy.Ki;
+    public bool IsChained => State.IsChained;
+
+    /// <summary>The stage stopped the movement that the current action asked for.</summary>
+    public bool IsBlocked => _mover == State && Body.IsBlocked;
+
+    public FighterSnapshot Snapshot() => new()
+    {
+        Seat = Seat,
+        Position = Body.Position,
+        Status = new FighterStatus(State.Action, State.Condition, _changes, IsChained),
+        Ki = Ki,
+        HasAura = Flight.Energy.HasAura,
+        Health = Health.Current,
+        Combo = Combo,
+        Target = Target,
+    };
+
+    /// <summary>Keeps what the others will read of the fighter during this update.</summary>
+    public void Show()
+    {
+        NoteChange();
+        Seen = Snapshot();
+    }
+
+    public FighterView View() => new()
+    {
+        Self = Seen,
+        Opponent = Opponent.Seen,
+        Allowed = State.Allowed(this),
+    };
+
+    public void Order(in FighterOrders orders)
+    {
+        State.Order(this, orders);
+    }
+
+    public void Update(float seconds)
+    {
+        // The flight counts its ki itself.
+        bool isFlying = State is FreeState;
+        _states.Update(seconds);
+        if (!isFlying)
+            Flight.Energy.Update(seconds, isCharging: false, isActing: true);
+    }
+
+    /// <summary>Starts what is asked for, if it is allowed now.</summary>
+    /// <returns>Whether something started.</returns>
+    public bool TryStart(in FighterOrders orders)
+    {
+        FighterActionSet allowed = State.Allowed(this);
+        // The flight starts the dash itself.
+        if (orders.Flight.Dash is not null && allowed.Contains(FighterAction.Dash) && (Flight.Energy.HasAura || orders.Flight.Power))
+        {
+            if (State is FreeState)
+                return false;
+            BecomeFree();
+            State.Order(this, orders);
+            return true;
+        }
+
+        if (orders.Attack is { } attack && Accepts(allowed, attack))
+        {
+            StartAttack(attack, BlowState.Start.Free);
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool Accepts(FighterActionSet allowed, FighterAction action, bool isNew = true)
+    {
+        bool isAccepted = allowed.Contains(action);
+        if (isNew)
+            Publish(new OrderRequested(Time, Seat, action, isAccepted));
+        return isAccepted;
+    }
+
+    public void StartAttack(FighterAction attack, BlowState.Start start)
+    {
+        Spend(Stats.Ki.Of(attack));
+        Start(new BlowState(attack, start));
+    }
+
+    public void BecomeFree() => Start(new FreeState());
+
+    private void Start(CombatState state)
+    {
+        _states.Transition(state);
+        _changes++;
+        _shown = (state.Action, state.Condition);
+    }
+
+    /// <summary>The flight changes the action without a new state.</summary>
+    private void NoteChange()
+    {
+        if (_shown == (State.Action, State.Condition))
+            return;
+        _shown = (State.Action, State.Condition);
+        _changes++;
+    }
+
+    /// <summary>The fighter starts the same action again.</summary>
+    public void Restarted() => _changes++;
+
+    /// <summary>The aura pays for the attacks while it burns.</summary>
+    public void Spend(float ki)
+    {
+        if (!Flight.Energy.HasAura)
+            Flight.Energy.SetKi(Ki - ki);
+    }
+
+    public void Publish(IBattleEvent battleEvent) => _battle.Publish(battleEvent);
+
+    public void FaceOpponent() => Flight.Face(Opponent.Body.Position - Body.Position);
+
+    /// <summary>Asks for a movement that takes the whole update.</summary>
+    public void MoveBy(Vector3 step, float seconds)
+    {
+        float length = step.Length();
+        Motion = length > CombatState.Rounding ? new FlightMotion(step / length, length / seconds, null) : FlightMotion.Stop;
+        _mover = State;
+    }
+
+    /// <summary>Goes to a place at the speed of an attacker that joins its opponent.</summary>
+    public void MoveTo(Vector3 place, float seconds)
+    {
+        Vector3 way = place - Body.Position;
+        float length = way.Length(), most = Settings.HomingSpeed * seconds;
+        MoveBy(length > most ? way * (most / length) : way, seconds);
+    }
+
+    /// <summary>A blow of the fighter touches its opponent.</summary>
+    public void Hit(FighterAction attack, Vector3 position)
+        => _battle.AddBlow(State, new HitRequest(Seat, Target, attack, position, Time, IsChained));
+}

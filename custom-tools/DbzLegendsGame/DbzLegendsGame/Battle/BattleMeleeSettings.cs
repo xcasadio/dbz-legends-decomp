@@ -143,7 +143,10 @@ public sealed record MeleeChase : IJsonOnDeserialized
     /// <summary>The chase ends at this distance of the opponent.</summary>
     public required float Distance { get; init; }
 
-    void IJsonOnDeserialized.OnDeserialized() => MeleeCheck.Positive(Speed, Distance);
+    /// <summary>It lasts this long at least: at first, the opponent is still near.</summary>
+    public required float MinimumSeconds { get; init; }
+
+    void IJsonOnDeserialized.OnDeserialized() => MeleeCheck.Positive(Speed, Distance, MinimumSeconds);
 }
 
 /// <summary>What the blows do to a fighter.</summary>
@@ -172,13 +175,10 @@ public sealed record MeleeReactions : IJsonOnDeserialized
     /// <summary>Nothing but a chase or a chain can hit a fighter that gets up.</summary>
     public required float GetUpSeconds { get; init; }
 
-    /// <summary>The dizziness of a launched fighter that meets the stage.</summary>
-    public required float StageDizzySeconds { get; init; }
-
     void IJsonOnDeserialized.OnDeserialized()
     {
         MeleeCheck.Positive(StaggerSeconds, LaunchSpeed, LaunchUpSeconds, LaunchForwardSeconds, FallSpeed, GetUpSeconds);
-        MeleeCheck.NotNegative(StaggerPushSpeed, StaggerPushSeconds, GuardPushSpeed, GuardPushSeconds, FallGravity, LieSeconds, StageDizzySeconds);
+        MeleeCheck.NotNegative(StaggerPushSpeed, StaggerPushSeconds, GuardPushSpeed, GuardPushSeconds, FallGravity, LieSeconds);
     }
 }
 
