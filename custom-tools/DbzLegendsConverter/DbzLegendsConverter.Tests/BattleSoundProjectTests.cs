@@ -66,6 +66,7 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
         Assert.Equal((203, 203), (CountFiles(BattleSoundSource.FighterVoiceDirectory, ".sound"), CountFiles(BattleSoundSource.FighterVoiceDirectory, ".wav")));
         Assert.Equal((281, 126), (CountFiles(BattleSoundSource.SuperAttackDirectory, ".sound"), CountFiles(BattleSoundSource.SuperAttackDirectory, ".wav")));
         Assert.Equal((1643, 1643), (CountFiles(BattleSoundSource.VoiceClipDirectory, ".sound"), CountFiles(BattleSoundSource.VoiceClipDirectory, ".wav")));
+        Assert.Equal((19, 19), (CountFiles(BattleSoundSource.MusicDirectory, ".sound"), CountFiles(BattleSoundSource.MusicDirectory, ".wav")));
         Assert.Equal(Directory.GetFiles(project.Output, "*", SearchOption.AllDirectories).Length, project.Files.Count);
     }
 
@@ -139,6 +140,60 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
         Assert.Equal(endsEarly, audio.Samples.Length < (sample.Length / 16 - 1) * 28);
     }
 
+    // Seconds of one turn of the loop, or of the events without loop: worked out from the ticks and the tempo of the study.
+    [Theory]
+    [InlineData(0, true, 12.47)]
+    [InlineData(1, true, 12.88)]
+    [InlineData(2, true, 11.03)]
+    [InlineData(3, true, 14.81)]
+    [InlineData(4, true, 12.97)]
+    [InlineData(5, true, 16.00)]
+    [InlineData(6, true, 13.33)]
+    [InlineData(7, true, 13.60)]
+    [InlineData(8, true, 56.10)]
+    [InlineData(9, true, 55.38)]
+    [InlineData(10, true, 61.54)]
+    // From its second turn on, sequence 11 starts with the tempo it ends with.
+    [InlineData(11, true, 51.69)]
+    [InlineData(12, true, 73.33)]
+    [InlineData(13, true, 45.91)]
+    [InlineData(14, true, 41.63)]
+    [InlineData(15, true, 45.33)]
+    [InlineData(16, false, 2.27)]
+    [InlineData(17, false, 2.17)]
+    [InlineData(18, false, 3.49)]
+    public void A_sequence_is_a_streamed_music_of_the_duration_of_the_study(int number, bool isLooped, double seconds)
+    {
+        SoundAsset asset = project.Sound(BattleSoundSource.MusicDirectory, $"sequence-{number:D2}");
+        DecodedPcm audio = project.Audio(asset);
+        int frames = audio.Samples.Length / 2;
+
+        Assert.Equal((2, 44100), (audio.ChannelCount, audio.SampleRate));
+        Assert.Equal((true, isLooped, 1f, "Music"), (asset.IsStreaming, asset.IsLooped, asset.Volume, asset.BusName));
+        if (isLooped)
+            Assert.InRange((frames - asset.LoopStartSample) / 44100.0, seconds * 0.99, seconds * 1.01);
+        else
+            Assert.InRange(frames / 44100.0, seconds * 0.8, seconds + 5);
+    }
+
+    [Fact]
+    public void Each_looped_music_goes_on_at_its_loop_start_without_a_step()
+    {
+        for (int number = 0; number < 16; number++)
+        {
+            SoundAsset asset = project.Sound(BattleSoundSource.MusicDirectory, BattleMusicSource.Name(number));
+            short[] samples = project.Audio(asset).Samples;
+            int start = (int)asset.LoopStartSample * 2;
+            for (int side = 0; side < 2; side++)
+            {
+                // The step from the last frame to the loop start, against those of the 50 ms around.
+                int step = Math.Abs(samples[start + side] - samples[^(2 - side)]);
+                int largest = Enumerable.Range(1, 2205).Max(i => Math.Abs(samples[start + side + i * 2] - samples[start + side + i * 2 - 2]));
+                Assert.True(step <= largest, $"sequence {number}, side {side}: a step of {step} at the loop, {largest} around.");
+            }
+        }
+    }
+
     [Fact]
     public void Common_sound_11_dies_and_is_played_once()
     {
@@ -169,9 +224,9 @@ public sealed class BattleSoundProjectTests(ConvertedSounds project) : IClassFix
         try
         {
             EditorAssetCatalogService.Clear();
-            BattleSoundWriter.Write(new BattleSoundSource(project.Source.Sounds.Take(40).ToArray()));
+            BattleSoundWriter.Write(new BattleSoundSource(project.Source.Sounds.Take(40).ToArray(), project.Source.Music with { Sequences = project.Source.Music.Sequences.Take(1).ToArray() }));
             string[] files = Directory.GetFiles(second, "*", SearchOption.AllDirectories);
-            Assert.Equal(80, files.Length);
+            Assert.Equal(82, files.Length);
             Assert.All(files, file => Assert.Equal(File.ReadAllBytes(file), File.ReadAllBytes(Path.Combine(project.Output, Path.GetRelativePath(second, file)))));
         }
         finally

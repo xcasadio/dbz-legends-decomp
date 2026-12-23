@@ -1,6 +1,7 @@
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Audio;
+using CasaEngine.Framework.Audio.Mixing;
 using Newtonsoft.Json.Linq;
 
 namespace DbzLegendsConverter;
@@ -14,10 +15,15 @@ public static class BattleSoundWriter
     public static void Write(BattleSoundSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        WriteShortSounds(source.Sounds);
+        WriteMusic(source.Music);
+    }
 
+    private static void WriteShortSounds(IReadOnlyList<BattleSound> sounds)
+    {
         // The audio file of each content already written.
         var written = new Dictionary<string, (Guid AudioFile, int? LoopStart)>();
-        foreach (BattleSound sound in source.Sounds)
+        foreach (BattleSound sound in sounds)
         {
             if (!written.TryGetValue(sound.ContentKey, out (Guid AudioFile, int? LoopStart) content))
             {
@@ -34,6 +40,31 @@ public static class BattleSoundWriter
                 BusName = sound.BusName,
                 IsLooped = content.LoopStart is not null,
                 LoopStartSample = content.LoopStart ?? 0,
+            });
+        }
+    }
+
+    private static void WriteMusic(BattleMusicSource music)
+    {
+        // Each sequence is rendered on its own; they are written in order, so that the catalog stays the same.
+        IEnumerable<RenderedMusic> rendered = Enumerable.Range(0, music.Sequences.Count)
+            .AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Min(4, Environment.ProcessorCount))
+            .WithMergeOptions(ParallelMergeOptions.NotBuffered)
+            .Select(music.Render);
+        int number = 0;
+        foreach (RenderedMusic sound in rendered)
+        {
+            string name = BattleMusicSource.Name(number++);
+            WriteSound(BattleSoundSource.MusicDirectory, new SoundAsset
+            {
+                Name = name,
+                AudioFileAssetId = WriteWav(BattleSoundSource.MusicDirectory, name, sound.Samples, RenderedMusic.ChannelCount, RenderedMusic.SampleRate),
+                // The volume of the battle music is in the file.
+                Volume = 1f,
+                BusName = AudioBusNames.Music,
+                IsStreaming = true,
+                IsLooped = sound.LoopStart is not null,
+                LoopStartSample = sound.LoopStart ?? 0,
             });
         }
     }

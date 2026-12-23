@@ -20,8 +20,18 @@ public sealed record BattleSound(
         : ShortSound.FromSample(Sample.Span, Rate);
 }
 
+/// <summary>The music of the battle and of its super attacks: the sequences, by the game's number, and their instruments.</summary>
+public sealed record BattleMusicSource(IReadOnlyList<SeqFile> Sequences, VabBank Bank, BattleSoundConstants Constants)
+{
+    public static string Name(int number) => $"sequence-{number:D2}";
+
+    /// <exception cref="InvalidDataException">The sequence cannot be played; the message names it.</exception>
+    public RenderedMusic Render(int number) => SequenceRenderer.Render(Sequences[number], Bank, Constants, $"{BattleSoundSource.MusicFile}, sequence {number}");
+}
+
 /// <summary>The sounds of the battle, read from the sound banks of the disc (docs/BATTLE_SOUND_STUDY.md).</summary>
-public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
+/// <param name="Sounds">The sound effects and the voices.</param>
+public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, BattleMusicSource Music)
 {
     public const int FighterBankCount = 29;
     public const int SuperAttackBankCount = 63;
@@ -32,14 +42,16 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
     public static readonly string FighterVoiceDirectory = Path.Combine(RootDirectory, "FighterVoices");
     public static readonly string SuperAttackDirectory = Path.Combine(RootDirectory, "SuperAttacks");
     public static readonly string VoiceClipDirectory = Path.Combine(RootDirectory, "VoiceClips");
+    public static readonly string MusicDirectory = Path.Combine(RootDirectory, "Music");
 
     public static readonly string CueFile = Path.Combine("SOUND", "ABTL.B");
     public static readonly string FighterVoiceFile = Path.Combine("SOUND", "ATB.B");
     public static readonly string SuperAttackFile = Path.Combine("SOUND", "CHSE.B");
     public static readonly string VoiceClipFile = Path.Combine("SOUND", "CR.B");
+    public static readonly string MusicFile = Path.Combine("SOUND", "BGM.B");
 
     /// <summary>The files the converter needs, relative to the input folder.</summary>
-    public static readonly IReadOnlyList<string> RequiredFiles = [CueFile, FighterVoiceFile, SuperAttackFile, VoiceClipFile];
+    public static readonly IReadOnlyList<string> RequiredFiles = [CueFile, FighterVoiceFile, SuperAttackFile, VoiceClipFile, MusicFile];
 
     private const int SectorSize = 2048;
 
@@ -72,7 +84,7 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
         // Refused here, before anything is written.
         foreach ((ushort adsr1, ushort adsr2) in sounds.Select(sound => sound.Envelope).OfType<(ushort, ushort)>())
             AdsrEnvelope.For(adsr1, adsr2);
-        return new BattleSoundSource(sounds);
+        return new BattleSoundSource(sounds, ReadMusic(ReadFile(inputs, MusicFile), constants));
     }
 
     private static byte[] ReadFile(ConverterInputs inputs, string name) => File.ReadAllBytes(Path.Combine(inputs.InputDirectory, name));
@@ -103,6 +115,23 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds)
             foreach (VabTone tone in bank.Programs[0].Tones)
                 yield return Make(directory, $"{prefix}-{i + 1:D2}-tone-{tone.Index + 1}", bank, tone, firstNote + 2 * tone.Index, constants, volume, busName);
         }
+    }
+
+    // The samples of the instruments come first in the file, then their header, then the sequences.
+    private static BattleMusicSource ReadMusic(byte[] file, BattleSoundConstants constants)
+    {
+        int header = constants.MusicBankHeaderSector * SectorSize;
+        VabBank bank = VabLoader.Read(file, header, 0, MusicFile);
+        int afterHeader = header + (bank.HeaderSize + SectorSize - 1) / SectorSize * SectorSize;
+        var sequences = new SeqFile[constants.Sequences.Count];
+        for (int i = 0; i < sequences.Length; i++)
+        {
+            SequencePosition position = constants.Sequences[i];
+            int start = position.Offset + (position.FollowsBankHeader ? afterHeader : 0);
+            sequences[i] = SeqLoader.Read(file.AsMemory(Math.Min(start, file.Length)), $"{MusicFile}, sequence {i}");
+        }
+
+        return new BattleMusicSource(sequences, bank, constants);
     }
 
     // One sample per clip. Each clip starts on a slot; seven of them take more than one, which the game's own position

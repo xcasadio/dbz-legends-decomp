@@ -52,7 +52,8 @@ Aucun fichier audio du jeu n'entre dans Git : les tests utilisent des banques fa
 - [x] ✅ 4.1 Écrire le séquenceur et le rendu hors temps réel avec `PsxSpu`.
   - Contrôle avec le jeu : les volumes gauche et droit calculés pour deux notes de la séquence 8 sont exactement ceux des registres sonores des états sauvegardés.
   - Validation : build ; tests sur une séquence et une banque fabriquées : hauteur, durée, position, boucle, absence de saturation. Commit : `feat(converter): …`.
-- [ ] ⏳ 4.2 Rendre les 19 séquences et écrire leurs assets en flux, avec leur début de boucle.
+- [x] ✅ 4.2 Rendre les 19 séquences et écrire leurs assets en flux, avec leur début de boucle.
+  - Le raccord est exact par construction : un tour dure un nombre entier de points. Une musique sans boucle s'arrête quand le son passe sous 8 sur 32768 ; l'arrondi de la réverbération laisse un reste de 2 qui ne s'éteint jamais.
   - Validation : build ; tests : 19 assets, durées de l'étude à 1 % près, niveau continu au raccord de la boucle, deux conversions identiques. Commit : `feat(converter): …`.
 - [ ] ⏳ 4.3 Comparer à l'émulateur, quand il est libre : durée d'une boucle de la séquence 8, et capture de quelques secondes de musique et de bruitages. Aucune capture dans Git.
   - Validation : écart de durée et de volume noté sous cette tâche ; au-delà de 1 % de durée, ⚠️ et question à l'auteur. Commit : `docs(openspec): …`.

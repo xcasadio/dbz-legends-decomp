@@ -35,6 +35,9 @@ public sealed class SequenceRenderer
     private const int MaxTailSeconds = 30;
     private const int TailBlockFrames = 2048;
 
+    // The whole numbers of the reverb never come back to 0: a few units out of 32768 stay for ever, which nobody hears.
+    private const int SilenceLevel = 8;
+
     private readonly VabBank _bank;
     private readonly BattleSoundConstants _constants;
     private readonly PsxSpu _spu = new(PsxSpuHardwareTables.CreateDefault());
@@ -194,12 +197,14 @@ public sealed class SequenceRenderer
                 throw new InvalidDataException($"{name}: it still sounds {MaxTailSeconds} seconds after its end.");
             RenderFrames(TailBlockFrames);
         }
-        while (_output.TakeLast(TailBlockFrames * RenderedMusic.ChannelCount).Any(sample => sample != 0));
+        while (_output.TakeLast(TailBlockFrames * RenderedMusic.ChannelCount).Any(IsHeard));
 
-        int last = _output.FindLastIndex(sample => sample != 0);
+        int last = _output.FindLastIndex(IsHeard);
         int length = (last / RenderedMusic.ChannelCount + 1) * RenderedMusic.ChannelCount;
         _output.RemoveRange(length, _output.Count - length);
     }
+
+    private static bool IsHeard(short sample) => Math.Abs((int)sample) > SilenceLevel;
 
     private void RenderFrames(int count)
     {
