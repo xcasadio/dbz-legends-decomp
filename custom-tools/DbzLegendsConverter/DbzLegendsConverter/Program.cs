@@ -37,6 +37,7 @@ public static class Program
         IReadOnlyList<BattleArenaSource> arenas;
         IReadOnlyList<FighterSource> fighters;
         BattleSoundSource sounds;
+        SuperSceneConstants superScenes;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -61,6 +62,8 @@ public static class Program
             // Written with the preview worlds (add-fighter-sprite-conversion, task 3.4); a bad file is refused already.
             FighterSource.ReadShadow(inputs, battleConstants);
             sounds = BattleSoundSource.Read(inputs);
+            superScenes = SuperSceneConstants.Read(inputs.VsExePath);
+            inputs.Require(superScenes.Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct());
         }
         catch (FileNotFoundException exception)
         {
@@ -77,13 +80,14 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.TitleExe}: {TitleExeConstants.Table.Count} title screen constants checked.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count} battle constants checked, {flight.Constants.Fighters.Count} fighter speeds read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {BattleSoundConstants.Table.Count} battle sound constants checked; {sounds.Sounds.Count} sounds and {sounds.Music.Count} sequences read.");
+        Console.WriteLine($"{ConverterInputs.VsExe}: {SuperSceneConstants.Table.Count} super attack constants checked; {superScenes.Scenes.Count(scene => scene.IsUsed)} scenes read.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {modeSelect.Images.Count} images, {modeSelect.Sprites.Count} sprites of the mode menu.");
         Console.WriteLine($"{ConverterInputs.SelectExe}: {SelectExeConstants.Table.Count + ModeSelectConstants.Table.Count} constants checked.");
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, battleConstants, flight, sounds);
+            arenas, fighters, battleConstants, flight, sounds, superScenes);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }
