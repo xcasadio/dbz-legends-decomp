@@ -158,7 +158,9 @@ Commandes :
     - la vue d'édition s'ouvre près de l'origine, au ras du sol : il faut reculer la caméra ou lancer Play.
   - Après la correction du rayon (`d515675`), les 8 arènes ont été reconverties et réaffichées dans le lanceur, sans erreur
     ni avertissement. Le passage dans l'éditeur n'a pas été refait : seules les dimensions du cylindre ont changé.
-  - Reste : l'auteur regarde les 8 arènes.
+  - Réponse de l'auteur (2026-12-23), après avoir ouvert l'arène 4 dans l'éditeur, Play compris : « brouillard OK ». La
+    phrase proposée couvrait l'éditeur, la démo Fog et les arènes.
+  - Reste : l'auteur regarde les 7 autres arènes, s'il le souhaite.
 - [ ] ⚠️ 4.2 Comparer le cadrage et les couleurs aux captures de la tâche 1.2. Fixer le rayon des montagnes (design, décision 4) et confirmer le brouillard. Validation : écarts en pixels notés ici, dans la limite de la spec.
   - Mesuré (2026-12-23) sur l'arène 4, aux angles figés 642, 1638 et 3000, dans des images de 320×240 :
 
@@ -205,6 +207,7 @@ Commandes :
 
       Captures des 8 arènes regardées, avant et après. Dans les arènes 2, 3, 5, 6 et 7, comparées pixel par pixel, le
       décor et le ciel n'ont pas changé. `DbzLegendsConverter.Tests` : 230 sur 230.
+      Rendu accepté par l'auteur le 2026-12-23 : « brouillard OK » (contexte à la tâche 4.1).
       **Travail fait** : `8a74bd2` (réglages des arènes), `0092e28` (test de la part de sol cachée) et `c23c0fb`
       (sous-module). La tâche n'attend plus que l'archivage du changement CasaEngine `add-fog-color-intensity`, puis
       l'avancée du sous-module sur le commit de `main` qui le contient.
@@ -239,6 +242,7 @@ Commandes :
     - captures du launcher, arène 1 : en 960×720, image identique au pixel près à celle d'avant ; en 1280×720, le
       centre de 960 pixels est identique à l'image 4:3, et le décor va jusqu'aux deux bords, sans bande noire.
       L'arène 4 est aussi regardée en 1600×900. L'écran titre garde ses bandes en 1280×720 ;
+    - accord de l'auteur (2026-12-23) sur l'affichage dans toute la fenêtre : « brouillard OK » (contexte à la tâche 4.1) ;
     - tests : déclaration des 8 mondes, écran titre sans déclaration, et sol, décor puis ciel sur toute la largeur en
       4:3, 16:9 et 21:9 ;
     - limite : l'horizon courbé se voit plus en 16:9 (18 lignes au bord au lieu de 10, sur 240). Proposition, avec la
