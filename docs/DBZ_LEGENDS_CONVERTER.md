@@ -472,6 +472,9 @@ ki blasts. The opponent does not react: the rules of the blows belong to the fig
 six fighters their volleys, auras and sparks. A blast touches the body from the feet to the head, not the physics volume, which is
 centred on the feet.
 
+A fighter that loads or fires holds one picture of the state 0x21 (0x80104C70): `shoot-level` (sequence 10), `shoot-low` (11) or
+`shoot-high` (12). The aim that chooses the picture is the one that chooses the hand the blasts leave from.
+
 ## Flight
 
 Two worlds let one fighter (`gkn`) fly in arena 4, in front of an opponent (`ghn`) that does not move:

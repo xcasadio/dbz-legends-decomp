@@ -10,6 +10,11 @@ public static class FighterMeleeAnimationNames
     public const string LaunchForward = "launch-forward";
     public const string Rush = "rush";
     public const string Guard = "guard";
+
+    /// <summary>The fighter loads and fires its ki blasts, for each aim.</summary>
+    public const string ShootLevel = "shoot-level";
+    public const string ShootLow = "shoot-low";
+    public const string ShootHigh = "shoot-high";
     public const string Stagger = "stagger";
     public const string LaunchedUp = "launched-up";
     public const string LaunchedDown = "launched-down";

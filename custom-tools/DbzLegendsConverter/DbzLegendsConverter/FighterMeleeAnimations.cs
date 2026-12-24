@@ -39,6 +39,11 @@ public static class FighterMeleeAnimations
         new(FighterMeleeAnimationNames.Rush, [.. Of(8, (0, 1), (1, 1)), .. Of(9, (0, 1), (1, 1))], Loops: true),
         // State 0x17.
         new(FighterMeleeAnimationNames.Guard, Of(13, (0, 1)), Loops: true),
+        // State 0x21: one picture while the fighter loads and fires its ki blasts, chosen again by the aim every 3 steps
+        // (0x80104C80, 0x80104CC4, 0x80104CF8).
+        new(FighterMeleeAnimationNames.ShootLevel, Of(10, (0, 1)), Loops: true),
+        new(FighterMeleeAnimationNames.ShootLow, Of(11, (0, 1)), Loops: true),
+        new(FighterMeleeAnimationNames.ShootHigh, Of(12, (0, 1)), Loops: true),
         // State 0x16: it moves on once, at the step 3.
         new(FighterMeleeAnimationNames.Stagger, Of(17, (0, 3), (1, 12)), Voice: 4, VoiceStep: 1),
         // States 0x18 to 0x1A.

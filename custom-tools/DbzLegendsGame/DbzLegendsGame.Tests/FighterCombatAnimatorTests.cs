@@ -52,6 +52,21 @@ public sealed class FighterCombatAnimatorTests
     }
 
     [Theory]
+    [InlineData(ShotHeight.Level, FighterMeleeAnimationNames.ShootLevel)]
+    [InlineData(ShotHeight.Low, FighterMeleeAnimationNames.ShootLow)]
+    [InlineData(ShotHeight.High, FighterMeleeAnimationNames.ShootHigh)]
+    public void A_fighter_shows_where_it_aims_while_it_loads_and_shoots(ShotHeight aim, string animation)
+    {
+        MeleeArena arena = new(60, 300, volley: new FakeVolley());
+        arena.Hold(MeleeArena.Player, new FighterOrders { Shoot = true });
+        arena.Run(0.5);
+        Assert.Equal(animation, FighterCombatAnimator.Choose(arena[MeleeArena.Player], default, hasLanded: true, 0, aim));
+        arena.Hold(MeleeArena.Player, default);
+        arena.Run(0.2);
+        Assert.Equal(animation, FighterCombatAnimator.Choose(arena[MeleeArena.Player], default, hasLanded: true, 0, aim));
+    }
+
+    [Theory]
     [InlineData(FighterAction.LaunchUp, FighterMeleeAnimationNames.LaunchedUp)]
     [InlineData(FighterAction.LaunchDown, FighterMeleeAnimationNames.LaunchedDown)]
     [InlineData(FighterAction.LaunchForward, FighterMeleeAnimationNames.LaunchedAway)]
