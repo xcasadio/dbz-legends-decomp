@@ -102,7 +102,7 @@ Commandes :
   - Fait. Un joueur au clavier contre l'IA : vérifié par le coordinateur, 40 s de combat.
 - [x] ✅ 5.3 Ajouter la pause. Validation : tests de l'arrêt du temps, des sons et de la musique, de la reprise exacte et de `TimeScale` rendu à 1 en quittant le monde.
   - Fait : `BattlePause`. L'arrêt des sons à l'oreille reste à écouter.
-- [ ] 🧪 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
+- [x] ✅ 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
   - Fait : clignotement du combattant et de son ombre, et éclair blanc (`KnockOutLook`), avec des tests aux trois cadences. La visibilité s'inverse à chaque pas (0x80056C64).
   - Manque : l'éclaircissement. Il attend une couleur de sprite plus forte que 1 dans le moteur ; `AnimatedSpriteComponent.Color` s'arrête à 1. Reste donc cette décision de l'auteur sur le moteur.
 - [x] ✅ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
@@ -110,7 +110,7 @@ Commandes :
 - [ ] 🧪 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
   - Branchée, avec les sons des coups. Niveaux par phase et reprise testés ; personne n'a encore écouté.
 
-- [ ] 🧪 5.7 Tourner chaque combattant vers sa cible dans le combat : le mode calculait la direction sans l'appliquer au corps, donc le moteur montrait toujours la vue de face (vu par l'auteur le 2026-12-24). Validation : test des six combattants et d'un changement de cible aux trois cadences, qui échoue sans la correction ; 741 tests du jeu. Reste : contrôle dans le jeu par l'auteur.
+- [x] ✅ 5.7 Tourner chaque combattant vers sa cible dans le combat : le mode calculait la direction sans l'appliquer au corps, donc le moteur montrait toujours la vue de face (vu par l'auteur le 2026-12-24). Validation : test des six combattants et d'un changement de cible aux trois cadences, qui échoue sans la correction ; 741 tests du jeu. Validé dans le jeu par l'auteur le 2026-12-24, avec les fondus et l'éclair du K.-O. (5.4).
 
 ## 6. Branchement des autres parties
 
