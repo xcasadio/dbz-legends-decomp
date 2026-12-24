@@ -99,7 +99,7 @@ public sealed class BattleGameplayModeTests
     [Fact]
     public void A_button_held_since_the_previous_screen_does_not_start_the_battle()
     {
-        using var battle = new Match(BattleValues.Battle(), isStartHeld: true);
+        using var battle = new Match(BattleValues.Battle());
         battle.Hold(0, BattleActions.Start, 0.5);
         Assert.Equal(BattlePhase.Opening, battle.Mode.Flow.Phase);
         battle.Press(0, BattleActions.Start);
@@ -158,11 +158,11 @@ public sealed class BattleGameplayModeTests
     {
         private readonly EffectWorld _effects = new();
         private readonly HeadlessWorld _world;
-        private readonly HashSet<string>[] _pressed = [[], []];
+        private readonly HashSet<string>[] _pressed = [[], []], _justPressed = [[], []];
         private readonly int _rate;
         private readonly TargetGroupCameraComponent _camera;
 
-        public Match(BattleConfiguration configuration, int rate = 60, int seed = 5, bool isStartHeld = false)
+        public Match(BattleConfiguration configuration, int rate = 60, int seed = 5)
         {
             _rate = rate;
             _world = _effects.Headless;
@@ -179,12 +179,9 @@ public sealed class BattleGameplayModeTests
             var eye = new Entity { Name = ArenaScript.CameraName, RootComponent = new PerspectiveCameraComponent() };
             eye.AddComponent(_camera);
             _world.Add(eye);
-            BattlePad[] pads = [.. _pressed.Select(pressed => new BattlePad(pressed.Contains, pressed.Contains, () => Vector3.UnitX))];
+            BattlePad[] pads = [.. _pressed.Zip(_justPressed, (pressed, justPressed) => new BattlePad(pressed.Contains, justPressed.Contains, () => Vector3.UnitX))];
             Mode = new BattleGameplayMode(Session, Documents(configuration), pads, new Random(seed));
             World.SetGameplayMode(Mode);
-            // The previous screen closes, then START is seen released.
-            if (!isStartHeld)
-                Run(2.0 / rate);
         }
 
         public GameSession Session { get; }
@@ -202,11 +199,14 @@ public sealed class BattleGameplayModeTests
         public void Press(int player, string action)
         {
             _pressed[player].Add(action);
+            _justPressed[player].Add(action);
             _world.Run(1.0 / _rate, _rate);
             _pressed[player].Clear();
+            _justPressed[player].Clear();
             _world.Run(1.0 / _rate, _rate);
         }
 
+        /// <summary>A button that was already down when a screen closed: the engine gives no press (PauseInputTests).</summary>
         public void Hold(int player, string action, double seconds)
         {
             _pressed[player].Add(action);

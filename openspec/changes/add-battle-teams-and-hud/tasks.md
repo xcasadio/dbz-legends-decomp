@@ -124,13 +124,14 @@ Commandes :
 ## 7. Contrôles finaux
 
 - [ ] ⚠️ 7.1 Convertir le vrai disque et jouer un combat complet dans chacune des trois sortes. Validation : tous les tests ; captures comparées au jeu ; cadence et mémoire notées ici ; `openspec validate --all`.
-  - Fait par la session : vrai disque converti, combats complets de 1P contre COM et de COM contre COM. Reste : 1P contre 2P, qui demande deux manettes, les captures comparées au jeu et la suite complète, passée sur `vs-mode`.
+  - Vérifié par la session : vrai disque converti, combats complets de 1P contre COM, de COM contre COM, et de 1P contre 2P avec deux manettes simulées (équipes, combat jusqu'au K.-O., résultat commandé par 2P). Pas essayé avec de vraies manettes.
+  - Pause et résultat, vérifiés par la session dans le vrai jeu avec CasaEngine b3dc93ee3 (ADR-0430), sans protection dans `BattlePause` : START ferme la pause sans la rouvrir, puis la rouvre au second appui ; un joueur ferme la pause ouverte par l'autre ; B tenu à la fermeture ne donne pas de coup ; « haut » tenu agit tout de suite ; REMATCH avec le bouton tenu, au clavier et à la manette simulée, laisse le combat dans son ouverture jusqu'à un nouvel appui. Les entrées des joueurs sont fermées pendant la pause (`IsInputEnable`) : sinon, un appui sous la pause et un appui juste après donnaient une esquive.
+  - Reste : les captures comparées au jeu et la suite complète, passée sur `vs-mode`.
 - [ ] ⚠️ 7.2 Relecture indépendante, puis correction de ce qui est confirmé. Validation : constats et suites notés ici.
   - Attend 7.1.
 
 ## Points ouverts
 
-- **Moteur : bouton de manette qui ferme un écran.** Le clavier est corrigé dans CasaEngine (436f4d624, ADR-0430) : une touche tenue à la fermeture d'un écran n'est plus un nouvel appui, et D ne donne plus de coup après la pause (test, puis vrai jeu au clavier simulé). Les manettes ne sont pas concernées par cette correction : sans protection, le START qui ferme la pause la rouvre à l'image suivante (mesuré par la session dans le vrai jeu, manette simulée). `_hasScreenJustClosed` et `_isStartIgnored` restent donc dans `BattlePause`, à titre provisoire, jusqu'à ce que le moteur applique la même règle aux manettes.
 - **Moteur : couleur d'un sprite.** `AnimatedSpriteComponent.Color` s'arrête à 1. L'éclaircissement du vaincu attend une couleur plus forte ; rien ne le remplace.
 - **Moteur : ouvrir un écran.** Un mode de jeu n'a pas de méthode publique pour ouvrir un écran. La pause passe par l'action de cinématique `OpenScreen`.
 - **Moteur : corps déjà dans une limite.** Quand un balayage de `CharacterControllerComponent` part d'une forme qui touche déjà une limite, il rend un contact sans normale : le corps ne bouge plus, dans aucune direction, et le contact ne le signale pas. Un combattant restait ainsi figé au plafond et le combat ne finissait pas. La marge du contrôleur est maintenant à la taille du corps (0,25 au lieu de 0,03, réglage prévu par le moteur) : 0 blocage sur 12 000 essais, contre 60. Dans le moteur, un corps devrait toujours pouvoir sortir d'une limite ; à proposer.

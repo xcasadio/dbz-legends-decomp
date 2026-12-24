@@ -1,3 +1,4 @@
+using CasaEngine.Framework.Gameplay;
 using CasaEngine.Framework.Input;
 using CasaEngine.Framework.Scene.Entities.Components;
 using DbzLegendsGame.Battle.Contracts;
@@ -9,11 +10,12 @@ namespace DbzLegendsGame.Battle;
 /// <param name="isPressed">Whether an action is held in this frame.</param>
 /// <param name="isJustPressed">Whether its press started in this frame.</param>
 /// <param name="right">The right of the screen in the world.</param>
-public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> isJustPressed, Func<Vector3> right)
+/// <param name="controller">Whose input a pause closes; null for a pad that nothing closes.</param>
+public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> isJustPressed, Func<Vector3> right, PlayerController? controller = null)
 {
     /// <param name="camera">What the player sees: "left" and "right" are those of the screen.</param>
-    public BattlePad(PlayerInput input, CameraComponent camera)
-        : this((input ?? throw new ArgumentNullException(nameof(input))).IsActionPressed, input.IsActionJustPressed, () => PlayerOrderSource.RightOf(camera))
+    public BattlePad(PlayerInput input, CameraComponent camera, PlayerController controller)
+        : this((input ?? throw new ArgumentNullException(nameof(input))).IsActionPressed, input.IsActionJustPressed, () => PlayerOrderSource.RightOf(camera), controller)
     {
         ArgumentNullException.ThrowIfNull(camera);
     }
@@ -21,7 +23,12 @@ public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> i
     /// <summary>The orders of the player for its active fighter.</summary>
     public PlayerOrderSource Orders { get; } = new(isPressed, isJustPressed, right);
 
-    public bool IsStartHeld => isPressed(BattleActions.Start);
+    /// <summary>Closed, the player gives no order and its presses are forgotten: none of them starts a sequence that ends after.</summary>
+    public void SetEnabled(bool isEnabled)
+    {
+        if (controller is not null)
+            controller.IsInputEnable = isEnabled;
+    }
 
     public bool IsStartPressed => isJustPressed(BattleActions.Start);
 
