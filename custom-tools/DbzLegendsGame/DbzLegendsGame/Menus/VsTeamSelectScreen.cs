@@ -74,7 +74,7 @@ public sealed class VsTeamSelectScreen : VsMenuScreen
 
         for (int place = 0; place < _places.Length; place++)
             _places[place] = FindControl<MGImage>(PlaceElement(place));
-        Show();
+        ShowSelection();
     }
 
     public override void Update(GameTime gameTime)
@@ -91,7 +91,7 @@ public sealed class VsTeamSelectScreen : VsMenuScreen
     {
         (TeamSelectionInput player1, TeamSelectionInput player2) = Menu.Input.Read(_mode);
         _selection.Update(player1, player2, seconds);
-        Show();
+        ShowSelection();
         if (_selection.State == TeamSelectionState.Choosing)
             return;
 
@@ -124,7 +124,7 @@ public sealed class VsTeamSelectScreen : VsMenuScreen
     }
 
     // The properties raise events: they are written only when they change.
-    private void Show()
+    private void ShowSelection()
     {
         for (int team = 0; team < Sides.Length; team++)
         {
