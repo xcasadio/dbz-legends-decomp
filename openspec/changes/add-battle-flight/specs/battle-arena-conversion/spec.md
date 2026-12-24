@@ -52,7 +52,7 @@ Preuve : `InitializeStageBackdropStrip` 0x80041AA8, `DrawStageBackdropStrip` 0x8
 
 #### Scenario: Caméra loin
 
-- **WHEN** la caméra est à 3840 unités de sa cible
+- **WHEN** la caméra est à 2850 unités de sa cible
 - **THEN** le décor remplit toute la largeur de l'image, en 4:3 et en 16:9
 
 ### Requirement: Éclaircissement au loin

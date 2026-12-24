@@ -13,6 +13,7 @@ namespace DbzLegendsConverter.Tests;
 public sealed class SuperSceneConstantsTests
 {
     private static readonly SuperSceneConstants Constants = SuperSceneConstants.Read(GameData.File(ConverterInputs.VsExe));
+    private static readonly Microsoft.Xna.Framework.BoundingBox Arena = BattleArenaLimits.Places(BattleFlightConstants.Read(GameData.File(ConverterInputs.VsExe)));
 
     private static SuperSceneTable Written()
     {
@@ -22,7 +23,7 @@ public sealed class SuperSceneConstantsTests
         EditorAssetCatalogService.Clear();
         try
         {
-            SuperSceneDataWriter.Write(Constants);
+            SuperSceneDataWriter.Write(Constants, Arena);
             EditorAssetCatalogService.Save();
             var content = new AssetContentManager();
             BattleData.Register(content.TypedDataSchemas);
@@ -54,14 +55,15 @@ public sealed class SuperSceneConstantsTests
         Assert.Equal([(36, 0, 51), (36, 1, 52), (36, 2, 53)], table.Groups.Select(group => (group.Character, group.Teammates, group.Scene)));
         Assert.Equal(["CH_32_1", "CH_32_2", "CH_32_3"], table.Groups.Select(group => table.SceneOf(group.Scene).Name));
         Assert.Equal(new SuperSceneBonus(1, 2, 5), Assert.Single(table.Bonuses));
-        Assert.Equal([new SuperScenePlace(400, 0, 0), new SuperScenePlace(500, 0, 400), new SuperScenePlace(400, 0, -400)], table.AttackerPlaces);
-        Assert.Equal([new SuperScenePlace(-400, 0, 0), new SuperScenePlace(-500, 0, -400), new SuperScenePlace(-400, 0, 400)], table.TargetPlaces);
+        // The game places the second ones at 500, out of its own limits (480).
+        Assert.Equal([new SuperScenePlace(400, 0, 0), new SuperScenePlace(480, 0, 400), new SuperScenePlace(400, 0, -400)], table.AttackerPlaces);
+        Assert.Equal([new SuperScenePlace(-400, 0, 0), new SuperScenePlace(-480, 0, -400), new SuperScenePlace(-400, 0, 400)], table.TargetPlaces);
     }
 
     [Fact]
     public void Every_scene_that_is_played_has_its_file_and_takes_health()
     {
-        SuperSceneTable table = SuperSceneDataWriter.Table(Constants);
+        SuperSceneTable table = SuperSceneDataWriter.Table(Constants, Arena);
 
         Assert.Equal(Enumerable.Range(1, 38), table.Characters.Select(character => character.Number));
         Assert.Equal(50, Constants.Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct().Count());

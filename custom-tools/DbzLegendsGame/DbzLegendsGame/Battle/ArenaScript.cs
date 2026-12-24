@@ -23,7 +23,7 @@ public class ArenaScript : GameplayProxy
     /// <summary>The values of the arenas. Read when the world starts.</summary>
     protected BattleStageSettings Settings { get; private set; } = null!;
 
-    protected static Entity Find(World world, string name)
+    protected internal static Entity Find(World world, string name)
     {
         ArgumentNullException.ThrowIfNull(world);
         return world.Entities.FirstOrDefault(entity => entity.Name == name)

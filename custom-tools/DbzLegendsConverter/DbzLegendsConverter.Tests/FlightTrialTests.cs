@@ -31,7 +31,7 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
     {
         var world = new World();
         world.Load(project.Json(FlightTrialWriter.WorldPath(name)));
-        Assert.Equal("DbzLegendsGame.Battle.FlightTrialScript", world.GameplayProxyClassName);
+        Assert.Equal(name == FlightTrialWriter.MeleeName ? "DbzLegendsGame.Battle.MeleeTrialScript" : "DbzLegendsGame.Battle.FlightTrialScript", world.GameplayProxyClassName);
         Assert.Equal(1f / 60, world.CharacterMotionFixedTimeStep);
         Assert.Equal(BattleArenaWriter.OpeningPath, project.Files[world.StartupCutsceneAssetId]);
 
@@ -56,7 +56,7 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
                 {
                     FighterAnimator.IdleOnGround, FighterAnimator.IdleInAir, FighterAnimator.ForwardStart, FighterAnimator.Forward, FighterAnimator.ForwardSteep,
                     FighterAnimator.BackStart, FighterAnimator.Back, FighterAnimator.ChargeStart, FighterAnimator.Charge, FighterAnimator.Exhausted,
-                }.Select(animation => $"{code}-{animation}").Order(),
+                }.Concat(name == FlightTrialWriter.MeleeName ? FighterMeleeAnimations.Definitions.Select(definition => definition.Name) : []).Select(animation => $"{code}-{animation}").Order(),
                 sprite.DirectionalAnimationAssetIds.Select(id => Path.GetFileNameWithoutExtension(project.Files[id])).Order());
             Assert.Equal(0, entities[fighter + "-shadow"].RootComponent.LocalPosition.Y);
         }
@@ -151,6 +151,65 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
                     ArenaView.Column(view, pose, (float)width / height, panel, x);
             }
         }
+    }
+
+    // In the game, 10 % of these places have a cloud near the camera that covers more than 5 % of the picture (its camera formula,
+    // checked in PCSX-Redux on 2026-12-24).
+    [Fact]
+    public void A_blow_up_does_not_bring_a_cloud_in_front_of_the_camera()
+    {
+        Dictionary<string, Entity> entities = Entities(FlightTrialWriter.GroundName);
+        Entity camera = entities["camera"];
+        var group = camera.GetRequiredComponent<TargetGroupCameraComponent>();
+        var view = (PerspectiveCameraComponent)camera.RootComponent;
+        Vector3[] clouds = entities.Values.Where(entity => entity.Name.StartsWith("cloud-")).Select(entity => entity.RootComponent.LocalPosition).ToArray();
+        Assert.Equal(80, clouds.Length);
+        var player = new Entity { Name = "player", RootComponent = new TransformComponent() };
+        var opponent = new Entity { Name = "opponent", RootComponent = new TransformComponent() };
+        using var world = new HeadlessWorld(960, 720);
+        world.Add(player, opponent, camera);
+
+        double WhitenedShare()
+        {
+            int whitened = 0, places = 0;
+            foreach (int x in Enumerable.Range(-4, 9))
+            {
+                foreach (int z in Enumerable.Range(-4, 9))
+                {
+                    foreach (int height in new[] { 320, 544, 744, 768 })
+                    {
+                        player.RootComponent.LocalPosition = new Vector3(x * 120, height, z * 120);
+                        opponent.RootComponent.LocalPosition = new Vector3(x * 120, 0, z * 120);
+                        group.SnapToTargets();
+                        world.Run(1 / 30.0, 60);
+                        places++;
+                        if (clouds.Sum(cloud => NearCloudCover(view, cloud)) > 0.05)
+                            whitened++;
+                    }
+                }
+            }
+
+            return (double)whitened / places;
+        }
+
+        Assert.Equal(0, WhitenedShare());
+        // The limit of the game, without its lowered target: the check sees the defect.
+        group.SetDistanceRange(728, 3840);
+        Assert.InRange(WhitenedShare(), 0.2, 1);
+    }
+
+    /// <summary>The part of the picture that the rectangle of a cloud covers, 0 when it is 1000 units away or more.</summary>
+    private static float NearCloudCover(PerspectiveCameraComponent view, Vector3 cloud)
+    {
+        const float halfWidth = 240, halfHeight = 80;
+        Matrix pose = view.WorldMatrixNoScale, projection = view.ViewMatrix * view.ProjectionMatrix;
+        Vector4 low = Vector4.Transform(new Vector4(cloud - pose.Right * halfWidth - pose.Up * halfHeight, 1), projection);
+        Vector4 high = Vector4.Transform(new Vector4(cloud + pose.Right * halfWidth + pose.Up * halfHeight, 1), projection);
+        if (low.W <= view.NearPlane || low.W >= 1000)
+            return 0;
+
+        float Length(float from, float to) => Math.Max(0, Math.Min(1, to) - Math.Max(-1, from)) / 2;
+        return Length(low.X / low.W, high.X / high.W) * Length(low.Y / low.W, high.Y / high.W);
     }
 
     /// <summary>The largest reach of a picture of the 36 archives around the point between the feet, in world units.</summary>

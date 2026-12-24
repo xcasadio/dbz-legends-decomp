@@ -1,5 +1,6 @@
 using DbzLegendsGame.Battle;
 using DbzLegendsGame.Battle.Contracts;
+using Microsoft.Xna.Framework;
 using Xunit;
 
 namespace DbzLegendsGame.Tests;
@@ -9,7 +10,7 @@ public sealed class PlayerOrderSourceTests
     private readonly HashSet<string> _held = [], _pressed = [];
     private readonly PlayerOrderSource _source;
 
-    public PlayerOrderSourceTests() => _source = new PlayerOrderSource(_held.Contains, _pressed.Contains);
+    public PlayerOrderSourceTests() => _source = new PlayerOrderSource(_held.Contains, _pressed.Contains, () => Vector3.UnitX);
 
     /// <summary>A frame where these actions are held; the new ones are pressed in it.</summary>
     private void Frame(params string[] held)
