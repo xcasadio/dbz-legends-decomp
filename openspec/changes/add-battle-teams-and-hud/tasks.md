@@ -105,25 +105,26 @@ Commandes :
 - [ ] 🧪 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
   - Fait : clignotement du combattant et de son ombre, et éclair blanc (`KnockOutLook`), avec des tests aux trois cadences. La visibilité s'inverse à chaque pas (0x80056C64).
   - Manque : l'éclaircissement. Il attend une couleur de sprite plus forte que 1 dans le moteur ; `AnimatedSpriteComponent.Color` s'arrête à 1. Manque aussi la comparaison des captures avec le jeu.
-- [ ] ⚠️ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
-  - Attend 5.1.
+- [x] ✅ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
+  - Fait : résultat envoyé une seule fois, testé aux trois cadences. Vérifié par la session dans le vrai jeu, au clavier : deux combats complets à la suite dans la même partie, le second après FIGHTER SELECT ; dans un autre essai, un combat relancé par REMATCH. Mémoire entre 58 et 146 Mo, sans hausse continue.
 - [ ] 🧪 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
   - Branchée, avec les sons des coups. Niveaux par phase et reprise testés ; personne n'a encore écouté.
 
 ## 6. Branchement des autres parties
 
-- [ ] ⚠️ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
+- [x] ✅ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
+  - Fusionnée. Seule la scène 33 existe ; les autres super attaques donnent leur résultat sans image et l'écrivent dans le journal.
 - [x] ✅ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
   - Fait : combats joués par l'IA jusqu'à la victoire, aux trois cadences.
 - [x] ✅ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
   - Fait : dix combats de trois contre trois, chacun avec un hasard différent, vont jusqu'au résultat dans un test sans affichage.
-- [ ] ⚠️ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.
-  - Attend `add-vs-character-select`.
+- [x] ✅ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.
+  - Vérifié par la session dans le vrai jeu, au clavier : du titre au combat ; depuis le résultat, REMATCH attend un nouvel appui sur START, FIGHTER SELECT garde les équipes et mène à un nouveau combat fini, MODE SELECT revient au menu des modes ; depuis la pause, RESTART et FIGHTER SELECT. Pas essayé avec une vraie manette.
 
 ## 7. Contrôles finaux
 
 - [ ] ⚠️ 7.1 Convertir le vrai disque et jouer un combat complet dans chacune des trois sortes. Validation : tous les tests ; captures comparées au jeu ; cadence et mémoire notées ici ; `openspec validate --all`.
-  - Attend les groupes 4 à 6.
+  - Fait par la session : vrai disque converti, combats complets de 1P contre COM et de COM contre COM. Reste : 1P contre 2P, qui demande deux manettes, les captures comparées au jeu et la suite complète, passée sur `vs-mode`.
 - [ ] ⚠️ 7.2 Relecture indépendante, puis correction de ce qui est confirmé. Validation : constats et suites notés ici.
   - Attend 7.1.
 
