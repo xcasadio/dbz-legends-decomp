@@ -125,7 +125,7 @@ Commandes :
 - [ ] ⚠️ 5.2 Faire passer les coups par le vrai `IHitResolver` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
   - Bloquée par `add-fighter-melee-combat` : événements des coups.
 - [ ] ⚠️ 5.3 Brancher la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence sur les événements d'animation. Validation : test de chaque événement et de la règle du sol.
-  - Bloquée par `add-fighter-melee-combat` : événements d'animation.
+  - Règles et tests faits dans `add-fighter-melee-combat`, tâche 5.4 (`FighterEffects`). Reste le branchement dans le combat, avec `BattleKi`.
 - [ ] ⚠️ 5.4 Lire le camp et la cible des six combattants, et vider les effets au début d'une scène. Validation : test à trois contre trois, sans tir contre son camp.
   - Bloquée par `add-battle-teams-and-hud`.
 - [ ] ⚠️ 5.5 Essai complet à 30, 60 et 144 images par seconde, avec les 38 numéros. Validation : liste des numéros vus, captures hors de git, temps de calcul noté ici.

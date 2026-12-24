@@ -116,6 +116,31 @@ public sealed class MeleeWorldTests
 
     [Theory]
     [MemberData(nameof(Rates))]
+    public void A_suspended_launch_stops_at_once_then_goes_on_to_the_same_height(int rate)
+    {
+        using var duel = new Duel(100);
+        duel.PlayerOrders.Next = new FighterOrders { Attack = FighterAction.LaunchUp };
+        duel.Run(0.7, rate);
+        Assert.Equal(FighterReaction.LaunchedUp, duel.Fighters.StateOf(Rival).Reaction);
+        Suspend(true);
+        Vector3 place = duel.Fighters.StateOf(Rival).Position;
+        duel.Run(0.5, rate);
+        Assert.Equal(place, duel.Fighters.StateOf(Rival).Position);
+        Assert.InRange(place.Y, 1, ReferenceHeight() - 50);
+
+        Suspend(false);
+        duel.Run(0.5, rate);
+        Assert.Equal(ReferenceHeight(), duel.Fighters.StateOf(Rival).Position.Y, 1f);
+
+        void Suspend(bool isSuspended)
+        {
+            duel.Fighters.SetSuspended(Player, isSuspended);
+            duel.Fighters.SetSuspended(Rival, isSuspended);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Rates))]
     public void A_rush_follows_a_strike_and_lands_all_its_blows(int rate)
     {
         using var duel = new Duel(60);
