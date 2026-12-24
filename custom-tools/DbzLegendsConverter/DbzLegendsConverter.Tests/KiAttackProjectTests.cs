@@ -84,6 +84,13 @@ public sealed class KiAttackProjectTests(ConvertedProject project) : IClassFixtu
     }
 
     [Fact]
+    public void The_trial_world_starts_its_script()
+    {
+        Assert.Equal(typeof(KiAttackTrialScript).FullName, (string?)project.Json(KiAttackTrialWriter.WorldPath)["script_class_name"]);
+        Assert.Equal(KiAttackTrialWriter.WorldPath, (string?)project.Json(KiAttackTrialWriter.Name + ".json")["FirstWorldLoaded"]);
+    }
+
+    [Fact]
     public void The_aura_has_the_values_of_the_game_at_each_step()
     {
         AuraSettings aura = Read<KiAttackSettings>(KiAttackDataWriter.SettingsPath).Aura;

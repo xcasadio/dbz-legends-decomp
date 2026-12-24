@@ -444,7 +444,8 @@ from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
 - Fighters are drawn nearer to the camera than they are, so that the ground does not hide their feet. The effects are too, by a
   little more. This makes the short effects look slightly larger than in the game.
 
-To see one effect, open its `.vfx` in CasaEngine.Editor.
+To see one effect, open its `.vfx` in CasaEngine.Editor. To see everything at once, start `ki-attacks.json` with the launcher:
+the ten auras in turn, in two forms, every short effect in turn, and 180 ki blasts, whose time goes to the log.
 
 In the trials of the flight below, the button of the ranged attack (X or Square; A, or Q on AZERTY) held then released sends
 ki blasts. The opponent does not react: the rules of the blows belong to the fight.

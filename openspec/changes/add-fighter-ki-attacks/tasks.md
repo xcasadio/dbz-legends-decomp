@@ -103,9 +103,14 @@ Commandes :
 
 ## 4. Affichage
 
-- [ ] ⏳ 4.1 Écrire `FighterAuraView` et un monde d'essai avec les 10 couleurs et les deux formes. Dépend de 2.7 et 3.4. Validation : captures de l'essai comparées au jeu.
-- [ ] ⏳ 4.2 Écrire la réserve de boules et leur affichage directionnel. Dépend de 2.6 et 3.3. Validation : essai avec 180 boules, temps de calcul noté ici, aucune allocation pendant le vol.
-- [ ] ⏳ 4.3 Jouer les effets courts avec `CutsceneDirector.PlayEffect`, avec leur place au hasard et `StopAll`. Dépend de 2.5. Validation : test qui joue chaque effet et vérifie qu'il ne reste aucune entité à la fin.
+- [ ] 🧪 4.1 Écrire `FighterAuraView` et un monde d'essai avec les 10 couleurs et les deux formes. Dépend de 2.7 et 3.4. Validation : captures de l'essai comparées au jeu.
+  - Vérifié par la session le 2026-12-24 : monde `ki-attacks.json` (les dix couleurs l'une après l'autre, debout et couchée) et aura des combattants dans `fighter-flight.json`.
+  - Sur un sol clair, l'addition sature : le centre est blanc et la couleur ne se lit que sur les bords et la traînée.
+  - Reste à faire : comparer les captures à celles du jeu.
+- [x] ✅ 4.2 Écrire la réserve de boules et leur affichage directionnel. Dépend de 2.6 et 3.3. Validation : essai avec 180 boules, temps de calcul noté ici, aucune allocation pendant le vol.
+  - Vérifié par la session : 180 boules en vol, 0,055 ms par mise à jour (journal du lanceur, build Debug) ; test : 0 octet alloué pendant le vol.
+- [x] ✅ 4.3 Jouer les effets courts avec `CutsceneDirector.PlayEffect`, avec leur place au hasard et `StopAll`. Dépend de 2.5. Validation : test qui joue chaque effet et vérifie qu'il ne reste aucune entité à la fin.
+  - Test : chaque effet se joue et ne laisse aucune entité. Effets vus à l'écran par la session.
 - [ ] 🧪 4.4 Afficher la flamme de charge et la lueur de la main. Validation : captures comparées au jeu.
   - Moteur 5b7a9894d. Vérifié par la session dans `fighter-flight.json` : flamme et étincelles de charge, lueur à la main pendant le tir.
   - Reste à faire : comparer les captures à celles du jeu.
