@@ -46,7 +46,8 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
             var volume = Assert.Single(root.Children.OfType<CollisionComponent>());
             Assert.Equal((PhysicsType.Kinetic, "Fighter"), (volume.PhysicsDefinition.PhysicsType, volume.PhysicsDefinition.ProfileName));
             Assert.Equal(new Vector3(50), Assert.IsType<Box>(Assert.Single(volume.Fixtures).Shape).Size);
-            Assert.Equal("Fighter", entities[fighter].GetRequiredComponent<CharacterControllerComponent>().Settings.ProfileName);
+            CharacterControllerSettings controller = entities[fighter].GetRequiredComponent<CharacterControllerComponent>().Settings;
+            Assert.Equal(("Fighter", 25f, 50f, 0.25f), (controller.ProfileName, controller.Radius, controller.Height, controller.SkinWidth));
 
             var sprite = Assert.Single(root.Children.OfType<AnimatedSpriteComponent>());
             // At rest first, then every animation the game can ask for.

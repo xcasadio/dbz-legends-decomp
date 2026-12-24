@@ -1,7 +1,6 @@
 using CasaEngine.Core.Time;
 using CasaEngine.Framework.Application;
 using CasaEngine.Framework.Audio;
-using CasaEngine.Framework.Audio.Mixing;
 using CasaEngine.Framework.Gameplay;
 using CasaEngine.Framework.Scene.Cameras;
 using CasaEngine.Framework.Scene.Entities;
@@ -20,8 +19,9 @@ namespace DbzLegendsGame.Battle;
 /// <param name="pads">What the two players press.</param>
 /// <param name="random">Makes the choices of the battle.</param>
 /// <param name="keyboard">Released at the end of the battle.</param>
+/// <param name="bank">The sounds of the fighters, released at the end of the battle; null for a battle without them.</param>
 public sealed class BattleGameplayMode(
-    GameSession session, BattleDocuments documents, IReadOnlyList<BattlePad> pads, Random random, IDisposable? keyboard = null)
+    GameSession session, BattleDocuments documents, IReadOnlyList<BattlePad> pads, Random random, IDisposable? keyboard = null, BattleSoundBank? bank = null)
     : GameplayMode, IGameplayEventListener, IBattleHudSource
 {
     public const string ShadowSuffix = "-shadow";
@@ -39,10 +39,13 @@ public sealed class BattleGameplayMode(
     private BattleSteps _steps = null!;
     private BattleEntrance _entrance = null!;
     private BattleTrack _track = null!;
+    private BattleSounds? _sounds;
     private SuperScenePlayer _scenes = null!;
     private TargetGroupCameraComponent _camera = null!;
     private float _framingRadius;
     private bool _isOver;
+    private BattlePause _pause = null!;
+    private KnockOutLook _knockOut = null!;
 
     /// <summary>The name of the fighter of a seat in the world.</summary>
     public static string FighterName(int seat) => $"fighter-{seat + 1}";
@@ -65,7 +68,7 @@ public sealed class BattleGameplayMode(
     /// <summary>What the screen of the battle shows. The cutscene that starts an arena opens it.</summary>
     public BattleHudViewModel Hud { get; private set; } = null!;
 
-    public bool IsPaused { get; private set; }
+    public bool IsPaused => _pause.IsPaused;
 
     private CasaEngineGame Game => Context.World.Game;
 
@@ -77,12 +80,16 @@ public sealed class BattleGameplayMode(
     public override void Start()
     {
         World world = Context.World;
+        _pause = new BattlePause(world);
+        _knockOut = new KnockOutLook(documents.Rules.KnockOutEffect, Game.ScreenEffectComponent?.Service);
         BattleConfiguration configuration = session.Configuration;
         Flow = new BattleFlow(configuration, documents.Rules);
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
+        if (bank is not null)
+            _sounds = new BattleSounds(Context.Events, bank.Play, new Random(random.Next()));
         CameraComponent view = Find(ArenaScript.CameraName).GetRequiredComponent<CameraComponent>();
         Vector3 Right() => PlayerOrderSource.RightOf(view);
-        _ki = new BattleKi(world, Flow, _fighters, Context.Events, BattleKiDocuments.Load(Game.AssetContentManager), Right, new Random(random.Next()));
+        _ki = new BattleKi(world, Flow, _fighters, Context.Events, documents.Ki, Right, new Random(random.Next()));
         _effects = new FighterEffects(_fighters, documents.Melee.Dust, Context.Events, effect => effect.PlayOn(_ki.Effects, _ki.PulseAura, Right()));
         for (int seat = 0; seat < BattleSeats.Count; seat++)
         {
@@ -126,6 +133,8 @@ public sealed class BattleGameplayMode(
 
     public override void Update(FrameTime frameTime)
     {
+        if (IsPaused)
+            return;
         ReadStart();
         if (IsPaused)
             return;
@@ -135,6 +144,7 @@ public sealed class BattleGameplayMode(
         FrameFight();
         _scenes.Update(frameTime.DeltaTime);
         _track.Follow(Flow.Phase);
+        _knockOut.Update(Flow, SetVisible);
         Hud.Update(frameTime.DeltaTime, _fighters.StateOf);
         if (!_isOver && Flow.Result is { } result && Flow.PhaseSeconds >= documents.Rules.Music.RampSeconds)
         {
@@ -152,6 +162,9 @@ public sealed class BattleGameplayMode(
         _effects.Dispose();
         _ki.Dispose();
         _track.Dispose();
+        _knockOut.Dispose();
+        _sounds?.Dispose();
+        bank?.Dispose();
         Context.Events.Unregister(this);
         keyboard?.Dispose();
     }
@@ -165,14 +178,10 @@ public sealed class BattleGameplayMode(
     /// <summary>Stops the time of the game, its sounds and its music, or lets them go on.</summary>
     public void SetPaused(bool isPaused)
     {
-        if (isPaused == IsPaused || (isPaused && !Flow.CanPause))
-            return;
-        IsPaused = isPaused;
-        Game.GameManager.TimeScale = isPaused ? 0 : 1;
-        if (isPaused)
-            Audio?.PauseAllExceptBus(AudioBusNames.Ui);
-        else
-            Audio?.ResumeAllExceptBus(AudioBusNames.Ui);
+        if (isPaused && Flow.CanPause)
+            _pause.Begin();
+        else if (!isPaused)
+            _pause.End();
     }
 
     private Entity Find(string name) => ArenaScript.Find(Context.World, name);
@@ -185,22 +194,26 @@ public sealed class BattleGameplayMode(
     };
 
     /// <summary>The players that fight can start and pause, or the first one when the AI plays alone.</summary>
-    private bool IsStartPressed()
+    private bool IsStartPressed() => StartPads().Any(pad => pad.IsStartPressed);
+
+    private bool IsStartHeld() => StartPads().Any(pad => pad.IsStartHeld);
+
+    private IEnumerable<BattlePad> StartPads()
     {
-        BattlePad? first = PadOf(BattleSide.Team1), second = PadOf(BattleSide.Team2);
-        return first is null && second is null ? pads[0].IsStartPressed : first?.IsStartPressed == true || second?.IsStartPressed == true;
+        BattlePad[] playing = [.. new[] { PadOf(BattleSide.Team1), PadOf(BattleSide.Team2) }.OfType<BattlePad>()];
+        return playing.Length > 0 ? playing : [pads[0]];
     }
 
     private void ReadStart()
     {
-        if (!IsStartPressed())
+        if (!_pause.Accepts(IsStartPressed(), IsStartHeld()))
             return;
         if (Flow.Start())
             _entrance.Start();
         else if (_scenes.IsPlaying)
             _scenes.Skip();
         else
-            SetPaused(!IsPaused);
+            SetPaused(true);
     }
 
     private void ReadPads()
@@ -242,11 +255,13 @@ public sealed class BattleGameplayMode(
         AnimatedSpriteComponent sprite = entity.RootComponent.Children.OfType<AnimatedSpriteComponent>().Single();
         var body = new FighterBody(entity);
         Vector3 facing = Find(FighterName(roster.TargetOf(seat))).RootComponent.Position - body.Position;
+        FighterMeleeStats melee = documents.FighterMelees.Of(character);
+        _sounds?.Add(sprite, melee);
         _space.Add(seat, body);
         _fighters.Add(seat, new FighterSetup
         {
             Flight = documents.FighterFlights.Of(character),
-            Melee = documents.FighterMelees.Of(character),
+            Melee = melee,
             Body = body,
             Orders = IdleOrderSource.Instance,
             Target = roster.TargetOf(seat),
@@ -279,6 +294,13 @@ public sealed class BattleGameplayMode(
         }
 
         _ki.Show();
+    }
+
+    private void SetVisible(int seat, bool isVisible)
+    {
+        Actor actor = _actors.Single(actor => actor.Seat == seat);
+        actor.Entity.IsVisible = isVisible;
+        actor.Shadow.IsVisible = isVisible;
     }
 
     /// <summary>A defeated fighter is not in the way of the others any more.</summary>

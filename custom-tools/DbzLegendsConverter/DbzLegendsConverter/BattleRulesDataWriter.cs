@@ -52,6 +52,7 @@ public static class BattleRulesDataWriter
             {
                 BlinkStart = Moment(constants.BlinkStepCount - 1 - constants.BlinkEndOffset),
                 BlinkEnd = Moment(-constants.BlinkEndOffset),
+                BlinkSeconds = Seconds(1),
                 BrightenStart = Moment(constants.BrightenLimit - 1),
                 BrightenPerSecond = (float)(constants.BrightenStep * stepsPerSecond / BattleRulesConstants.PlainColor),
                 FlashStart = Moment(constants.FlashStepsLeft),

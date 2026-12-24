@@ -81,8 +81,8 @@ Commandes :
 
 ## 4. Écrans
 
-- [ ] ⚠️ 4.1 Avancer le sous-module du moteur, si une autre partie ne l'a pas fait, et inscrire les schémas par le plugin. Validation : builds et tests ; écran titre, arènes et personnages comme avant.
-  - Attend les changements moteur de `add-battle-flight` (tâche 1.3) et `add-plugin-data-schema-registration`.
+- [x] ✅ 4.1 Avancer le sous-module du moteur, si une autre partie ne l'a pas fait, et inscrire les schémas par le plugin. Validation : builds et tests ; écran titre, arènes et personnages comme avant.
+  - Fait par les fusions de vs-mode : sous-module à c6135b6ae, schémas inscrits par le plugin.
 - [x] ✅ 4.2 Écrire l'écran du combat : panneaux et jauge centrale. Validation : chargement dans un test ; captures en 4:3 et 16:9 avec des données d'essai, comparées au jeu.
   - Fait le 2026-12-24, vérifié par le coordinateur sur une planche à côté du jeu (960×720 et 1280×720). `add-bound-screen-design-scale` n'est pas nécessaire : la classe de l'écran (ADR-0426 du moteur) suffit.
   - Les arènes déclarent `scale_ui` (ADR-0429 du moteur, commit 6ab9fe603) : sans lui, l'écran y était dessiné à l'échelle 1.
@@ -91,40 +91,49 @@ Commandes :
 - [x] ✅ 4.3 Ajouter le compteur d'enchaînement, le bandeau et les animations des panneaux. Validation : captures aux instants 0, 0,20 et 0,40 s ; aucun travail de mise en page répété quand rien ne change.
   - Fait le 2026-12-24, vérifié par le coordinateur sur la même planche. Les captures sont prises toutes les 0,5 seconde ; les instants des mouvements sont contrôlés par les tests, qui vérifient aussi que les mouvements ne refont pas la mise en page.
   - Laissés de côté : la perspective du panneau qui se retourne et l'éclat d'un pas sur la tête.
-- [ ] ⚠️ 4.4 Écrire l'écran de pause. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
-  - Attend 4.2.
+- [x] ✅ 4.4 Écrire l'écran de pause. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
+  - Fait le 2026-12-24, vérifié par la session dans le vrai jeu, au clavier : reprise, recommencer, choix des combattants, sans erreur. START de la manette est contrôlé par les données ; aucune manette n'a été essayée.
 
 ## 5. Combat dans le monde
 
-- [ ] ⚠️ 5.1 Écrire `BattleGameplayMode` et le monde de combat : entrée des six combattants, ouverture et START. Validation : test dans un monde sans affichage ; places et cibles de départ ; monde ouvert avec la configuration par défaut.
-  - Attend 4.1 et la tâche 5.1 de `add-battle-flight`.
-- [ ] ⚠️ 5.2 Brancher les joueurs : possession, quatre actions de changement, caméra sur le combattant actif et sa cible. Validation : tests des deux joueurs et des trois sortes de combat, avec des entrées simulées.
-  - Attend 5.1 et la caméra de `add-battle-flight`.
-- [ ] ⚠️ 5.3 Ajouter la pause. Validation : tests de l'arrêt du temps, des sons et de la musique, de la reprise exacte et de `TimeScale` rendu à 1 en quittant le monde.
-  - Attend 4.4 et 5.1.
-- [ ] ⚠️ 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
-  - Attend 5.1.
-- [ ] ⚠️ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
-  - Attend 5.1.
-- [ ] ⚠️ 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
-  - Attend 5.1 et la fusion de `add-battle-sound-conversion`.
+- [x] ✅ 5.1 Écrire `BattleGameplayMode` et le monde de combat : entrée des six combattants, ouverture et START. Validation : test dans un monde sans affichage ; places et cibles de départ ; monde ouvert avec la configuration par défaut.
+  - Fait : huit tests dans un monde sans affichage. Le projet `battle.json` ouvre le combat par défaut. Vérifié par la session sur le disque converti.
+- [x] ✅ 5.2 Brancher les joueurs : possession, quatre actions de changement, caméra sur le combattant actif et sa cible. Validation : tests des deux joueurs et des trois sortes de combat, avec des entrées simulées.
+  - Fait. Un joueur au clavier contre l'IA : vérifié par le coordinateur, 40 s de combat.
+- [x] ✅ 5.3 Ajouter la pause. Validation : tests de l'arrêt du temps, des sons et de la musique, de la reprise exacte et de `TimeScale` rendu à 1 en quittant le monde.
+  - Fait : `BattlePause`. L'arrêt des sons à l'oreille reste à écouter.
+- [ ] 🧪 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
+  - Fait : clignotement du combattant et de son ombre, et éclair blanc (`KnockOutLook`), avec des tests aux trois cadences. La visibilité s'inverse à chaque pas (0x80056C64).
+  - Manque : l'éclaircissement. Il attend une couleur de sprite plus forte que 1 dans le moteur ; `AnimatedSpriteComponent.Color` s'arrête à 1. Manque aussi la comparaison des captures avec le jeu.
+- [x] ✅ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
+  - Fait : résultat envoyé une seule fois, testé aux trois cadences. Vérifié par la session dans le vrai jeu, au clavier : deux combats complets à la suite dans la même partie, le second après FIGHTER SELECT ; dans un autre essai, un combat relancé par REMATCH. Mémoire entre 58 et 146 Mo, sans hausse continue.
+- [ ] 🧪 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
+  - Branchée, avec les sons des coups. Niveaux par phase et reprise testés ; personne n'a encore écouté.
 
 ## 6. Branchement des autres parties
 
-- [ ] ⚠️ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
-- [ ] ⚠️ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
-  - Attend `add-fighter-melee-combat`.
-- [ ] ⚠️ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
-  - Attend `add-fighter-ai` et 6.2.
-- [ ] ⚠️ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.
-  - Attend `add-vs-character-select`.
+- [x] ✅ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
+  - Fusionnée. Seule la scène 33 existe ; les autres super attaques donnent leur résultat sans image et l'écrivent dans le journal.
+- [x] ✅ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
+  - Fait : combats joués par l'IA jusqu'à la victoire, aux trois cadences.
+- [x] ✅ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
+  - Fait : dix combats de trois contre trois, chacun avec un hasard différent, vont jusqu'au résultat dans un test sans affichage.
+- [x] ✅ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.
+  - Vérifié par la session dans le vrai jeu, au clavier : du titre au combat ; depuis le résultat, REMATCH attend un nouvel appui sur START, FIGHTER SELECT garde les équipes et mène à un nouveau combat fini, MODE SELECT revient au menu des modes ; depuis la pause, RESTART et FIGHTER SELECT. Pas essayé avec une vraie manette.
 
 ## 7. Contrôles finaux
 
 - [ ] ⚠️ 7.1 Convertir le vrai disque et jouer un combat complet dans chacune des trois sortes. Validation : tous les tests ; captures comparées au jeu ; cadence et mémoire notées ici ; `openspec validate --all`.
-  - Attend les groupes 4 à 6.
+  - Fait par la session : vrai disque converti, combats complets de 1P contre COM et de COM contre COM. Reste : 1P contre 2P, qui demande deux manettes, les captures comparées au jeu et la suite complète, passée sur `vs-mode`.
 - [ ] ⚠️ 7.2 Relecture indépendante, puis correction de ce qui est confirmé. Validation : constats et suites notés ici.
   - Attend 7.1.
+
+## Points ouverts
+
+- **Moteur : touche encore tenue.** Une touche déjà tenue quand une vue retrouve ses entrées ne doit pas compter comme un nouvel appui (point D10 de `docs/architecture/input.md`). À corriger dans CasaEngine ; le coordinateur le propose à l'auteur. Ensuite, retirer `_hasScreenJustClosed` et `_isStartIgnored` de `BattlePause` : c'est une solution provisoire, pour START seulement. Les ordres ont le même défaut : D, tenue pendant la fermeture de la pause, lance un coup une image après la reprise (vérifié par la session dans le vrai jeu).
+- **Moteur : couleur d'un sprite.** `AnimatedSpriteComponent.Color` s'arrête à 1. L'éclaircissement du vaincu attend une couleur plus forte ; rien ne le remplace.
+- **Moteur : ouvrir un écran.** Un mode de jeu n'a pas de méthode publique pour ouvrir un écran. La pause passe par l'action de cinématique `OpenScreen`.
+- **Moteur : corps déjà dans une limite.** Quand un balayage de `CharacterControllerComponent` part d'une forme qui touche déjà une limite, il rend un contact sans normale : le corps ne bouge plus, dans aucune direction, et le contact ne le signale pas. Un combattant restait ainsi figé au plafond et le combat ne finissait pas. La marge du contrôleur est maintenant à la taille du corps (0,25 au lieu de 0,03, réglage prévu par le moteur) : 0 blocage sur 12 000 essais, contre 60. Dans le moteur, un corps devrait toujours pouvoir sortir d'une limite ; à proposer.
 
 ## Workflow follow-up
 

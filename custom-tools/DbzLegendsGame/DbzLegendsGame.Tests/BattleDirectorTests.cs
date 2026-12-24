@@ -182,17 +182,8 @@ public sealed class BattleDirectorTests
 
             _director = new BattleDirector(Flow, Fighters, Events,
                 [configuration.Team1.Controller == BattleController.Ai ? null : Player1, configuration.Team2.Controller == BattleController.Ai ? null : Player2],
-                FighterAiValues.Everyone, Scenes, new Random(1), stage);
+                FighterAiValues.Everyone, BattleValues.SuperScenes, new Random(1), stage);
         }
-
-        private static SuperSceneTable Scenes { get; } = new()
-        {
-            Scenes = [new(1, "CH_01", 500, "sequence-00")],
-            Characters = [.. Enumerable.Range(1, 38).Select(number => new SuperSceneCharacter(number, [1]))],
-            Groups = [], Bonuses = [],
-            AttackerPlaces = [new(400, 0, 0), new(500, 0, 400), new(400, 0, -400)],
-            TargetPlaces = [new(-400, 0, 0), new(-500, 0, -400), new(-400, 0, 400)],
-        };
 
         public GameplayEventBus Events { get; } = new();
         public BattleFlow Flow { get; }

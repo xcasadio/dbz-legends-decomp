@@ -17,7 +17,7 @@ public static class BattleActions
     public static readonly IReadOnlyList<string> All =
     [
         Start, LeftTeamNext, LeftTeamPrevious, RightTeamNext, RightTeamPrevious,
-        PlayerOrderSource.ForwardAction, PlayerOrderSource.BackAction, "left", "right", PlayerOrderSource.PowerAction,
-        PlayerOrderSource.GuardAction, PlayerOrderSource.ShootAction, "close-attack", "change-view",
+        PlayerOrderSource.ForwardAction, PlayerOrderSource.BackAction, PlayerOrderSource.LeftAction, PlayerOrderSource.RightAction, PlayerOrderSource.PowerAction,
+        PlayerOrderSource.GuardAction, PlayerOrderSource.ShootAction, PlayerOrderSource.AttackAction, "change-view",
     ];
 }

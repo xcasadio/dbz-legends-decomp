@@ -22,7 +22,7 @@ Preuve : 0x80055EE0, 0x80056358. Niveau : CERTAIN.
 
 ### Requirement: Pause
 
-Pendant le combat, START SHALL arrêter le combat, ses animations, ses sons et sa musique. Un nouvel appui SHALL reprendre exactement où le combat s'est arrêté. Les manettes acceptées SHALL être celles qui peuvent lancer le combat.
+Pendant le combat, START SHALL arrêter le combat, ses animations, ses sons et sa musique. Un nouvel appui SHALL reprendre exactement où le combat s'est arrêté. Les manettes qui peuvent arrêter le combat SHALL être celles qui peuvent le lancer ; dans le menu de pause, les deux manettes SHALL être acceptées, comme dans les autres menus.
 
 Preuve : 0x80062B5C. Niveau : CERTAIN pour le bouton ; arrêt de la musique : choix du projet.
 

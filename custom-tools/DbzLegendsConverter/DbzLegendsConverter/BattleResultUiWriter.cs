@@ -72,12 +72,16 @@ public static class BattleResultUiWriter
 
         UIScreenNode choices = VsScreens.Layer(ChoicesElement).Hidden();
         for (int i = 0; i < Choices.Count; i++)
-            choices.AddChild(Button(Choices[i].Command, Choices[i].Text, new Point((screenSize.X - ChoiceWidth) / 2, ChoiceTop + i * ChoiceHeight)));
+            choices.AddChild(Button(Choices[i].Command, Choices[i].Text, ChoicePlace(screenSize, ChoiceTop, i)));
         panel.AddChild(choices);
         return window;
     }
 
-    private static UIScreenNode Button(string command, string text, Point place)
+    /// <summary>The place of a choice of a column in the middle of the screen.</summary>
+    internal static Point ChoicePlace(Point screenSize, int top, int row) => new((screenSize.X - ChoiceWidth) / 2, top + row * ChoiceHeight);
+
+    /// <summary>A choice written in white when it has the focus, over the battle or its picture.</summary>
+    internal static UIScreenNode Button(string command, string text, Point place)
     {
         UIScreenNode button = OptionsScreenUiWriter.ImageButton(ButtonElement(command),
             new OptionsSprite(command, string.Empty, new Rectangle(0, 0, ChoiceWidth, ChoiceHeight), place));

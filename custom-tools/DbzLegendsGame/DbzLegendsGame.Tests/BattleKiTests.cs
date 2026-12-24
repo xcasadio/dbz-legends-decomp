@@ -171,15 +171,7 @@ public sealed class BattleKiTests
             Flow = new BattleFlow(BattleValues.Battle(), BattleValues.Rules);
             Events.Register(this);
             Fighters = new BattleFighters(FlightValues.Settings, MeleeValues.Settings, _space, Events, new Random(1));
-            // Guid.Empty: nothing to load.
-            var assets = new KiAttackAssets
-            {
-                Blast = Guid.Empty, ChargeFlameStart = Guid.Empty, ChargeFlame = Guid.Empty, HandGlow = Guid.Empty,
-                AuraMotionModel = Guid.Empty, AuraTrailModel = Guid.Empty, AuraUprightModel = Guid.Empty, AuraMaterials = [Guid.Empty],
-                Effects = _effects.Assets,
-            };
-            var table = new FighterKiAttackTable { Fighters = [.. new[] { 1, 2, 3, 11, 12, 13 }.Select(number => KiAttackValues.First with { Number = number })] };
-            Ki = new BattleKi(World.World, Flow, Fighters, Events, new BattleKiDocuments(assets, KiAttackValues.Settings, table), () => Vector3.UnitX, new Random(2));
+            Ki = new BattleKi(World.World, Flow, Fighters, Events, _effects.KiDocuments([1, 2, 3, 11, 12, 13]), () => Vector3.UnitX, new Random(2));
             for (int seat = 0; seat < BattleSeats.Count; seat++)
                 Add(seat);
             _steps = new BattleSteps(World.World, seconds =>
@@ -254,7 +246,7 @@ public sealed class BattleKiTests
             root.AddChildComponent(sprite);
             var entity = new Entity { Name = $"fighter-seat-{seat}", RootComponent = root };
             var controller = new CharacterControllerComponent();
-            controller.Settings.ProfileName = BattleCollision.FighterProfile;
+            BattleCollision.Fit(controller.Settings);
             entity.AddComponent(controller);
             World.Add(entity);
             var body = new FighterBody(entity);
