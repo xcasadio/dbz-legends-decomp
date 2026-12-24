@@ -74,7 +74,6 @@ public sealed class VsExeConstants
         // The ground: cells of 0x100 units, whose texture coordinates go from 0 to 0x1f included.
         new ExeConstant(nameof(GroundCellSize), 0x8004160C, 0x3414, "ori s4,zero,0x100"),
         new ExeConstant(nameof(GroundCellLastTexel), 0x8004165C, 0x3402, "ori v0,zero,0x1f"),
-        new ExeConstant(nameof(GroundEdge), 0x800417E8, 0x2442, "addiu v0,v0,-0xc00"),
         // The ground brightness: 0xff - ((0x800 - depth / 4) >> 4).
         new ExeConstant(nameof(GroundShadeDepthBase), 0x80041888, 0x3403, "ori v1,zero,0x800"),
         new ExeConstant(nameof(GroundShadeMax), 0x80041960, 0x3402, "ori v0,zero,0xff"),
@@ -120,7 +119,6 @@ public sealed class VsExeConstants
     public int CameraYawStep => Value();
     public int GroundCellSize => Value();
     public int GroundCellLastTexel => Value();
-    public int GroundEdge => Value();
     public int GroundShadeDepthBase => Value();
     public int GroundShadeMax => Value();
     public int BackdropPanelWidth => Value();

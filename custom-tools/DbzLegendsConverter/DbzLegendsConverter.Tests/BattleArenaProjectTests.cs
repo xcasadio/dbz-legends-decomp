@@ -210,8 +210,10 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     {
         StaticModelMesh mesh = Mesh(BattleArenaWriter.GroundName(number));
 
-        Assert.Equal(new Vector3(-3072, 0, -3072), mesh.Min);
-        Assert.Equal(new Vector3(3072, 0, 3072), mesh.Max);
+        // Twice as far as the backdrop is from the point the camera looks at.
+        Assert.Equal((0, 0), (mesh.Min.Y, mesh.Max.Y));
+        Assert.Equal(new Vector2(-4770.6f), new Vector2(mesh.Min.X, mesh.Min.Z), new Near(0.1f));
+        Assert.Equal(new Vector2(4770.6f), new Vector2(mesh.Max.X, mesh.Max.Z), new Near(0.1f));
         Assert.All(mesh.GetVertices(), vertex =>
         {
             Assert.Equal(Vector3.UnitY, vertex.Normal);

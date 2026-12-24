@@ -376,8 +376,10 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 - Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The pictures are whole: 64x64 for the ground,
   256x128 for the two backdrop views side by side. The console never draws the last row and column of each quad, but they
   continue the drawing in the 8 arenas, so they are kept.
-- `ground`: a square at height 0, half side 3072, whose picture repeats from the middle. A pixel keeps its size in the game, 31 for 256
-  units, so the picture covers 528.5 units.
+- `ground`: a square at height 0, whose picture repeats from the middle. Its half side is 4770.6, twice
+  the distance of the backdrop: the ground does not follow the camera, and the scenes of the super attacks need up to 4539
+  to show no sky under the mountains. A pixel keeps its size in the game, 31 for 256 units, so the picture covers 528.5
+  units.
 - `backdrop`: a flat vertical panel of 7168 units, from y = -28 to 868, with 8 pairs of views in a turn. `ArenaScript` keeps it
   2385 units behind the target of the camera, turned to it, and scrolls its picture
   ([ADR-0008](decisions/0008-arena-backdrop-follows-the-camera.md)). The ground and the panel are in the `Background` render

@@ -23,7 +23,6 @@ public class VsExeConstantsTests
         { nameof(VsExeConstants.CameraYawStep), 6 },
         { nameof(VsExeConstants.GroundCellSize), 256 },
         { nameof(VsExeConstants.GroundCellLastTexel), 31 },
-        { nameof(VsExeConstants.GroundEdge), -3072 },
         { nameof(VsExeConstants.GroundShadeDepthBase), 2048 },
         { nameof(VsExeConstants.GroundShadeMax), 255 },
         { nameof(VsExeConstants.BackdropPanelWidth), 128 },

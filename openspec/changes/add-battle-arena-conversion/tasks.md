@@ -255,3 +255,19 @@ Commandes :
     - captures du launcher en 1280×720, arènes 1, 2, 3 et 8, avant et après : même cadrage, raccords du sol et des deux
       vues sans coupure visible ;
     - ces points remplacent ceux des tâches 2 à 4 qui parlaient d'images de 62×62 et de 254×127.
+
+## 7. Le sol jusqu'aux montagnes dans les scènes de super attaque (2026-12-24)
+
+Défaut vu dans les scènes 17, 18, 21 et 50 : une bande de ciel entre le bord du sol et les montagnes. Design, décision 3.
+
+- [x] ✅ 7.1 Chercher comment le jeu évite ce vide, et agrandir le sol dans la conversion. Validation : lecture de `VS.EXE`, captures du jeu dans des scènes ; test par rayons sur les caméras des scènes converties, qui échoue avec l'ancien sol.
+  - Fait, vérifié par la session :
+    - dans le jeu, la grille du sol et la bande des montagnes suivent toutes deux la cible de la caméra ; la bande de ciel
+      n'est visible sur aucune des 51 images regardées, prises dans 7 scènes ;
+    - demi-côté du sol : 4770,6 au lieu de 3072. Il faut 4539 au plus pour les caméras de 15 scènes, en 4:3, 16:9 et 21:9 ;
+    - `No_sky_shows_between_the_ground_and_the_mountains` : échec avec 3072 (3149 demandés par la scène 33), succès avec
+      4770,6. Le lancer de rayons des tests refuse aussi un sol visible au-dessus des montagnes ;
+    - 220 tests ciblés sur 220 (arènes, vol, scènes, constantes). Limites de combat inchangées.
+  - Limite : cette branche ne convertit que la scène 33. Le test couvrira les autres dès que `SuperSceneSource.Written` les
+    contiendra ; leurs caméras ont été vérifiées par un calcul à part, sur un projet qui les contient.
+- [ ] 🚧 7.2 Regarder les huit arènes, en combat et avec une caméra haute, et comparer le coût par image. Validation : captures avant et après ; temps par image mesuré sur la même vue.
