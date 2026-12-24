@@ -79,9 +79,11 @@ public static class FlightTrialWriter
     public static int RowsBelowGroundPoint(FighterSource fighter, string worldName)
         => Animations(fighter, worldName).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
 
-    /// <summary>The animations a world uses, the one of the start of a battle first: without those of the blows where the fighters only fly.</summary>
+    /// <summary>The animations a world uses, the one of the start of a battle first: without those of the blows
+    /// where the fighters only fly, and without those of the super attacks, which only the doubles of a scene show.</summary>
     public static IEnumerable<string> Animations(FighterSource fighter, string worldName)
         => fighter.Animations.Select(animation => animation.Name)
+            .Where(name => SuperSceneAnimations.Definitions.All(super => super.Name != name))
             .Where(name => worldName is not (GroundName or AirName) || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
             .OrderByDescending(name => name == FighterSource.IdleOnGround);
 

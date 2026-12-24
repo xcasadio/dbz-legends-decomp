@@ -48,6 +48,7 @@ public static class Program
         SuperSceneConstants superScenes;
         BattleHudSource hud;
         BattleMeleeSource melee;
+        IReadOnlyList<SuperSceneSource> scenes;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -80,6 +81,8 @@ public static class Program
             sounds = BattleSoundSource.Read(inputs);
             superScenes = SuperSceneConstants.Read(inputs.VsExePath);
             inputs.Require(superScenes.Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct());
+            inputs.Require([SuperSceneSource.PaletteFile]);
+            scenes = SuperSceneSource.ReadAll(inputs, battleConstants, superScenes);
         }
         catch (FileNotFoundException exception)
         {
@@ -97,7 +100,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.VsExe}: {VsExeConstants.Table.Count + BattleFlightConstants.Table.Count + KiAttackConstants.Table.Count + FighterAiConstants.Table.Count} battle constants checked, {flight.Constants.Fighters.Count} fighter speeds and {ai.Profiles.Count} AI profiles read; {arenas.Count} arenas and {fighters.Count} fighter archives read.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {BattleRulesConstants.Table.Count} constants of the teams and of the display checked; {hud.Portraits.Count} portraits and {hud.Pictures.Count} pictures of the display read.");
         Console.WriteLine($"{ConverterInputs.VsExe}: {BattleSoundConstants.Table.Count} battle sound constants checked; {sounds.Sounds.Count} sounds and {sounds.Music.Count} sequences read.");
-        Console.WriteLine($"{ConverterInputs.VsExe}: {SuperSceneConstants.Table.Count} super attack constants checked; {superScenes.Scenes.Count(scene => scene.IsUsed)} scenes read.");
+        Console.WriteLine($"{ConverterInputs.VsExe}: {SuperSceneConstants.Table.Count} super attack constants checked; {superScenes.Scenes.Count(scene => scene.IsUsed)} scenes read, {scenes.Count} shown.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {options.Images.Count} images, {options.Sprites.Count} sprites of the options screens.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {modeSelect.Images.Count} images, {modeSelect.Sprites.Count} sprites of the mode menu.");
         Console.WriteLine($"{ConverterInputs.UsagiB}: {vsSelect.Images.Count} images, {vsSelect.Sprites.Count} sprites of the VS menus, {vsSelect.Constants.Fighters.Count} fighters to choose.");
@@ -106,7 +109,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, vsSelect, resultMusic, vsResult, hud, melee);
+            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, vsSelect, resultMusic, vsResult, hud, melee, scenes);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }
