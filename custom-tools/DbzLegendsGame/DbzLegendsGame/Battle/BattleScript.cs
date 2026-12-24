@@ -53,7 +53,10 @@ public sealed class BattleScript : ArenaScript
         world.SetGameplayMode(new BattleGameplayMode(_session, _documents, pads, new Random(), keyboard, bank));
 
         BattlePad Pad(PlayerIndex player)
-            => new(new PlayerInput(new PlayerController { Player = new LocalPlayer { ControllerId = player } }, game.InputComponent), camera);
+        {
+            var controller = new PlayerController { Player = new LocalPlayer { ControllerId = player } };
+            return new BattlePad(new PlayerInput(controller, game.InputComponent), camera, controller);
+        }
     }
 
     private static void Spawn(World world, string asset, string name, Vector3 place)

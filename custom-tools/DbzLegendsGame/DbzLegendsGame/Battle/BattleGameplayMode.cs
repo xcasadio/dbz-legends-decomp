@@ -80,7 +80,7 @@ public sealed class BattleGameplayMode(
     public override void Start()
     {
         World world = Context.World;
-        _pause = new BattlePause(world);
+        _pause = new BattlePause(world, pads);
         _knockOut = new KnockOutLook(documents.Rules.KnockOutEffect, Game.ScreenEffectComponent?.Service);
         BattleConfiguration configuration = session.Configuration;
         Flow = new BattleFlow(configuration, documents.Rules);
@@ -196,8 +196,6 @@ public sealed class BattleGameplayMode(
     /// <summary>The players that fight can start and pause, or the first one when the AI plays alone.</summary>
     private bool IsStartPressed() => StartPads().Any(pad => pad.IsStartPressed);
 
-    private bool IsStartHeld() => StartPads().Any(pad => pad.IsStartHeld);
-
     private IEnumerable<BattlePad> StartPads()
     {
         BattlePad[] playing = [.. new[] { PadOf(BattleSide.Team1), PadOf(BattleSide.Team2) }.OfType<BattlePad>()];
@@ -206,7 +204,7 @@ public sealed class BattleGameplayMode(
 
     private void ReadStart()
     {
-        if (!_pause.Accepts(IsStartPressed(), IsStartHeld()))
+        if (!IsStartPressed())
             return;
         if (Flow.Start())
             _entrance.Start();
