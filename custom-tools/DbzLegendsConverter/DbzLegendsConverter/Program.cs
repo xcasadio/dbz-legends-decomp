@@ -47,6 +47,7 @@ public static class Program
         BattleSoundSource sounds;
         SuperSceneConstants superScenes;
         BattleHudSource hud;
+        BattleMeleeSource melee;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -69,6 +70,7 @@ public static class Program
             battleConstants = VsExeConstants.Read(inputs.VsExePath);
             flight = BattleFlightSource.Read(inputs);
             ai = FighterAiConstants.Read(inputs.VsExePath);
+            melee = BattleMeleeSource.Read(inputs.VsExePath, battleConstants.FramesPerSecond);
             inputs.Require(battleConstants.FighterFiles);
             arenas = BattleArenaSource.ReadAll(inputs);
             fighters = FighterSource.ReadAll(inputs, battleConstants);
@@ -104,7 +106,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, vsSelect, resultMusic, vsResult, hud);
+            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, vsSelect, resultMusic, vsResult, hud, melee);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

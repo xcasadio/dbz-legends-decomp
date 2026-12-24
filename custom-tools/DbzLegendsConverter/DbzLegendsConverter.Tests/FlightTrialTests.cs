@@ -56,6 +56,9 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
                 {
                     FighterAnimator.IdleOnGround, FighterAnimator.IdleInAir, FighterAnimator.ForwardStart, FighterAnimator.Forward, FighterAnimator.ForwardSteep,
                     FighterAnimator.BackStart, FighterAnimator.Back, FighterAnimator.ChargeStart, FighterAnimator.Charge, FighterAnimator.Exhausted,
+                    FighterMeleeAnimationNames.FirstStrike, FighterMeleeAnimationNames.SecondStrike, FighterMeleeAnimationNames.LaunchUp, FighterMeleeAnimationNames.LaunchDown,
+                    FighterMeleeAnimationNames.LaunchForward, FighterMeleeAnimationNames.Rush, FighterMeleeAnimationNames.Guard, FighterMeleeAnimationNames.Stagger, FighterMeleeAnimationNames.LaunchedUp,
+                    FighterMeleeAnimationNames.LaunchedDown, FighterMeleeAnimationNames.LaunchedAway, FighterMeleeAnimationNames.Bounce, FighterMeleeAnimationNames.GettingUp, FighterMeleeAnimationNames.KnockedOut,
                 }.Select(animation => $"{code}-{animation}").Order(),
                 sprite.DirectionalAnimationAssetIds.Select(id => Path.GetFileNameWithoutExtension(project.Files[id])).Order());
             Assert.Equal(0, entities[fighter + "-shadow"].RootComponent.LocalPosition.Y);

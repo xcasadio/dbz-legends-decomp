@@ -27,7 +27,9 @@ internal sealed class HeadlessWorld : IDisposable
     /// <param name="world">The world to play; an empty one by default.</param>
     public HeadlessWorld(int width = 960, int height = 720, World? world = null)
     {
-        BattleCollision.Register(GameSettings.PhysicsEngineSettings.CollisionProfiles);
+        // The table belongs to the whole process, and the classes of tests run together.
+        lock (Enter)
+            BattleCollision.Register(GameSettings.PhysicsEngineSettings.CollisionProfiles);
         World = world ?? new World { Name = "headless" };
         World.CharacterMotionFixedTimeStep = 1f / 60;
 

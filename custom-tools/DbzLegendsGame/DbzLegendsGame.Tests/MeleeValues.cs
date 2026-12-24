@@ -37,7 +37,7 @@ internal static class MeleeValues
         LaunchForward = new MeleeAttack
         {
             WindupSeconds = Steps(3), ApproachSeconds = Steps(6), ApproachSpeed = Speed(32), ApproachRiseSpeed = 0, StrikeDistance = 60, StrikeHeight = 0,
-            HitStartSeconds = Steps(11), HitEndSeconds = Steps(21), AfterHitSeconds = Steps(11), MissSeconds = Steps(31),
+            HitStartSeconds = Steps(11), HitEndSeconds = Steps(12), AfterHitSeconds = Steps(11), MissSeconds = Steps(31),
         },
         Rush = new MeleeRush
         {
@@ -75,6 +75,7 @@ internal static class MeleeValues
         Gauge = Values(666, 2664, 2664, 3330, 3996, 3996, 3996),
         AuraGauge = Values(666, 4662, 4662, 3996, 5328, 6660, 6660),
         CounterGauge = 2664, AuraCounterGauge = 3996,
+        VoiceBank = 1,
     };
 
     public static float Steps(int count) => (float)(count * Step);
