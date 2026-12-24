@@ -18,7 +18,8 @@ internal static class ArenaView
 
     /// <summary>A column of the picture, from its bottom to its top. Fails where the scenery stops, or shows above the backdrop.</summary>
     /// <param name="x">From -1 on the left to 1 on the right.</param>
-    public static Part[] Column(PerspectiveCameraComponent camera, Matrix pose, float aspect, Matrix backdrop, float x)
+    /// <param name="groundPlace">The middle of the ground.</param>
+    public static Part[] Column(PerspectiveCameraComponent camera, Matrix pose, float aspect, Matrix backdrop, float x, Vector3 groundPlace = default)
     {
         float tangent = MathF.Tan(camera.FieldOfView / 2);
         Matrix toPanel = Matrix.Invert(backdrop);
@@ -31,7 +32,7 @@ internal static class ArenaView
             // The panel faces the camera, on its +Z side.
             Vector3 hit = from + way * (-from.Z / way.Z);
             Vector3 ground = eye + ray * (-eye.Y / ray.Y);
-            float reach = MathF.Max(MathF.Abs(ground.X), MathF.Abs(ground.Z));
+            float reach = MathF.Max(MathF.Abs(ground.X - groundPlace.X), MathF.Abs(ground.Z - groundPlace.Z));
             if (hit.Y > PanelTop)
             {
                 Assert.True(ray.Y >= 0 || reach > GroundEdge, "The ground shows above the backdrop.");

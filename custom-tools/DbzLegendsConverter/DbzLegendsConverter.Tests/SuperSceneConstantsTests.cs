@@ -118,4 +118,10 @@ public sealed class SuperSceneConstantsTests
             File.Delete(modified);
         }
     }
+
+    [Fact]
+    public void The_project_has_every_scene_of_every_character()
+    {
+        Assert.Equal(Enumerable.Range(1, SuperSceneConstants.CharacterCount).SelectMany(Constants.ScenesOf).Distinct().Order(), SuperSceneSource.Written);
+    }
 }

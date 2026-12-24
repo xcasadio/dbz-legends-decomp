@@ -266,7 +266,7 @@ public class ProgramTests : IDisposable
             File.Copy(GameData.File(file), target);
         }
 
-        // Read after all the others: empty files are enough here, and spare the copy of 130 MB.
+        // Read after all the others but the scenes: empty files are enough here, and spare the copy of 130 MB.
         foreach (string file in BattleSoundSource.RequiredFiles)
         {
             string target = Path.Combine(input, file);
@@ -284,7 +284,7 @@ public class ProgramTests : IDisposable
     }
 
     /// <summary>
-    /// The conversion is refused, and not for the empty sound files of the copy, which it reads last: they would refuse
+    /// The conversion is refused, and not for the empty sound files of the copy, which it reads after them: they would refuse
     /// inputs that are accepted by mistake.
     /// </summary>
     private void AssertRefused(string input)

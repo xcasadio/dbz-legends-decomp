@@ -91,6 +91,7 @@ public sealed class BattleFlightProjectTests(ConvertedProject project) : IClassF
         BattleStageSettings stage = Read<BattleStageSettings>(BattleFlightDataWriter.StagePath);
         Assert.Equal((8f, 4f, 1600f), (stage.BackdropPairsPerTurn, stage.EntranceSeconds, stage.StartHealth));
         Assert.Equal(2385.3, stage.BackdropDistance, 0.05);
+        Assert.Equal(256.0 / 31 * 64, stage.GroundPictureSize, 0.01);
     }
 
     // The editor's way: a copy of the assembly in a context that can be unloaded.

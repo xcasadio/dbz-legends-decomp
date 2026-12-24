@@ -11,7 +11,7 @@ public sealed partial class SceneEvaluator
 
     /// <param name="World">Null for a primitive placed on the screen.</param>
     /// <param name="IsDepthKnown">Whether the depth table holds a depth, and not what is added to the one of the distance.</param>
-    private readonly record struct PrimitivePlace(ScenePlacement? World, bool IsDepthKnown);
+    private readonly record struct PrimitivePlace(ScenePlacement? World, bool IsDepthKnown, int FixedCorners = 0);
 
     private int EntryFirst(int entry) => _memory.ReadU8(Entries + (uint)entry * 4 + 3);
     private int EntryGroup(int entry) => _memory.ReadU8(Entries + (uint)entry * 4 + 2);
@@ -130,7 +130,7 @@ public sealed partial class SceneEvaluator
             new SceneCorners(Screen(0), Screen(1), Screen(2), Screen(3)),
             Color(0), Color(1), Color(2), Color(3), Uv(0), Uv(1), Uv(2), Uv(3),
             _memory.ReadU16(polygon + 0xE), _memory.ReadU16(polygon + 0x1A), (code & 2) != 0, (code & 1) != 0,
-            place.IsDepthKnown ? depth : null, place.IsDepthKnown ? 0 : depth);
+            place.IsDepthKnown ? depth : null, place.IsDepthKnown ? 0 : depth) { FixedCorners = place.FixedCorners };
 
         ScenePoint Screen(uint corner) => new(_memory.ReadS16(polygon + 8 + corner * 0xC), _memory.ReadS16(polygon + 10 + corner * 0xC), (short)0);
         uint Color(uint corner) => _memory.ReadU32(polygon + 4 + corner * 0xC) & 0xFFFFFF;
@@ -296,14 +296,30 @@ public sealed partial class SceneEvaluator
         foreach (int primitive in Select((flags >> 4) & 3, w[1] & 0xFF, (sbyte)(w[1] >> 8)))
         {
             if (setsAll)
-                _places[primitive] = _places[primitive] with { World = null };
-            else if (_places[primitive].World is not null && operations.Any(operation => operation is not (1 or 2 or NoOperation)))
-                WarnOnce($"The primitive {primitive} mixes a place in the world and corners on the screen.");
+                _places[primitive] = _places[primitive] with { World = null, FixedCorners = 0 };
+            else if (_places[primitive].World is not null)
+                _places[primitive] = _places[primitive] with { FixedCorners = _places[primitive].FixedCorners | FixedCorners(primitive) };
             for (int i = 0; i < 8; i++)
             {
                 uint at = PolygonOf(primitive) + 8 + (uint)(i / 2) * 0xC + (uint)(i % 2) * 2;
                 _memory.WriteU16(at, Operate(_memory.ReadS16(at), operations[i], values[i]));
             }
+        }
+
+        // A corner is on the screen when both its values are set; the others are only moved from where the world puts them.
+        int FixedCorners(int primitive)
+        {
+            int corners = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                (int x, int y) = (operations[corner * 2], operations[corner * 2 + 1]);
+                if (x == 0 && y == 0)
+                    corners |= 1 << corner;
+                else if (x is not (1 or 2 or RandomOperation or NoOperation) || y is not (1 or 2 or RandomOperation or NoOperation))
+                    WarnOnce($"The primitive {primitive} mixes a place in the world and a coordinate on the screen.");
+            }
+
+            return corners;
         }
     }
 

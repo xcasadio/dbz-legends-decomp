@@ -80,8 +80,8 @@ Un `.staticModel` carré, à la hauteur 0, avec des coordonnées d'image qui se 
 **Demi-côté, revu le 2026-12-24.** Il valait 3072 (0xC00), l'étendue de la grille du jeu. Dans les scènes de super attaque, une bande de ciel se voyait alors entre le bord du sol et le pied des montagnes.
 
 - **Dans le jeu (prouvé par lecture et capture).** La grille (0x80041724) et la bande des montagnes (0x80041D20) sont toutes deux placées autour du point que la caméra regarde (0x1F8000B4 et 0x1F8000BC). La grille s'étend sur 5888 unités, de −3072 − r à 2816 − r autour de ce point, r allant de 0 à 511, et la bande est à 2520, son pied 28 unités sous le sol. Le sol suit donc la caméra partout. Aucune limite de caméra n'intervient. Dans PCSX-Redux, sept scènes jouées dans un combat donnent 379 images : la bande de ciel n'apparaît sur aucune des 51 images regardées, et le calcul sur les valeurs de caméra des 379 images laisse au moins 346 unités de sol caché derrière les montagnes. Du côté de +x ou de +z, une caméra très haute pourrait encore montrer une bande mince (inconnu : jamais vu, scènes restantes non jouées dans le jeu).
-- **Ici.** Les montagnes suivent la caméra, le sol non. Les caméras des scènes vont jusqu'à 3130 unités du centre.
-- **Valeur.** Calcul par rayons sur les caméras de 15 scènes, en 4:3, 16:9 et 21:9 : il faut 4539 unités au plus (scène 22). À partir de 5148, la plus haute caméra possible d'un combat verrait le sol au-dessus des montagnes, qui n'ont que 868 de haut. 4770,6 est entre les deux.
+- **Ici.** Les montagnes suivent la caméra. Avec les 48 scènes, les caméras vont jusqu'à 6238 unités du centre : un sol fixe devrait dépasser la limite ci-dessous (5704 pour la scène 35). Le sol suit donc la cible de la caméra, par pas d'une image entière (revu le 2026-12-24, tâche 7.3).
+- **Valeur.** Choisie d'abord pour un sol fixe, et gardée. Calcul par rayons sur les caméras de 15 scènes, en 4:3, 16:9 et 21:9 : il faut 4539 unités au plus (scène 22). À partir de 5148, la plus haute caméra possible d'un combat verrait le sol au-dessus des montagnes, qui n'ont que 868 de haut. 4770,6 est entre les deux.
 - **Sans effet sur le combat.** Les limites de l'arène sont des volumes à part (`BattleArenaLimits`), et l'image garde sa taille et son point de départ.
 - **Répétition et scintillement.** Le sol vu au loin est toujours arrêté par les montagnes, à la même distance de la caméra qu'avant : l'image n'est pas plus réduite.
 
@@ -97,7 +97,7 @@ La ligne 127 des montagnes n'a pas de suivante. Son écart avec la ligne 126 est
 - Sol : la taille d'un pixel ne change pas (31 pixels pour 256 unités), ni le point de départ, au centre de l'arène. L'image entière couvre donc 528,5 unités au lieu de 512.
 - Montagnes : voir la décision 4.
 
-Alternative écartée : une grille qui suit la caméra, comme le jeu. C'était une contrainte de la console. Un sol fixe assez grand donne le même résultat sans code dans la DLL.
+Alternative écartée : un sol fixe assez grand. Il suffisait aux 15 premières scènes, pas aux 48.
 
 ### 4. Les montagnes sont un cylindre fixe
 

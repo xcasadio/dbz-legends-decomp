@@ -149,7 +149,7 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
                 ArenaScript.PlaceBackdrop(view, backdrop, stage);
                 Matrix panel = Matrix.CreateFromQuaternion(backdrop.LocalOrientation) * Matrix.CreateTranslation(backdrop.LocalPosition);
                 foreach (float x in new[] { -1f, 1f })
-                    ArenaView.Column(view, pose, (float)width / height, panel, x);
+                    ArenaView.Column(view, pose, (float)width / height, panel, x, ArenaScript.GroundPlace(view, stage));
             }
         }
     }

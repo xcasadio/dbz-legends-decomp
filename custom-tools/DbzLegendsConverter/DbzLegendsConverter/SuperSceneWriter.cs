@@ -31,6 +31,9 @@ public sealed class SuperSceneWriter
     // The volume register of a voice: a volume of a scene, from 0 to 127, is multiplied by the first and divided by the other.
     private const float VolumeUnit = 0x81 / (float)0x3FFF;
 
+    // The volume at which the sounds of the battle are written (BattleSoundConstants.CueVolume).
+    private const int BattleVolume = 0x40;
+
     private readonly SuperSceneSource _source;
     private readonly VsExeConstants _constants;
     private readonly IReadOnlyDictionary<string, Guid> _sounds;
@@ -261,7 +264,8 @@ public sealed class SuperSceneWriter
 
     private IEnumerable<CutsceneActionData> Sounds()
     {
-        var volumes = new Dictionary<int, int>();
+        // The volume of each channel, and what 1 of it is worth for the sound it plays.
+        var volumes = new Dictionary<int, (int Volume, float Unit)>();
         for (int step = 0; step < _source.Recording.Steps.Count; step++)
         {
             foreach (SceneSoundEvent sound in _source.Recording.Steps[step].Sounds)
@@ -275,23 +279,24 @@ public sealed class SuperSceneWriter
                             yield return At(step, new StopSoundCutsceneActionData { Name = channel });
                         if (sound.Sound == 0)
                             break;
-                        if (sound.Kind == SceneSoundKind.Battle)
-                            throw new NotSupportedException($"'{_source.Name}': a sound of the battle bank at the step {step}.");
+                        // PlaySoundEffect @ 0x8005FD9C: the sound of a battle is written at the volume of the battles.
+                        bool isBattle = sound.Kind == SceneSoundKind.Battle;
+                        float unit = isBattle ? 1f / BattleVolume : VolumeUnit;
                         if (channel != null)
-                            volumes[sound.Channel] = sound.Volume;
-                        yield return At(step, Play($"scene-{_source.Number:D2}-tone-{sound.Sound}", sound.Volume * VolumeUnit, channel));
+                            volumes[sound.Channel] = (sound.Volume, unit);
+                        yield return At(step, Play(isBattle ? $"battle-cue-{sound.Sound:D2}" : $"scene-{_source.Number:D2}-tone-{sound.Sound}", Math.Min(sound.Volume * unit, 1), channel));
                         break;
                     case SceneSoundKind.Cue:
                         yield return At(step, Play($"battle-cue-{sound.Sound:D2}", 1, null));
                         break;
                     case SceneSoundKind.Volume:
-                        if (!volumes.ContainsKey(sound.Channel))
+                        if (!volumes.TryGetValue(sound.Channel, out (int Volume, float Unit) playing))
                             break;
-                        volumes[sound.Channel] = sound.VolumeEnd;
+                        volumes[sound.Channel] = playing with { Volume = sound.VolumeEnd };
                         yield return At(step, new FadeSoundCutsceneActionData
                         {
                             Name = channel,
-                            TargetVolume = (sound.VolumeStep == 0 ? sound.Volume : sound.VolumeEnd) * VolumeUnit,
+                            TargetVolume = Math.Min((sound.VolumeStep == 0 ? sound.Volume : sound.VolumeEnd) * playing.Unit, 1),
                             DurationSeconds = sound.VolumeStep == 0 ? 0 : (float)Seconds(Math.Abs(sound.VolumeEnd - sound.Volume) / (double)Math.Abs(sound.VolumeStep)),
                         });
                         break;

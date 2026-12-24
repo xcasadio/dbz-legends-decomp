@@ -12,6 +12,9 @@ public sealed class SceneStep
 
     public List<SceneDraw> Draws { get; } = [];
     public List<SceneEffectState> Effects { get; } = [];
+
+    /// <summary>The pictures of the effects of the battle, drawn after the rest.</summary>
+    public List<SceneDraw> Sprites { get; } = [];
     public List<SceneSoundEvent> Sounds { get; } = [];
     public List<ScenePaletteRoll> PaletteRolls { get; } = [];
     public List<SceneTextureLoad> Textures { get; } = [];
@@ -37,7 +40,11 @@ public sealed record SceneDraw(int Entry, int Group, int FirstPrimitive, IReadOn
 /// <param name="DepthOffset">What is added to the place its distance gives.</param>
 public sealed record ScenePrimitive(
     int Kind, ScenePlacement? Placement, SceneCorners Vertices, SceneCorners Screen, uint Color0, uint Color1, uint Color2, uint Color3,
-    ushort Uv0, ushort Uv1, ushort Uv2, ushort Uv3, ushort Clut, ushort TexturePage, bool SemiTransparent, bool RawTexture, int? Depth, int DepthOffset);
+    ushort Uv0, ushort Uv1, ushort Uv2, ushort Uv3, ushort Clut, ushort TexturePage, bool SemiTransparent, bool RawTexture, int? Depth, int DepthOffset)
+{
+    /// <summary>One bit per corner of a primitive placed in the world that the scene still writes on the screen.</summary>
+    public int FixedCorners { get; init; }
+}
 
 public readonly record struct SceneCorners(ScenePoint P0, ScenePoint P1, ScenePoint P2, ScenePoint P3);
 
@@ -76,7 +83,6 @@ public sealed record SceneTextureLoad(int X, int Y, int Width, int Height, ushor
 public enum SceneSpawnKind
 {
     Afterimage,
-    Attack,
     Projectile,
 }
 

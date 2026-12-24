@@ -137,6 +137,39 @@ public sealed record BattleSoundSource(IReadOnlyList<BattleSound> Sounds, IReadO
         }
     }
 
+    /// <summary>How long a spoken line lasts.</summary>
+    public static double VoiceClipSeconds(ConverterInputs inputs, BattleSoundConstants constants, int clip)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(constants);
+        using FileStream file = File.OpenRead(Path.Combine(inputs.InputDirectory, VoiceClipFile));
+        // The file is far larger than a clip: only the start of each slot is read up to it.
+        Span<byte> magic = stackalloc byte[4];
+        long start = -1;
+        int count = -1;
+        for (long header = 0; header < file.Length; header += VoiceClipSlotSectors * SectorSize)
+        {
+            file.Position = header;
+            file.ReadExactly(magic);
+            if (!magic.SequenceEqual("pBAV"u8))
+                continue;
+            if (++count > clip)
+                return Seconds(header);
+            start = header;
+        }
+
+        return count == clip ? Seconds(file.Length) : throw new InvalidDataException($"{VoiceClipFile}: there is no clip {clip}.");
+
+        double Seconds(long end)
+        {
+            var bytes = new byte[end - start];
+            file.Position = start;
+            file.ReadExactly(bytes);
+            VabBank bank = VabLoader.Read(bytes, 0, HeaderSectors * SectorSize, $"{VoiceClipFile}, clip {clip}");
+            return ShortSound.FromSample(bank.Samples[0].Span, PsxPitch.Rate(constants.VoiceClipPitch)).Seconds;
+        }
+    }
+
     // One sample per clip. Each clip starts on a slot; seven of them take more than one, which the game's own position
     // formula (0x8005DB88) skips. The game ignores the tone: it sets the pitch and the volume itself.
     private static IEnumerable<BattleSound> ReadVoiceClips(byte[] file, BattleSoundConstants constants)

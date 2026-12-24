@@ -9,6 +9,9 @@ public sealed record BattleStageSettings
     /// <summary>How many times the pair of pictures of the backdrop goes by in one turn of the camera.</summary>
     public required float BackdropPairsPerTurn { get; init; }
 
+    /// <summary>The side of the square that the picture of the ground covers, in world units.</summary>
+    public required float GroundPictureSize { get; init; }
+
     /// <summary>The movement of the camera from the opening shot to the fight.</summary>
     public required float EntranceSeconds { get; init; }
 
