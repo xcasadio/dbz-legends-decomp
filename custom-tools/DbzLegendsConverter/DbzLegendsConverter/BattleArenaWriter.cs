@@ -7,6 +7,7 @@ using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsGame.Battle;
 using DbzLegendsGame.Battle.Contracts;
+using DbzLegendsGame.Battle.Hud;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -38,10 +39,15 @@ public static class BattleArenaWriter
 {
     public const string Directory = BattleArenas.Directory;
 
-    /// <summary>The cutscene every arena world starts with.</summary>
+    /// <summary>The opening shot of an arena.</summary>
     public const string OpeningName = "arena-opening-camera";
 
     public static readonly string OpeningPath = Path.Combine(Directory, OpeningName + ".cutscene");
+
+    /// <summary>The cutscene a battle starts with: its display, then the opening shot.</summary>
+    public const string BattleStartName = "arena-battle-start";
+
+    public static readonly string BattleStartPath = Path.Combine(Directory, BattleStartName + ".cutscene");
 
     public static string GroundName(int arena) => $"arena-{arena}-ground";
 
@@ -51,7 +57,9 @@ public static class BattleArenaWriter
 
     public static string ModelPath(string name) => Path.Combine(Directory, name + ".staticModel");
 
-    public static IReadOnlyList<BattleArenaAssets> Write(IReadOnlyList<BattleArenaSource> arenas, VsExeConstants constants, BattleFlightConstants flight)
+    /// <param name="hasDisplay">The project has the screen of the battle.</param>
+    public static IReadOnlyList<BattleArenaAssets> Write(
+        IReadOnlyList<BattleArenaSource> arenas, VsExeConstants constants, BattleFlightConstants flight, bool hasDisplay)
     {
         ArgumentNullException.ThrowIfNull(arenas);
         ArgumentNullException.ThrowIfNull(constants);
@@ -65,6 +73,16 @@ public static class BattleArenaWriter
         BattleArenaShot shot = BattleArenaCamera.Opening(constants);
         CutsceneAsset opening = BattleArenaCamera.BuildCutscene(OpeningName, constants, shot);
         Save(opening, opening.Id, OpeningName, OpeningPath);
+        CutsceneAsset start = opening;
+        if (hasDisplay)
+        {
+            // The game draws the display on every path of a round, the opening included (0x80057794).
+            var steps = new SequenceCutsceneActionData();
+            steps.Actions.Add(new OpenScreenCutsceneActionData { Target = BattleHudScreen.ScreenName });
+            steps.Actions.Add(BattleArenaCamera.BuildCutscene(OpeningName, constants, shot).RootAction);
+            start = new CutsceneAsset { Name = BattleStartName, RootAction = steps };
+            Save(start, start.Id, BattleStartName, BattleStartPath);
+        }
 
         var written = new List<BattleArenaAssets>();
         foreach (BattleArenaSource arena in arenas)
@@ -83,7 +101,7 @@ public static class BattleArenaWriter
 
             string name = BattleArenas.WorldName(arena.Number);
             World world = BattleArenaWorlds.Build(arena, constants, name, BattleArenas.WorldPath(arena.Number));
-            world.StartupCutsceneAssetId = opening.Id;
+            world.StartupCutsceneAssetId = start.Id;
             Entity camera = BattleArenaCamera.BuildEntity(name, constants, shot);
             world.GameplayProxyClassName = typeof(BattleScript).FullName;
             // The two fighters that start; the battle changes them.

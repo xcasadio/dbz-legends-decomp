@@ -87,6 +87,7 @@ Commandes :
   - Fait le 2026-12-24, vérifié par le coordinateur sur une planche à côté du jeu (960×720 et 1280×720). `add-bound-screen-design-scale` n'est pas nécessaire : la classe de l'écran (ADR-0426 du moteur) suffit.
   - Les arènes déclarent `scale_ui` (ADR-0429 du moteur, commit 6ab9fe603) : sans lui, l'écran y était dessiné à l'échelle 1.
   - Essai : `battle-hud-trial.json`, un combat de 18 secondes écrit d'avance avec les vraies règles.
+  - Branché dans le vrai combat : `BattleGameplayMode` est la source du HUD, et la scène `arena-battle-start` des huit arènes ouvre l'écran avant le plan d'ouverture. Vérifié par la session : combat de 120 secondes avec une super attaque, sans avertissement.
 - [x] ✅ 4.3 Ajouter le compteur d'enchaînement, le bandeau et les animations des panneaux. Validation : captures aux instants 0, 0,20 et 0,40 s ; aucun travail de mise en page répété quand rien ne change.
   - Fait le 2026-12-24, vérifié par le coordinateur sur la même planche. Les captures sont prises toutes les 0,5 seconde ; les instants des mouvements sont contrôlés par les tests, qui vérifient aussi que les mouvements ne refont pas la mise en page.
   - Laissés de côté : la perspective du panneau qui se retourne et l'éclat d'un pas sur la tête.
