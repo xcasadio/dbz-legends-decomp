@@ -496,6 +496,29 @@ There is no button to go up or down: a fighter goes up with a dash, or by flying
   the distance differs from the game by 17 % on average.
 - The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
+## Melee
+
+`fighter-melee.json` opens `Fighters/fighter-melee.world`: the same arena and the same two fighters, with the blows. The
+opponent does not act. It starts like the flight worlds, with the same keys for the flight.
+
+| Order | Gamepad | Key, by its place on a QWERTY keyboard |
+|---|---|---|
+| Light attack | B (Circle) | D |
+| Heavy attack up, down | up or down, then attack | the same |
+| Heavy attack forward | away from the opponent, toward it, then attack | the same |
+| Chase, during a heavy attack that hit | up, down or toward the opponent: the direction of the attack | the same |
+| Rush, during a light attack that hit | toward the opponent twice, or half a turn, then attack | the same |
+| End a chase or a rush | a direction, then attack; after a chase also half a turn, or attack three times | the same |
+| Guard | A (Cross), held | S |
+| Counter a heavy attack | the direction of the attack, then guard | S |
+| Escape | a direction twice, then Y (Triangle) | W |
+| Call a teammate | A (Cross) five times in 1 second | S |
+
+- "Toward" and "away" are left or right on the screen. Up and down are the arrows that also fly to the opponent and back.
+- Keys and sequences: `game-input.buttonsMapping`. The longest times between two presses are those of the game, in seconds.
+- Data: `melee-settings.typeddata` and `fighter-melee.typeddata` in `Battle/`.
+- Limits: guard, counter, escape and call need an opponent that attacks, so this world does not show them. No sound yet.
+
 ## Battle sounds
 
 2168 `.sound` assets that play 2013 `.wav` files, under `Sounds/` ([study](BATTLE_SOUND_STUDY.md)). Nothing plays them in
@@ -549,10 +572,11 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
-- `hand-glow` is not additive yet: animated sprites have no blend mode in this version of the engine.
-- Short effects are filtered, so they look softer than the sprites: a particle cannot choose its filter.
+- In the trial worlds both players read the same keyboard: only the first one can play.
 - A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1. The aura itself is drawn by
   `add-fighter-ki-attacks`.
+- `hand-glow` is not additive yet: the engine can now blend animated sprites, the converter does not ask for it.
+- Short effects are filtered, so they look softer than the sprites: the converter does not set the texture filter of their emitters yet.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of

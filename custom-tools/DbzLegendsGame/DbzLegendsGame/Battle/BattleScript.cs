@@ -3,6 +3,7 @@ using CasaEngine.Framework.Assets;
 using CasaEngine.Framework.Gameplay;
 using CasaEngine.Framework.Input;
 using CasaEngine.Framework.Scene.Entities;
+using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsGame.Battle.Contracts;
 using Microsoft.Xna.Framework;
@@ -40,6 +41,7 @@ public sealed class BattleScript : ArenaScript
     {
         base.OnBeginPlay(world);
         CasaEngineGame game = world.Game;
+        CameraComponent camera = Find(world, CameraName).GetRequiredComponent<CameraComponent>();
         BattlePad[] pads = [Pad(PlayerIndex.One), Pad(PlayerIndex.Two)];
         PlayerIndex owner = BattleKeyboard.OwnerFor(_session.Configuration, game.InputComponent.GamePadManager.IsGamePadConnected);
         PlayerInputMappings actions = game.InputComponent.PlayerInputMappings;
@@ -49,7 +51,7 @@ public sealed class BattleScript : ArenaScript
         world.SetGameplayMode(new BattleGameplayMode(_session, _documents, pads, new Random(), keyboard));
 
         BattlePad Pad(PlayerIndex player)
-            => new(new PlayerInput(new PlayerController { Player = new LocalPlayer { ControllerId = player } }, game.InputComponent));
+            => new(new PlayerInput(new PlayerController { Player = new LocalPlayer { ControllerId = player } }, game.InputComponent), camera);
     }
 
     private static void Spawn(World world, string asset, string name, Vector3 place)

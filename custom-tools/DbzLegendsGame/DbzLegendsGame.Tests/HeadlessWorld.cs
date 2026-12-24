@@ -6,6 +6,7 @@ using CasaEngine.Framework.Application.Components.Physics;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsGame.Battle;
+using Microsoft.Xna.Framework;
 
 namespace DbzLegendsGame.Tests;
 
@@ -36,6 +37,8 @@ internal sealed class HeadlessWorld : IDisposable
         var manager = (GameManager)RuntimeHelpers.GetUninitializedObject(typeof(GameManager));
         SetField(manager, "<ViewManager>k__BackingField", new CasaEngine.Framework.Rendering.ViewManager());
         SetField(_game, "<GameManager>k__BackingField", manager);
+        // A sprite looks for what draws it: there is nothing here.
+        SetField(_game, "_components", new GameComponentCollection(), typeof(Game));
         SetField(_game, "_screenSizeWidth", width);
         SetField(_game, "_screenSizeHeight", height);
         SetProperty(nameof(World.Game), _game);
@@ -68,6 +71,10 @@ internal sealed class HeadlessWorld : IDisposable
 
     private void SetProperty(string name, object value) => typeof(World).GetProperty(name, AnyInstance)!.SetValue(World, value);
 
-    private static void SetField(object owner, string name, object value)
-        => (owner.GetType().GetField(name, AnyInstance) ?? throw new MissingFieldException(owner.GetType().Name, name)).SetValue(owner, value);
+    /// <param name="type">The class that has the field; the one of the owner by default.</param>
+    private static void SetField(object owner, string name, object value, Type? type = null)
+    {
+        type ??= owner.GetType();
+        (type.GetField(name, AnyInstance) ?? throw new MissingFieldException(type.Name, name)).SetValue(owner, value);
+    }
 }

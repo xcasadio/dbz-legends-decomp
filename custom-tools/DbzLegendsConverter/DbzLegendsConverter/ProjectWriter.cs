@@ -81,7 +81,7 @@ public static class ProjectWriter
 
             ButtonScreenUiWriter.Write(options, defaults);
             GameInputWriter.Write(options.Constants, defaults, (float)(flight.Constants.DoubleTapSteps / battleConstants.FramesPerSecond),
-                options.Motion.SubmitButton, options.Motion.CancelButton);
+                battleConstants.FramesPerSecond, options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
             IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants);

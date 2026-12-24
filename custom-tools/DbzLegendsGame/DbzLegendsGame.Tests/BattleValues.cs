@@ -43,6 +43,16 @@ internal static class BattleValues
         GaugeScrollLength = 128,
     };
 
+    /// <summary>One scene that takes 500 health, for every fighter.</summary>
+    public static SuperSceneTable SuperScenes { get; } = new()
+    {
+        Scenes = [new(1, "CH_01", 500, "sequence-00")],
+        Characters = [.. Enumerable.Range(1, 38).Select(number => new SuperSceneCharacter(number, [1]))],
+        Groups = [], Bonuses = [],
+        AttackerPlaces = [new(400, 0, 0), new(500, 0, 400), new(400, 0, -400)],
+        TargetPlaces = [new(-400, 0, 0), new(-500, 0, -400), new(-400, 0, 400)],
+    };
+
     public static BattleConfiguration Battle(
         int team1 = 3, int team2 = 3, BattleController first = BattleController.Player1, BattleController second = BattleController.Player2)
         => BattleConfiguration.Create(

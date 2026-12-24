@@ -26,6 +26,7 @@
     <Compile Include="..\..\DbzLegendsAnalyser\PsxFormats.Tests\VabBuilder.cs" Link="VabBuilder.cs" />
     <!-- One world without a window for both test projects. -->
     <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\HeadlessWorld.cs" Link="HeadlessWorld.cs" />
+    <!-- The values the rules of the game are tested with: the disc must give the same. -->
     <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\MeleeValues.cs" Link="MeleeValues.cs" />
     <!-- The engine's own MGUI desktop without a graphics device, to run the generated screen. -->
     <Compile Include="..\..\CasaEngineMonogame\CasaEngine.Tests\UI\HeadlessUiTestHarness.cs" Link="HeadlessUiTestHarness.cs" />

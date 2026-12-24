@@ -1,20 +1,25 @@
 using CasaEngine.Framework.Input;
+using CasaEngine.Framework.Scene.Entities.Components;
 using DbzLegendsGame.Battle.Contracts;
+using Microsoft.Xna.Framework;
 
 namespace DbzLegendsGame.Battle;
 
 /// <summary>What a player presses in a battle.</summary>
 /// <param name="isPressed">Whether an action is held in this frame.</param>
 /// <param name="isJustPressed">Whether its press started in this frame.</param>
-public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> isJustPressed)
+/// <param name="right">The right of the screen in the world.</param>
+public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> isJustPressed, Func<Vector3> right)
 {
-    public BattlePad(PlayerInput input)
-        : this((input ?? throw new ArgumentNullException(nameof(input))).IsActionPressed, input.IsActionJustPressed)
+    /// <param name="camera">What the player sees.</param>
+    public BattlePad(PlayerInput input, CameraComponent camera)
+        : this((input ?? throw new ArgumentNullException(nameof(input))).IsActionPressed, input.IsActionJustPressed, () => PlayerOrderSource.RightOf(camera))
     {
+        ArgumentNullException.ThrowIfNull(camera);
     }
 
     /// <summary>The orders of the player for its active fighter.</summary>
-    public PlayerOrderSource Orders { get; } = new(isPressed, isJustPressed);
+    public PlayerOrderSource Orders { get; } = new(isPressed, isJustPressed, right);
 
     public bool IsStartPressed => isJustPressed(BattleActions.Start);
 
