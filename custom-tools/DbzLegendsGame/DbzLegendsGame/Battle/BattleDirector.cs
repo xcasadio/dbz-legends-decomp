@@ -9,7 +9,7 @@ namespace DbzLegendsGame.Battle;
 /// </summary>
 public sealed class BattleDirector : IGameplayEventListener, IDisposable
 {
-    // A choice of the port until the scenes exist: the battle stops for this time (add-battle-super-scenes, task 5.1).
+    // A choice of the port for a battle that shows no scene: it stops for this time.
     private const float MissingSceneSeconds = 1;
 
     private readonly BattleFlow _flow;
@@ -18,8 +18,10 @@ public sealed class BattleDirector : IGameplayEventListener, IDisposable
     private readonly IReadOnlyList<IFighterOrderSource?> _players;
     private readonly SuperSceneTable _scenes;
     private readonly SuperSceneSelector _selector;
+    private readonly ISuperSceneStage? _stage;
     private readonly Seat?[] _seats = new Seat?[BattleSeats.Count];
     private readonly int[] _present;
+    private SuperScene? _scene;
     private SuperAttackRequested? _superAttack;
     private float _superAttackLeft;
 
@@ -32,8 +34,9 @@ public sealed class BattleDirector : IGameplayEventListener, IDisposable
     /// <param name="fighters">The fighters of all the seats of the battle.</param>
     /// <param name="players">The orders of the player of each team; null for a team of the AI.</param>
     /// <param name="random">Makes the choices of the AI; a fixed one always gives the same.</param>
+    /// <param name="stage">Shows the super attacks; null for a battle nobody sees.</param>
     public BattleDirector(BattleFlow flow, BattleFighters fighters, GameplayEventBus events, IReadOnlyList<IFighterOrderSource?> players,
-        BattleAiData ai, SuperSceneTable scenes, Random random)
+        BattleAiData ai, SuperSceneTable scenes, Random random, ISuperSceneStage? stage = null)
     {
         ArgumentNullException.ThrowIfNull(flow);
         ArgumentNullException.ThrowIfNull(fighters);
@@ -48,6 +51,7 @@ public sealed class BattleDirector : IGameplayEventListener, IDisposable
         _players = players;
         _scenes = scenes;
         _selector = new SuperSceneSelector(scenes);
+        _stage = stage;
         _present = [.. Enumerable.Range(0, BattleSeats.Count).Where(flow.Roster.IsPresent)];
         foreach (int seat in _present)
         {
@@ -58,6 +62,8 @@ public sealed class BattleDirector : IGameplayEventListener, IDisposable
 
         events.Register(this);
         flow.SuperAttackStarted += StartSuperAttack;
+        if (stage is not null)
+            stage.Finished += EndSuperAttack;
     }
 
     private BattleRoster Roster => _flow.Roster;
@@ -73,8 +79,8 @@ public sealed class BattleDirector : IGameplayEventListener, IDisposable
         foreach (int seat in _present)
             Direct(seat, _seats[seat]!, seconds);
         _fighters.Update(seconds);
-        if (_superAttack is { } attack && (_superAttackLeft -= seconds) <= 0)
-            EndSuperAttack(attack);
+        if (_superAttack is not null && _stage is null && (_superAttackLeft -= seconds) <= 0)
+            EndSuperAttack();
         _flow.Update(seconds, _fighters.Time);
     }
 
@@ -98,6 +104,8 @@ public sealed class BattleDirector : IGameplayEventListener, IDisposable
     {
         _events.Unregister(this);
         _flow.SuperAttackStarted -= StartSuperAttack;
+        if (_stage is not null)
+            _stage.Finished -= EndSuperAttack;
     }
 
     private bool IsActive(int seat) => Roster.ActiveOf(BattleRoster.SideOf(seat)) == seat;
@@ -158,19 +166,22 @@ public sealed class BattleDirector : IGameplayEventListener, IDisposable
 
     private void StartSuperAttack(SuperAttackRequested request)
     {
+        int[] teammates = [.. _present.Where(seat => seat != request.Attacker && BattleSeats.TeamOf(seat) == BattleSeats.TeamOf(request.Attacker))
+            .Select(Roster.CharacterOf)];
+        _scene = _selector.Next(Roster.CharacterOf(request.Attacker), teammates);
         _superAttack = request;
         _superAttackLeft = MissingSceneSeconds;
         _fighters.ResetCombos();
+        _stage?.Start(_scene, request.Attacker, request.Target);
     }
 
-    private void EndSuperAttack(SuperAttackRequested request)
+    private void EndSuperAttack()
     {
+        if (_superAttack is not { } request || _scene is not { } scene)
+            return;
         _superAttack = null;
-        int character = Roster.CharacterOf(request.Attacker);
-        int[] teammates = [.. _present.Where(seat => seat != request.Attacker && BattleSeats.TeamOf(seat) == BattleSeats.TeamOf(request.Attacker))
-            .Select(Roster.CharacterOf)];
-        SuperScene scene = _selector.Next(character, teammates);
-        new SuperSceneOutcome(_scenes, scene, character, request.Attacker, request.Target, _present).Apply(_fighters);
+        _scene = null;
+        new SuperSceneOutcome(_scenes, scene, Roster.CharacterOf(request.Attacker), request.Attacker, request.Target, _present).Apply(_fighters);
         _events.Publish(new SuperAttackFinished(_fighters.Time));
     }
 }

@@ -22,10 +22,10 @@ public sealed record SuperSceneFighter(int Seat, int Character, Entity Body, Ent
 
 /// <summary>
 /// Plays the super attacks of a battle: the picture goes black, the scene is played in the arena by two doubles of the fighters
-/// while the fighters themselves are hidden, then the picture goes black again, the result is applied and the fight comes back.
-/// A scene that is skipped, or that the project does not have, gives the same result. The game suspends the fighters meanwhile.
+/// while the fighters themselves are hidden, then the picture goes black again and the fight comes back. A scene that is skipped,
+/// or that the project does not have, ends the same way. The rules suspend the fighters meanwhile and apply the result.
 /// </summary>
-public sealed class SuperScenePlayer : IDisposable
+public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
 {
     // The fades of the game: 8 steps, and 4 to come back to the fight (FUN_80042054 with 0x20 and 0x40).
     public const float FadeSeconds = 0.4f;
@@ -38,11 +38,8 @@ public sealed class SuperScenePlayer : IDisposable
     private const float DoubleDepthOffset = 2;
 
     private readonly World _world;
-    private readonly SuperSceneTable _table;
-    private readonly SuperSceneSelector _selector;
     private readonly FighterMeleeTable? _voices;
     private readonly IReadOnlyList<SuperSceneFighter> _fighters;
-    private readonly IBattleFighters _rules;
     private readonly PerspectiveCameraComponent _camera;
     private readonly CutsceneDirector _director;
     private readonly Dictionary<int, Assets> _assets = [];
@@ -52,7 +49,6 @@ public sealed class SuperScenePlayer : IDisposable
     private Phase _phase;
     private float _elapsed, _shown;
     private SuperScene? _scene;
-    private SuperSceneOutcome? _outcome;
     private MusicTrackHandle? _music;
     private Vector2 _pictureOffset;
     private List<Entity> _hidden = [];
@@ -75,22 +71,17 @@ public sealed class SuperScenePlayer : IDisposable
     /// <param name="table">Who plays which scene.</param>
     /// <param name="voices">The banks of their shouts, or null for none.</param>
     /// <param name="fighters">Everyone in the battle.</param>
-    /// <param name="rules">What receives the result.</param>
     /// <param name="camera">The camera of the arena, whose entity has a component for camera tracks.</param>
     public SuperScenePlayer(World world, SuperSceneTable table, FighterMeleeTable? voices, IReadOnlyList<SuperSceneFighter> fighters,
-        IBattleFighters rules, PerspectiveCameraComponent camera)
+        PerspectiveCameraComponent camera)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(fighters);
-        ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(camera);
         _world = world;
-        _table = table;
-        _selector = new SuperSceneSelector(table);
         _voices = voices;
         _fighters = fighters;
-        _rules = rules;
         _camera = camera;
         _director = world.RuntimeSystems.CreateCutsceneDirector();
         _director.EventRaised += OnEvent;
@@ -99,7 +90,7 @@ public sealed class SuperScenePlayer : IDisposable
             Load(scene);
     }
 
-    /// <summary>The scene is over and its result applied, while the picture is black. The fight goes on from here.</summary>
+    /// <inheritdoc/>
     public event Action? Finished;
 
     public bool IsPlaying => _phase != Phase.Idle;
@@ -116,17 +107,7 @@ public sealed class SuperScenePlayer : IDisposable
             .Concat(table.Groups.Where(group => group.Character == character).Select(group => group.Scene))).Distinct();
     }
 
-    /// <summary>Chooses the scene of the attacker and starts to fade the fight out.</summary>
-    /// <exception cref="InvalidOperationException">A scene is already played.</exception>
-    public void Start(int attacker, int target)
-    {
-        int character = FighterOf(attacker).Character;
-        int[] teammates = [.. _fighters.Where(fighter => fighter.Seat != attacker && BattleSeats.TeamOf(fighter.Seat) == BattleSeats.TeamOf(attacker))
-            .OrderBy(fighter => fighter.Seat).Select(fighter => fighter.Character)];
-        Start(_selector.Next(character, teammates), attacker, target);
-    }
-
-    /// <summary>Plays a given scene.</summary>
+    /// <summary>Starts to fade the fight out, then plays the scene.</summary>
     /// <exception cref="InvalidOperationException">A scene is already played.</exception>
     public void Start(SuperScene scene, int attacker, int target)
     {
@@ -135,7 +116,6 @@ public sealed class SuperScenePlayer : IDisposable
             throw new InvalidOperationException("A super attack is already played.");
 
         _scene = scene;
-        _outcome = new SuperSceneOutcome(_table, scene, FighterOf(attacker).Character, attacker, target, _fighters.Select(fighter => fighter.Seat).ToArray());
         Load(scene.Number);
         if (_assets.ContainsKey(scene.Number))
         {
@@ -290,12 +270,10 @@ public sealed class SuperScenePlayer : IDisposable
         Enter(Phase.SceneToBlack);
     }
 
-    /// <summary>The picture is black again: the result, then the fight.</summary>
+    /// <summary>The picture is black again: back to the fight.</summary>
     private void End()
     {
-        SuperSceneOutcome outcome = _outcome!;
         Restore();
-        outcome.Apply(_rules);
         Fade(toBlack: false, ReturnSeconds);
         Finished?.Invoke();
     }
@@ -307,7 +285,8 @@ public sealed class SuperScenePlayer : IDisposable
         _director.Stop();
         if (_hidden.Count > 0 || wasShown)
             _camera.PictureOffset = _pictureOffset;
-        foreach (Entity entity in _hidden)
+        // One who fell meanwhile has left the battle.
+        foreach (Entity entity in _hidden.Where(static entity => entity.IsEnabled))
             entity.IsVisible = true;
         _hidden = [];
         if (_music is { } music)
@@ -323,7 +302,6 @@ public sealed class SuperScenePlayer : IDisposable
         if (_stage is not null)
             _world.RemoveEntity(_stage);
         _stage = null;
-        _outcome = null;
     }
 
     private void Enter(Phase phase)
