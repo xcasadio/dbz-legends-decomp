@@ -35,7 +35,7 @@ Les motifs, les preuves et les choix M1 à M12 sont dans `proposal.md`. Les comp
 | `BattleFlow` | phases et leurs durées, K.-O., victoire, départage |
 | `BattleGameplayMode : GameplayMode` | relie les trois au monde, aux manettes, à la caméra et au son |
 
-`BattleFlow` utilise `FiniteStateMachine` du moteur, comme `FighterFlight`. Ses phases sont `Opening`, `Entering`, `Fighting`, `KnockOut`, `SuperAttack` et `Finished`. La pause n'est pas une phase : c'est l'état `Paused` de `GameplayModeRunner`, qui n'appelle plus `Update`.
+`BattleFlow` utilise `FiniteStateMachine` du moteur, comme `FighterFlight`. Ses phases sont `Opening`, `Entering`, `Fighting`, `KnockOut`, `SuperAttack` et `Finished`. La pause n'est pas une phase : `BattlePause` arrête le temps, et le mode ne fait plus rien.
 
 `EvaluateResult()` reste à `Running` jusqu'à la fin, puis rend `Success`. Le gagnant est dans `BattleResult`, car `GameplayResult` ne connaît que réussite ou échec.
 
@@ -104,15 +104,15 @@ Le menu de pause appellera la revanche et les retours de `GameSession`. `Gamepla
 
 ### 6. Pause
 
-`BattleGameplayMode` met en pause en trois gestes, tous fournis par le moteur :
+`BattlePause` met en pause en trois gestes, tous fournis par le moteur :
 
-1. `GameplayModeRunner.Pause()` ;
-2. `GameManager.TimeScale = 0` ;
-3. `AudioService.PauseAllExceptBus("Ui")`.
+1. `GameManager.TimeScale = 0` ;
+2. `AudioService.PauseAllExceptBus("Ui")` ;
+3. l'action de cinématique `OpenScreen`, qui ouvre l'écran `BattlePause`. Le moteur n'a pas encore de méthode publique pour ouvrir un écran depuis un mode de jeu : manque signalé.
 
 L'interface reçoit le temps réel : le menu reste utilisable. `TimeScale` revient à 1 à la reprise et à la sortie du monde. Un test le contrôle, car cette valeur est globale.
 
-Le menu est un écran modal. Pendant qu'il est ouvert, le jeu ne lit que START.
+Le menu est un écran modal : le moteur bloque les ordres du combat. L'écran lit START (entrée `pause` de `ui-input`), Annuler et ses trois boutons. Au clavier, Entrée valide le choix et Échap reprend. L'appui qui ferme la pause ne compte pas pour le combat tant qu'il n'est pas relâché.
 
 ### 7. Affichage
 

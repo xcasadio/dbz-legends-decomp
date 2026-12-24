@@ -55,7 +55,7 @@ Preuve : 0x800563F8, 0x8005CF78. Niveau : CERTAIN.
 
 ### Requirement: Retour après la super attaque
 
-À la fin de la super attaque, la jauge SHALL revenir à 0 et les deux équipes SHALL repartir ensemble. Une santé tombée à 0 SHALL alors suivre le K.-O. normal. Tant que les scènes n'existent pas, la super attaque SHALL être une pause d'une seconde, sans dégâts.
+À la fin de la super attaque, la jauge SHALL revenir à 0 et les deux équipes SHALL repartir ensemble. Une santé tombée à 0 SHALL alors suivre le K.-O. normal. Tant que les scènes n'existent pas, la super attaque SHALL être une pause d'une seconde ; elle SHALL appliquer les dégâts, le ki et les places de la scène choisie.
 
 Preuve : 0x800565FC. Niveau : CERTAIN pour la jauge et le K.-O. ; départ commun et pause d'une seconde : choix du projet.
 

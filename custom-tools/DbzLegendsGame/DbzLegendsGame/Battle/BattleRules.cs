@@ -37,6 +37,9 @@ public sealed record KnockOutEffect
     public required float BlinkStart { get; init; }
     public required float BlinkEnd { get; init; }
 
+    /// <summary>How long the fighter stays hidden, then shown.</summary>
+    public required float BlinkSeconds { get; init; }
+
     public required float BrightenStart { get; init; }
 
     /// <summary>What the colours of the fighter gain, where 1 is its own colours.</summary>

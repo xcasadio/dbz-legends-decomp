@@ -85,7 +85,7 @@ Aucune question ne reste pour l'auteur.
 | `add-battle-flight` | combattant qui vole, caméra, passage de 4 s après START | règles testées sans monde |
 | A `add-fighter-melee-combat` | santé, dégâts, enchaînement, montant de chaque apport, source d'ordres | événements simulés dans les tests |
 | C `add-fighter-ai` | ordres des combattants sans joueur | combattants immobiles |
-| D `add-battle-super-scenes` | scène, puis signal de fin | courte pause, puis jauge à zéro, sans dégâts |
+| D `add-battle-super-scenes` | scène, puis signal de fin | courte pause avec les vrais dégâts de la scène, puis jauge à zéro |
 | F `add-vs-character-select` | configuration du combat, écran de fin, revanche et retours | configuration par défaut en données |
 | `add-battle-sound-conversion` | musiques et bruitages convertis | combat muet |
 

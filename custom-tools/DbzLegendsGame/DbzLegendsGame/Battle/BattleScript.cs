@@ -48,7 +48,9 @@ public sealed class BattleScript : ArenaScript
         var keyboard = new BattleKeyboard((player, name) => actions.TryGet(player, name, out InputMapping action)
             ? action
             : throw new InvalidOperationException($"The player input mapping has no action '{name}'."), owner);
-        world.SetGameplayMode(new BattleGameplayMode(_session, _documents, pads, new Random(), keyboard));
+        IEnumerable<int> characters = _session.Configuration.Team1.Fighters.Concat(_session.Configuration.Team2.Fighters);
+        var bank = new BattleSoundBank(game, world, BattleSounds.NamesOf(characters.Select(_documents.FighterMelees.Of)));
+        world.SetGameplayMode(new BattleGameplayMode(_session, _documents, pads, new Random(), keyboard, bank));
 
         BattlePad Pad(PlayerIndex player)
             => new(new PlayerInput(new PlayerController { Player = new LocalPlayer { ControllerId = player } }, game.InputComponent), camera);

@@ -55,6 +55,17 @@ internal sealed class EffectWorld : IDisposable
 
     public BattleEffectAssets Assets { get; }
 
+    /// <summary>What the ki of some fighters needs, without a picture: Guid.Empty has nothing to load.</summary>
+    public BattleKiDocuments KiDocuments(IEnumerable<int> characters) => new(
+        new KiAttackAssets
+        {
+            Blast = Guid.Empty, ChargeFlameStart = Guid.Empty, ChargeFlame = Guid.Empty, HandGlow = Guid.Empty,
+            AuraMotionModel = Guid.Empty, AuraTrailModel = Guid.Empty, AuraUprightModel = Guid.Empty, AuraMaterials = [Guid.Empty],
+            Effects = Assets,
+        },
+        KiAttackValues.Settings,
+        new FighterKiAttackTable { Fighters = [.. characters.Select(number => KiAttackValues.First with { Number = number })] });
+
     /// <summary>The effects that play, by name.</summary>
     public List<string> Playing() => [.. Headless.World.Entities.Where(entity => !entity.ToBeRemoved).Select(NameOf).OfType<string>()];
 
