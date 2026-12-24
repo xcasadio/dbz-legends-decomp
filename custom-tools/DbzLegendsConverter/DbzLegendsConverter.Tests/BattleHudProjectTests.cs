@@ -82,6 +82,8 @@ public sealed class BattleHudProjectTests(ConvertedProject project) : IClassFixt
     [InlineData("hud-pause", 80, 24)]
     [InlineData("hud-gauge-frame-left", 80, 32)]
     [InlineData("hud-gauge-frame-right", 80, 32)]
+    [InlineData("hud-gauge-full-team1-left", 80, 32)]
+    [InlineData("hud-gauge-full-team2-right", 80, 32)]
     [InlineData("hud-gauge-team1", 128, 16)]
     [InlineData("hud-gauge-team2", 128, 16)]
     public void Each_part_of_the_display_is_a_sprite_with_its_size(string name, int width, int height)
@@ -93,11 +95,11 @@ public sealed class BattleHudProjectTests(ConvertedProject project) : IClassFixt
     }
 
     [Fact]
-    public void There_are_28_parts_and_none_is_only_in_the_sheet()
+    public void There_are_32_parts_and_none_is_only_in_the_sheet()
     {
         string[] sprites = project.Files.Values.Select(file => Path.GetFileNameWithoutExtension(file)).Where(name => name.StartsWith("hud-", StringComparison.Ordinal)).ToArray();
 
-        Assert.Equal(28, sprites.Length);
+        Assert.Equal(32, sprites.Length);
         Assert.Equal(project.Hud.Pictures.Select(picture => picture.Name).Order(StringComparer.Ordinal), sprites.Order(StringComparer.Ordinal));
         Assert.All("hicone t".Replace(" ", ""), letter => Assert.Contains($"hud-letter-{letter}", sprites));
     }

@@ -6,9 +6,9 @@ Décrit ce que l'écran montre pendant un combat VS : panneaux des combattants, 
 
 ### Requirement: Panneaux des combattants
 
-Chaque combattant présent SHALL avoir un panneau avec son portrait, sa santé et son ki. L'équipe 1 SHALL être à gauche, l'équipe 2 à droite et en miroir. Le combattant actif SHALL être en haut, dans un panneau plus grand qui montre aussi le portrait de sa cible. Les autres SHALL suivre dans l'ordre des places.
+Chaque combattant présent SHALL avoir un panneau avec son portrait, sa santé et son ki. L'équipe 1 SHALL être à gauche, l'équipe 2 à droite et en miroir. Le combattant actif SHALL être en haut, dans un panneau plus grand. Les autres SHALL suivre dans l'ordre des places. Chaque panneau SHALL montrer aussi le portrait de sa cible, sauf pendant un enchaînement.
 
-Preuve : 0x80083E1C, 0x80058120. Niveau : CERTAIN.
+Preuve : 0x80083E1C, 0x80057A7C, 0x80058120, 0x8005C048 (la cible est dessinée pour toutes les places). Niveau : CERTAIN.
 
 #### Scenario: Changement de combattant
 
@@ -65,7 +65,7 @@ Preuve : 0x8005C6E4, 0x80059E94. Niveau : CERTAIN.
 
 ### Requirement: Compteur d'enchaînement
 
-À partir de deux coups, le panneau de l'attaquant SHALL montrer le nombre de coups et « CONNECT » à la place de la santé. Il SHALL revenir à la santé quand l'enchaînement se termine. Le nombre SHALL être limité à 99.
+À partir de deux coups, le panneau de l'attaquant SHALL montrer le nombre de coups et « CONNECT » à la place de la santé et de la cible ; le ki SHALL rester visible. Il SHALL revenir à la santé quand l'enchaînement se termine. Le nombre SHALL être limité à 99.
 
 Preuve : 0x80058120, 0x80058338. Niveau : CERTAIN.
 
