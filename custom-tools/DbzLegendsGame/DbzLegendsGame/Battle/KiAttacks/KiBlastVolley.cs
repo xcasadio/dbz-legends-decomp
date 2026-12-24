@@ -14,7 +14,7 @@ public sealed class KiBlastVolley : IKiBlastVolley
 
     private readonly KiAttackSettings _settings;
     private readonly FighterKiAttackStats _stats;
-    private readonly FighterEnergy _energy;
+    private readonly Func<FighterEnergy> _energyOf;
     private readonly IKiBlastLauncher _launcher;
     private readonly Random _random;
     private State _state;
@@ -22,16 +22,17 @@ public sealed class KiBlastVolley : IKiBlastVolley
     private float _releasedSeconds;
     private int _launched;
 
-    public KiBlastVolley(KiAttackSettings settings, FighterKiAttackStats stats, FighterEnergy energy, IKiBlastLauncher launcher, Random random)
+    /// <param name="energyOf">Gives the ki of the fighter, which can join the battle after its volley is made.</param>
+    public KiBlastVolley(KiAttackSettings settings, FighterKiAttackStats stats, Func<FighterEnergy> energyOf, IKiBlastLauncher launcher, Random random)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(stats);
-        ArgumentNullException.ThrowIfNull(energy);
+        ArgumentNullException.ThrowIfNull(energyOf);
         ArgumentNullException.ThrowIfNull(launcher);
         ArgumentNullException.ThrowIfNull(random);
         _settings = settings;
         _stats = stats;
-        _energy = energy;
+        _energyOf = energyOf;
         _launcher = launcher;
         _random = random;
     }
@@ -86,7 +87,8 @@ public sealed class KiBlastVolley : IKiBlastVolley
                 _state = State.Finished;
 
             // The game lets a volley go on without ki.
-            _energy.SetKi(_energy.Ki - _stats.KiPerShot);
+            FighterEnergy energy = _energyOf();
+            energy.SetKi(energy.Ki - _stats.KiPerShot);
             _launcher.Launch(new KiBlastShot(AimOffset(), age));
         }
     }

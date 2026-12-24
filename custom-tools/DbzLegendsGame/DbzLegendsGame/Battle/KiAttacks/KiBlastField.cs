@@ -130,7 +130,7 @@ public sealed class KiBlastField
                 CreatePhysicsForEachFrame = false,
             };
             _sprite.DirectionalAnimationAssetIds.Add(animation);
-            Entity = new Entity { Name = "ki-blast", RootComponent = _sprite, IsVisible = false, IsEnabled = false };
+            Entity = MovingEntity.Create("ki-blast", _sprite, isEnabled: false);
         }
 
         public KiBlastProjectile Projectile { get; }

@@ -1,6 +1,3 @@
-using CasaEngine.Engine.Physics;
-using CasaEngine.Framework.Application.Components.Physics;
-using CasaEngine.Framework.Physics;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsGame.Battle;
@@ -83,8 +80,9 @@ public sealed class KiBlastFieldTests
     [Fact]
     public void Six_full_volleys_fly_without_allocating()
     {
-        using var physics = new PhysicsWorld(useExternalViewManagement: true);
-        using var contacts = new KiBlastPhysicsContacts(physics, KiAttackValues.Settings.BlastRadius, _ => null);
+        var contacts = new KiBlastBodyContacts();
+        for (int seat = 0; seat < 6; seat++)
+            contacts.Add(seat, new ArenaBody(new Vector3(0, 500, 100 * seat), hasLimits: false));
         KiBlastField field = Field(contacts, 180);
         for (int i = 0; i < 180; i++)
             field.Launch(i % 6, 1, Aim(new Vector3(0, 45, i)), 0, 0);

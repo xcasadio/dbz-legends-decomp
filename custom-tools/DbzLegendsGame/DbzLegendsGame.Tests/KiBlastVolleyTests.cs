@@ -13,7 +13,7 @@ public sealed class KiBlastVolleyTests
     {
         var launcher = new RecordingLauncher();
         FighterEnergy energy = KiAttackValues.Energy(ki);
-        var volley = new KiBlastVolley(KiAttackValues.Settings, stats ?? KiAttackValues.First, energy, launcher, new Random(seed));
+        var volley = new KiBlastVolley(KiAttackValues.Settings, stats ?? KiAttackValues.First, () => energy, launcher, new Random(seed));
         float seconds = 1f / rate;
         volley.Start();
         for (int i = 0; i < Math.Round(heldSeconds * rate); i++)
@@ -76,7 +76,8 @@ public sealed class KiBlastVolleyTests
     public void A_blow_ends_the_charge_or_the_volley()
     {
         var launcher = new RecordingLauncher();
-        var volley = new KiBlastVolley(KiAttackValues.Settings, KiAttackValues.First, KiAttackValues.Energy(), launcher, new Random(1));
+        FighterEnergy energy = KiAttackValues.Energy();
+        var volley = new KiBlastVolley(KiAttackValues.Settings, KiAttackValues.First, () => energy, launcher, new Random(1));
         volley.Start();
         volley.Update(true, 1);
         volley.Cancel();
