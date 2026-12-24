@@ -41,6 +41,17 @@ public sealed class MeleeCounterTests
         Assert.Equal(2664, arena.Of<GaugeContributed>().Single().Amount);
     }
 
+    // Measured in the game: the launch forward that answers a launch up hits 15 steps after it, even from near.
+    [Theory]
+    [CombinatorialRates]
+    public void An_answer_keeps_the_time_of_its_approach(int rate)
+    {
+        MeleeArena arena = Counter(rate, FighterAction.LaunchUp, FighterAction.LaunchUp, 0.2f);
+        arena.RunUntil(() => arena.Of<HitLanded>().Any());
+
+        Assert.Equal(15 * FlightValues.Step, arena.Of<HitLanded>().Single().Time - arena.Of<HitCountered>().Single().Time, 2.0 / rate);
+    }
+
     [Theory]
     [InlineData(FighterAction.LaunchDown, 0.2f)]
     [InlineData(FighterAction.LaunchUp, 0.35f)]
