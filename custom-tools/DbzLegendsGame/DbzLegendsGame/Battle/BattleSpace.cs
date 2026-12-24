@@ -20,6 +20,9 @@ public sealed class BattleSpace : IBattleSpace
         _bodies.Add(seat, body);
     }
 
+    /// <summary>The fighter left the battle: nothing meets it any more.</summary>
+    public void Remove(int seat) => _bodies.Remove(seat);
+
     public bool Touches(int target, Vector3 from, Vector3 to)
     {
         // The blows meet the fighter from its feet to its head.

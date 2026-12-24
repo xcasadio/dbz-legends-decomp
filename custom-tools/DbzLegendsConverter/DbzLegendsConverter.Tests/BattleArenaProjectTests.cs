@@ -39,7 +39,7 @@ public sealed class ConvertedProject : IDisposable
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath),
             MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, FighterSource.ReadShadow(inputs, Constants), Constants, Flight, KiAttacks,
             FighterAiConstants.Read(inputs.VsExePath), hud: Hud,
-            melee: BattleMeleeSource.Read(inputs.VsExePath, Constants.FramesPerSecond));
+            melee: BattleMeleeSource.Read(inputs.VsExePath, Constants.FramesPerSecond), superScenes: SuperSceneConstants.Read(inputs.VsExePath));
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }
@@ -278,7 +278,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
         // The script moves the backdrop, so the engine must follow its place.
         Assert.Equal(SpatialPolicy.DynamicIndex, EntityOf(number, "backdrop").GetEffectivePolicySet().SpatialPolicy);
-        Assert.Equal("DbzLegendsGame.Battle.ArenaScript", world.GameplayProxyClassName);
+        Assert.Equal(typeof(BattleScript).FullName, world.GameplayProxyClassName);
         Assert.Equal(1f / 60, world.CharacterMotionFixedTimeStep);
     }
 

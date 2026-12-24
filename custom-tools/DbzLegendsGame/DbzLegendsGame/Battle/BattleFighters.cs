@@ -83,7 +83,14 @@ public sealed class BattleFighters : IBattleFighters
         Fighter(seat).Orders = source;
     }
 
-    public void SetSuspended(int seat, bool isSuspended) => Fighter(seat).IsSuspended = isSuspended;
+    public void SetSuspended(int seat, bool isSuspended)
+    {
+        FighterCombat fighter = Fighter(seat);
+        // Nobody moves the body of a suspended fighter: without this, it would go on with its last movement.
+        if (isSuspended && !fighter.IsSuspended)
+            fighter.Body.Move(FlightMotion.Stop, 0);
+        fighter.IsSuspended = isSuspended;
+    }
 
     public bool CanChangeTarget(int seat) => Fighter(seat).CanChangeTarget;
 

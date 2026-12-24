@@ -16,6 +16,9 @@ public static class ProjectWriter
     public const string ProjectName = "DbzLegends";
     public const string ProjectFileName = ProjectName + ".json";
     public const string WorldName = "TitleScreen";
+    /// <summary>The project file that opens the default battle at once.</summary>
+    public const string BattleTrialName = "battle";
+
     public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
@@ -79,7 +82,7 @@ public static class ProjectWriter
 
             ButtonScreenUiWriter.Write(options, defaults);
             GameInputWriter.Write(options.Constants, defaults, (float)(flight.Constants.DoubleTapSteps / battleConstants.FramesPerSecond),
-                options.Motion.SubmitButton, options.Motion.CancelButton);
+                battleConstants.FramesPerSecond, options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
             IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants);
@@ -88,6 +91,7 @@ public static class ProjectWriter
             {
                 FighterWorldWriter.Write(arenaAssets, fighters, fighterShadow, battleConstants, flight.Constants);
                 FlightTrialWriter.Write(arenaAssets, fighters, battleConstants, flight.Constants);
+                BattleFighterWriter.Write(fighters, battleConstants);
             }
 
             BattleFlightWriter.Write(flight, battleConstants);
@@ -98,7 +102,7 @@ public static class ProjectWriter
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
             if (superScenes is not null)
-                SuperSceneDataWriter.Write(superScenes);
+                SuperSceneDataWriter.Write(superScenes, BattleArenaLimits.Places(flight.Constants));
             if (scenes is not null)
             {
                 SuperSceneWriter.Write(scenes, battleConstants,
@@ -118,6 +122,8 @@ public static class ProjectWriter
                 // The same project, opened in a world of its own to try it.
                 foreach (string trial in FlightTrialWriter.Names)
                     ProjectSettingsHelper.Save(Path.Combine(fullOutput, trial + ".json"), Settings(FlightTrialWriter.WorldPath(trial), ""));
+                ProjectSettingsHelper.Save(Path.Combine(fullOutput, BattleTrialName + ".json"),
+                    Settings(BattleArenas.WorldPath(BattleRulesDataWriter.DefaultBattle.Arena), ""));
             }
 
             return projectFile;

@@ -35,6 +35,10 @@ public static class BattleArenaCamera
     // for the whole arena, not values of the game.
     private const float CombatRadius = 79;
     private const float CombatNearest = 728;
+
+    // The game stops at 3840, but from a target that it lowers under the fighters. Farther than this, the camera goes behind
+    // the clouds of a row 3400 from the middle, and one of them whitens the picture when a blow sends a fighter up.
+    private const float CombatFarthest = 2850;
     private const float CombatTargetHeight = 93.4f;
     private const float CombatHalfLifeSeconds = 0.05f;
     private static readonly Vector2 CombatFramingSize = new(0.791f, 0.471f);
@@ -91,7 +95,7 @@ public static class BattleArenaCamera
             TargetHalfLifeSeconds = CombatHalfLifeSeconds,
             DistanceHalfLifeSeconds = CombatHalfLifeSeconds,
         };
-        group.SetDistanceRange(CombatNearest, (flight.CombatDistanceLimit + flight.CombatDistanceBias) / 2f);
+        group.SetDistanceRange(CombatNearest, CombatFarthest);
         group.SetNamedTargets(targets.Select(name => new CameraGroupTargetData(name, CombatRadius)).ToArray());
         camera.AddComponent(group);
     }
