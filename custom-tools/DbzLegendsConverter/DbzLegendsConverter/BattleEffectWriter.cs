@@ -4,6 +4,7 @@ using CasaEngine.Framework.Assets.Animations;
 using CasaEngine.Framework.Assets.Sprites;
 using CasaEngine.Framework.Effects;
 using CasaEngine.Framework.Particles.Authoring;
+using CasaEngine.Framework.Particles;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -48,8 +49,9 @@ public static class BattleEffectWriter
 
     /// <param name="unitsPerPixel">The scale of the effects in the world.</param>
     /// <param name="blastSteps">How long a ki blast flies.</param>
+    /// <param name="cameraOffset">How much nearer to the camera an effect is drawn.</param>
     /// <returns>The ids of the visual effects, by name.</returns>
-    public static IReadOnlyDictionary<string, Guid> Write(IReadOnlyList<BattleEffect> effects, EffectPictures pictures, float unitsPerPixel, int blastSteps, double stepsPerSecond)
+    public static IReadOnlyDictionary<string, Guid> Write(IReadOnlyList<BattleEffect> effects, EffectPictures pictures, float unitsPerPixel, int blastSteps, double stepsPerSecond, float cameraOffset)
     {
         ArgumentNullException.ThrowIfNull(effects);
         System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, Directory));
@@ -60,7 +62,7 @@ public static class BattleEffectWriter
             BattleEffectSheet sheet = BattleEffectSheet.Build(effect, pictures, effect.Definition.Pictures);
             Guid texture = TitleScreenAssetWriter.WriteTexture(sheet.Premultiplied(), SheetName(effect.Name), Directory);
             foreach ((string name, _, bool isMirrored) in uses)
-                ids.Add(name, WriteShortEffect(name, sheet, texture, isMirrored, unitsPerPixel, stepsPerSecond));
+                ids.Add(name, WriteShortEffect(name, sheet, texture, isMirrored, unitsPerPixel, stepsPerSecond, cameraOffset));
         }
 
         foreach (BattleEffect effect in effects.Where(effect => effect.Definition.Loop.Length > 0))
@@ -69,7 +71,7 @@ public static class BattleEffectWriter
         return ids;
     }
 
-    private static Guid WriteShortEffect(string name, BattleEffectSheet sheet, Guid texture, bool isMirrored, float unitsPerPixel, double stepsPerSecond)
+    private static Guid WriteShortEffect(string name, BattleEffectSheet sheet, Guid texture, bool isMirrored, float unitsPerPixel, double stepsPerSecond, float cameraOffset)
     {
         float seconds = (float)(sheet.CellCount / stepsPerSecond);
         var emitter = new ParticleEmitterDefinition
@@ -91,7 +93,9 @@ public static class BattleEffectWriter
             Renderer =
             {
                 TextureAssetId = texture,
-                CameraOffset = CameraOffset,
+                CameraOffset = cameraOffset,
+                // The pixels stay sharp, as in the sprites.
+                TextureFilter = ParticleTextureFilter.Point,
                 Flipbook = { Columns = sheet.CellCount, FrameCount = sheet.CellCount, FramesPerSecond = (float)stepsPerSecond },
             },
         };

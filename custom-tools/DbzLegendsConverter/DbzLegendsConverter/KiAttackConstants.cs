@@ -75,6 +75,9 @@ public sealed class KiAttackConstants
         new ExeConstant(nameof(PowerColumn), 0x8004E12C, 0x3402, "ori v0,zero,0x1"),
         new ExeConstant(nameof(BlastSpeed), 0x8004343C, 0x3402, "ori v0,zero,0x20"),
         new ExeConstant(nameof(EffectScaleBias), 0x800434E8, 0x3402, "ori v0,zero,0x200"),
+        // SpawnFighterAfterimage @ 0x80026784.
+        new ExeConstant(nameof(MaximumAfterimages), 0x80026794, 0x2842, "slti v0,v0,0x5"),
+        new ExeConstant(nameof(AfterimageSteps), 0x80026820, 0x3402, "ori v0,zero,0x5"),
         new ExeConstant(nameof(DeflectionStart), 0x80042B14, 0x24A5, "addiu a1,a1,-0x600"),
         // The start of a blast: two ranges of the slope of the aim, and for each case a sequence and a pair of offsets.
         new ExeConstant(nameof(AimUpStart), 0x80042FA8, 0x2462, "addiu v0,v1,-0x800"),
@@ -173,6 +176,8 @@ public sealed class KiAttackConstants
     public int BlastSpeed => Value();
     public int EffectScaleBias => Value();
     public int DeflectionStart => Value();
+    public int MaximumAfterimages => Value();
+    public int AfterimageSteps => Value();
     public int AimUpStart => Value();
     public int AimUpRange => Value();
     public int AimDownStart => Value();

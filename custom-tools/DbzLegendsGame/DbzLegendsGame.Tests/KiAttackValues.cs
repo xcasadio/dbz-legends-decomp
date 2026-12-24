@@ -46,6 +46,10 @@ internal static class KiAttackValues
             HitPlace = new EffectPlace(5, 25, 35),
             ChargeSparkPlace = new EffectPlace(20, 0, 70),
             ChargeSparkSeconds = (float)(2 * Step),
+            DepthOffset = 100,
+            MaximumAfterimages = 5,
+            AfterimageSpacingSeconds = (float)Step,
+            AfterimageSeconds = (float)(5 * Step),
         },
     };
 

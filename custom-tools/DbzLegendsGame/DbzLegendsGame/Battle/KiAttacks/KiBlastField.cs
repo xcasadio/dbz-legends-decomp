@@ -107,7 +107,7 @@ public sealed class KiBlastField
 
     private Blast Add()
     {
-        var blast = new Blast(new KiBlastProjectile(_settings, _contacts, _hits, _random), _animation, _settings.Effects.UnitsPerPixel);
+        var blast = new Blast(new KiBlastProjectile(_settings, _contacts, _hits, _random), _animation, _settings.Effects);
         _blasts.Add(blast);
         _world.AddEntity(blast.Entity);
         _added?.Invoke(blast.Entity);
@@ -118,14 +118,15 @@ public sealed class KiBlastField
     {
         private readonly AnimatedSpriteComponent _sprite;
 
-        public Blast(KiBlastProjectile projectile, Guid animation, float scale)
+        public Blast(KiBlastProjectile projectile, Guid animation, BattleEffectSettings settings)
         {
             Projectile = projectile;
             _sprite = new AnimatedSpriteComponent
             {
                 Name = "ki-blast",
                 OrientationMode = SpriteOrientationMode.FaceCamera,
-                LocalScale = new Vector3(scale),
+                LocalScale = new Vector3(settings.UnitsPerPixel),
+                DepthOffset = settings.DepthOffset,
                 CreatePhysicsForEachFrame = false,
             };
             _sprite.DirectionalAnimationAssetIds.Add(animation);

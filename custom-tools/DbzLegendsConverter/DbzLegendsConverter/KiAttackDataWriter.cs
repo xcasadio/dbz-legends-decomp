@@ -22,7 +22,8 @@ public static class KiAttackDataWriter
     // 1 in the colours of the console, which can go over it.
     private const float FullColor = 0x80;
 
-    public static KiAttackSettings Settings(KiAttackConstants constants, double stepsPerSecond)
+    /// <param name="depthOffset">How much nearer to the camera the effects are drawn.</param>
+    public static KiAttackSettings Settings(KiAttackConstants constants, double stepsPerSecond, float depthOffset)
     {
         ArgumentNullException.ThrowIfNull(constants);
         float Seconds(double steps) => (float)(steps / stepsPerSecond);
@@ -51,6 +52,11 @@ public static class KiAttackDataWriter
                 HitPlace = new EffectPlace(-constants.HitSpreadStart, -constants.HitHeight - KiAttackConstants.HitSpread / 2, -constants.HitHeight + KiAttackConstants.HitSpread / 2),
                 ChargeSparkPlace = new EffectPlace(KiAttackConstants.ChargeSparkSpread, 0, KiAttackConstants.ChargeSparkHeight),
                 ChargeSparkSeconds = Seconds(KiAttackConstants.ChargeSparkSteps),
+                DepthOffset = depthOffset,
+                MaximumAfterimages = constants.MaximumAfterimages,
+                // The animations of the fighters ask for one at each step.
+                AfterimageSpacingSeconds = Seconds(1),
+                AfterimageSeconds = Seconds(constants.AfterimageSteps),
             },
         };
     }
@@ -112,11 +118,11 @@ public static class KiAttackDataWriter
         };
     }
 
-    public static void Write(KiAttackSource source, KiAttackAssets assets, double stepsPerSecond)
+    public static void Write(KiAttackSource source, KiAttackAssets assets, double stepsPerSecond, float depthOffset)
     {
         ArgumentNullException.ThrowIfNull(source);
         BattleFlightDataWriter.Save(AssetsPath, BattleData.KiAttackAssetsSchema, assets, stepsPerSecond);
-        BattleFlightDataWriter.Save(SettingsPath, BattleData.KiAttackSettingsSchema, Settings(source.Constants, stepsPerSecond), stepsPerSecond);
+        BattleFlightDataWriter.Save(SettingsPath, BattleData.KiAttackSettingsSchema, Settings(source.Constants, stepsPerSecond, depthOffset), stepsPerSecond);
         BattleFlightDataWriter.Save(FightersPath, BattleData.FighterKiAttackSchema, Fighters(source), stepsPerSecond);
     }
 

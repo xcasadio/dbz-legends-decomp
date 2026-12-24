@@ -106,19 +106,21 @@ Commandes :
 - [ ] ⏳ 4.1 Écrire `FighterAuraView` et un monde d'essai avec les 10 couleurs et les deux formes. Dépend de 2.7 et 3.4. Validation : captures de l'essai comparées au jeu.
 - [ ] ⏳ 4.2 Écrire la réserve de boules et leur affichage directionnel. Dépend de 2.6 et 3.3. Validation : essai avec 180 boules, temps de calcul noté ici, aucune allocation pendant le vol.
 - [ ] ⏳ 4.3 Jouer les effets courts avec `CutsceneDirector.PlayEffect`, avec leur place au hasard et `StopAll`. Dépend de 2.5. Validation : test qui joue chaque effet et vérifie qu'il ne reste aucune entité à la fin.
-- [ ] ⚠️ 4.4 Afficher la flamme de charge et la lueur de la main. Validation : captures comparées au jeu.
-  - Bloquée par `add-animated-sprite-blending` (CasaEngineMonogame), pas encore écrit.
-- [ ] ⚠️ 4.5 Afficher la rémanence avec une réserve de 5 sprites par combattant. Validation : test des naissances et des fins, puis captures.
-  - Bloquée par `add-animated-sprite-blending` (CasaEngineMonogame), pas encore écrit.
+- [ ] 🧪 4.4 Afficher la flamme de charge et la lueur de la main. Validation : captures comparées au jeu.
+  - Moteur 5b7a9894d. Vérifié par la session dans `fighter-flight.json` : flamme et étincelles de charge, lueur à la main pendant le tir.
+  - Reste à faire : comparer les captures à celles du jeu.
+- [ ] 🧪 4.5 Afficher la rémanence avec une réserve de 5 sprites par combattant. Validation : test des naissances et des fins, puis captures.
+  - Test des naissances et des fins. Vérifié par la session avec un déclencheur temporaire, non committé : trois ou quatre images derrière le combattant, qui s'éteignent.
+  - Reste à faire : le vrai déclencheur (événements d'animation, tâche 5.3), et comparer les captures à celles du jeu.
 
 ## 5. Intégration au combat
 
 - [ ] ⚠️ 5.1 Brancher la salve sur l'état de tir, et les réponses des cibles (touchée, déviée, traversée). Validation : test d'une salve complète entre deux combattants, ki compris.
   - Bloquée par `add-fighter-melee-combat` : états, volumes de corps, réponse des cibles.
-- [ ] ⚠️ 5.2 Envoyer `KiBlastHit` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
+- [ ] ⚠️ 5.2 Faire passer les coups par le vrai `IHitResolver` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
   - Bloquée par `add-fighter-melee-combat` : événements des coups.
 - [ ] ⚠️ 5.3 Brancher la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence sur les événements d'animation. Validation : test de chaque événement et de la règle du sol.
-  - Bloquée par `add-fighter-melee-combat` : événements d'animation. La rémanence attend aussi 4.5.
+  - Bloquée par `add-fighter-melee-combat` : événements d'animation.
 - [ ] ⚠️ 5.4 Lire le camp et la cible des six combattants, et vider les effets au début d'une scène. Validation : test à trois contre trois, sans tir contre son camp.
   - Bloquée par `add-battle-teams-and-hud`.
 - [ ] ⚠️ 5.5 Essai complet à 30, 60 et 144 images par seconde, avec les 38 numéros. Validation : liste des numéros vus, captures hors de git, temps de calcul noté ici.

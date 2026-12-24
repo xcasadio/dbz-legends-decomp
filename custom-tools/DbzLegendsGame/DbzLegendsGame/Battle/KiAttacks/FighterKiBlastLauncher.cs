@@ -36,9 +36,14 @@ public sealed class FighterKiBlastLauncher : IKiBlastLauncher
         _events = events;
     }
 
+    /// <summary>Where the hand that shoots is now.</summary>
+    public Vector3 Hand => Aim(Vector3.Zero).Position;
+
     public void Release(float charge, int shots) => _events.Publish(new ShotsRequested(_time(), _seat, charge, shots));
 
-    public void Launch(in KiBlastShot shot)
+    public void Launch(in KiBlastShot shot) => _field.Launch(_seat, _stats.Power, Aim(shot.AimOffset), shot.Age, _time());
+
+    private KiBlastAim Aim(Vector3 offset)
     {
         FighterSnapshot shooter = _stateOf(_seat);
         Vector3 opponent = _stateOf(shooter.Target).Position;
@@ -47,7 +52,6 @@ public sealed class FighterKiBlastLauncher : IKiBlastLauncher
         if (way.X != 0 || way.Z != 0)
             _facing = Vector3.Normalize(new Vector3(way.X, 0, way.Z));
 
-        KiBlastAim aim = KiBlastAim.At(_settings, _stats, shooter.Position, _facing, opponent, shot.AimOffset);
-        _field.Launch(_seat, _stats.Power, aim, shot.Age, _time());
+        return KiBlastAim.At(_settings, _stats, shooter.Position, _facing, opponent, offset);
     }
 }

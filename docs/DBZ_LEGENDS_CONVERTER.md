@@ -419,7 +419,7 @@ delay rows of the idle state.
 
 Two documents of values go with the other battle values: `ki-attack-settings.typeddata` (charge, rate of fire, flight,
 spread, movement of the aura) and `fighter-ki-attacks.typeddata` (one line for each of the 38 fighter numbers). They are in
-seconds, world units and degrees.
+seconds, world units and degrees. A third one, `ki-attack-assets.typeddata`, gives the ids of the assets below to the game.
 
 The pictures go to `Effects/`, in three families ([ADR-0014](decisions/0014-three-families-of-battle-effects.md)). They come
 from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
@@ -441,7 +441,13 @@ from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
 - The game chooses the pictures with small programs. The converter replays each one and checks it whole: it stops when one is
   not the expected one.
 
-To see an effect: open its `.vfx` in CasaEngine.Editor.
+- Fighters are drawn nearer to the camera than they are, so that the ground does not hide their feet. The effects are too, by a
+  little more. This makes the short effects look slightly larger than in the game.
+
+To see one effect, open its `.vfx` in CasaEngine.Editor.
+
+In the trials of the flight below, the button of the ranged attack (X or Square; A, or Q on AZERTY) held then released sends
+ki blasts. The opponent does not react: the rules of the blows belong to the fight.
 
 ## Flight
 
@@ -475,7 +481,7 @@ There is no button to go up or down: a fighter goes up with a dash, or by flying
   fighters in the arena; the shadow stays on the ground.
 - Camera: `TargetGroupCameraComponent` keeps both fighters whole in the picture. Its values were calculated:
   the distance differs from the game by 17 % on average.
-- The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
+- The aura gives 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
 ## Battle sounds
 
@@ -531,10 +537,7 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
 - Nothing uses the difficulty yet. Both players read the same keyboard: with one keyboard, only the first one can play.
-- A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1. The aura itself is drawn by
-  `add-fighter-ki-attacks`.
-- `hand-glow` is not additive yet: the engine can now blend animated sprites, the converter does not ask for it.
-- Short effects are filtered, so they look softer than the sprites: the converter does not set the texture filter of their emitters yet.
+- A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of

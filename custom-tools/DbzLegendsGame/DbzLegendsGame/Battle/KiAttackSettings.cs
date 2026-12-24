@@ -45,6 +45,17 @@ public sealed record BattleEffectSettings
 
     /// <summary>The time between two sparks of a charge.</summary>
     public required float ChargeSparkSeconds { get; init; }
+
+    /// <summary>How much nearer to the camera an effect is drawn, so that the fighter it touches does not hide it. The visual
+    /// effects have it already.</summary>
+    public required float DepthOffset { get; init; }
+
+    /// <summary>The still images one fighter can leave at the same time.</summary>
+    public required int MaximumAfterimages { get; init; }
+
+    /// <summary>The time between two still images of a fighter, and the time each one takes to fade.</summary>
+    public required float AfterimageSpacingSeconds { get; init; }
+    public required float AfterimageSeconds { get; init; }
 }
 
 /// <summary>A place at random around a fighter, from its ground point.</summary>

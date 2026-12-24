@@ -41,8 +41,7 @@ public static class FlightTrialWriter
         FighterSource player = fighters.Single(source => source.Code == FighterWorldWriter.DuelPlayer);
         FighterSource opponent = fighters.Single(source => source.Code == FighterWorldWriter.DuelOpponent);
         // The same for both, so that the nearer fighter is drawn in front.
-        int rows = Math.Max(RowsBelowGroundPoint(player), RowsBelowGroundPoint(opponent));
-        float depthOffset = FighterWorldWriter.DepthOffset(rows, constants, MathHelper.ToRadians((float)SmallestSight));
+        float depthOffset = DepthOffset([player, opponent], constants);
 
         // The axes of the game: y down, z away.
         var playerPlace = new Vector3(flight.PlayerStart.X, -flight.PlayerStart.Y, -flight.PlayerStart.Z);
@@ -69,6 +68,11 @@ public static class FlightTrialWriter
             EditorAssetCatalogService.Add(world.Id, name, world.FileName);
         }
     }
+
+    /// <summary>How much nearer to the camera to draw any of these fighters in a fight.</summary>
+    public static float DepthOffset(IEnumerable<FighterSource> fighters, VsExeConstants constants)
+        => FighterWorldWriter.DepthOffset(
+            fighters.Select(RowsBelowGroundPoint).DefaultIfEmpty().Max(), constants, MathHelper.ToRadians((float)SmallestSight));
 
     /// <summary>The rows of visible pixels under the ground point, in all the pictures of a flight.</summary>
     public static int RowsBelowGroundPoint(FighterSource fighter)

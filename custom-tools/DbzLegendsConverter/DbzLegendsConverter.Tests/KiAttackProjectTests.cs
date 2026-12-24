@@ -58,6 +58,32 @@ public sealed class KiAttackProjectTests(ConvertedProject project) : IClassFixtu
     }
 
     [Fact]
+    public void The_effects_have_the_values_of_the_game()
+    {
+        BattleEffectSettings effects = Read<KiAttackSettings>(KiAttackDataWriter.SettingsPath).Effects;
+
+        Assert.Equal(1.125f, effects.UnitsPerPixel);
+        Assert.Equal(new EffectPlace(5, 25, 35), effects.HitPlace);
+        Assert.Equal(new EffectPlace(20, 0, 70), effects.ChargeSparkPlace);
+        Assert.Equal(5, effects.MaximumAfterimages);
+        Assert.Equal((2 / Rate, 1 / Rate, 5 / Rate), (effects.ChargeSparkSeconds, effects.AfterimageSpacingSeconds, effects.AfterimageSeconds), Close);
+        Assert.True(effects.DepthOffset > FlightTrialWriter.DepthOffset(project.Fighters, project.Constants));
+    }
+
+    [Fact]
+    public void Every_asset_of_the_ki_attacks_is_in_the_catalog()
+    {
+        KiAttackAssets assets = Read<KiAttackAssets>(KiAttackDataWriter.AssetsPath);
+        Assert.EndsWith("ki-blast.directionalAnim2d", project.Files[assets.Blast]);
+        Assert.All([assets.ChargeFlameStart, assets.ChargeFlame, assets.HandGlow], id => Assert.EndsWith(".anim2d", project.Files[id]));
+        Assert.All([assets.AuraMotionModel, assets.AuraTrailModel, assets.AuraUprightModel], id => Assert.EndsWith(".staticModel", project.Files[id]));
+        Assert.Equal(10, assets.AuraMaterials.Distinct().Count());
+        Assert.All(assets.AuraMaterials, id => Assert.EndsWith(".material", project.Files[id]));
+        Assert.Equal(17, assets.Effects.All().Distinct().Count());
+        Assert.All(assets.Effects.All(), id => Assert.EndsWith(".vfx", project.Files[id]));
+    }
+
+    [Fact]
     public void The_aura_has_the_values_of_the_game_at_each_step()
     {
         AuraSettings aura = Read<KiAttackSettings>(KiAttackDataWriter.SettingsPath).Aura;

@@ -63,7 +63,7 @@ public sealed class FlightTrialMode(BattleStageSettings stage) : GameplayMode
             _ki?.Show();
         });
         _ki = new FlightTrialKi(world, _player.Fighter, _opponent.Fighter,
-            fighter => table.Of(FighterAnimator.CodeOf(SpriteOf(fighter == _player.Fighter ? player : opponent))).Number, _steps.Smooth);
+            fighter => table.Of(FighterAnimator.CodeOf(SpriteOf(fighter.Body.Root.Owner))).Number, fighter => SpriteOf(fighter.Body.Root.Owner), _steps.Smooth);
         foreach (Entity entity in new[] { player, opponent, Find(PlayerName + ShadowSuffix), Find(OpponentName + ShadowSuffix) })
             _steps.Smooth(entity);
 

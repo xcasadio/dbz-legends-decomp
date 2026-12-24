@@ -68,7 +68,7 @@ public static class ProjectWriter
             }
 
             BattleFlightWriter.Write(flight, battleConstants);
-            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond, FlightTrialWriter.DepthOffset(fighters, battleConstants));
             FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
