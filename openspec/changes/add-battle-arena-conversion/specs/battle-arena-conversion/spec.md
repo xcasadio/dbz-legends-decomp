@@ -58,6 +58,17 @@ Preuve : `DrawStageGroundGrid` 0x80041724, coordonnées d'image 0x80041610 à 0x
 - **WHEN** on mesure le sol généré
 - **THEN** 31 pixels de l'image couvrent 256 unités du monde
 
+### Requirement: Sol jusqu'aux montagnes
+
+Aucune bande de ciel ne SHALL apparaître entre le sol et les montagnes, avec la caméra d'un combat comme avec celle d'une scène de super attaque. Le sol ne SHALL pas se voir au-dessus des montagnes.
+
+Preuve : la grille du sol 0x80041724 et la bande des montagnes 0x80041D20 suivent la cible de la caméra (design, décision 3). Niveau : CERTAIN.
+
+#### Scenario: Caméra loin du centre
+
+- **WHEN** la caméra d'une scène de super attaque s'éloigne du centre de l'arène, en 4:3, 16:9 ou 21:9
+- **THEN** chaque colonne de l'image montre le sol, puis les montagnes, puis le ciel, sans ciel entre les deux premiers
+
 ### Requirement: Images entières
 
 Les images générées SHALL contenir tous les pixels du dessin : 64×64 pour le sol, 128×128 pour chaque vue des montagnes. La taille d'un pixel du sol et le point de départ de chaque image SHALL rester ceux du jeu.

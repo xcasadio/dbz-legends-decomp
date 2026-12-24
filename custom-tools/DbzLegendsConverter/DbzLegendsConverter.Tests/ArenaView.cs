@@ -7,7 +7,7 @@ namespace DbzLegendsConverter.Tests;
 /// <summary>What a camera sees of the scenery of an arena: rays from its eye, with the sizes of the ground and of the panel.</summary>
 internal static class ArenaView
 {
-    private const float GroundEdge = 3072, PanelHalfWidth = 3584, PanelBottom = -28, PanelTop = 868;
+    private const float GroundEdge = 4770.6f, PanelHalfWidth = 3584, PanelBottom = -28, PanelTop = 868;
 
     public enum Part
     {
@@ -16,7 +16,7 @@ internal static class ArenaView
         Sky,
     }
 
-    /// <summary>A column of the picture, from its bottom to its top. Fails where the scenery stops.</summary>
+    /// <summary>A column of the picture, from its bottom to its top. Fails where the scenery stops, or shows above the backdrop.</summary>
     /// <param name="x">From -1 on the left to 1 on the right.</param>
     public static Part[] Column(PerspectiveCameraComponent camera, Matrix pose, float aspect, Matrix backdrop, float x)
     {
@@ -30,16 +30,21 @@ internal static class ArenaView
             Vector3 from = Vector3.Transform(eye, toPanel), way = Vector3.TransformNormal(ray, toPanel);
             // The panel faces the camera, on its +Z side.
             Vector3 hit = from + way * (-from.Z / way.Z);
+            Vector3 ground = eye + ray * (-eye.Y / ray.Y);
+            float reach = MathF.Max(MathF.Abs(ground.X), MathF.Abs(ground.Z));
             if (hit.Y > PanelTop)
+            {
+                Assert.True(ray.Y >= 0 || reach > GroundEdge, "The ground shows above the backdrop.");
                 return Part.Sky;
+            }
+
             if (hit.Y >= PanelBottom)
             {
                 Assert.InRange(MathF.Abs(hit.X), 0, PanelHalfWidth);
                 return Part.Backdrop;
             }
 
-            Vector3 ground = eye + ray * (-eye.Y / ray.Y);
-            Assert.InRange(MathF.Max(MathF.Abs(ground.X), MathF.Abs(ground.Z)), 0, GroundEdge);
+            Assert.InRange(reach, 0, GroundEdge);
             return Part.Ground;
         }).ToArray();
     }

@@ -3,6 +3,7 @@ using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Cutscenes;
 using CasaEngine.Framework.Effects;
 using CasaEngine.Framework.Scene.Cameras;
+using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.Transform;
 using DbzLegendsConverter;
 using DbzLegendsGame.Battle;
@@ -107,6 +108,34 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
             Vector3 seen = Vector3.Transform(Vector(scene.Source.Space.Focus(camera)) - pose.Position, Quaternion.Conjugate(pose.Rotation));
             Assert.Equal(0, seen.X / -seen.Z, 0.01f);
             Assert.Equal(-SceneSpace.PictureDrop(camera, scene.Constants), seen.Y / -seen.Z * scene.Constants.ProjectionDistance, 3.0);
+        }
+    }
+
+    public static TheoryData<int> WrittenNumbers => new(SuperSceneSource.Written);
+
+    // The cameras of the scenes go farther from the middle of the arena than the one of a fight.
+    [Theory]
+    [MemberData(nameof(WrittenNumbers))]
+    public void No_sky_shows_between_the_ground_and_the_mountains(int number)
+    {
+        ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.VsExe))!);
+        SuperSceneSource source = number == WrittenScene.Number
+            ? scene.Source
+            : SuperSceneSource.Read(inputs, scene.Constants, SuperSceneConstants.Read(inputs.VsExePath), number);
+        CameraTrackAsset track = CameraTrackAsset.Parse(SuperSceneWriter.Camera(source, scene.Constants).ToString(), "camera");
+        var stage = new BattleStageSettings { BackdropDistance = BattleArenaModels.BackdropDistance(scene.Constants), BackdropPairsPerTurn = 1, EntranceSeconds = 0, StartHealth = 0 };
+        for (int step = 0; step < source.Recording.Steps.Count; step++)
+        {
+            CameraTrackPose pose = Pose(track, step * 10);
+            var camera = new PerspectiveCameraComponent { LocalPosition = pose.Position, LocalOrientation = pose.Rotation, FieldOfView = pose.FieldOfView };
+            var backdrop = new StaticModelComponent();
+            ArenaScript.PlaceBackdrop(camera, backdrop, stage);
+            Matrix view = Matrix.CreateFromQuaternion(pose.Rotation) * Matrix.CreateTranslation(pose.Position);
+            Matrix panel = Matrix.CreateFromQuaternion(backdrop.LocalOrientation) * Matrix.CreateTranslation(backdrop.LocalPosition);
+            // It fails where the ground or the mountains stop.
+            foreach (float aspect in new[] { 4 / 3f, 16 / 9f, 21 / 9f })
+            foreach (float x in new[] { -1f, 0, 1f })
+                ArenaView.Column(camera, view, aspect, panel, x);
         }
     }
 
