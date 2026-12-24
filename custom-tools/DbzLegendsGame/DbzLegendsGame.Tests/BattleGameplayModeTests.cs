@@ -90,11 +90,20 @@ public sealed class BattleGameplayModeTests
         battle.Press(0, BattleActions.Start);
 
         battle.Mode.SetPaused(false);
-        battle.Run(0.001);
         battle.Hold(0, BattleActions.Start, 0.5);
         Assert.False(battle.Mode.IsPaused);
         battle.Press(0, BattleActions.Start);
         Assert.True(battle.Mode.IsPaused);
+    }
+
+    [Fact]
+    public void A_button_held_since_the_previous_screen_does_not_start_the_battle()
+    {
+        using var battle = new Match(BattleValues.Battle(), isStartHeld: true);
+        battle.Hold(0, BattleActions.Start, 0.5);
+        Assert.Equal(BattlePhase.Opening, battle.Mode.Flow.Phase);
+        battle.Press(0, BattleActions.Start);
+        Assert.Equal(BattlePhase.Entering, battle.Mode.Flow.Phase);
     }
 
     [Fact]
@@ -131,6 +140,19 @@ public sealed class BattleGameplayModeTests
         Assert.NotNull(battle.Session.LastResult);
     }
 
+    [Fact]
+    public void Ten_battles_of_the_AI_end()
+    {
+        for (int seed = 1; seed <= 10; seed++)
+        {
+            using var battle = new Match(BattleValues.Battle(first: BattleController.Ai, second: BattleController.Ai), seed: seed);
+            battle.StartFight();
+            for (int i = 0; i < 3600 && battle.Worlds.Count == 0; i++)
+                battle.Run(1);
+            Assert.Equal([GameWorlds.BattleResult], battle.Worlds);
+        }
+    }
+
     /// <summary>Six fighters in an arena without a picture.</summary>
     private sealed class Match : IDisposable
     {
@@ -139,7 +161,7 @@ public sealed class BattleGameplayModeTests
         private readonly int _rate;
         private readonly TargetGroupCameraComponent _camera;
 
-        public Match(BattleConfiguration configuration, int rate = 60)
+        public Match(BattleConfiguration configuration, int rate = 60, int seed = 5, bool isStartHeld = false)
         {
             _rate = rate;
             Session = new GameSession(configuration, Worlds.Add);
@@ -156,8 +178,11 @@ public sealed class BattleGameplayModeTests
             eye.AddComponent(_camera);
             _world.Add(eye);
             BattlePad[] pads = [.. _pressed.Select(pressed => new BattlePad(pressed.Contains, pressed.Contains, () => Vector3.UnitX))];
-            Mode = new BattleGameplayMode(Session, Documents(configuration), pads, new Random(5));
+            Mode = new BattleGameplayMode(Session, Documents(configuration), pads, new Random(seed));
             World.SetGameplayMode(Mode);
+            // The previous screen closes, then START is seen released.
+            if (!isStartHeld)
+                Run(2.0 / rate);
         }
 
         public GameSession Session { get; }

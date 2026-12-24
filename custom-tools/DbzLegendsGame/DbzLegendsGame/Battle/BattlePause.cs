@@ -17,7 +17,8 @@ public sealed class BattlePause(World world)
         Name = "battle-pause", RootAction = new OpenScreenCutsceneActionData { Target = BattlePauseScreen.ScreenName },
     };
 
-    private bool _hasJustEnded, _isStartIgnored;
+    // A battle comes after a screen, of the menus or of the result, whose button can still be held.
+    private bool _hasScreenJustClosed = true, _isStartIgnored = true;
 
     public bool IsPaused { get; private set; }
 
@@ -38,20 +39,20 @@ public sealed class BattlePause(World world)
         if (!IsPaused)
             return;
         IsPaused = false;
-        _hasJustEnded = _isStartIgnored = true;
+        _hasScreenJustClosed = _isStartIgnored = true;
         world.Game.GameManager.TimeScale = 1;
         Audio?.ResumeAllExceptBus(AudioBusNames.Ui);
     }
 
     /// <summary>
-    /// Whether a press of START counts. The one that closed the screen can still be held: the game sees it as a new press once
-    /// the inputs come back, one frame later. It counts again after a release.
+    /// Whether a press of START counts. A modal screen takes the inputs; when it closes, the engine gives them back one frame
+    /// later, and a button that is still held looks like a new press. START counts again after a release.
     /// </summary>
     public bool Accepts(bool isStartPressed, bool isStartHeld)
     {
-        if (_hasJustEnded)
+        if (_hasScreenJustClosed)
         {
-            _hasJustEnded = false;
+            _hasScreenJustClosed = false;
             return false;
         }
 

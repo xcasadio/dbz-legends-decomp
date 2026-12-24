@@ -115,8 +115,8 @@ Commandes :
 - [ ] ⚠️ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
 - [x] ✅ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
   - Fait : combats joués par l'IA jusqu'à la victoire, aux trois cadences.
-- [ ] ⚠️ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
-  - Attend `add-fighter-ai` et 6.2.
+- [x] ✅ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
+  - Fait : dix combats de trois contre trois, chacun avec un hasard différent, vont jusqu'au résultat dans un test sans affichage.
 - [ ] ⚠️ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.
   - Attend `add-vs-character-select`.
 
