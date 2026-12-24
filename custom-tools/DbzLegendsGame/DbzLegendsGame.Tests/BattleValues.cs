@@ -20,7 +20,7 @@ internal static class BattleValues
         SimultaneousKnockOutSeconds = 0.05f,
         KnockOutEffect = new KnockOutEffect
         {
-            BlinkStart = 2.06f, BlinkEnd = 2.96f, BrightenStart = 2.41f, BrightenPerSecond = 5,
+            BlinkStart = 2.06f, BlinkEnd = 2.96f, BlinkSeconds = 0.05f, BrightenStart = 2.41f, BrightenPerSecond = 5,
             FlashStart = 2.51f, FlashPeak = 3.01f, FlashStrength = 0.63f, FlashFadeSeconds = 0.125f,
         },
         Music = new BattleMusicSettings { FirstSequence = 8, SequenceCount = 8, OpeningVolume = 0.43f, RampSeconds = 0.8f, SuperAttackFadeSeconds = 2 },
@@ -41,6 +41,16 @@ internal static class BattleValues
         GaugeScrollAcceleration = 398,
         GaugeFollowPerSecond = 4686,
         GaugeScrollLength = 128,
+    };
+
+    /// <summary>One scene that takes 500 health, for every fighter.</summary>
+    public static SuperSceneTable SuperScenes { get; } = new()
+    {
+        Scenes = [new(1, "CH_01", 500, "sequence-00")],
+        Characters = [.. Enumerable.Range(1, 38).Select(number => new SuperSceneCharacter(number, [1]))],
+        Groups = [], Bonuses = [],
+        AttackerPlaces = [new(400, 0, 0), new(500, 0, 400), new(400, 0, -400)],
+        TargetPlaces = [new(-400, 0, 0), new(-500, 0, -400), new(-400, 0, 400)],
     };
 
     public static BattleConfiguration Battle(

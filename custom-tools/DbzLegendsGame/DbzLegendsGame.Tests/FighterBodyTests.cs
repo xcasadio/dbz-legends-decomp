@@ -33,6 +33,7 @@ public sealed class FighterBodyTests
     {
         private readonly HeadlessWorld _world = new();
         private readonly BattleSteps _steps;
+        private (Vector3 Place, float Speed)? _goal;
 
         public Duel(Vector3 place, Vector3 opponent, bool aura = false)
         {
@@ -47,7 +48,7 @@ public sealed class FighterBodyTests
             Player = Fighter(0, place, opponent);
             Opponent = Fighter(3, opponent, place);
             Player.Flight.Energy.SetAura(aura);
-            _steps = new BattleSteps(_world.World, seconds => FlyingFighter.UpdateDuel(Player, Opponent, seconds));
+            _steps = new BattleSteps(_world.World, Step);
         }
 
         public FlyingFighter Player { get; }
@@ -63,10 +64,31 @@ public sealed class FighterBodyTests
             _world.Run(seconds, rate, eachFrame);
         }
 
+        /// <summary>Sends the body straight to a place, without the rules of the flight.</summary>
+        public void GoTo(Vector3 goal, float speed, double seconds)
+        {
+            _goal = (goal, speed);
+            _world.Run(seconds, 60);
+            _goal = null;
+        }
+
         public void Dispose()
         {
             _steps.Dispose();
             _world.Dispose();
+        }
+
+        private void Step(float seconds)
+        {
+            if (_goal is not { } goal)
+            {
+                FlyingFighter.UpdateDuel(Player, Opponent, seconds);
+                return;
+            }
+
+            Vector3 way = goal.Place - Place;
+            float distance = way.Length();
+            Player.Body.Move(distance < 1 ? FlightMotion.Stop : new FlightMotion(way / distance, Math.Min(goal.Speed, distance / seconds), null), seconds);
         }
 
         private FlyingFighter Fighter(int seat, Vector3 place, Vector3 opponent)
@@ -79,7 +101,7 @@ public sealed class FighterBodyTests
             root.AddChildComponent(volume);
             var entity = new Entity { Name = $"fighter-{seat}", RootComponent = root };
             var controller = new CharacterControllerComponent();
-            controller.Settings.ProfileName = BattleCollision.FighterProfile;
+            BattleCollision.Fit(controller.Settings);
             entity.AddComponent(controller);
             _world.Add(entity);
             return new FlyingFighter(seat, new FighterFlight(FlightValues.Settings, FlightValues.First, opponent - place), new FighterBody(entity), 1600);
@@ -95,6 +117,22 @@ public sealed class FighterBodyTests
 
     private static void AssertNear(Vector3 expected, Vector3 actual, float tolerance)
         => Assert.True(Vector3.Distance(expected, actual) <= tolerance, $"expected {expected}, got {actual}");
+
+    [Fact]
+    public void A_fighter_always_leaves_a_corner_of_the_arena()
+    {
+        var random = new Random(1);
+        using var duel = new Duel(new(-400, 700, 400), new(0, 0, 0));
+        for (int i = 0; i < 1500; i++)
+        {
+            // Pushed into the wall and the ceiling, then back to the ground.
+            duel.Player.Body.Teleport(new(-400 - random.Next(80), 700 + random.Next(60), 300 + random.NextSingle() * 150));
+            duel.GoTo(new(-900 + random.Next(300), 900 + random.Next(500), random.Next(500)), 300 + random.Next(1700), 0.6);
+            Vector3 corner = duel.Place;
+            duel.GoTo(new(-480, 0, corner.Z - 25 + random.Next(3) * 5), 1994.2f, 0.1);
+            Assert.True(Vector3.Distance(corner, duel.Place) > 50, $"stuck at {corner} after {i} tries");
+        }
+    }
 
     [Theory]
     [MemberData(nameof(Rates))]

@@ -34,6 +34,7 @@ public class BattleRulesConstantsTests
         Assert.Equal((4.01, 3.21, 0.05), (Round(rules.EnteringSeconds), Round(rules.KnockOutSeconds), Round(rules.SimultaneousKnockOutSeconds)));
         KnockOutEffect effect = rules.KnockOutEffect;
         Assert.Equal((2.06, 2.96, 2.41), (Round(effect.BlinkStart), Round(effect.BlinkEnd), Round(effect.BrightenStart)));
+        Assert.Equal(0.05, Round(effect.BlinkSeconds));
         Assert.Equal((2.51, 3.01, 0.63, 0.13), (Round(effect.FlashStart), Round(effect.FlashPeak), Round(effect.FlashStrength), Round(effect.FlashFadeSeconds)));
         BattleMusicSettings music = rules.Music;
         Assert.Equal((8, 8, 0.43, 0.8, 2.01), (music.FirstSequence, music.SequenceCount, Round(music.OpeningVolume), Round(music.RampSeconds), Round(music.SuperAttackFadeSeconds)));

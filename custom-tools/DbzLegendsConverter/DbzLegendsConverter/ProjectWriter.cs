@@ -115,6 +115,7 @@ public static class ProjectWriter
             if (hud is not null)
             {
                 BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
+                BattlePauseUiWriter.Write(options.ScreenSize);
                 BattleHudUiWriter.Write(options.ScreenSize);
                 if (arenaAssets.Count > 0)
                     HudTrialWriter.Write(arenaAssets, battleConstants);

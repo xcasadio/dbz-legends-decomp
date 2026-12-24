@@ -15,10 +15,13 @@ public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> i
     public BattlePad(PlayerInput input, CameraComponent camera)
         : this((input ?? throw new ArgumentNullException(nameof(input))).IsActionPressed, input.IsActionJustPressed, () => PlayerOrderSource.RightOf(camera))
     {
+        ArgumentNullException.ThrowIfNull(camera);
     }
 
     /// <summary>The orders of the player for its active fighter.</summary>
     public PlayerOrderSource Orders { get; } = new(isPressed, isJustPressed, right);
+
+    public bool IsStartHeld => isPressed(BattleActions.Start);
 
     public bool IsStartPressed => isJustPressed(BattleActions.Start);
 

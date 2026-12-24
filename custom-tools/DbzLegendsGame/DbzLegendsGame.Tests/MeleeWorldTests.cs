@@ -72,7 +72,7 @@ public sealed class MeleeWorldTests
             root.AddChildComponent(volume);
             var entity = new Entity { Name = $"fighter-{seat}", RootComponent = root };
             var controller = new CharacterControllerComponent();
-            controller.Settings.ProfileName = BattleCollision.FighterProfile;
+            BattleCollision.Fit(controller.Settings);
             entity.AddComponent(controller);
             _world.Add(entity);
             var body = new FighterBody(entity);

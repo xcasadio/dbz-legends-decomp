@@ -30,6 +30,9 @@ public static class TitleScreenUiWriter
     public const string ScreenName = "Title";
     public const string InputMappingName = "ui-input";
     public const string StartInputName = "start";
+
+    /// <summary>START of a gamepad only: on the keyboard its key also confirms.</summary>
+    public const string PauseInputName = "pause";
     public const string OpenCommandName = "Open";
     public const string ExitCommandName = "Exit";
 
@@ -271,6 +274,7 @@ public static class TitleScreenUiWriter
             RepeatIntervalMs = (int)MathF.Round(menus.RepeatInterval * 1000),
         };
         mapping.Buttons.Add(Entry(StartInputName, StartButton(constants), Keys.Enter));
+        mapping.Buttons.Add(Entry(PauseInputName, StartButton(constants), Keys.None));
         mapping.Buttons.Add(Entry(nameof(InputAction.Submit), menus.SubmitButton, Keys.Enter));
         mapping.Buttons.Add(Entry(nameof(InputAction.Cancel), menus.CancelButton, Keys.Escape));
         mapping.Buttons.Add(Entry(nameof(InputAction.NavigateUp), Buttons.DPadUp, Keys.Up));

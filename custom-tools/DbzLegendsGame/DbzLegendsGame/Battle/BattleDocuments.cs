@@ -14,6 +14,7 @@ public sealed record BattleDocuments
     public required BattleAiData Ai { get; init; }
     public required SuperSceneTable SuperScenes { get; init; }
     public required BattleHudSettings Hud { get; init; }
+    public required BattleKiDocuments Ki { get; init; }
 
     /// <exception cref="InvalidOperationException">The project does not have one of the documents.</exception>
     public static BattleDocuments Load(AssetContentManager assets)
@@ -33,6 +34,7 @@ public sealed record BattleDocuments
                 BattleData.Load<FighterAiProfileTable>(assets, BattleData.FighterAiProfilesName)),
             SuperScenes = BattleData.Load<SuperSceneTable>(assets, BattleData.SuperScenesName),
             Hud = BattleData.Load<BattleHudSettings>(assets, BattleData.HudSettingsName),
+            Ki = BattleKiDocuments.Load(assets),
         };
     }
 }
