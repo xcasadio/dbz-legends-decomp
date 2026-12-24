@@ -6,6 +6,7 @@ using CasaEngine.Framework.Rendering.Models;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsGame.Battle;
+using DbzLegendsGame.Battle.Contracts;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -84,7 +85,9 @@ public static class BattleArenaWriter
             World world = BattleArenaWorlds.Build(arena, constants, name, BattleArenas.WorldPath(arena.Number));
             world.StartupCutsceneAssetId = opening.Id;
             Entity camera = BattleArenaCamera.BuildEntity(name, constants, shot);
-            BattleArenaCamera.AddCombatFraming(camera, flight);
+            world.GameplayProxyClassName = typeof(BattleScript).FullName;
+            // The two fighters that start; the battle changes them.
+            BattleArenaCamera.AddCombatFraming(camera, flight, BattleGameplayMode.FighterName(0), BattleGameplayMode.FighterName(BattleSeats.TeamSize));
             EditorWorldWriter.SaveWorld(world, [camera, .. assets.BuildScenery(name), .. BattleArenaLimits.Build(name, flight),
                 .. BattleArenaCloudWriter.BuildEntities(name, arena.Number, flight)]);
             EditorAssetCatalogService.Add(world.Id, name, world.FileName);

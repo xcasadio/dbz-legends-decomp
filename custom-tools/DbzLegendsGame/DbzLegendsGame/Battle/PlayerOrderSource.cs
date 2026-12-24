@@ -187,7 +187,7 @@ public sealed class PlayerOrderSource : IFighterOrderSource
         : Has(isOpponentOnRight ? CounterRightSequence : CounterLeftSequence) ? FighterAction.LaunchForward
         : null;
 
-    private static Vector3 RightOf(CameraComponent camera)
+    internal static Vector3 RightOf(CameraComponent camera)
     {
         Matrix view = camera.ViewMatrix;
         return new Vector3(view.M11, view.M21, view.M31);

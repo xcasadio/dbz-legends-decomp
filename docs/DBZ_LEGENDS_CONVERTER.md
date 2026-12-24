@@ -202,7 +202,8 @@ parameter. Both are written by the same code and open over the options.
 - The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
   own, so exchanging Circle and Cross does not change them. Each action of the fight also has a key, a choice
-  of the project: the game has no keyboard (see "Flight").
+  of the project: the game has no keyboard. Both players read the same keyboard in
+  the flight trial (see "Flight"); in a battle one player has it.
 - The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
@@ -572,7 +573,6 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
-- Nothing uses the difficulty yet. Both players read the same keyboard: with one keyboard, only the first one can play.
 - A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1. The aura itself is drawn by
   `add-fighter-ki-attacks`.
 - `hand-glow` is not additive yet: the engine can now blend animated sprites, the converter does not ask for it.
