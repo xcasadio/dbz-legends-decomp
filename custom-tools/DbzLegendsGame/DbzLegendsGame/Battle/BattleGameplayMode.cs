@@ -42,6 +42,7 @@ public sealed class BattleGameplayMode(
     private float _framingRadius;
     private bool _isOver;
     private BattlePause _pause = null!;
+    private KnockOutLook _knockOut = null!;
 
     /// <summary>The name of the fighter of a seat in the world.</summary>
     public static string FighterName(int seat) => $"fighter-{seat + 1}";
@@ -77,6 +78,7 @@ public sealed class BattleGameplayMode(
     {
         World world = Context.World;
         _pause = new BattlePause(world);
+        _knockOut = new KnockOutLook(documents.Rules.KnockOutEffect, Game.ScreenEffectComponent?.Service);
         BattleConfiguration configuration = session.Configuration;
         Flow = new BattleFlow(configuration, documents.Rules);
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
@@ -120,6 +122,7 @@ public sealed class BattleGameplayMode(
         ReadPads();
         FrameFight();
         _track.Follow(Flow.Phase);
+        _knockOut.Update(Flow, SetVisible);
         Hud.Update(frameTime.DeltaTime, _fighters.StateOf);
         if (!_isOver && Flow.Result is { } result && Flow.PhaseSeconds >= documents.Rules.Music.RampSeconds)
         {
@@ -134,6 +137,7 @@ public sealed class BattleGameplayMode(
         _steps.Dispose();
         _director.Dispose();
         _track.Dispose();
+        _knockOut.Dispose();
         _sounds?.Dispose();
         bank?.Dispose();
         Context.Events.Unregister(this);
@@ -259,6 +263,13 @@ public sealed class BattleGameplayMode(
             actor.Shadow.RootComponent.LocalPosition = place with { Y = 0 };
             actor.Animator.Show(_fighters, actor.Seat);
         }
+    }
+
+    private void SetVisible(int seat, bool isVisible)
+    {
+        Actor actor = _actors.Single(actor => actor.Seat == seat);
+        actor.Entity.IsVisible = isVisible;
+        actor.Shadow.IsVisible = isVisible;
     }
 
     /// <summary>A defeated fighter is not in the way of the others any more.</summary>
