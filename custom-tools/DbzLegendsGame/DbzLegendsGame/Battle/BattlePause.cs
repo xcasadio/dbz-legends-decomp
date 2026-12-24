@@ -45,8 +45,8 @@ public sealed class BattlePause(World world)
     }
 
     /// <summary>
-    /// Whether a press of START counts. A modal screen takes the inputs; when it closes, the engine gives them back one frame
-    /// later, and a button that is still held looks like a new press. START counts again after a release.
+    /// Whether a press of START counts. The gamepads are not routed (ADR-0430 of the engine): the press of a gamepad that closes
+    /// a modal screen is also a new press for the battle, one frame later. START counts again after a release.
     /// </summary>
     public bool Accepts(bool isStartPressed, bool isStartHeld)
     {
