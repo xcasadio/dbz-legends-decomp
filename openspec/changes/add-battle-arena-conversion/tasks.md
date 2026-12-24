@@ -270,4 +270,13 @@ Défaut vu dans les scènes 17, 18, 21 et 50 : une bande de ciel entre le bord d
     - 220 tests ciblés sur 220 (arènes, vol, scènes, constantes). Limites de combat inchangées.
   - Limite : cette branche ne convertit que la scène 33. Le test couvrira les autres dès que `SuperSceneSource.Written` les
     contiendra ; leurs caméras ont été vérifiées par un calcul à part, sur un projet qui les contient.
-- [ ] 🚧 7.2 Regarder les huit arènes, en combat et avec une caméra haute, et comparer le coût par image. Validation : captures avant et après ; temps par image mesuré sur la même vue.
+- [x] ✅ 7.2 Regarder les huit arènes, en combat et avec une caméra haute, et comparer le coût par image. Validation : captures avant et après ; temps par image mesuré sur la même vue.
+  - Fait, vérifié par la session, sur une copie d'un projet qui contient toutes les scènes, avec les huit sols agrandis :
+    - scènes 21 et 22 dans l'arène 4 avec l'ancien sol : la bande de ciel se voit. Avec le nouveau, elle a disparu ;
+    - combat et scènes 21 ou 22 dans les huit arènes : aucune bande sur les images regardées. Scènes 34 et 39, les deux
+      caméras les plus hautes (805 et 894 unités), dans l'arène 1 : aucune bande, aucun sol au-dessus des montagnes ;
+    - pas de répétition visible en plus. Caméra immobile : aucun pixel du sol ne change d'une image à l'autre ;
+    - temps par image, arène 4, plan d'ouverture, sans synchronisation verticale, 8 lancements de chaque en ordre alterné :
+      médiane de 0,54 ms avant et 0,56 ms après. L'écart est plus petit que la dispersion (0,46 à 0,61 ms).
+  - Limites : le scintillement avec une caméra en mouvement est jugé à l'œil sur des images fixes, sans mesure. Le coût n'est
+    pas mesuré pendant une scène. Les scènes 17, 18 et 50 sont vérifiées par le calcul seulement, pas rejouées.
