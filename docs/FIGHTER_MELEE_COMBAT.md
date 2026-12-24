@@ -46,16 +46,16 @@ the names of the buttons are PROBABLE.
 | Input | State | Condition |
 |---|---|---|
 | Circle | 0x13 or 0x14, one chance in two | neutral |
-| Up twice, Down twice | 0x26, 0x27 | neutral |
-| Toward the opponent, then away | 0x28 | neutral |
+| Up then Circle, Down then Circle | 0x26, 0x27 | neutral, 3 steps between the two (0x80047FB8, 0x8004808C) |
+| Away from the opponent, then toward it, then Circle | 0x28 | neutral, 4 steps between two presses (0x80047E18) |
 | Cross held | 0x17 guard | neutral |
 | Square held, then released | 0x21 shots | neutral |
-| Half turn clockwise, counter-clockwise, or toward the opponent twice | 0x23, 0x24, 0x25 | own light attack running, opponent staggered by it (`DecodeCommandFlags200FF` 0x800496A8) |
+| Half turn clockwise, counter-clockwise, or toward the opponent twice, then Circle | 0x23, 0x24, 0x25 | own light attack running, opponent staggered by it (`DecodeCommandFlags200FF` 0x800496A8); half turn in 8 steps, two presses in 4, then Circle in 3 |
 | Up in 0x26, Down in 0x27, the side of the opponent in 0x28 | 0x2A pursuit | the heavy attack landed and ki >= 400; any other direction gives the chance up (0x8004BB70) |
 | Circle with a direction, during a rush | 0x26, 0x27, 0x28 | ki >= 400 (0x8004BD3C) |
-| Circle with a direction, a half turn, or three times | 0x26 to 0x28, 0x23, 0x24, 0x25 | end of a pursuit (0x8004B9CC, 0x8004B68C); nothing asked: neutral |
-| Triangle and a direction twice | 0x1C escape | while launched or rushed, ki >= 400 |
-| Cross, then the direction of the attack | counter | when a heavy attack arrives (0x8004D0FC) |
+| A direction, a half turn, then Circle; or Circle three times in 10 steps | 0x26 to 0x28, 0x23, 0x24, 0x25 | end of a pursuit (0x8004B9CC, 0x8004B68C); nothing asked: neutral |
+| A direction twice, then Triangle, 5 steps between two presses | 0x1C escape | while launched or rushed, ki >= 400 |
+| The direction of the attack, then Cross, or both together | counter | when a heavy attack arrives (0x8004D0FC) |
 | Cross five times in 1 s | assist | while in a reaction, a teammate is available (0x8004C3E0) |
 
 The priority in neutral (0x80049A24) is dash, 0x28, 0x26, 0x27, Circle, Square, Cross, Up, Down, charge.
@@ -79,7 +79,7 @@ the test and the picture that carries the segment must both be there. Measured f
   behind to 45 in front (0x80101D5C). It touches when the centres are 70 units apart. Measured: the last contact is at 70.
 - **Approach.** At its end, an opponent within 200 units is caught: the attacker is placed at the strike distance. Farther,
   the attack strikes the air. In a chain, the attacker stays at the strike distance until the hit. CERTAIN.
-- **Something in the way.** During an approach, touching another fighter or the stage staggers the attacker. CERTAIN.
+- **Something in the way.** During an approach, touching another fighter staggers the attacker. CERTAIN.
 - **Light attacks touch several times.** Each step in reach is one contact: 6 from 60 units and 9 from 35 (measured). Each
   one is worth a sixth, and the opponent moves back 2 units per step.
 - **Rushes.** Each contact costs and gives a fiftieth. Measured: 0x25 makes 49 contacts, by pairs, a pair every 0.20 s.
@@ -95,27 +95,45 @@ the test and the picture that carries the segment must both be there. Measured f
 | Light | 0x16 stagger | back, 40 units/s for 0.40 s | 0.75 | yes |
 | Rush | 0x16 stagger | see above | 0.75 | no |
 | Up | 0x18 | up, 1595 units/s: 640 units | 0.40 | yes |
-| Down | 0x19 | down, 280 units in 0.20 s, faster and faster, then a bounce | 2.51 on the ground | yes |
+| Down | 0x19 | down to the ground from any height, 28 units more each step (measured), then two bounces | 2.06 on the ground | yes |
 | Away | 0x1A | back, 1595 units/s: 800 units | 0.50 | yes |
 | Projectile | 0x16 stagger | back | 0.75 | yes |
 
 - **No effect** on a fighter that escapes (0x80000), is knocked out, or is held in a rush, unless the blow comes from a
   rush or a chain. A rising fighter can only be hit by a pursuit or a chain.
-- **Heavy and rush blows put the aura out.** A projectile does not stagger a fighter that has the aura or that is in a
-  light attack.
+- **Heavy and rush blows put the aura out.** A projectile that meets a fighter with the aura, or in a light attack, is
+  deflected: no reaction and no contribution (`FUN_8004ee48` 0x8004EE48 returns 1 before both). CERTAIN.
 - **Guard** (0x17) works against the opponent the fighter faces. It cancels the reaction and the contribution. The fighter
   slides back 20 units in 0.10 s. Any projectile is guarded.
 - **Counter.** Only against a heavy attack, with ki >= 400, not dizzy, and against its own opponent. The attack is
   cancelled and answered: 0x28 against up and down; 0x26, or 0x27 in the air, against away (0x8004DE90). The player presses
-  Cross, then the direction of the attack within 0.25 s: Up, Down, or the side.
+  the direction of the attack (Up, Down, or the side), then Cross, or both together: both must be among the presses of the
+  last 5 steps (0.25 s), and the direction must not be the later one. Measured.
 - **Chance of an AI counter** (0x80025F38). A number from 0 to 100 is drawn and must be under the third value of the AI
   profile. When a player chains one of its last two heavy attacks again, 25, 35 or 45 is added, by difficulty, up to 100.
-- **A launched fighter that touches another one** staggers, and so does the other. Touching the stage adds 1.00 s of
-  dizziness.
+- **A launched fighter that touches another one** staggers, and so does the other. The limits of the
+  arena only stop it (measured). `FUN_8004e5d0` 0x8004E5D0 adds 1.00 s of dizziness to a launched fighter that crosses a
+  face of the first hit list, but that list only holds the ground cell and no launch crosses the ground: it never happens.
 - **End of a launch** (0x8004CB24): dizzy if there is dizziness, else 0x1F rise on the ground (0.50 s, cannot be hit), else
   neutral in the air.
 - **A fighter that is pursued, chained or countered cannot act**, except to escape (0x8004B098).
 - **Target.** After a hit, the opponent cannot be changed for 3.01 s.
+
+### Second series of measures
+
+Same fighters, in the limits of the normal arena, orders forced or pressed on the pad. Hits are counted from the start of
+the attack.
+
+| Case | Expected | Measured |
+|---|---|---|
+| Launched down from 700 and from 200 | 280 units in 0.20 s, then a bounce | falls by 28, 56, 84, 112, 140, 168 per step **until the ground**, then two bounces of 5 and 7 steps, 42 steps on the ground, 10 to get up |
+| Launched up from 500 | 640 units, neutral in the air | 640 units in 8 steps, neutral at 1140: no ceiling during a launch |
+| Launched away to the edge | a shock and 1.00 s of dizziness | stops at 460, no shock, no dizziness, then 0x1F for 10 steps |
+| Light, up and away attacks guarded | no reaction, no contribution, 20 units back | the same; the 20 units take 2 steps |
+| Counter, direction and Cross together, or direction then Cross | the answer starts at once | 0x28 against 0x26, hits 15 steps later, costs 2400, gives 2664 |
+| Counter, Cross then direction | works | **does not work**: the launch lands |
+| Counter of 0x28, on the ground and in the air | 0x26, 0x27 | read only (0x8004DE90): these runs pressed Cross first |
+| Escape out of a launch | 0.25 s | 50 units per step for 6 steps: 300 units in 0.30 s; costs 4000 and **lights the aura** |
 
 ## Combo counter and dizziness
 
@@ -130,6 +148,8 @@ CERTAIN: 0x8004D9F4, 0x80050A14, 0x8005A600; measured.
 
 - **Ki** (`SpendFighterKi` 0x8004A108): table 0x80083968 times 100, spent when the attack starts, blow by blow in a rush.
   Measured for fighter 1: 1200 for a light attack, 1400 for the heavy ones, 28 per rush contact.
+- **With the aura, an attack costs nothing more** than the aura itself: `SpendFighterKi` tests the flag 0x40000 first.
+  CERTAIN.
 - **Exhaustion**: under 400, the fighter is exhausted for 3.01 s, then has 400 again.
 - **POWER BALANCE** (`AddSlotGaugeContribution` 0x8004E108): table 0x800835E4 times 666 for a whole attack. Measured for
   fighter 1: 2664 for up and down, 3330 for away, 108 per light contact, 78 per rush contact (rounded down). What becomes
@@ -142,7 +162,7 @@ CERTAIN: 0x8004D9F4, 0x80050A14, 0x8005A600; measured.
 
 ## Sounds
 
-CERTAIN for the cue and the moment, UNKNOWN for the contents of each sound and for the link between a fighter and its voice bank.
+CERTAIN for the cue, the moment and the voice bank of each fighter.
 
 | Sound cue (table 0x80084C10) | When |
 |---|---|
@@ -150,12 +170,36 @@ CERTAIN for the cue and the moment, UNKNOWN for the contents of each sound and f
 | 1 to 4, at random | rush blow |
 | 5, 6, 7 | up, down and away blow |
 | 9 | projectile |
-| 13 | bounce on the ground |
+| 13 | first bounce on the ground (0x80103944) |
 | 15, 16 | launched up or down, launched away |
 | 22 | counter |
 
+The sound of a blow comes before the test of the guard: a guarded blow has it too.
+
 Voices of the fighter: 0 and 1 light attacks, 3 heavy attack, 4 stagger, 5 launched. `SOUND/ABTL.B` and `SOUND/ATB.B` start
 with a standard VAB header.
+
+**Voice bank of a fighter.** `ActivateFighterInSlot` 0x80027340 gives the number of the fighter to 0x8005F5C4, and
+`SoundAtbBankLoadStep` 0x8005F068 reads the 16-bit value at 0x80084BC0 + 2 x number: the first sector of the bank in `ATB.B`.
+A bank takes 12 sectors. The converted sound of the voice `v` is `fighter-bank-<bank>-tone-<v + 1>`. CERTAIN.
+
+| Bank | Fighters | Bank | Fighters |
+|---|---|---|---|
+| 1 | 1 GKN, 2 GKS, 3 S3 | 16 | 24 RC |
+| 2 | 4 GHN, 5 GHC | 17 | 25 GD |
+| 3 | 6 GSM, 7 SS | 18 | 26 FZ |
+| 4 | 8 GT | 19 | 27 SIX |
+| 5 | 9 VG, 10 VGS, 11 VGI, 19 VG, 37 VGI | 20 | 28 SVN |
+| 6 | 13 TRF, 38 TRA | 21 | 29 ETN |
+| 7 | 12 TRC | 22 | 30 NIN |
+| 8 | 16 GX | 23 | 31 TWN |
+| 9 | 17 VT | 24 | 35 CL |
+| 10 | 14 PC | 25 | 36 JR |
+| 11 | 15 KL | 26 | 32 DB |
+| 12 | 20 NP | 27 | 18 BU |
+| 13 | 21 GW | 28 | 33 SB |
+| 14 | 22 GES | 29 | 34 FB |
+| 15 | 23 BT |  |  |
 
 ## What changes from one fighter to another
 
@@ -166,7 +210,7 @@ with a standard VAB header.
 | Contribution of each attack, with and without the aura | 0x800835E4 |
 | Number of shots at full charge | 0x800835CB |
 | Flight speeds | 0x8008302C, 0x8008307C |
-| Voices | sound banks |
+| Voice bank | 0x80084BC0 |
 
 Nine fighters share their melee values with at least one other: see the end of the tables. One archive, `BU`, has no segment on one
 picture of each light attack, in views 3 and 4 only.

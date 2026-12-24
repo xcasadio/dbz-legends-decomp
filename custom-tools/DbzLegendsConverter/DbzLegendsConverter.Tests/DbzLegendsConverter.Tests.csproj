@@ -24,10 +24,15 @@
     <Compile Include="..\..\DbzLegendsAnalyser\PsxFormats.Tests\GameData.cs" Link="GameData.cs" />
     <!-- One maker of small sound banks for both test projects. -->
     <Compile Include="..\..\DbzLegendsAnalyser\PsxFormats.Tests\VabBuilder.cs" Link="VabBuilder.cs" />
+    <!-- One world without a window for both test projects. -->
+    <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\HeadlessWorld.cs" Link="HeadlessWorld.cs" />
+    <!-- The values the rules of the game are tested with: the disc must give the same. -->
+    <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\MeleeValues.cs" Link="MeleeValues.cs" />
     <!-- The engine's own MGUI desktop without a graphics device, to run the generated screen. -->
     <Compile Include="..\..\CasaEngineMonogame\CasaEngine.Tests\UI\HeadlessUiTestHarness.cs" Link="HeadlessUiTestHarness.cs" />
     <!-- The arena without a world of the flight tests, for the fights between fighters driven by the game. -->
     <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\FlightValues.cs" Link="FlightValues.cs" />
+    <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\ArenaBody.cs" Link="ArenaBody.cs" />
     <Compile Include="..\..\DbzLegendsGame\DbzLegendsGame.Tests\FlyingBody.cs" Link="FlyingBody.cs" />
   </ItemGroup>
 

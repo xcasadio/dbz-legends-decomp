@@ -8,7 +8,14 @@ public sealed record FighterPicture(int View, FighterFrame Frame, FighterSpriteG
 
 /// <summary>One animation: the pictures of each of the five drawn views, from the back (0) to the front (4).</summary>
 /// <param name="Loops">False for an animation played once, which stays on its last picture.</param>
-public sealed record FighterAnimation(string Name, IReadOnlyList<IReadOnlyList<FighterPicture>> Views, bool Loops = true);
+public sealed record FighterAnimation(string Name, IReadOnlyList<IReadOnlyList<FighterPicture>> Views, bool Loops = true)
+{
+    public IReadOnlyList<FighterAnimationEvent> Events { get; init; } = [];
+}
+
+/// <summary>Something that happens in an animation, whatever the view.</summary>
+/// <param name="Step">When, in steps of the game from the start.</param>
+public readonly record struct FighterAnimationEvent(int Step, string Name);
 
 /// <summary>What the converter takes from one fighter archive.</summary>
 /// <param name="Code">The file name, in lower case: the names of the fighters are not known.</param>
@@ -27,6 +34,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
 
         byte[] vsExe = File.ReadAllBytes(inputs.VsExePath);
         FighterFlightAnimations.CheckStreams(inputs.VsExePath);
+        FighterMeleeStreams.Check(PsxExecutable.Open(inputs.VsExePath), ConverterInputs.VsExe);
         return constants.FighterFiles.Distinct().Select(name => Read(inputs, constants, vsExe, name)).ToArray();
     }
 
@@ -67,6 +75,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
                 ReadIdle(archive, name, IdleOnGround, constants.IdleOnGround),
                 ReadIdle(archive, name, IdleInAir, constants.IdleInAir),
                 .. FighterFlightAnimations.Read(archive, name),
+                .. FighterMeleeAnimations.Read(archive, name),
             ]);
     }
 

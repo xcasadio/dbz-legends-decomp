@@ -220,7 +220,7 @@ internal sealed class SimpleBattle
         if (condition == FighterCondition.HitByLaunch)
         {
             Vector3 thrown = fighter.Body.Position + fighter.Throw * LaunchDistance / LaunchedSeconds * _seconds;
-            fighter.Body.Position = Vector3.Clamp(thrown, FlyingBody.ArenaMinimum, FlyingBody.ArenaMaximum);
+            fighter.Body.Position = Vector3.Clamp(thrown, ArenaBody.Minimum, ArenaBody.Maximum);
         }
 
         bool isOver = condition switch

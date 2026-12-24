@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace PsxTools;
@@ -706,7 +707,7 @@ public static class ChBinVisuals
                     {
                         ushort word0 = words[cursor];
                         byte opcode = (byte)(word0 & 0xFF);
-                        int size = GuessCommandSize(words, cursor);
+                        int size = CountCommandWords(words, cursor);
                         size = Math.Clamp(size, 1, words.Length - cursor);
 
                         switch (opcode)
@@ -761,7 +762,7 @@ public static class ChBinVisuals
                     {
                         ushort word0 = words[cursor];
                         byte opcode = (byte)(word0 & 0xFF);
-                        int size = GuessCommandSize(words, cursor);
+                        int size = CountCommandWords(words, cursor);
                         size = Math.Clamp(size, 1, words.Length - cursor);
 
                         switch (opcode)
@@ -940,7 +941,7 @@ public static class ChBinVisuals
                     {
                         ushort word0 = words[cursor];
                         byte opcode = (byte)(word0 & 0xFF);
-                        int size = GuessCommandSize(words, cursor);
+                        int size = CountCommandWords(words, cursor);
                         size = Math.Clamp(size, 1, words.Length - cursor);
 
                         if (opcode == 0x03 && size >= 7)
@@ -1096,7 +1097,7 @@ public static class ChBinVisuals
                     break;
                 }
 
-                int size = GuessCommandSize(words, cursor);
+                int size = CountCommandWords(words, cursor);
                 size = Math.Clamp(size, 1, words.Length - cursor);
 
                 switch (opcode)
@@ -2047,86 +2048,8 @@ public static class ChBinVisuals
             return new Color(value, value, value, 255);
         }
 
-        private static int GuessCommandSize(IReadOnlyList<ushort> words, int cursor)
-        {
-            ushort word0 = words[cursor];
-            byte opcode = (byte)(word0 & 0xFF);
-            byte high8 = (byte)(word0 >> 8);
-
-            return opcode switch
-            {
-                0x02 => 2,
-                0x03 => 7,
-                0x05 => 4,
-                0x06 or 0x07 or 0x08 => cursor + 1 < words.Count ? 2 + CountTransformSpecs(words[cursor + 1]) : 1,
-                0x09 => 4,
-                0x0A => 2,
-                0x0B => (high8 & 0x80) != 0 ? 7 : 1,
-                0x0C => 5,
-                0x0D => 4,
-                0x0E => 4,
-                0x0F => 4,
-                0x10 => 3,
-                0x11 => 2,
-                0x12 => 3,
-                0x13 => cursor + 2 < words.Count && (words[cursor + 2] & 0x8000) != 0 ? 5 : 4,
-                0x14 => (high8 & 0x03) == 0x02 ? 3 : 2,
-                0x15 or 0x16 => 2,
-                0x17 => GuessBitChkSize(high8),
-                0x18 => 3,
-                0x19 => 1,
-                0x1B => 7,
-                0x20 => 6,
-                0x21 => (high8 & 0x80) != 0 ? 1 : 3,
-                0x23 => (high8 & 0x03) == 0 ? 3 : 1,
-                0x25 => cursor + 4 < words.Count ? 5 + CountXySpecs(words[cursor + 2], words[cursor + 3], words[cursor + 4]) : 1,
-                0x27 => (high8 & 0x80) != 0 ? 1 : 5,
-                0x2C => 1,
-                0x2D => 2,
-                0x2F => (high8 & 0xC0) == 0x80 ? 1 : 2,
-                _ => 1,
-            };
-        }
-
-        private static int GuessBitChkSize(byte high8)
-        {
-            return (high8 & 0xC0) switch
-            {
-                0x40 => 4,
-                0x80 => 3,
-                0xC0 => 4,
-                _ => 2,
-            };
-        }
-
-        private static int CountTransformSpecs(ushort word1)
-        {
-            int count = 0;
-            if (((word1 >> 0) & 0x0F) != 0x0F)
-                count++;
-            if (((word1 >> 5) & 0x0F) != 0x0F)
-                count++;
-            if (((word1 >> 10) & 0x0F) != 0x0F)
-                count++;
-            return count;
-        }
-
-        private static int CountXySpecs(ushort word2, ushort word3, ushort word4)
-        {
-            return CountPackedSpecs(word2, 3) + CountPackedSpecs(word3, 3) + CountPackedSpecs(word4, 2);
-        }
-
-        private static int CountPackedSpecs(ushort packed, int specCount)
-        {
-            int count = 0;
-            for (int index = 0; index < specCount; index++)
-            {
-                if (((packed >> (index * 5)) & 0x1F) != 0x0F)
-                    count++;
-            }
-
-            return count;
-        }
+        private static int CountCommandWords(ushort[] words, int cursor)
+            => SceneCommandReader.Read(MemoryMarshal.AsBytes<ushort>(words), cursor * sizeof(ushort), "batch").Words.Length;
 
         private readonly record struct TransformVectorState(Vector3 Value, bool IsAssigned);
 
