@@ -21,8 +21,9 @@ internal static class BattleValues
         KnockOutEffect = new KnockOutEffect
         {
             BlinkStart = 2.06f, BlinkEnd = 2.96f, BlinkSeconds = 0.05f, BrightenStart = 2.41f, BrightenPerSecond = 5,
-            FlashStart = 2.51f, FlashPeak = 3.01f, FlashStrength = 0.63f, FlashFadeSeconds = 0.125f,
+            FlashStart = 2.51f, FlashPeak = 3.01f, FlashStrength = 1.25f, FlashFadeSeconds = 0.125f,
         },
+        StartFadeSeconds = 1.6f, EndFadeSeconds = 1.6f,
         Music = new BattleMusicSettings { FirstSequence = 8, SequenceCount = 8, OpeningVolume = 0.43f, RampSeconds = 0.8f, SuperAttackFadeSeconds = 2 },
     };
 

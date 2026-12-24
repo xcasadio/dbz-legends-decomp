@@ -69,6 +69,13 @@ public sealed class BattleRulesConstants
         new ExeConstant(nameof(MusicVolume), 0x8005EE94, 0x3402, "ori v0,zero,0x52"),
         new ExeConstant(nameof(OpeningMusicVolume), 0x8005EED4, 0x3402, "ori v0,zero,0x36"),
         new ExeConstant(nameof(MusicRampSteps), 0x800292B8, 0x3406, "ori a2,zero,0x10"),
+        // FUN_80042054 gives its first level to the veil of the screen, and main lights the screen by this step when a battle
+        // starts. The level is the colour of a white texture: the screen is all black from 0x80.
+        new ExeConstant(nameof(StartFadeLevel), 0x80042184, 0x3402, "ori v0,zero,0x80"),
+        new ExeConstant(nameof(StartFadeStep), 0x80062458, 0x3405, "ori a1,zero,0x4"),
+        // The task of the music then darkens the screen in the same way.
+        new ExeConstant(nameof(EndFadeStep), 0x800292CC, 0x3402, "ori v0,zero,0x4"),
+        new ExeConstant(nameof(EndFadeLevel), 0x800292E8, 0x2C42, "sltiu v0,v0,0x80"),
         new ExeConstant(nameof(SuperAttackMusicSteps), 0x8005644C, 0x3406, "ori a2,zero,0x28"),
     };
 
@@ -124,6 +131,10 @@ public sealed class BattleRulesConstants
     public int MusicVolume => Value();
     public int OpeningMusicVolume => Value();
     public int MusicRampSteps => Value();
+    public int StartFadeLevel => Value();
+    public int StartFadeStep => Value();
+    public int EndFadeStep => Value();
+    public int EndFadeLevel => Value();
     public int SuperAttackMusicSteps => Value();
 
     /// <summary>The start places of each team, y down.</summary>

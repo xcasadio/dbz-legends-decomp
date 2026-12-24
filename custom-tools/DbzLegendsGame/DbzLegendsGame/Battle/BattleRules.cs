@@ -28,6 +28,12 @@ public sealed record BattleRules
 
     public required KnockOutEffect KnockOutEffect { get; init; }
 
+    /// <summary>The time the screen takes to get out of the black when the battle opens.</summary>
+    public required float StartFadeSeconds { get; init; }
+
+    /// <summary>After the last K.-O., the time the screen takes to get black. The battle then gives its result.</summary>
+    public required float EndFadeSeconds { get; init; }
+
     public required BattleMusicSettings Music { get; init; }
 }
 
@@ -50,7 +56,7 @@ public sealed record KnockOutEffect
     /// <summary>When the white flash is the strongest.</summary>
     public required float FlashPeak { get; init; }
 
-    /// <summary>The part of white at the peak.</summary>
+    /// <summary>The part of white at the peak. Above 1, the screen gets all white before the peak and stays so after it.</summary>
     public required float FlashStrength { get; init; }
 
     public required float FlashFadeSeconds { get; init; }

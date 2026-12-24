@@ -55,7 +55,7 @@ Preuve : drapeaux 0x88000008 à 0x80062B5C. Niveau : CERTAIN, sauf la fin, choix
 
 ### Requirement: Déroulement d'un K.-O.
 
-Quand la santé d'un combattant arrive à 0, tous les combattants SHALL être suspendus pendant 3,21 secondes. Le vaincu SHALL clignoter de 2,06 à 2,96 secondes, s'éclaircir à partir de 2,41 secondes, puis disparaître. Un éclair blanc SHALL monter de 2,51 à 3,01 secondes. Le combat SHALL ensuite reprendre s'il reste un combattant dans chaque équipe.
+Quand la santé d'un combattant arrive à 0, tous les combattants SHALL être suspendus pendant 3,21 secondes. Le vaincu SHALL clignoter de 2,06 à 2,96 secondes, s'éclaircir à partir de 2,41 secondes, puis disparaître. Un éclair SHALL blanchir tout l'écran de 2,51 à 3,01 secondes. Le combat SHALL ensuite reprendre s'il reste un combattant par équipe.
 
 Preuve : 0x8005A688, 0x80056C64 (64 pas ; clignotement de 23 à 5, éclaircissement sous 17), 0x80042054 (éclair). Niveau : CERTAIN.
 
@@ -96,6 +96,17 @@ Preuve : résultat rendu à 0x800578E0. Niveau : CERTAIN.
 
 - **WHEN** le dernier combattant de l'équipe 1 a disparu
 - **THEN** le résultat nomme l'équipe 2, et aucun ordre ni aucun apport n'est plus pris en compte
+
+### Requirement: Fondus du combat
+
+À l'ouverture d'un combat, l'image SHALL sortir du noir en 1,60 seconde, même si START arrive avant. Après la fin du dernier K.-O., l'image SHALL aller au noir en 1,60 seconde ; le résultat SHALL être transmis à la fin de ce fondu.
+
+Preuve : 0x80042184 et 0x80062458 (ouverture), 0x800292CC et 0x800292E8 (fin), 32 pas chacun ; captures du jeu. Niveau : CERTAIN.
+
+#### Scenario: Fin d'un combat
+
+- **WHEN** le dernier K.-O. se termine à 30, 60 ou 144 mises à jour par seconde
+- **THEN** l'écran est noir après 1,60 seconde, puis l'écran de résultat s'ouvre
 
 ### Requirement: Musique du combat
 

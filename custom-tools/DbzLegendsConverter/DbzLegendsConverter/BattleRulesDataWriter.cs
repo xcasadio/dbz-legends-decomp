@@ -16,9 +16,6 @@ public static class BattleRulesDataWriter
     // A choice of the project: one step of the game, in which it handles the blows of both fighters.
     private const float SimultaneousKnockOutSeconds = 0.05f;
 
-    // The full level of a channel of a colour that is added to the screen.
-    private const float FullLevel = 255;
-
     // A colour of the gauge scrolls by one pixel per step at least, and gains or loses one per step (0x8005C6E4).
     private const int GaugeScrollMinimum = 1, GaugeScrollChange = 1;
 
@@ -57,9 +54,12 @@ public static class BattleRulesDataWriter
                 BrightenPerSecond = (float)(constants.BrightenStep * stepsPerSecond / BattleRulesConstants.PlainColor),
                 FlashStart = Moment(constants.FlashStepsLeft),
                 FlashPeak = Moment(constants.FlashFadeStepsLeft),
-                FlashStrength = flashLevel / FullLevel,
+                // The white of the game is a texture, which its plain colour leaves as it is: a higher level makes it stronger.
+                FlashStrength = flashLevel / (float)BattleRulesConstants.PlainColor,
                 FlashFadeSeconds = Seconds(flashLevel / (double)constants.FlashFall),
             },
+            StartFadeSeconds = Seconds(constants.StartFadeLevel / (double)constants.StartFadeStep),
+            EndFadeSeconds = Seconds(constants.EndFadeLevel / (double)constants.EndFadeStep),
             Music = new BattleMusicSettings
             {
                 FirstSequence = constants.FirstMusic,
