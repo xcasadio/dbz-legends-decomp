@@ -6,18 +6,26 @@ namespace DbzLegendsConverter;
 public sealed record SceneFlash(SceneBlend Blend, int FirstStep, int EndStep, IReadOnlyList<SceneKey> Colors)
 {
     // The size of the picture of the game.
-    private const int Width = 320, Height = 240;
+    internal const int Width = 320, Height = 240;
 
     /// <summary>Whether a primitive covers the whole picture with one colour.</summary>
     /// <param name="picture">What its texture shows.</param>
-    internal static bool Covers(ScenePrimitive primitive, ScenePicture picture)
+    internal static bool Covers(ScenePrimitive primitive, ScenePicture picture) => CoversScreen(primitive)
+        && primitive.Color0 == primitive.Color1 && primitive.Color0 == primitive.Color2 && primitive.Color0 == primitive.Color3 && ShowsOneColor(picture);
+
+    internal static bool CoversScreen(ScenePrimitive primitive)
     {
         SceneCorners corners = primitive.Screen;
         return primitive is { Placement: null, Kind: 0 }
-            && corners.P0 is { X: <= 0, Y: <= 0 } && corners.P1 is { X: >= Width, Y: <= 0 } && corners.P2 is { X: <= 0, Y: >= Height } && corners.P3 is { X: >= Width, Y: >= Height }
-            && primitive.Color0 == primitive.Color1 && primitive.Color0 == primitive.Color2 && primitive.Color0 == primitive.Color3
-            && !picture.IsBlended.AsSpan().ContainsAnyExcept(picture.IsBlended[0])
-            && Enumerable.Range(1, picture.IsBlended.Length - 1).All(pixel => picture.Image.Rgba.AsSpan(pixel * 4, 4).SequenceEqual(picture.Image.Rgba.AsSpan(0, 4)));
+            && corners.P0 is { X: <= 0, Y: <= 0 } && corners.P1 is { X: >= Width, Y: <= 0 } && corners.P2 is { X: <= 0, Y: >= Height } && corners.P3 is { X: >= Width, Y: >= Height };
+    }
+
+    /// <summary>The console drops the fraction of a texture coordinate: the last column and the last row of a stretched picture are never reached.</summary>
+    private static bool ShowsOneColor(ScenePicture picture)
+    {
+        int width = picture.Image.Width, columns = Math.Max(1, width - 1), rows = Math.Max(1, picture.Image.Height - 1);
+        return Enumerable.Range(0, columns * rows).Select(index => index / columns * width + index % columns).All(pixel =>
+            picture.IsBlended[pixel] == picture.IsBlended[0] && picture.Image.Rgba.AsSpan(pixel * 4, 4).SequenceEqual(picture.Image.Rgba.AsSpan(0, 4)));
     }
 
     /// <param name="shown">The primitive of each step that shows it, with its picture.</param>

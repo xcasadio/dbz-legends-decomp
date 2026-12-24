@@ -49,7 +49,7 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
 
     // Zones of our own, away from those of the game.
     private const uint Archives = 0x80400000, ArchiveStride = 0x100000, Fighters = 0x80300000, FighterStride = 0x1000,
-        TaskHeader = 0x18, Tasks = 0x80310000;
+        TaskHeader = 0x18, Tasks = 0x80310000, SpawnedTasks = Tasks + 0x20000;
 
     // A role nobody plays has the address 0: the commands then write to the start of the memory, which nothing shows.
     private const int AbsentFighterSize = 0x240;
@@ -76,12 +76,34 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
     private readonly int[] _characters = new int[RoleCount];
     private readonly List<SceneTask> _tasks = [];
     private readonly List<string> _warnings = [];
-    private uint _nextTask = Tasks, _random, _projectileHit;
+    private uint _nextTask = Tasks, _nextSpawnedTask = SpawnedTasks, _random, _projectileHit;
     private int _nextTaskId;
     private SceneStep _step;
 
-    /// <summary>An effect or a projectile. The game updates them after the commands, in the order they were created.</summary>
-    private sealed record SceneTask(uint Address, int Id, int Number, bool IsProjectile);
+    private enum TaskKind
+    {
+        /// <summary>An effect of a command.</summary>
+        Effect,
+        Projectile,
+
+        /// <summary>An effect that the animation of a fighter starts.</summary>
+        Spawned,
+    }
+
+    /// <summary>The game updates its effects and its projectiles after the commands, in the order they were created.</summary>
+    private sealed record SceneTask(uint Address, int Id, int Number, TaskKind Kind)
+    {
+        /// <summary>What is added to the scale of the parts of the picture.</summary>
+        public (int X, int Y) Scale { get; init; } = (0x200, 0x200);
+
+        public int Nearer { get; init; }
+
+        /// <summary>The picture depends on the side the camera sees.</summary>
+        public bool HasViews { get; init; }
+
+        /// <summary>The effect goes on while the byte there has this value; 0 for one that ends by itself.</summary>
+        public (uint Address, byte Value) Holder { get; init; }
+    }
 
     public SceneEvaluator(PsxExecutable executable, byte[] sceneFile, string name, SceneCast cast, uint seed = 0)
     {
@@ -95,7 +117,7 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
         _work = _memory.Map(Work, new byte[WorkSize]);
         _scratchpad = _memory.Map(Scratchpad, new byte[0x400]);
         _memory.Map(Fighters, new byte[FighterStride * RoleCount]);
-        _memory.Map(Tasks, new byte[0x20000]);
+        _memory.Map(Tasks, new byte[0x40000]);
         _memory.Map(SceneFile, (byte[])sceneFile.Clone());
         _hits = new SceneHitTest(_memory, _math);
         _streams = new SceneStreams(_memory, _math, _hits, this);
@@ -447,20 +469,49 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
         _memory.WriteU16(fighter + 0x22A, 0);
     }
 
-    private uint CreateTask(int number, bool isProjectile)
+    private uint CreateTask(int number, TaskKind kind)
     {
         uint address = _nextTask;
         _nextTask += 0x100;
-        _tasks.Add(new SceneTask(address, _nextTaskId++, number, isProjectile));
+        if (address >= SpawnedTasks)
+            throw new InvalidDataException($"'{_name}' has more effects than the evaluator can hold.");
+        _tasks.Add(new SceneTask(address, _nextTaskId++, number, kind));
         return address;
     }
+
+    /// <summary>Makes what the record of an attack event points to (SpawnAttackEventFromStream and CreateAttackEventTask).</summary>
+    private void BindEvent(uint record)
+    {
+        _memory.WriteU32(record + 0xC, record + 0x80);
+        uint[] offsets = [0x10, 0x40, 0x48, 0x60, 0x78, 0x7E, 0, 0x70, 0x50, 0x58, 0x7C];
+        for (uint slot = 0; slot < offsets.Length; slot++)
+            _memory.WriteU32(record + 0x80 + slot * 4, offsets[slot] == 0 ? 0 : record + offsets[slot]);
+    }
+
+    private (int X, int Y) CharacterScale(int role)
+    {
+        uint row = CharacterRows + (uint)(_characters[role] - 1) * 8;
+        return (_memory.ReadS32(row), _memory.ReadS32(row + 4));
+    }
+
+    private void Draw(SceneTask task, ScenePoint position, uint group, (int X, int Y) scale, int cell = 0) =>
+        _step.Sprites.Add(SceneSprites.Draw(task.Id,
+            new SceneSprite(position, group, scale.X, scale.Y, task.Nearer, (cell & 0x80) != 0, (cell & 0x40) != 0), ReadBytes));
+
+    private byte[] ReadBytes(uint address, int count) => Enumerable.Range(0, count).Select(i => _memory.ReadU8(address + (uint)i)).ToArray();
 
     private void UpdateTask(SceneTask task)
     {
         uint record = task.Address;
-        if (task.IsProjectile)
+        if (task.Kind == TaskKind.Projectile)
         {
             UpdateProjectile(task);
+            return;
+        }
+
+        if (task.Kind == TaskKind.Spawned)
+        {
+            UpdateSpawned(task);
             return;
         }
 
@@ -468,7 +519,15 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
         _streams.Step(record);
         int frame = _memory.ReadU16(record + 4), flags = _memory.ReadU16(record + 0x50);
         if ((flags & 4) == 0)
-            _step.Effects.Add(new SceneEffectState(task.Id, task.Number, _memory.ReadPoint(record + 0x3C), _memory.ReadU32(record + 0x28), frame));
+        {
+            ScenePoint position = _memory.ReadPoint(record + 0x3C);
+            uint group = _memory.ReadU32(record + 0x28);
+            _step.Effects.Add(new SceneEffectState(task.Id, task.Number, position, group, frame));
+            // The flame of a fighter who loads its ki has the size of the attacker.
+            const int flame = 4;
+            Draw(task, position, group, task.Number == flame ? CharacterScale(0) : (0x1000, 0x1000));
+        }
+
         bool ends;
         if (flags == 0)
         {
@@ -487,6 +546,23 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
             _tasks.Remove(task);
     }
 
+    /// <summary>UpdateAttackEventStreamTask @ 0x80042D34, UpdateAttackEventScaledTask @ 0x80042E44, UpdateAttackEventCellTask @ 0x80042BF8.</summary>
+    private void UpdateSpawned(SceneTask task)
+    {
+        uint record = task.Address;
+        if (task.HasViews)
+            _memory.WriteU8(record + 0x7E, _streams.ViewFrom(_memory.ReadS16(record + 0x4A)) & 0x3F);
+        _streams.Step(record);
+        ScenePoint position = _memory.ReadPoint(record + 0x40);
+        uint group = _memory.ReadU32(record + 0x28);
+        int frame = _memory.ReadU16(record + 4);
+        _step.Effects.Add(new SceneEffectState(task.Id, task.Number, position, group, frame));
+        // The game does not mirror the picture of a view.
+        Draw(task, position, group, task.Scale);
+        if (frame == 0 || (task.Holder.Address != 0 && _memory.ReadU8(task.Holder.Address) != task.Holder.Value))
+            _tasks.Remove(task);
+    }
+
     /// <summary>UpdateAttackEventTask @ 0x800429A8, for the projectiles a scene throws: they keep the first thing they hit.</summary>
     private void UpdateProjectile(SceneTask task)
     {
@@ -497,7 +573,9 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
         _streams.Step(record);
         angles = _memory.ReadPoint(record + 0x48);
         _memory.WriteU8(record + 0x7E, _streams.ProjectileCell(angles));
-        _step.Spawns.Add(new SceneSpawn(SceneSpawnKind.Projectile, -1, task.Number, _memory.ReadPoint(record + 0x40), angles));
+        ScenePoint position = _memory.ReadPoint(record + 0x40);
+        _step.Spawns.Add(new SceneSpawn(SceneSpawnKind.Projectile, -1, task.Number, position, angles));
+        Draw(task, position, _memory.ReadU32(record + 0x28), task.Scale, _memory.ReadU8(record + 0x7E));
         if ((_memory.ReadU32(record + 0x78) & 0x80000000) != 0)
         {
             _projectileHit = _memory.ReadU32(record + 0x70);
@@ -523,7 +601,45 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
 
     void ISceneStreamHost.SpawnAfterimage(uint fighter) => Spawn(SceneSpawnKind.Afterimage, fighter, 0);
 
-    void ISceneStreamHost.SpawnAttack(uint fighter, uint data) => Spawn(SceneSpawnKind.Attack, fighter, _memory.ReadU8(data + 2));
+    /// <summary>SpawnAttackEventFromStream @ 0x800432B0.</summary>
+    void ISceneStreamHost.SpawnAttack(uint fighter, uint data)
+    {
+        const int plain = 1, scaled = 2, byView = 8, inHand = 3, flame = 4;
+        int kind = _memory.ReadU16(data), number = _memory.ReadU8(data + 2);
+        if (kind is not (plain or scaled or byView) || number == inHand)
+            throw new InvalidDataException($"'{_name}': the animation of a fighter starts the effect {number} of the kind {kind}, which is not supported.");
+
+        uint record = _nextSpawnedTask;
+        _nextSpawnedTask += 0x100;
+        if (record >= Tasks + 0x40000)
+            throw new InvalidDataException($"'{_name}' has more effects than the evaluator can hold.");
+        ScenePoint origin = _memory.ReadPoint(Binding(3));
+        _memory.WritePoint(record + 0x40, new ScenePoint(
+            (short)(origin.X + (sbyte)_memory.ReadU8(data + 5)), (short)(origin.Y + (sbyte)_memory.ReadU8(data + 6)), (short)(origin.Z + (sbyte)_memory.ReadU8(data + 7))));
+        _memory.WritePoint(record + 0x48, _memory.ReadPoint(Binding(4)));
+        _memory.WriteU16(record + 0x7C, 0x20);
+        BindEvent(record);
+        var task = new SceneTask(record, _nextTaskId++, number, TaskKind.Spawned)
+        {
+            Nearer = _memory.ReadS32(data + 8),
+            HasViews = kind == byView,
+        };
+        if (kind == scaled)
+        {
+            bool isAttacker = number == flame && (_memory.ReadU32(fighter + FighterFlags) & 0x4000000) != 0;
+            uint scale = Binding(14);
+            task = task with
+            {
+                Scale = isAttacker ? CharacterScale(0) : (_memory.ReadS32(scale), _memory.ReadS32(scale + 4)),
+                Holder = (Binding(12), _memory.ReadU8(data + 13)),
+            };
+        }
+
+        _tasks.Add(task);
+        _streams.Start(record, EffectTable, number);
+
+        uint Binding(uint operand) => _memory.ReadU32(_memory.ReadU32(fighter + 0xC) + _memory.ReadU8(data + operand) * 4u);
+    }
 
     void ISceneStreamHost.SnapToAttacker(uint record) =>
         throw new InvalidDataException($"'{_name}': a projectile of the scene goes back to the hand of its fighter, which is not supported.");

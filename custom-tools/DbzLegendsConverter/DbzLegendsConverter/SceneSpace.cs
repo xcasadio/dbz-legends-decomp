@@ -55,6 +55,9 @@ public sealed class SceneSpace(ScenePoint origin)
     // The places of the depth table are 4 units apart (DrawSpriteGroup @ 0x80052DB4).
     private const double DepthPlace = 4;
 
+    // Far enough for the tolerance of the tracks to be less than a pixel, and nearer than the fighters.
+    private const double ScreenDistance = 256;
+
     // The fade at the start of a scene: what comes before its end is hardly seen.
     public const int FadeSteps = 8;
 
@@ -97,6 +100,16 @@ public sealed class SceneSpace(ScenePoint origin)
     /// </summary>
     public static SceneTurn CenteredOrientation(SceneCamera camera, VsExeConstants constants)
         => Orientation(camera).Then(SceneTurn.AboutX(Math.Atan(PictureDrop(camera, constants) / constants.ProjectionDistance)));
+
+    /// <summary>
+    /// Where the middle of the screen is, before everything a scene shows, and how large a pixel is there: what is placed there
+    /// and turned as the camera stays on the screen.
+    /// </summary>
+    public (ScenePlace Place, double Scale) Screen(SceneCamera camera, VsExeConstants constants)
+    {
+        ArgumentNullException.ThrowIfNull(constants);
+        return (Eye(camera) - CenteredOrientation(camera, constants).Turn(new ScenePlace(0, 0, ScreenDistance)), ScreenDistance / constants.ProjectionDistance);
+    }
 
     /// <summary>A place moved in the depth table: nearer to the camera, and smaller by as much so that it looks the same.</summary>
     /// <param name="depthOffset">The places of the table, less than 0 for nearer.</param>

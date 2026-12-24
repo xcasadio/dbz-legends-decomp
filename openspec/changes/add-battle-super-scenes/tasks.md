@@ -73,7 +73,7 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
 - [ ] ⏳ 2.3 Ajouter les 16 autres commandes, dans l'ordre `CH_03`, `CH_07`, `CH_06`, `CH_16`, `CH_23`, `CH_32_2`. Validation : les 50 scènes se terminent ; comparaison au relevé pour `CH_03`, `CH_07` et `CH_32_2` ; liste des séquences d'images pour A et des effets pour B, notée ici.
 - [ ] ⏳ 2.4 Simplifier les relevés en clés, et compter ce qui ne se réduit pas à une couleur ou à une échelle par élément. Validation : test des tolérances sur les 50 scènes ; tableau des clés, éléments et tailles ; conclusion écrite sur le manque 5.
   - Reste à faire : le tableau des clés pour les 50 scènes. `SceneKeys` et `SceneElements` sont écrits, testés et servent à `CH_33`.
-  - Manque 5 (sommets animés dans un effet), décidé sous le mandat, à confirmer par l'auteur : pas cette nuit. Il est remplacé par un maillage par pose (voir le premier lot). Six scènes et sept éléments ne se réduisent pas à une couleur ou à une échelle : `CH_02` entrées 2 et 5 (couleurs), `CH_04` entrée 6 (couleurs), `CH_05` entrée 15 (couleurs), `CH_06` entrée 5 (forme), `CH_29` entrée 0 (forme et couleurs), `CH_49` entrée 5 (couleurs). `CH_12` et `CH_31` ne sont pas comptées : leur évaluation ne va pas encore au bout.
+  - Manque 5 (sommets animés dans un effet), décidé sous le mandat, à confirmer par l'auteur : pas cette nuit. Il est remplacé par un maillage par pose (voir le premier lot). Six scènes et sept éléments ne se réduisent pas à une couleur ou à une échelle : `CH_02` entrées 2 et 5 (couleurs), `CH_04` entrée 6 (couleurs), `CH_05` entrée 15 (couleurs), `CH_06` entrée 5 (forme), `CH_29` entrée 0 (forme et couleurs), `CH_49` entrée 5 (couleurs). `CH_31` n'est pas comptée : son évaluation ne va pas encore au bout. `CH_12` ne l'était pas non plus.
 - [x] ✅ 2.5 Écrire l'ADR « Super attack scenes are baked to timelines at conversion time », avec le skill `adr` et le premier numéro libre sur toutes les branches. Validation : index à jour.
   - Fait le 2026-12-23 : `docs/decisions/0015-super-attack-scenes-are-baked-to-timelines.md`, index à jour.
 
@@ -142,21 +142,48 @@ Vérifié par la session, dans le vrai combat, IA contre IA, personnage 4 comme 
 - Un élément qui change de forme ou de couleurs coin par coin est écrit comme un maillage par pose, montré à ses pas. Le manque 5 du moteur n'est donc pas nécessaire à ces scènes.
 - Les nuages de l'arène sont cachés pendant une scène. Le jeu ne les dessine que si la cible de la caméra est sous le sol ou à 1000 unités de haut et plus (0x80041090), ce qui n'arrive dans ces scènes que pendant 22 pas de `CH_28` et 31 pas de `CH_37`. Sans cela, l'un d'eux blanchissait la fin de `CH_39`.
 - Temps d'image de `CH_36`, la plus lourde (97 maillages) : le fil principal occupe 10 à 28 % d'un cœur pendant la scène, 10 à 24 % pendant le combat. Mesuré de l'extérieur, toutes les demi-secondes, en construction Debug.
-- Écart connu : quand la caméra est haute ou loin, le sol de l'arène s'arrête avant les montagnes et une bande de ciel se voit entre les deux (`CH_17`, `CH_18`, `CH_21`, `CH_50`). Le sol appartient à la conversion des arènes.
+- Corrigé depuis par `add-battle-arena-conversion` (tâche 7.1) : quand la caméra était haute ou loin, le sol de l'arène s'arrêtait avant les montagnes (`CH_17`, `CH_18`, `CH_21`, `CH_50`).
 - Pas vérifiés : l'écoute, 30 et 144 images par seconde, une scène lancée par l'équipe 2, la comparaison avec les images du jeu.
 
-### Ce que les autres scènes attendent
+### Deuxième lot : 32 scènes de plus, le 2026-12-24
 
-Elles donnent leur résultat après un fondu.
+Le projet contient 47 scènes, et les 38 personnages en ont chacun au moins une. Même essai que le premier lot, vérifié par la session.
 
-| Scènes | Ce qui manque |
-|---|---|
-| 1, 2, 5, 6, 7, 9, 13, 14, 19, 24, 26, 29, 32, 38, 41, 42, 44, 48 | effets du combat par numéro (éclairs, fumées, éclats), poussière, sons du combat |
-| 20, 43, 45, 46 | poussière ou fumée des combattants, ou un son du combat |
-| 3, 4, 10, 15, 35, 47, 49 | un élément placé à l'écran |
-| 12 | des coins à l'écran mêlés à des places dans le monde, et les effets |
-| 23, 27 | des boules lancées par la scène |
-| 31 | l'évaluation ne finit pas après 5000 pas |
+| Personnages | Scènes | Vu dans le combat |
+|---|---|---|
+| 1 | `CH_01`, `CH_02` | pas encore |
+| 2 | `CH_49`, `CH_01` | `CH_49` |
+| 3 | `CH_50`, `CH_03` | `CH_50` |
+| 4, 5, 6, 7 | `CH_05`, `CH_04`, `CH_06`, `CH_07` | les quatre |
+| 8 | `CH_09` | pas encore |
+| 9, 10, 11, 19, 37 | `CH_18`, `CH_19` | les deux |
+| 12 | `CH_13` | oui |
+| 13, 38 | `CH_14`, `CH_15` | `CH_15` |
+| 14 | `CH_10`, `CH_11` | `CH_11` |
+| 15 | `CH_12` | oui |
+| 16 | `CH_16`, `CH_17` | les deux |
+| 17 | `CH_41` | oui |
+| 18 | `CH_34`, `CH_35` | les deux |
+| 20 | `CH_20` | oui |
+| 21 | `CH_21`, `CH_45` | les deux |
+| 22, 24, 25 | `CH_22`, `CH_24`, `CH_25` | les trois |
+| 23 | `CH_23` | pas encore |
+| 26 | `CH_42`, `CH_43`, `CH_44` | les trois |
+| 27 | `CH_26`, `CH_48` | les deux |
+| 28, 29, 30 | `CH_27`, `CH_28`, `CH_29` | les trois |
+| 31 | `CH_30`, `CH_46` | les deux |
+| 32 | `CH_33` | oui |
+| 33 | `CH_36`, `CH_37` | les deux |
+| 34 | `CH_38`, `CH_39` | `CH_39` |
+| 35 | `CH_47`, `CH_31` | `CH_47` ; `CH_31` donne son résultat après un fondu |
+| 36 | `CH_32_1`, scène 51 | pas encore |
+
+- Manque : `CH_31`. Son évaluation ne finit pas : ses pistes attendent toutes un signal qu'aucune ne lève.
+- Le personnage 36 joue toujours la scène 51, jamais la 32 : la règle de groupe s'applique même quand il est seul. Les scènes 52 et 53 demandent plusieurs personnages 36, que le combat refuse.
+- Les effets du combat, la poussière et les éclats sont écrits comme des images de la scène ; un élément placé à l'écran est posé devant la caméra, à la distance de projection.
+- La bande de ciel du premier lot est corrigée par le sol agrandi de `add-battle-arena-conversion` (tâche 7.1). Les planches du deuxième lot ont été prises avec un essai antérieur, où le sol suivait la caméra ; cet essai n'est pas gardé.
+- Écarts connus : les montagnes du fond sont placées depuis l'œil et non depuis le pivot de la caméra ; les combattants sont dessinés après les maillages translucides ; la poussière qui dépend de la vue n'est pas retournée.
+- L'aura de `CH_04` alterne un élément bleu opaque et un élément additif, un pas sur deux. C'est ce que disent les données ; ce n'est pas comparé à une image du jeu.
 
 ## 5. Dans le combat
 

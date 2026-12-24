@@ -50,7 +50,7 @@ public static class SceneLayers
 
     /// <param name="memory">What the battle has loaded before the scene.</param>
     /// <exception cref="NotSupportedException">An element cannot be made; the message names it.</exception>
-    public static SceneShapes Build(SceneRecording recording, SceneVideoMemory memory, SceneSpace space)
+    public static SceneShapes Build(SceneRecording recording, SceneVideoMemory memory, SceneSpace space, VsExeConstants constants)
     {
         ArgumentNullException.ThrowIfNull(recording);
         ArgumentNullException.ThrowIfNull(memory);
@@ -65,7 +65,7 @@ public static class SceneLayers
             memory.Apply(recording.Steps[step]);
             foreach ((int element, SceneElementStep shown) in steps[step])
             {
-                ScenePrimitive[] primitives = shown.Primitives.ToArray();
+                ScenePrimitive[] primitives = shown.Primitives.Select(primitive => Moved(primitive, recording.Steps[step].Camera, space, constants)).ToArray();
                 // A primitive without a surface shows nothing.
                 if (primitives.All(IsFlat))
                     continue;
@@ -76,17 +76,63 @@ public static class SceneLayers
         // Two elements of an entry can start with the same primitive and not have as many.
         HashSet<SceneElement> longer = [.. elements.GroupBy(static element => (element.Entry, element.FirstPrimitive, element.Instance)).SelectMany(static group => group.Skip(1))];
         (SceneElement element, List<Frame> Frames)[] drawn = elements.Select((element, index) => (element, Frames: frames[index])).Where(static pair => pair.Frames.Count > 0).ToArray();
-        return new SceneShapes(drawn.Where(static pair => !IsFlash(pair.Frames))
-            .SelectMany(pair => ByBlend(pair.Frames).SelectMany(ByPose).SelectMany((frames, part) => Build(recording, NameOf(pair.element, part), frames, space))).ToArray(),
-            drawn.Where(static pair => IsFlash(pair.Frames)).SelectMany(static pair =>
-                SceneFlash.Of(pair.Frames.Select(static frame => (frame.Step, frame.Primitives[0], frame.Pictures[0].Content)).ToArray())).ToArray());
+        return new SceneShapes(drawn.SelectMany(pair => ByBlend(pair.Frames.Where(static frame => !IsFlash(frame)).ToList()).SelectMany(ByPose).SelectMany((frames, part) => Build(recording, NameOf(pair.element, part), frames, space, constants))).ToArray(),
+            drawn.SelectMany(static pair =>
+                SceneFlash.Of(pair.Frames.Where(IsFlash).Select(static frame => (frame.Step, frame.Primitives[0], frame.Pictures[0].Content)).ToArray())).ToArray());
 
-        string NameOf(SceneElement element, int part) => $"{element.Entry}-{element.FirstPrimitive}" + (longer.Contains(element) ? $"-of-{element.Count}" : "")
+        string NameOf(SceneElement element, int part) => $"{EntryName(element.Entry)}-{element.FirstPrimitive}" + (longer.Contains(element) ? $"-of-{element.Count}" : "")
             + (element.Instance > 0 ? $"-{element.Instance}" : "") + (part > 0 ? $"-part-{part}" : "");
     }
 
-    private static bool IsFlash(List<Frame> frames)
-        => frames.All(static frame => frame.Primitives.Length == 1 && SceneFlash.Covers(frame.Primitives[0], frame.Pictures[0].Content));
+    private static string EntryName(int entry) => entry < SceneSprites.FirstEntry ? $"{entry}" : $"effect-{entry - SceneSprites.FirstEntry}";
+
+    private static bool IsFlash(Frame frame)
+        => frame.Primitives.Length == 1 && SceneFlash.Covers(frame.Primitives[0], frame.Pictures[0].Content);
+
+    /// <summary>
+    /// The corners of a primitive once the scene has moved them on the screen: from the middle of the screen when it writes some of
+    /// them there, or around the place of the primitive.
+    /// </summary>
+    private static ScenePrimitive Moved(ScenePrimitive primitive, SceneCamera camera, SceneSpace space, VsExeConstants constants)
+    {
+        SceneCorners screen = primitive.Screen, corners = primitive.Vertices;
+        if (primitive.Placement is null)
+            return primitive with { Vertices = Each(corner => FromMiddle(At(screen, corner))) };
+        if (screen == default)
+            return primitive;
+
+        (ScenePlace origin, SceneTurn turn, ScenePlace scale) = InWorld(primitive.Placement, camera, space);
+        SceneTurn toCamera = SceneSpace.Orientation(camera).Inverse();
+        double drop = SceneSpace.PictureDrop(camera, constants);
+        if (primitive.FixedCorners != 0)
+            return primitive with { Placement = null, Vertices = Each(corner => (primitive.FixedCorners >> corner & 1) != 0 ? FromMiddle(At(screen, corner)) : Projected(corner)) };
+
+        // A pixel is as large as the distance makes it, then the mesh is turned and scaled.
+        double pixel = -Seen(default).Z / constants.ProjectionDistance;
+        return primitive with
+        {
+            Vertices = Each(corner =>
+            {
+                ScenePlace move = turn.Inverse().Turn(SceneSpace.Orientation(camera).Turn(new ScenePlace(At(screen, corner).X * pixel, -At(screen, corner).Y * pixel, 0)));
+                ScenePoint from = At(corners, corner);
+                return new ScenePoint((int)Math.Round(from.X + move.X / scale.X), (int)Math.Round(from.Y - move.Y / scale.Y), (int)Math.Round(from.Z - move.Z / scale.Z));
+            }),
+        };
+
+        // Where the camera sees a corner: to its right, above its axis, and less than 0 in front of it.
+        ScenePlace Seen(ScenePoint corner) => toCamera.Turn(origin + turn.Turn(new ScenePlace(corner.X * scale.X, -corner.Y * scale.Y, -corner.Z * scale.Z)) - space.Eye(camera));
+
+        ScenePoint Projected(int corner)
+        {
+            ScenePlace seen = Seen(At(corners, corner));
+            double perUnit = constants.ProjectionDistance / -seen.Z;
+            return new ScenePoint((int)Math.Round(seen.X * perUnit) + At(screen, corner).X, (int)Math.Round(drop - seen.Y * perUnit) + At(screen, corner).Y, 0);
+        }
+
+        static SceneCorners Each(Func<int, ScenePoint> corner) => new(corner(0), corner(1), corner(2), corner(3));
+        static ScenePoint At(SceneCorners corners, int corner) => corner switch { 0 => corners.P0, 1 => corners.P1, 2 => corners.P2, _ => corners.P3 };
+        static ScenePoint FromMiddle(ScenePoint point) => new(point.X - SceneFlash.Width / 2, point.Y - SceneFlash.Height / 2, 0);
+    }
 
     /// <summary>A mesh has one blend mode: the primitives of each mode are a mesh of their own.</summary>
     private static IEnumerable<List<Frame>> ByBlend(List<Frame> frames) => frames
@@ -179,15 +225,12 @@ public static class SceneLayers
 
     private static bool IsFlat(ScenePrimitive primitive)
     {
-        SceneCorners corners = primitive.Placement is null ? primitive.Screen : primitive.Vertices;
+        SceneCorners corners = primitive.Vertices;
         return corners.P0 == corners.P1 && corners.P1 == corners.P2;
     }
 
-    private static IEnumerable<SceneLayer> Build(SceneRecording recording, string name, List<Frame> frames, SceneSpace space)
+    private static IEnumerable<SceneLayer> Build(SceneRecording recording, string name, List<Frame> frames, SceneSpace space, VsExeConstants constants)
     {
-        if (frames.Any(static frame => frame.Primitives.Any(static primitive => primitive.Placement is null)))
-            throw Refuse("is placed on the screen");
-
         (Sheet sheet, IReadOnlyList<ShapeFit> shapes) = AreRectangles(frames)
             ? (Sheet.OfRectangles(frames), Enumerable.Repeat(ShapeFit.None, frames.Count).ToArray())
             : OfMesh(frames, Refuse);
@@ -208,14 +251,11 @@ public static class SceneLayers
                 at++;
             int index = step - first;
             SceneCamera camera = recording.Steps[frames[at].Step].Camera;
-            ScenePlacement placement = frames[at].Primitives[0].Placement!;
-            SceneTurn turn = SceneTurn.FromGame(placement.Angles);
-            if (placement.FacesCamera)
-                turn = SceneSpace.Orientation(camera).Then(turn);
+            (ScenePlace origin, SceneTurn turn, ScenePlace own) = frames[at].Primitives[0].Placement is { } placement
+                ? InWorld(placement, camera, space) : OnScreen(camera, space, constants);
             ShapeFit shape = shapes[at];
-            ScenePlace own = new(placement.Scale.X / 4096.0, placement.Scale.Y / 4096.0, placement.Scale.Z / 4096.0);
             ScenePlace offset = turn.Turn(new ScenePlace(shape.Offset.X * own.X, shape.Offset.Y * own.Y, shape.Offset.Z * own.Z));
-            (ScenePlace place, double nearer) = space.MoveInDepth(space.Place(placement.Position), camera, frames[at].Primitives[0].DepthOffset);
+            (ScenePlace place, double nearer) = space.MoveInDepth(origin, camera, frames[at].Primitives[0].DepthOffset);
             position[index] = (place + offset * nearer).ToArray();
             angles[index] = turn.ToAngles();
             scale[index] = [own.X * shape.Scale.X * nearer, own.Y * shape.Scale.Y * nearer, own.Z * shape.Scale.Z * nearer];
@@ -242,6 +282,19 @@ public static class SceneLayers
             .Where((key, index) => index == 0 || key.Value[0] != values[index - 1][0]).ToArray();
 
         NotSupportedException Refuse(string reason) => new($"'{recording.Name}': the element {name} {reason}.");
+    }
+
+    private static (ScenePlace Origin, SceneTurn Turn, ScenePlace Scale) InWorld(ScenePlacement placement, SceneCamera camera, SceneSpace space)
+    {
+        SceneTurn turn = SceneTurn.FromGame(placement.Angles);
+        return (space.Place(placement.Position), placement.FacesCamera ? SceneSpace.Orientation(camera).Then(turn) : turn,
+            new ScenePlace(placement.Scale.X / 4096.0, placement.Scale.Y / 4096.0, placement.Scale.Z / 4096.0));
+    }
+
+    private static (ScenePlace Origin, SceneTurn Turn, ScenePlace Scale) OnScreen(SceneCamera camera, SceneSpace space, VsExeConstants constants)
+    {
+        (ScenePlace middle, double pixel) = space.Screen(camera, constants);
+        return (middle, SceneSpace.CenteredOrientation(camera, constants), new ScenePlace(pixel, pixel, pixel));
     }
 
     private static (int, SceneCorners) CellKey(Frame frame) => (frame.Pictures[0].Number, frame.Primitives[0].Vertices);

@@ -85,6 +85,9 @@ public sealed class SuperSceneConstants
     /// <summary>The scenes of the characters 1 to 38, by number minus one.</summary>
     public IReadOnlyList<IReadOnlyList<int>> CharacterScenes { get; private init; } = [];
 
+    /// <summary>The scenes that a character plays. A team has nobody twice, so the group rule always gives the scene of one alone.</summary>
+    public IReadOnlyList<int> ScenesOf(int character) => character == GroupCharacter ? [GroupSceneAlone] : CharacterScenes[character - 1];
+
     /// <summary>The scenes 1 to 53, by number minus one.</summary>
     public IReadOnlyList<SuperSceneInfo> Scenes { get; private init; } = [];
 

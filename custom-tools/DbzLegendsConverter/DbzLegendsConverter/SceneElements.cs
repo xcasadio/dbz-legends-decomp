@@ -82,6 +82,10 @@ public sealed record SceneElement(int Entry, int FirstPrimitive, int Count, int 
         }
     }
 
+    /// <summary>A colour over the screen, or the primitive of one while it is not shown.</summary>
+    private static bool IsAlone(ScenePrimitive primitive) => primitive.Placement is null
+        && (SceneFlash.CoversScreen(primitive) || (primitive.Screen.P0 == primitive.Screen.P1 && primitive.Screen.P0 == primitive.Screen.P2));
+
     /// <summary>The elements of a scene, in the order it first draws them.</summary>
     public static IReadOnlyList<SceneElement> Of(SceneRecording recording)
     {
@@ -90,13 +94,14 @@ public sealed record SceneElement(int Entry, int FirstPrimitive, int Count, int 
         for (int step = 0; step < recording.Steps.Count; step++)
         {
             var instances = new Dictionary<(int, int, int), int>();
-            foreach (SceneDraw draw in recording.Steps[step].Draws)
+            foreach (SceneDraw draw in recording.Steps[step].Draws.Concat(recording.Steps[step].Sprites))
             {
-                // A part of a draw that is placed apart is an element of its own.
+                // A part of a draw that is placed apart is an element of its own, and so is a primitive that hides the whole screen.
                 for (int from = 0, to; from < draw.Primitives.Count; from = to)
                 {
                     to = from + 1;
-                    while (to < draw.Primitives.Count && draw.Primitives[to].Placement == draw.Primitives[from].Placement
+                    while (to < draw.Primitives.Count && !IsAlone(draw.Primitives[from]) && !IsAlone(draw.Primitives[to])
+                        && draw.Primitives[to].Placement == draw.Primitives[from].Placement
                         && draw.Primitives[to].SemiTransparent == draw.Primitives[from].SemiTransparent)
                         to++;
                     (int, int, int) key = (draw.Entry, draw.FirstPrimitive + from, to - from);

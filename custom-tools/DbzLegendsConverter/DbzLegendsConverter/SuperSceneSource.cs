@@ -13,7 +13,11 @@ public sealed record SuperSceneSource(int Number, string Name, IReadOnlyList<int
     public IReadOnlyList<SceneLayer> Layers => Shapes.Layers;
 
     /// <summary>The scenes the project has. The others give their result without being shown.</summary>
-    public static readonly IReadOnlyList<int> Written = [11, 16, 17, 18, 21, 22, 25, 28, 30, 33, 34, 36, 37, 39, 50];
+    public static readonly IReadOnlyList<int> Written =
+    [
+        1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28, 29, 30, 33, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51,
+    ];
 
     public static readonly string PaletteFile = Path.Combine("CHR_DATA", "CH_EF_P0.B");
 
@@ -31,7 +35,7 @@ public sealed record SuperSceneSource(int Number, string Name, IReadOnlyList<int
         byte[] ReadFile(string name) => File.ReadAllBytes(Path.Combine(inputs.InputDirectory, name));
         SceneActor Actor(int character) => new(character, ReadFile(constants.FighterFiles[character - 1]));
 
-        int[] attackers = Enumerable.Range(1, SuperSceneConstants.CharacterCount).Where(character => scenes.CharacterScenes[character - 1].Contains(number)).ToArray();
+        int[] attackers = Enumerable.Range(1, SuperSceneConstants.CharacterCount).Where(character => scenes.ScenesOf(character).Contains(number)).ToArray();
         int attacker = attackers[0];
         // The scene is the same whatever the target: its commands never read who it is.
         var cast = new SceneCast(Actor(attacker), Actor(attacker == 1 ? 2 : 1), [], []);
@@ -39,6 +43,6 @@ public sealed record SuperSceneSource(int Number, string Name, IReadOnlyList<int
         var memory = new SceneVideoMemory();
         memory.LoadBattle(ReadFile(ConverterInputs.EffectPicture), ReadFile(PaletteFile));
         SceneSpace space = SceneSpace.Of(recording);
-        return new SuperSceneSource(number, SuperSceneRoles.CutsceneName(number), attackers, recording, SceneLayers.Build(recording, memory, space), space);
+        return new SuperSceneSource(number, SuperSceneRoles.CutsceneName(number), attackers, recording, SceneLayers.Build(recording, memory, space, constants), space);
     }
 }
