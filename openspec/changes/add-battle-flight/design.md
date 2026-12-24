@@ -128,7 +128,7 @@ Règle moderne : aucune lecture directe de la manette dans la DLL.
 
 **`add-target-group-camera`, approuvé par l'auteur le 2026-12-23 (option A)**, cadre un groupe selon sa **taille à l'écran**, comme Cinemachine. Il ne copie pas la formule du jeu.
 
-Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, centre à 0,012 sous le milieu, décalage de 93,4 vers le haut, distance de 728 à 3840. Le champ (26,4°) et le décalage d'image (0 ; 0,4958) sont ceux de l'arène. Demi-vie de la cible : 0,05 s au départ, à régler à l'œil à l'essai (question 9).
+Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, centre à 0,012 sous le milieu, décalage de 93,4 vers le haut, distance de 728 à 2850. Le champ (26,4°) et le décalage d'image (0 ; 0,4958) sont ceux de l'arène. Demi-vie de la cible : 0,05 s au départ, à régler à l'œil à l'essai (question 9).
 
 | H, V | Distance du jeu | Nouvelle distance |
 |---|---|---|
@@ -136,9 +136,15 @@ Réglages, repris de sa décision 2 : rayon 79, part de l'image 0,791 × 0,471, 
 | 400, 0 | 1142 | 1138 |
 | 800, 0 | 1742 | 1946 |
 | 100, 300 | 1901 | 2128 |
-| 400, 768 | 3840 | 3840 |
+| 400, 768 | 3840 | 2850 |
 
 **Écart connu et accepté par l'auteur** : 17 % en moyenne quadratique sur la distance, 48 % au pire.
+
+**Limite passée de 3840 à 2850 le 2026-12-24**, à la demande du coordinateur, à confirmer par l'auteur. Le jeu mesure ses 3840 jusqu'à une cible qu'il abaisse sous les combattants ; notre caméra mesure jusqu'au milieu du groupe. Avec la même valeur, elle était environ 530 unités plus loin que celle du jeu quand un coup envoie un combattant à 744 unités au-dessus de l'autre. Elle passait derrière une rangée de nuages, à 3400 unités du centre, et le plus proche couvrait le bas de l'image.
+
+Un combattant au-dessus de l'autre, places de la grille du test où un nuage à moins de 1000 unités couvre plus de 5 % de l'image : 38 % avant, 0 % après, 10 % dans le jeu. L'écart de distance, compté jusqu'au milieu des combattants, passe de 18 à 20 %. Une distance plus courte agrandit les combattants, qui restent entiers dans l'image.
+
+Il reste des nuages proches quand les deux combattants sont en l'air. Le jeu les cache alors ; ici ils restent visibles, par choix de l'auteur (question 11).
 
 **Couverture recalculée** le 2026-12-23, sur toutes les paires d'une grille de 125 places :
 
