@@ -6,6 +6,7 @@ using CasaEngine.Framework.Application.Components.Physics;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsGame.Battle;
+using Microsoft.Xna.Framework;
 
 namespace DbzLegendsGame.Tests;
 
@@ -36,6 +37,9 @@ internal sealed class HeadlessWorld : IDisposable
         var manager = (GameManager)RuntimeHelpers.GetUninitializedObject(typeof(GameManager));
         SetField(manager, "<ViewManager>k__BackingField", new CasaEngine.Framework.Rendering.ViewManager());
         SetField(_game, "<GameManager>k__BackingField", manager);
+        // A sprite looks for its renderer among the components of the game, and does without it.
+        (typeof(Game).GetField("_components", AnyInstance) ?? throw new MissingFieldException(nameof(Game), "_components"))
+            .SetValue(_game, new GameComponentCollection());
         SetField(_game, "_screenSizeWidth", width);
         SetField(_game, "_screenSizeHeight", height);
         SetProperty(nameof(World.Game), _game);

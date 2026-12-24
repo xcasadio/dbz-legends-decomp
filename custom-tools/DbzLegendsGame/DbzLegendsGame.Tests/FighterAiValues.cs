@@ -96,37 +96,36 @@ internal static class FighterAiValues
         ComboPercents = [100],
     };
 
+    /// <summary>Every character of a battle with the same habits, at every difficulty.</summary>
+    public static readonly BattleAiData Everyone = new(Settings, Variants(Strong), new FighterAiProfileTable
+    {
+        Profiles = [.. from difficulty in Enumerable.Range(0, 3) from fighter in Enumerable.Range(1, 38) select Profile(difficulty, fighter)],
+    });
+
     public static float Steps(int count) => (float)(count * FlightValues.Step);
 
     public static FighterAi Fighter(int difficulty = 0, FighterAiHabits? habits = null, FighterAiSettings? settings = null, int seed = Seed)
+        => new(settings ?? Settings, Variants(habits ?? Strong), new FighterAiProfileTable { Profiles = [Profile(difficulty, 1)] },
+            difficulty, 1, new Random(seed));
+
+    private static FighterAiVariants Variants(FighterAiHabits habits) => new()
     {
-        habits ??= Strong;
-        var variants = new FighterAiVariants
-        {
-            Defenses = [habits.Defense],
-            ReactionSeconds = [habits.ReactionSeconds],
-            Auras = [habits.Aura],
-            Near = [habits.Near],
-            Medium = [habits.Medium],
-            Far = [habits.Far],
-            VeryFar = [habits.VeryFar],
-            ComboPercents = [habits.ComboPercents],
-            FollowUps = [habits.FollowUps],
-            Alert = Alert,
-        };
-        var profiles = new FighterAiProfileTable
-        {
-            Profiles =
-            [
-                new()
-                {
-                    Difficulty = difficulty, Fighter = 1, Defense = 0, Reaction = 0, Aura = 0, Near = 0, Medium = 0, Far = 0,
-                    VeryFar = 0, Combo = 0, FollowUp = 0,
-                },
-            ],
-        };
-        return new FighterAi(settings ?? Settings, variants, profiles, difficulty, 1, new Random(seed));
-    }
+        Defenses = [habits.Defense],
+        ReactionSeconds = [habits.ReactionSeconds],
+        Auras = [habits.Aura],
+        Near = [habits.Near],
+        Medium = [habits.Medium],
+        Far = [habits.Far],
+        VeryFar = [habits.VeryFar],
+        ComboPercents = [habits.ComboPercents],
+        FollowUps = [habits.FollowUps],
+        Alert = Alert,
+    };
+
+    private static FighterAiProfile Profile(int difficulty, int fighter) => new()
+    {
+        Difficulty = difficulty, Fighter = fighter, Defense = 0, Reaction = 0, Aura = 0, Near = 0, Medium = 0, Far = 0, VeryFar = 0, Combo = 0, FollowUp = 0,
+    };
 
     private static FighterAiFollowUp Next(int launchForward, int launchUp, int launchDown, int rushForward, int rushClockwise) => new()
     {

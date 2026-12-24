@@ -32,13 +32,17 @@ public static class BattleData
     public const string FlightSettingsName = "flight-settings";
     public const string FighterFlightName = "fighter-flight";
     public const string StageSettingsName = "stage-settings";
+    public const string RulesName = "battle-rules";
+    public const string HudSettingsName = "battle-hud-settings";
+    public const string FighterAiProfilesName = "fighter-ai-profiles";
+    public const string FighterAiVariantsName = "fighter-ai-variants";
+    public const string FighterAiSettingsName = "fighter-ai-settings";
+    public const string SuperScenesName = "super-scenes";
     public const string DefaultConfigurationName = "default-battle";
     public const string FighterRosterName = "fighter-roster";
     public const string TeamSelectSettingsName = "team-select-settings";
     public const string MeleeSettingsName = "melee-settings";
     public const string FighterMeleeName = "fighter-melee";
-    public const string RulesName = "battle-rules";
-    public const string HudSettingsName = "battle-hud-settings";
 
     private static readonly ConditionalWeakTable<TypedDataSchemaRegistry, object> Registered = new();
 

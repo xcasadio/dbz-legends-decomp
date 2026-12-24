@@ -46,15 +46,15 @@ the names of the buttons are PROBABLE.
 | Input | State | Condition |
 |---|---|---|
 | Circle | 0x13 or 0x14, one chance in two | neutral |
-| Up twice, Down twice | 0x26, 0x27 | neutral |
-| Toward the opponent, then away | 0x28 | neutral |
+| Up then Circle, Down then Circle | 0x26, 0x27 | neutral, 3 steps between the two (0x80047FB8, 0x8004808C) |
+| Away from the opponent, then toward it, then Circle | 0x28 | neutral, 4 steps between two presses (0x80047E18) |
 | Cross held | 0x17 guard | neutral |
 | Square held, then released | 0x21 shots | neutral |
-| Half turn clockwise, counter-clockwise, or toward the opponent twice | 0x23, 0x24, 0x25 | own light attack running, opponent staggered by it (`DecodeCommandFlags200FF` 0x800496A8) |
+| Half turn clockwise, counter-clockwise, or toward the opponent twice, then Circle | 0x23, 0x24, 0x25 | own light attack running, opponent staggered by it (`DecodeCommandFlags200FF` 0x800496A8); half turn in 8 steps, two presses in 4, then Circle in 3 |
 | Up in 0x26, Down in 0x27, the side of the opponent in 0x28 | 0x2A pursuit | the heavy attack landed and ki >= 400; any other direction gives the chance up (0x8004BB70) |
 | Circle with a direction, during a rush | 0x26, 0x27, 0x28 | ki >= 400 (0x8004BD3C) |
-| Circle with a direction, a half turn, or three times | 0x26 to 0x28, 0x23, 0x24, 0x25 | end of a pursuit (0x8004B9CC, 0x8004B68C); nothing asked: neutral |
-| Triangle and a direction twice | 0x1C escape | while launched or rushed, ki >= 400 |
+| A direction, a half turn, then Circle; or Circle three times in 10 steps | 0x26 to 0x28, 0x23, 0x24, 0x25 | end of a pursuit (0x8004B9CC, 0x8004B68C); nothing asked: neutral |
+| A direction twice, then Triangle, 5 steps between two presses | 0x1C escape | while launched or rushed, ki >= 400 |
 | The direction of the attack, then Cross, or both together | counter | when a heavy attack arrives (0x8004D0FC) |
 | Cross five times in 1 s | assist | while in a reaction, a teammate is available (0x8004C3E0) |
 
@@ -170,9 +170,11 @@ CERTAIN for the cue, the moment and the voice bank of each fighter.
 | 1 to 4, at random | rush blow |
 | 5, 6, 7 | up, down and away blow |
 | 9 | projectile |
-| 13 | bounce on the ground |
+| 13 | first bounce on the ground (0x80103944) |
 | 15, 16 | launched up or down, launched away |
 | 22 | counter |
+
+The sound of a blow comes before the test of the guard: a guarded blow has it too.
 
 Voices of the fighter: 0 and 1 light attacks, 3 heavy attack, 4 stagger, 5 launched. `SOUND/ABTL.B` and `SOUND/ATB.B` start
 with a standard VAB header.
