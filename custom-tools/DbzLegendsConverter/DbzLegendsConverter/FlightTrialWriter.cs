@@ -79,7 +79,7 @@ public static class FlightTrialWriter
         => fighter.Animations.Select(animation => animation.Name).OrderByDescending(name => name == FighterSource.IdleOnGround);
 
     /// <summary>A fighter that flies: its volume and its pictures on a root between its feet, moved by a character controller.</summary>
-    private static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
+    internal static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
         VsExeConstants constants, float depthOffset)
     {
         Vector3 facing = opponent - place;

@@ -1,0 +1,263 @@
+using CasaEngine.Core.Time;
+using CasaEngine.Framework.Application;
+using CasaEngine.Framework.Audio;
+using CasaEngine.Framework.Audio.Mixing;
+using CasaEngine.Framework.Gameplay;
+using CasaEngine.Framework.Scene.Cameras;
+using CasaEngine.Framework.Scene.Entities;
+using CasaEngine.Framework.Scene.Entities.Components;
+using CasaEngine.Framework.Scene.World;
+using DbzLegendsGame.Battle.Contracts;
+using DbzLegendsGame.Battle.Hud;
+using Microsoft.Xna.Framework;
+
+namespace DbzLegendsGame.Battle;
+
+/// <summary>
+/// A battle in an arena: the two teams, their players and the AI, the camera, the music, the pause and the end. The rules run at
+/// the fixed step of the characters; the rest follows once per frame.
+/// </summary>
+/// <param name="pads">What the two players press.</param>
+/// <param name="random">Makes the choices of the battle.</param>
+/// <param name="keyboard">Released at the end of the battle.</param>
+public sealed class BattleGameplayMode(
+    GameSession session, BattleDocuments documents, IReadOnlyList<BattlePad> pads, Random random, IDisposable? keyboard = null)
+    : GameplayMode, IGameplayEventListener
+{
+    public const string ShadowSuffix = "-shadow";
+
+    // The entities the converter writes.
+    public const string ShadowAsset = "battle-shadow";
+
+    private readonly BattleSpace _space = new();
+    private readonly List<Actor> _actors = [];
+    private readonly List<string> _framed = [];
+    private BattleFighters _fighters = null!;
+    private BattleDirector _director = null!;
+    private BattleSteps _steps = null!;
+    private BattleEntrance _entrance = null!;
+    private BattleTrack _track = null!;
+    private TargetGroupCameraComponent _camera = null!;
+    private float _framingRadius;
+    private bool _isOver;
+
+    /// <summary>The name of the fighter of a seat in the world.</summary>
+    public static string FighterName(int seat) => $"fighter-{seat + 1}";
+
+    /// <summary>The entity of a fighter in the project.</summary>
+    /// <param name="code">The code of the fighter, which starts the names of its assets.</param>
+    public static string FighterAsset(string code) => $"battle-{code}";
+
+    /// <param name="place">The place in the team, from 0.</param>
+    public static Vector3 StartPlace(BattleRules rules, BattleSide side, int place)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        return (side == BattleSide.Team1 ? rules.Team1Places : rules.Team2Places)[place].ToVector3();
+    }
+
+    public BattleFlow Flow { get; private set; } = null!;
+
+    public IBattleFighters Fighters => _fighters;
+
+    /// <summary>What the screen of the battle shows.</summary>
+    public BattleHudViewModel Hud { get; private set; } = null!;
+
+    public bool IsPaused { get; private set; }
+
+    private CasaEngineGame Game => Context.World.Game;
+
+    private AudioService? Audio => Game.AudioSystemComponent?.Service;
+
+    /// <summary>A fighter with what shows it.</summary>
+    private sealed record Actor(int Seat, Entity Entity, FighterBody Body, AnimatedSpriteComponent Sprite, FighterCombatAnimator Animator, Entity Shadow);
+
+    public override void Start()
+    {
+        World world = Context.World;
+        BattleConfiguration configuration = session.Configuration;
+        Flow = new BattleFlow(configuration, documents.Rules);
+        _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
+        for (int seat = 0; seat < BattleSeats.Count; seat++)
+        {
+            if (Flow.Roster.IsPresent(seat))
+                Enter(seat);
+        }
+
+        Hud = new BattleHudViewModel(Flow, documents.Rules, documents.Hud, documents.Flight.MaximumKi);
+        Context.Events.Register(this);
+        _director = new BattleDirector(Flow, _fighters, Context.Events, [PadOf(BattleSide.Team1)?.Orders, PadOf(BattleSide.Team2)?.Orders],
+            documents.Ai, documents.SuperScenes, random);
+        _steps = new BattleSteps(world, _director.Update, Show);
+        foreach (Actor actor in _actors)
+        {
+            _steps.Smooth(actor.Entity);
+            _steps.Smooth(actor.Shadow);
+        }
+
+        Entity camera = Find(ArenaScript.CameraName);
+        _camera = camera.GetRequiredComponent<TargetGroupCameraComponent>();
+        _framingRadius = _camera.GetNamedTargets().Select(target => (float?)target.Radius).FirstOrDefault()
+                         ?? throw new InvalidOperationException($"The camera of the world '{world.Name}' frames nobody.");
+        FrameFight();
+        _entrance = new BattleEntrance(world, camera, documents.Rules.EnteringSeconds);
+        _track = new BattleTrack(new BattleMusic(documents.Rules.Music, random), Audio, Game.AssetContentManager);
+    }
+
+    public override void Update(FrameTime frameTime)
+    {
+        ReadStart();
+        if (IsPaused)
+            return;
+
+        _entrance.Update(frameTime.DeltaTime);
+        ReadPads();
+        FrameFight();
+        _track.Follow(Flow.Phase);
+        Hud.Update(frameTime.DeltaTime, _fighters.StateOf);
+        if (!_isOver && Flow.Result is { } result && Flow.PhaseSeconds >= documents.Rules.Music.RampSeconds)
+        {
+            _isOver = true;
+            session.EndBattle(result);
+        }
+    }
+
+    public override void Stop()
+    {
+        SetPaused(false);
+        _steps.Dispose();
+        _director.Dispose();
+        _track.Dispose();
+        Context.Events.Unregister(this);
+        keyboard?.Dispose();
+    }
+
+    public void OnGameplayEvent(IGameplayEvent gameplayEvent)
+    {
+        if (gameplayEvent is IBattleEvent battleEvent)
+            Hud.Receive(battleEvent);
+    }
+
+    /// <summary>Stops the time of the game, its sounds and its music, or lets them go on.</summary>
+    public void SetPaused(bool isPaused)
+    {
+        if (isPaused == IsPaused || (isPaused && !Flow.CanPause))
+            return;
+        IsPaused = isPaused;
+        Game.GameManager.TimeScale = isPaused ? 0 : 1;
+        if (isPaused)
+            Audio?.PauseAllExceptBus(AudioBusNames.Ui);
+        else
+            Audio?.ResumeAllExceptBus(AudioBusNames.Ui);
+    }
+
+    private Entity Find(string name) => ArenaScript.Find(Context.World, name);
+
+    private BattlePad? PadOf(BattleSide side) => session.Configuration.TeamOf(side).Controller switch
+    {
+        BattleController.Player1 => pads[0],
+        BattleController.Player2 => pads[1],
+        _ => null,
+    };
+
+    /// <summary>The players that fight can start and pause, or the first one when the AI plays alone.</summary>
+    private bool IsStartPressed()
+    {
+        BattlePad? first = PadOf(BattleSide.Team1), second = PadOf(BattleSide.Team2);
+        return first is null && second is null ? pads[0].IsStartPressed : first?.IsStartPressed == true || second?.IsStartPressed == true;
+    }
+
+    private void ReadStart()
+    {
+        if (!IsStartPressed())
+            return;
+        if (Flow.Start())
+            _entrance.Start();
+        else
+            SetPaused(!IsPaused);
+    }
+
+    private void ReadPads()
+    {
+        foreach (BattleSide side in Enum.GetValues<BattleSide>())
+        {
+            if (PadOf(side) is not { } pad)
+                continue;
+            if (Flow.Phase == BattlePhase.Fighting)
+                pad.Orders.Sample();
+            else
+                pad.Orders.Clear();
+
+            if (pad.StepOf(side) is var step and not 0 && Flow.ChangeActive(side, step))
+                pad.Orders.Clear();
+            if (pad.StepOf(BattleRoster.Opposite(side)) is var next and not 0)
+                Flow.ChangeTarget(side, next);
+        }
+    }
+
+    /// <summary>The camera frames the two active fighters and their targets (0x80027670).</summary>
+    private void FrameFight()
+    {
+        BattleRoster roster = Flow.Roster;
+        int first = roster.ActiveOf(BattleSide.Team1), second = roster.ActiveOf(BattleSide.Team2);
+        string[] names = [.. new[] { first, second, roster.TargetOf(first), roster.TargetOf(second) }.Distinct().Order().Select(FighterName)];
+        if (names.SequenceEqual(_framed))
+            return;
+        _framed.Clear();
+        _framed.AddRange(names);
+        _camera.SetNamedTargets([.. names.Select(name => new CameraGroupTargetData(name, _framingRadius))]);
+    }
+
+    private void Enter(int seat)
+    {
+        BattleRoster roster = Flow.Roster;
+        int character = roster.CharacterOf(seat);
+        Entity entity = Find(FighterName(seat));
+        AnimatedSpriteComponent sprite = entity.RootComponent.Children.OfType<AnimatedSpriteComponent>().Single();
+        var body = new FighterBody(entity);
+        Vector3 facing = Find(FighterName(roster.TargetOf(seat))).RootComponent.Position - body.Position;
+        _space.Add(seat, body);
+        _fighters.Add(seat, new FighterSetup
+        {
+            Flight = documents.FighterFlights.Of(character),
+            Melee = documents.FighterMelees.Of(character),
+            Body = body,
+            Orders = IdleOrderSource.Instance,
+            Target = roster.TargetOf(seat),
+            Health = documents.Rules.MaximumHealth,
+            Facing = Vector3.Normalize(facing with { Y = 0 }),
+        });
+        _actors.Add(new Actor(seat, entity, body, sprite, new FighterCombatAnimator(sprite), Find(FighterName(seat) + ShadowSuffix)));
+    }
+
+    /// <summary>Places what follows the fighters, after a step.</summary>
+    private void Show()
+    {
+        foreach (Actor actor in _actors)
+        {
+            if (!actor.Entity.IsEnabled)
+                continue;
+            if (!Flow.Roster.IsStanding(actor.Seat))
+            {
+                Leave(actor);
+                continue;
+            }
+
+            // The one that falls goes on falling while the others wait.
+            actor.Sprite.IsPlaybackPaused = Flow.AreFightersSuspended && !Flow.IsLeaving(actor.Seat);
+            Vector3 place = actor.Body.Position;
+            actor.Shadow.RootComponent.LocalPosition = place with { Y = 0 };
+            actor.Animator.Show(_fighters, actor.Seat);
+        }
+    }
+
+    /// <summary>A defeated fighter is not in the way of the others any more.</summary>
+    private void Leave(Actor actor)
+    {
+        _space.Remove(actor.Seat);
+        foreach (Entity entity in new[] { actor.Entity, actor.Shadow })
+        {
+            entity.IsVisible = false;
+            entity.IsEnabled = false;
+        }
+    }
+}

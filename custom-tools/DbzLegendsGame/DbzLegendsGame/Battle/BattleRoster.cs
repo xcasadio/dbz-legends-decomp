@@ -88,6 +88,15 @@ public sealed class BattleRoster
         return true;
     }
 
+    /// <summary>A fighter faces this opponent, as the AI wants.</summary>
+    /// <exception cref="ArgumentException">The target is not a standing opponent.</exception>
+    public void Aim(int seat, int target)
+    {
+        if (SideOf(seat) == SideOf(target) || !IsStanding(target))
+            throw new ArgumentException($"The fighter {seat} cannot face the fighter {target}.", nameof(target));
+        _targets[seat] = target;
+    }
+
     /// <summary>Takes fighters out of the battle, all at the same time, and replaces the active ones among them.</summary>
     public void Defeat(IReadOnlyCollection<int> seats)
     {

@@ -35,7 +35,7 @@ public sealed class GamePadOrdersTests : IDisposable
         EngineEnvironment.ProjectPath = _output;
         EditorAssetCatalogService.Clear();
         GameInputWriter.Write(SelectExeConstants.Read(GameData.File(ConverterInputs.SelectExe)),
-            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), DoubleTapSeconds);
+            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), DoubleTapSeconds, Buttons.B, Buttons.A);
         string file = File.ReadAllText(Path.Combine(_output, GameInputWriter.RelativePath));
 
         // The input only needs the list of components of the game.
