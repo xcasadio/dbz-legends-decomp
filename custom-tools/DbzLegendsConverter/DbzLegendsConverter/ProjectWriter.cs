@@ -90,7 +90,8 @@ public static class ProjectWriter
             }
 
             BattleFlightWriter.Write(flight, battleConstants);
-            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond, FlightTrialWriter.DepthOffset(fighters, battleConstants));
+            // In front of the fighters in all their pictures, those of the blows too.
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond, FlightTrialWriter.DepthOffset(fighters, FlightTrialWriter.MeleeName, battleConstants));
             if (fighterShadow is not null)
                 KiAttackTrialWriter.Write(arenaAssets, battleConstants, flight.Constants);
             FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);

@@ -41,9 +41,6 @@ public static class FlightTrialWriter
         BattleArenaAssets arena = arenas.Single(assets => assets.Source.Number == FighterWorldWriter.DuelArena);
         FighterSource player = fighters.Single(source => source.Code == FighterWorldWriter.DuelPlayer);
         FighterSource opponent = fighters.Single(source => source.Code == FighterWorldWriter.DuelOpponent);
-        // The same for both, so that the nearer fighter is drawn in front.
-        float depthOffset = DepthOffset([player, opponent], constants);
-
         // The axes of the game: y down, z away.
         var playerPlace = new Vector3(flight.PlayerStart.X, -flight.PlayerStart.Y, -flight.PlayerStart.Z);
         var opponentPlace = new Vector3(flight.OpponentStart.X, -flight.OpponentStart.Y, -flight.OpponentStart.Z);
@@ -54,6 +51,9 @@ public static class FlightTrialWriter
             World world = BattleArenaWorlds.Build(arena.Source, constants, name, WorldPath(name));
             world.GameplayProxyClassName = (name == MeleeName ? typeof(MeleeTrialScript) : typeof(FlightTrialScript)).FullName;
             world.StartupCutsceneAssetId = arena.Opening;
+
+            // The same for both, so that the nearer fighter is drawn in front.
+            float depthOffset = DepthOffset([player, opponent], name, constants);
 
             Entity camera = BattleArenaCamera.BuildEntity(name, constants, opening);
             BattleArenaCamera.AddCombatFraming(camera, flight, FlightTrialMode.PlayerName, FlightTrialMode.OpponentName);
@@ -70,19 +70,20 @@ public static class FlightTrialWriter
         }
     }
 
-    /// <summary>How much nearer to the camera to draw any of these fighters in a fight.</summary>
-    public static float DepthOffset(IEnumerable<FighterSource> fighters, VsExeConstants constants)
+    /// <summary>How much nearer to the camera a world draws these fighters.</summary>
+    public static float DepthOffset(IEnumerable<FighterSource> fighters, string worldName, VsExeConstants constants)
         => FighterWorldWriter.DepthOffset(
-            fighters.Select(RowsBelowGroundPoint).DefaultIfEmpty().Max(), constants, MathHelper.ToRadians((float)SmallestSight));
+            fighters.Select(fighter => RowsBelowGroundPoint(fighter, worldName)).DefaultIfEmpty().Max(), constants, MathHelper.ToRadians((float)SmallestSight));
 
-    /// <summary>The rows of visible pixels under the ground point, in all the pictures of a flight.</summary>
-    public static int RowsBelowGroundPoint(FighterSource fighter)
-        => Animations(fighter).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
+    /// <summary>The rows of visible pixels under the ground point, in all the pictures a world shows.</summary>
+    public static int RowsBelowGroundPoint(FighterSource fighter, string worldName)
+        => Animations(fighter, worldName).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
 
-    /// <summary>The animations of a flight, the one of the start of a battle first.</summary>
-    public static IEnumerable<string> Animations(FighterSource fighter)
+    /// <summary>The animations a world uses, the one of the start of a battle first: those of the blows only where there are blows.</summary>
+    public static IEnumerable<string> Animations(FighterSource fighter, string worldName)
         => fighter.Animations.Select(animation => animation.Name)
-            .Where(name => FighterMeleeAnimations.Definitions.All(melee => melee.Name != name)).OrderByDescending(name => name == FighterSource.IdleOnGround);
+            .Where(name => worldName == MeleeName || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
+            .OrderByDescending(name => name == FighterSource.IdleOnGround);
 
     /// <summary>A fighter that flies: its volume and its pictures on a root between its feet, moved by a character controller.</summary>
     private static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
@@ -111,7 +112,7 @@ public static class FlightTrialWriter
             DepthOffset = depthOffset,
             LocalScale = new Vector3(constants.FighterUnitsPerPixel),
         };
-        sprite.DirectionalAnimationAssetIds.AddRange(Animations(fighter).Select(animation => FighterWriter.DirectionalId(fighter.Code, animation)));
+        sprite.DirectionalAnimationAssetIds.AddRange(Animations(fighter, worldName).Select(animation => FighterWriter.DirectionalId(fighter.Code, animation)));
         root.AddChildComponent(sprite);
 
         var entity = new Entity(Ids.For($"entity:{worldName}:{name}")) { Name = name, RootComponent = root };

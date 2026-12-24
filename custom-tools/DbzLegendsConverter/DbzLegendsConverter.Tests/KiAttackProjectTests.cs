@@ -67,7 +67,7 @@ public sealed class KiAttackProjectTests(ConvertedProject project) : IClassFixtu
         Assert.Equal(new EffectPlace(20, 0, 70), effects.ChargeSparkPlace);
         Assert.Equal(5, effects.MaximumAfterimages);
         Assert.Equal((2 / Rate, 1 / Rate, 5 / Rate), (effects.ChargeSparkSeconds, effects.AfterimageSpacingSeconds, effects.AfterimageSeconds), Close);
-        Assert.True(effects.DepthOffset > FlightTrialWriter.DepthOffset(project.Fighters, project.Constants));
+        Assert.True(effects.DepthOffset > FlightTrialWriter.DepthOffset(project.Fighters, FlightTrialWriter.MeleeName, project.Constants));
     }
 
     [Fact]
