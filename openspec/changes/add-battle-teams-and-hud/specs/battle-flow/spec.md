@@ -55,7 +55,7 @@ Preuve : drapeaux 0x88000008 à 0x80062B5C. Niveau : CERTAIN, sauf la fin, choix
 
 ### Requirement: Déroulement d'un K.-O.
 
-Quand la santé d'un combattant arrive à 0, tous les combattants SHALL être suspendus pendant 3,21 secondes. Le vaincu SHALL clignoter de 2,06 à 2,96 secondes, s'éclaircir à partir de 2,41 secondes, puis disparaître. Un éclair blanc SHALL monter de 2,51 à 3,01 secondes, jusqu'au blanc complet. Le combat SHALL ensuite reprendre s'il reste un combattant dans chaque équipe.
+Quand la santé d'un combattant arrive à 0, tous les combattants SHALL être suspendus pendant 3,21 secondes. Le vaincu SHALL clignoter de 2,06 à 2,96 secondes, s'éclaircir à partir de 2,41 secondes, puis disparaître. Un éclair SHALL blanchir tout l'écran de 2,51 à 3,01 secondes. Le combat SHALL ensuite reprendre s'il reste un combattant par équipe.
 
 Preuve : 0x8005A688, 0x80056C64 (64 pas ; clignotement de 23 à 5, éclaircissement sous 17), 0x80042054 (éclair). Niveau : CERTAIN.
 
