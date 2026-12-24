@@ -52,8 +52,8 @@ Commandes :
 
 ## 4. Sons
 
-- [ ] ⏳ 4.3 Relier chaque personnage à ses voix déjà converties. Validation : numéros 0, 1, 3, 4 et 5 présents pour chaque banque prouvée.
-  - Débloquée : tableau des banques de la tâche 1.2, sons convertis présents dans la branche.
+- [x] ✅ 4.3 Relier chaque personnage à ses voix déjà converties. Validation : numéros 0, 1, 3, 4 et 5 présents pour chaque banque prouvée.
+  - Fait : vérifiée par la session : chaque combattant a une banque, et les sons 0, 1, 3, 4 et 5 de chacun existent parmi les sons convertis (test `Every_sound_a_battle_can_ask_for_is_converted`).
 
 ## 5. Dans le monde
 
@@ -61,8 +61,8 @@ Commandes :
   - Fait : vérifiée par la session : `BattleSpace` (corps des combattants), `FighterCombatAnimator` (phases d'attaque et réactions), membres de lecture sur `BattleFighters` ; coup léger, lourd vers le haut et rafale complète avec le vrai contrôleur à 30, 60 et 144 images par seconde ; 293 tests. Pas de balayage de forme : les volumes de la physique ne suivent les combattants qu'une fois par image, une requête dépendrait donc de la cadence ; le coup est comparé au volume à la place du pas courant.
 - [x] ✅ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
   - Fait : vérifiée par la session : `PlayerOrderSource` lit les séquences de `game-input.buttonsMapping` (direction puis attaque, demi-tours, trois attaques, direction double puis ki, direction puis garde, cinq gardes), avec les durées du jeu ; tableau des ordres corrigé dans `docs/FIGHTER_MELEE_COMBAT.md` (lourd vers l'avant : à l'opposé, puis vers l'adversaire). Tests des deux côtés du regard à 30, 60 et 144 images par seconde. Écarts : l'échappée accepte les quatre directions dans tous les états ; une direction latérale contraire pendant le lourd vers l'avant n'abandonne pas la poursuite. Garde, contre, échappée et appel sont testés, pas encore vus à l'écran.
-- [ ] ⚠️ 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.
-  - Bloquée par les tâches 4.3 et 5.1.
+- [ ] 🧪 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.
+  - Fait : vérifiée par la session : `BattleSounds` joue un bruitage par événement (coups, coups gardés, contre, projection) et les cris à partir des événements d'animation ; `BattleSoundBank` garde les sons chargés. Tests à 30, 60 et 144 images par seconde. Dans `fighter-melee.json`, le niveau audio du processus, lu dans Windows, monte à chaque coup qui touche ; personne n'a encore écouté le résultat. Attend le moteur : un événement placé à 0 s ne part pas, donc les cris des coups légers et du lourd vers l'avant et le bruit du rebond sont muets.
 
 ## 6. Essai
 
