@@ -422,7 +422,7 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
     public void Each_arena_uses_the_whole_window_and_the_menus_keep_the_project_display(int number)
     {
         JToken declared = project.Json(BattleArenas.WorldPath(number))["virtual_resolution"]!;
-        Assert.Equal("""{"mode":"Window"}""", declared.ToString(Newtonsoft.Json.Formatting.None));
+        Assert.Equal("""{"mode":"Window","scale_ui":true}""", declared.ToString(Newtonsoft.Json.Formatting.None));
         Assert.True(LoadWorld(number).UsesWindowResolution);
 
         Assert.Null(project.Json(ProjectWriter.WorldRelativePath)["virtual_resolution"]);

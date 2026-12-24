@@ -37,6 +37,8 @@ public static class BattleData
     public const string TeamSelectSettingsName = "team-select-settings";
     public const string MeleeSettingsName = "melee-settings";
     public const string FighterMeleeName = "fighter-melee";
+    public const string RulesName = "battle-rules";
+    public const string HudSettingsName = "battle-hud-settings";
 
     private static readonly ConditionalWeakTable<TypedDataSchemaRegistry, object> Registered = new();
 
