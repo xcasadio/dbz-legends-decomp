@@ -125,7 +125,7 @@ Commandes :
   - Fait : 80 nuages par arène et par monde d'essai, tests des places et de l'image. Vérifié par la session, au Launcher.
   - Comparé au jeu dans PCSX-Redux le 2026-12-24, 15 captures : adversaires à 768 et 0, 768 et 400, 768 et 768, à cinq places.
   - Un combattant en haut, l'autre au sol : le jeu montre les nuages, et un nuage proche peut blanchir l'image.
-  - Repris à états égaux le 2026-12-24, 8 états : quand un coup envoie l'adversaire au-dessus du joueur, le jeu ne blanchit rien et nous blanchissions jusqu'à 9 % de l'image. Cause : notre caméra trop loin, derrière une rangée de nuages. Corrigé par la limite de distance (design, décision 6), avec un test.
+  - Repris à états égaux le 2026-12-24, 8 états : quand un coup envoie l'adversaire au-dessus du joueur, les nuages, lointains compris, éclaircissent au plus 5 % de l'image dans le jeu, contre 44 % chez nous dans le pire des trois cas mesurés et 8 % après correction. Cause : notre caméra trop loin, derrière une rangée de nuages. Corrigé par la limite de distance (design, décision 6), avec un test.
   - Les deux en haut, ou à 768 et 400 : le jeu cache tous les nuages. Ils restent visibles ici, selon le choix de l'auteur (question 11, option A).
 
 ## 5. Vol dans l'arène
