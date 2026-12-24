@@ -25,6 +25,9 @@ public sealed record VsMenuGame
     /// <summary>Fades the music of the world out, then stops it. The world that comes next starts its own at its own volume.</summary>
     public required Action<float> FadeOutMusic { get; init; }
 
+    /// <summary>Lets the paused battle go on.</summary>
+    public required Action ResumeBattle { get; init; }
+
     public static VsMenuGame Of(CasaEngineGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -41,6 +44,7 @@ public sealed record VsMenuGame
                 foreach (Entity entity in game.GameManager.CurrentWorld.Entities)
                     (entity.RootComponent as SoundEmitterComponent)?.StopWithFade(seconds);
             },
+            ResumeBattle = () => (game.GameManager.CurrentWorld.GameplayModeRunner.CurrentMode as BattleGameplayMode)?.SetPaused(false),
         };
     }
 }

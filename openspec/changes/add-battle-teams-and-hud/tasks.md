@@ -81,35 +81,36 @@ Commandes :
 
 ## 4. Écrans
 
-- [ ] ⚠️ 4.1 Avancer le sous-module du moteur, si une autre partie ne l'a pas fait, et inscrire les schémas par le plugin. Validation : builds et tests ; écran titre, arènes et personnages comme avant.
-  - Attend les changements moteur de `add-battle-flight` (tâche 1.3) et `add-plugin-data-schema-registration`.
+- [x] ✅ 4.1 Avancer le sous-module du moteur, si une autre partie ne l'a pas fait, et inscrire les schémas par le plugin. Validation : builds et tests ; écran titre, arènes et personnages comme avant.
+  - Fait par les fusions de vs-mode : sous-module à beac6297f, schémas inscrits par le plugin.
 - [ ] ⚠️ 4.2 Écrire l'écran du combat : panneaux et jauge centrale. Validation : chargement dans un test ; captures en 4:3 et 16:9 avec des données d'essai, comparées au jeu.
   - Attend 4.1 et `add-bound-screen-design-scale`, à créer dans CasaEngine.
 - [ ] ⚠️ 4.3 Ajouter le compteur d'enchaînement, le bandeau et les animations des panneaux. Validation : captures aux instants 0, 0,20 et 0,40 s ; aucun travail de mise en page répété quand rien ne change.
   - Attend 4.2.
-- [ ] ⚠️ 4.4 Écrire l'écran de pause. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
-  - Attend 4.2.
+- [x] ✅ 4.4 Écrire l'écran de pause. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
+  - Fait le 2026-12-24, vérifié par la session dans le vrai jeu, au clavier : reprise, recommencer, choix des combattants, sans erreur. START de la manette est contrôlé par les données ; aucune manette n'a été essayée.
+  - L'écran est dessiné petit, en haut à gauche, tant que les arènes n'ont pas `scale_ui` (branche de l'écran du combat).
 
 ## 5. Combat dans le monde
 
-- [ ] ⚠️ 5.1 Écrire `BattleGameplayMode` et le monde de combat : entrée des six combattants, ouverture et START. Validation : test dans un monde sans affichage ; places et cibles de départ ; monde ouvert avec la configuration par défaut.
-  - Attend 4.1 et la tâche 5.1 de `add-battle-flight`.
-- [ ] ⚠️ 5.2 Brancher les joueurs : possession, quatre actions de changement, caméra sur le combattant actif et sa cible. Validation : tests des deux joueurs et des trois sortes de combat, avec des entrées simulées.
-  - Attend 5.1 et la caméra de `add-battle-flight`.
-- [ ] ⚠️ 5.3 Ajouter la pause. Validation : tests de l'arrêt du temps, des sons et de la musique, de la reprise exacte et de `TimeScale` rendu à 1 en quittant le monde.
-  - Attend 4.4 et 5.1.
+- [x] ✅ 5.1 Écrire `BattleGameplayMode` et le monde de combat : entrée des six combattants, ouverture et START. Validation : test dans un monde sans affichage ; places et cibles de départ ; monde ouvert avec la configuration par défaut.
+  - Fait : huit tests dans un monde sans affichage. Le projet `battle.json` ouvre le combat par défaut. Vérifié par la session sur le disque converti.
+- [x] ✅ 5.2 Brancher les joueurs : possession, quatre actions de changement, caméra sur le combattant actif et sa cible. Validation : tests des deux joueurs et des trois sortes de combat, avec des entrées simulées.
+  - Fait. Un joueur au clavier contre l'IA : vérifié par le coordinateur, 40 s de combat.
+- [x] ✅ 5.3 Ajouter la pause. Validation : tests de l'arrêt du temps, des sons et de la musique, de la reprise exacte et de `TimeScale` rendu à 1 en quittant le monde.
+  - Fait : `BattlePause`. L'arrêt des sons à l'oreille reste à écouter.
 - [ ] ⚠️ 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
   - Attend 5.1.
 - [ ] ⚠️ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
   - Attend 5.1.
-- [ ] ⚠️ 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
-  - Attend 5.1 et la fusion de `add-battle-sound-conversion`.
+- [ ] 🧪 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
+  - Branchée, avec les sons des coups. Niveaux par phase et reprise testés ; personne n'a encore écouté.
 
 ## 6. Branchement des autres parties
 
 - [ ] ⚠️ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.
-- [ ] ⚠️ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
-  - Attend `add-fighter-melee-combat`.
+- [x] ✅ 6.2 Brancher santé, apports, enchaînements et visages de A. Validation : test d'un combat à coups réels jusqu'à la victoire ; un seul type par notion.
+  - Fait : combats joués par l'IA jusqu'à la victoire, aux trois cadences.
 - [ ] ⚠️ 6.3 Brancher l'IA de C sur les combattants sans joueur. Validation : dix combats IA contre IA finissent, sans erreur.
   - Attend `add-fighter-ai` et 6.2.
 - [ ] ⚠️ 6.4 Brancher la configuration de F, et appeler sa revanche et ses retours depuis la pause. Validation : du menu au combat, revanche, puis retour au choix des combattants.

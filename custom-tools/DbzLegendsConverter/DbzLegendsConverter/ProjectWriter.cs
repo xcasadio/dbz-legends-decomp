@@ -103,7 +103,11 @@ public static class ProjectWriter
             if (superScenes is not null)
                 SuperSceneDataWriter.Write(superScenes, BattleArenaLimits.Places(flight.Constants));
             if (hud is not null)
+            {
                 BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
+                BattlePauseUiWriter.Write(options.ScreenSize);
+            }
+
             EditorAssetCatalogService.Save();
 
             GameplayAssembly.CopyTo(fullOutput);

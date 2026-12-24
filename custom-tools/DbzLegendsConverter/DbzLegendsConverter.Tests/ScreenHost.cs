@@ -185,6 +185,7 @@ internal sealed class ScreenHost : IDisposable
             ReadDifficulty = () => BattleDifficulty.Normal,
             Input = new MenuInput(MenuInput.Finder(PlayerInputs), player => GamePads.Contains((int)player + 1)),
             IsSecondGamePadConnected = () => GamePads.Contains(2),
+            ResumeBattle = () => Calls.Add("resume"),
             FadeOutMusic = seconds => MusicFades.Add((Time.TotalSeconds, seconds)),
         };
         return screen;

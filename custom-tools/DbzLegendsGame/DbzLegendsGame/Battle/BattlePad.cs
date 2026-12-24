@@ -21,6 +21,8 @@ public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> i
     /// <summary>The orders of the player for its active fighter.</summary>
     public PlayerOrderSource Orders { get; } = new(isPressed, isJustPressed, right);
 
+    public bool IsStartHeld => isPressed(BattleActions.Start);
+
     public bool IsStartPressed => isJustPressed(BattleActions.Start);
 
     /// <summary>What the player asks a team: 1 for the next fighter, -1 for the previous one, 0 for nothing (0x80057064).</summary>

@@ -1,7 +1,6 @@
 using CasaEngine.Core.Time;
 using CasaEngine.Framework.Application;
 using CasaEngine.Framework.Audio;
-using CasaEngine.Framework.Audio.Mixing;
 using CasaEngine.Framework.Gameplay;
 using CasaEngine.Framework.Scene.Cameras;
 using CasaEngine.Framework.Scene.Entities;
@@ -42,6 +41,7 @@ public sealed class BattleGameplayMode(
     private TargetGroupCameraComponent _camera = null!;
     private float _framingRadius;
     private bool _isOver;
+    private BattlePause _pause = null!;
 
     /// <summary>The name of the fighter of a seat in the world.</summary>
     public static string FighterName(int seat) => $"fighter-{seat + 1}";
@@ -64,7 +64,7 @@ public sealed class BattleGameplayMode(
     /// <summary>What the screen of the battle shows.</summary>
     public BattleHudViewModel Hud { get; private set; } = null!;
 
-    public bool IsPaused { get; private set; }
+    public bool IsPaused => _pause.IsPaused;
 
     private CasaEngineGame Game => Context.World.Game;
 
@@ -76,6 +76,7 @@ public sealed class BattleGameplayMode(
     public override void Start()
     {
         World world = Context.World;
+        _pause = new BattlePause(world);
         BattleConfiguration configuration = session.Configuration;
         Flow = new BattleFlow(configuration, documents.Rules);
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
@@ -109,6 +110,8 @@ public sealed class BattleGameplayMode(
 
     public override void Update(FrameTime frameTime)
     {
+        if (IsPaused)
+            return;
         ReadStart();
         if (IsPaused)
             return;
@@ -146,14 +149,10 @@ public sealed class BattleGameplayMode(
     /// <summary>Stops the time of the game, its sounds and its music, or lets them go on.</summary>
     public void SetPaused(bool isPaused)
     {
-        if (isPaused == IsPaused || (isPaused && !Flow.CanPause))
-            return;
-        IsPaused = isPaused;
-        Game.GameManager.TimeScale = isPaused ? 0 : 1;
-        if (isPaused)
-            Audio?.PauseAllExceptBus(AudioBusNames.Ui);
-        else
-            Audio?.ResumeAllExceptBus(AudioBusNames.Ui);
+        if (isPaused && Flow.CanPause)
+            _pause.Begin();
+        else if (!isPaused)
+            _pause.End();
     }
 
     private Entity Find(string name) => ArenaScript.Find(Context.World, name);
@@ -166,20 +165,24 @@ public sealed class BattleGameplayMode(
     };
 
     /// <summary>The players that fight can start and pause, or the first one when the AI plays alone.</summary>
-    private bool IsStartPressed()
+    private bool IsStartPressed() => StartPads().Any(pad => pad.IsStartPressed);
+
+    private bool IsStartHeld() => StartPads().Any(pad => pad.IsStartHeld);
+
+    private IEnumerable<BattlePad> StartPads()
     {
-        BattlePad? first = PadOf(BattleSide.Team1), second = PadOf(BattleSide.Team2);
-        return first is null && second is null ? pads[0].IsStartPressed : first?.IsStartPressed == true || second?.IsStartPressed == true;
+        BattlePad[] playing = [.. new[] { PadOf(BattleSide.Team1), PadOf(BattleSide.Team2) }.OfType<BattlePad>()];
+        return playing.Length > 0 ? playing : [pads[0]];
     }
 
     private void ReadStart()
     {
-        if (!IsStartPressed())
+        if (!_pause.Accepts(IsStartPressed(), IsStartHeld()))
             return;
         if (Flow.Start())
             _entrance.Start();
         else
-            SetPaused(!IsPaused);
+            SetPaused(true);
     }
 
     private void ReadPads()

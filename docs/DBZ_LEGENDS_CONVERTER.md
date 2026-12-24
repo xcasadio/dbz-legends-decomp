@@ -252,6 +252,10 @@ screen has a class in `DbzLegendsGame.Menus`, named by `screen_class_name`; its 
 
 Two images from `SUB/VSEXT.B`: `vs-result-background-sheet` (320x240) and `vs-result-letters-sheet` (256x96). Five sprites:
 `vs-result-background`, `vs-result-1p`, `vs-result-2p`, `vs-result-com` and `vs-result-win`. 
+`Screens/battle_pause.uiscreen` (`BattlePause`, class `BattlePauseScreen`) is the modal screen of a paused battle: the picture
+PAUSE at its place in the game (0x80062A1C), then RESUME, RESTART and FIGHTER SELECT, which are of the project. Start of a
+gamepad (the entry `pause` of `ui-input`), Cancel and Escape go on with the battle; Enter confirms the choice.
+
 `Screens/battle_result.uiscreen` (`BattleResult`, class `BattleResultScreen`) shows the winner of `GameSession.LastResult`,
 then three buttons with text: REMATCH, FIGHTER SELECT and MODE SELECT. The game has no such choice and goes back to the title.
 
