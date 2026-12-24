@@ -117,7 +117,7 @@ public static class FlightTrialWriter
 
         var entity = new Entity(Ids.For($"entity:{worldName}:{name}")) { Name = name, RootComponent = root };
         var controller = new CharacterControllerComponent { Name = "controller" };
-        controller.Settings.ProfileName = BattleCollision.FighterProfile;
+        BattleCollision.Fit(controller.Settings);
         entity.AddComponent(controller);
         return entity;
     }

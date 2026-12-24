@@ -132,6 +132,7 @@ Commandes :
 - **Moteur : touche encore tenue.** Une touche déjà tenue quand une vue retrouve ses entrées ne doit pas compter comme un nouvel appui (point D10 de `docs/architecture/input.md`). À corriger dans CasaEngine ; le coordinateur le propose à l'auteur. Ensuite, retirer `_hasScreenJustClosed` et `_isStartIgnored` de `BattlePause` : c'est une solution provisoire, pour START seulement. Les ordres ont le même défaut : D, tenue pendant la fermeture de la pause, lance un coup une image après la reprise (vérifié par la session dans le vrai jeu).
 - **Moteur : couleur d'un sprite.** `AnimatedSpriteComponent.Color` s'arrête à 1. L'éclaircissement du vaincu attend une couleur plus forte ; rien ne le remplace.
 - **Moteur : ouvrir un écran.** Un mode de jeu n'a pas de méthode publique pour ouvrir un écran. La pause passe par l'action de cinématique `OpenScreen`.
+- **Moteur : corps déjà dans une limite.** Quand un balayage de `CharacterControllerComponent` part d'une forme qui touche déjà une limite, il rend un contact sans normale : le corps ne bouge plus, dans aucune direction, et le contact ne le signale pas. Un combattant restait ainsi figé au plafond et le combat ne finissait pas. La marge du contrôleur est maintenant à la taille du corps (0,25 au lieu de 0,03, réglage prévu par le moteur) : 0 blocage sur 12 000 essais, contre 60. Dans le moteur, un corps devrait toujours pouvoir sortir d'une limite ; à proposer.
 
 ## Workflow follow-up
 

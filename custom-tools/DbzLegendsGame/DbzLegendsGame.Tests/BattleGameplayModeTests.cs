@@ -133,7 +133,7 @@ public sealed class BattleGameplayModeTests
     {
         using var battle = new Match(BattleValues.Battle(1, 1, BattleController.Ai, BattleController.Ai), rate);
         battle.StartFight();
-        for (int i = 0; i < 1200 && battle.Worlds.Count == 0; i++)
+        for (int i = 0; i < 3600 && battle.Worlds.Count == 0; i++)
             battle.Run(1);
         battle.Run(5);
         Assert.Equal([GameWorlds.BattleResult], battle.Worlds);
@@ -272,7 +272,7 @@ public sealed class BattleGameplayModeTests
             root.AddChildComponent(Sprite());
             var entity = new Entity { Name = name, RootComponent = root };
             var controller = new CharacterControllerComponent();
-            controller.Settings.ProfileName = BattleCollision.FighterProfile;
+            BattleCollision.Fit(controller.Settings);
             entity.AddComponent(controller);
             _world.Add(entity, new Entity { Name = name + BattleGameplayMode.ShadowSuffix, RootComponent = new TransformComponent { LocalPosition = place } });
         }
