@@ -289,6 +289,8 @@ public sealed class BattleGameplayMode(
             actor.Sprite.IsPlaybackPaused = Flow.AreFightersSuspended && !Flow.IsLeaving(actor.Seat);
             Vector3 place = actor.Body.Position;
             actor.Shadow.RootComponent.LocalPosition = place with { Y = 0 };
+            // The engine chooses the drawn view from where the body looks.
+            actor.Body.Face(_fighters.FacingOf(actor.Seat));
             actor.Animator.Show(_fighters, actor.Seat, _ki.AimOf(actor.Seat));
         }
 

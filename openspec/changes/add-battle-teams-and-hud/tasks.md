@@ -110,6 +110,8 @@ Commandes :
 - [ ] 🧪 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
   - Branchée, avec les sons des coups. Niveaux par phase et reprise testés ; personne n'a encore écouté.
 
+- [ ] 🧪 5.7 Tourner chaque combattant vers sa cible dans le combat : le mode calculait la direction sans l'appliquer au corps, donc le moteur montrait toujours la vue de face (vu par l'auteur le 2026-12-24). Validation : test des six combattants et d'un changement de cible aux trois cadences, qui échoue sans la correction ; 741 tests du jeu. Reste : contrôle dans le jeu par l'auteur.
+
 ## 6. Branchement des autres parties
 
 - [x] ✅ 6.1 Super attaques de D : faite par la tâche 5.1 de `add-battle-super-scenes`. Cocher ici quand elle est fusionnée.

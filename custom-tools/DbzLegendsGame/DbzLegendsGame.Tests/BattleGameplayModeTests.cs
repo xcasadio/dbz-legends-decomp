@@ -54,6 +54,21 @@ public sealed class BattleGameplayModeTests
         Assert.Equal((1, 4), (roster.ActiveOf(BattleSide.Team1), roster.ActiveOf(BattleSide.Team2)));
     }
 
+    [Theory]
+    [MemberData(nameof(Rates))]
+    public void The_fighters_look_at_their_targets(int rate)
+    {
+        using var battle = new Match(BattleValues.Battle(), rate);
+        battle.Run(0.5);
+        for (int seat = 0; seat < BattleSeats.Count; seat++)
+            battle.AssertLooksAtTarget(seat);
+
+        battle.StartFight();
+        battle.Press(0, BattleActions.RightTeamNext);
+        battle.Run(0.5);
+        battle.AssertLooksAtTarget(0);
+    }
+
     [Fact]
     public void The_camera_frames_the_active_fighters_and_their_targets()
     {
@@ -192,6 +207,15 @@ public sealed class BattleGameplayModeTests
         public IEnumerable<string> Framed => _camera.GetNamedTargets().Select(target => target.EntityName);
 
         public Vector3 StartOf(int seat) => BattleGameplayMode.StartPlace(BattleValues.Rules, (BattleSide)(seat / BattleSeats.TeamSize), seat % BattleSeats.TeamSize);
+
+        /// <summary>The body of the fighter is turned to its target: the engine draws the view that goes with it.</summary>
+        public void AssertLooksAtTarget(int seat)
+        {
+            Vector3 way = Mode.Fighters.StateOf(Mode.Flow.Roster.TargetOf(seat)).Position - Mode.Fighters.StateOf(seat).Position;
+            way = Vector3.Normalize(way with { Y = 0 });
+            Vector3 forward = ArenaScript.Find(World, BattleGameplayMode.FighterName(seat)).RootComponent.WorldMatrixNoScale.Forward;
+            Assert.True(Vector3.Dot(forward, way) > 0.99f, $"Fighter {seat} looks along {forward} and its target is along {way}.");
+        }
 
         public void Run(double seconds) => _world.Run(seconds, _rate);
 
