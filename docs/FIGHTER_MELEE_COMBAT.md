@@ -160,6 +160,24 @@ CERTAIN: 0x8004D9F4, 0x80050A14, 0x8005A600; measured.
 - **K.-O.** (0x8005A688): at 0 health, ki and contribution are cleared, and the fighter lies down (0x22) for 2.51 s, then
   disappears. The rest belongs to the team rules.
 
+## Smoke, dust, speed lines and images
+
+Read in the animation streams: the operation 9 starts an effect at each step of its record, and the operation 6 with the
+native 3 leaves an image (`SpawnFighterAfterimage` 0x80026784). A stream that ends without changing state starts again.
+
+| Effect | When | Record |
+|---|---|---|
+| launch smoke | the three landings of a fall: steps 0, 5 and 12 on the ground | 0x8010394C, 0x801039C0, 0x801039E4 |
+| attack smoke | each blow of 0x24 and 0x25, every 2 steps, attacker on the ground. The clockwise rush 0x23 has none | 0x80104934, 0x80104BC0 |
+| dust, flight | each step of the loops forward and back, on the ground, up to 45 degrees, when the state before was a flight | 0x801023E0, 0x801026BC |
+| dust, pursuit | steps 1 and 2 of each 4, on the ground | 0x80104FD8 |
+| dust, guard | the 2 steps of the push of a guarded blow, on the ground | 0x80102A80 |
+| speed lines | the launches of a called teammate, when it reaches its place | 0x80103148, 0x801035EC, 0x80104380 |
+| images | each step of a pursuit, and the 4 steps before the launch that answers another one | 0x80105080, 0x801031DC, 0x80103688, 0x80104444 |
+
+CERTAIN for the steps and the records. In the converted game, `FighterEffects` tells these moments, with the pulse of the
+aura at the start of each strike, launch and rush; the images are those of the ki attacks.
+
 ## Sounds
 
 CERTAIN for the cue, the moment and the voice bank of each fighter.

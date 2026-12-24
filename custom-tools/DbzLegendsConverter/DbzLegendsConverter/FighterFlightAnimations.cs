@@ -1,3 +1,4 @@
+using DbzLegendsGame.Battle.Contracts;
 using PsxTools;
 
 namespace DbzLegendsConverter;
@@ -23,21 +24,23 @@ public static class FighterFlightAnimations
     /// <param name="DelayRow">The row of the delay table that gives the time of each picture.</param>
     /// <param name="Loops">Otherwise the animation is played once.</param>
     /// <param name="HeldSteps">How long each picture stays, when it is not the time of the table.</param>
+    /// <param name="RaisesDust">A fighter on the ground raises dust at each step.</param>
     public readonly record struct Definition(
-        string Name, int Sequence, int FirstPicture, int PictureCount, int DelayRow, bool Loops = true, int HeldSteps = 0);
+        string Name, int Sequence, int FirstPicture, int PictureCount, int DelayRow, bool Loops = true, int HeldSteps = 0,
+        bool RaisesDust = false);
 
     public static readonly IReadOnlyList<Definition> Definitions = new[]
     {
         // State 2, one pass of two steps, then the loop, which the dash also uses.
         new Definition(ForwardStart, 3, 0, 1, 0, Loops: false, HeldSteps: 2),
-        new Definition(Forward, 5, 0, 2, 0),
+        new Definition(Forward, 5, 0, 2, 0, RaisesDust: true),
         // Beyond 45 degrees, the whole sequence. The stream of the game moves on in the step that chooses it, so the game
         // never shows its first picture. The two others are the same image.
         new Definition(ForwardSteep, 2, 0, 3, 0, Loops: false),
         // State 10. The start is only for a fighter that comes from a state over 0x11. The loop has
         // the rhythm written in the stream; in the air, the game keeps the faster one of the animation before.
         new Definition(BackStart, 4, 0, 1, 0, Loops: false, HeldSteps: 2),
-        new Definition(Back, 6, 0, 2, 3),
+        new Definition(Back, 6, 0, 2, 3, RaisesDust: true),
         // States 0x1D and 0x1E: the first picture for one step, then the two others.
         new Definition(ChargeStart, 16, 0, 1, 0, Loops: false, HeldSteps: 1),
         new Definition(Charge, 16, 1, 2, 0),
@@ -52,13 +55,16 @@ public static class FighterFlightAnimations
     ];
 
     // The operations the definitions come from: first and last step, payload size and operation, payload. Operation 2
-    // chooses a sequence and a delay row, 3 moves on, with a loop when the second byte is 1, 5 branches.
+    // chooses a sequence and a delay row, 3 moves on, with a loop when the second byte is 1, 5 branches, 9 starts an effect at
+    // each of its steps: the one of 0x801024D8 is the dust.
     private static readonly (uint Address, string Bytes)[] Operations =
     [
         (0x80102314, "010001000602" + "030003000000"),
         (0x80102364, "010001000602" + "030002000000"),
         (0x80102370, "010002000203" + "0300"),
         (0x801023B4, "010001000602" + "030005000000" + "010002000603" + "030101000000"),
+        (0x801023E0, "010002000A09" + "0000D824108001000000"),
+        (0x801026BC, "010002000A09" + "0000D824108001000000"),
         (0x8010264C, "010001000602" + "030004000000" + "010002000203" + "0300"),
         (0x80102690, "010001000602" + "030406030000" + "010001000603" + "030102000000"),
         (0x801028C4, "010001000602" + "030005000000"),
@@ -99,10 +105,16 @@ public static class FighterFlightAnimations
         }
 
         return Definitions
-            .Select(definition => new FighterAnimation(
-                definition.Name,
-                Enumerable.Range(0, FighterArchiveLoader.ViewCount).Select(view => ReadView(archive, file, definition, view)).ToArray(),
-                definition.Loops))
+            .Select(definition =>
+            {
+                IReadOnlyList<FighterPicture>[] views =
+                    [.. Enumerable.Range(0, FighterArchiveLoader.ViewCount).Select(view => ReadView(archive, file, definition, view))];
+                int dust = definition.RaisesDust ? views[0].Sum(picture => picture.Steps) : 0;
+                return new FighterAnimation(definition.Name, views, definition.Loops)
+                {
+                    Events = [.. Enumerable.Range(0, dust).Select(step => new FighterAnimationEvent(step, FighterAnimationEvents.Dust))],
+                };
+            })
             .ToArray();
     }
 

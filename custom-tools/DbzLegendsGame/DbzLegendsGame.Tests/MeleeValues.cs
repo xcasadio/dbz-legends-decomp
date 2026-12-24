@@ -45,6 +45,7 @@ internal static class MeleeValues
             RiseSpeed = Speed(2), SinkSpeed = Speed(2), PushSpeed = Speed(4),
         },
         Chase = new MeleeChase { Speed = Speed(100), Distance = 100, MinimumSeconds = Steps(1) },
+        Dust = new MeleeDust { SpacingSeconds = Steps(1), ChaseSeconds = Steps(2), ChaseCycleSeconds = Steps(4) },
         Reactions = new MeleeReactions
         {
             StaggerSeconds = Steps(15), StaggerPushSpeed = Speed(2), StaggerPushSeconds = Steps(8),

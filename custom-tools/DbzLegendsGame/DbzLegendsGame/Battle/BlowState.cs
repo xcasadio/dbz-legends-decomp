@@ -15,6 +15,9 @@ internal sealed class BlowState : CombatState
         Assist,
     }
 
+    // The fighter is at its place when it is this near.
+    private const float JoinTolerance = 1;
+
     private readonly FighterAction _attack;
     private readonly Start _start;
 
@@ -24,6 +27,7 @@ internal sealed class BlowState : CombatState
     private float _time;
     private float _end;
     private bool _isJoining;
+    private bool _hasJoined;
     private bool _hasTouched;
     private bool _hasLanded;
     private bool _gaveChaseUp;
@@ -43,7 +47,7 @@ internal sealed class BlowState : CombatState
     public override AttackProgress Progress => new(
         _time >= -Rounding ? AttackPhase.Strike
         : _start == Start.Free && _time < -_data.ApproachSeconds - Rounding ? AttackPhase.Windup
-        : AttackPhase.Approach, _isSecondStrike);
+        : AttackPhase.Approach, _isSecondStrike, IsCounter, _start == Start.Assist, _hasJoined);
 
     /// <summary>The time before the blow can land, or null when it cannot any more.</summary>
     public float? SecondsBeforeHit => _hasTouched || _time >= _data.HitEndSeconds ? null : Math.Max(_data.HitStartSeconds - _time, 0);
@@ -153,6 +157,7 @@ internal sealed class BlowState : CombatState
     private void Join(FighterCombat fighter, float before, float seconds)
     {
         Vector3 place = fighter.Opponent.Body.Position - fighter.Facing * _data.StrikeDistance + Vector3.Up * _data.StrikeHeight;
+        _hasJoined |= (place - fighter.Body.Position).Length() <= JoinTolerance;
         fighter.MoveTo(place, seconds);
         if (_start == Start.Free && before + seconds >= fighter.Settings.CatchDistance / fighter.Settings.HomingSpeed)
             _isJoining = false;

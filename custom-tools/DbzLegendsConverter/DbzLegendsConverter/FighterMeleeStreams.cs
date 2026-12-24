@@ -18,6 +18,7 @@ public static class FighterMeleeStreams
         MoveAlong = 4,
         BranchIf = 5,
         MoveBy = 7,
+        StartEffect = 9,
         PlaceAt = 10,
         BranchOnStep = 14,
         HitTest = 16,

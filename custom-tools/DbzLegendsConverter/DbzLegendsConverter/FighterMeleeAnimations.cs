@@ -18,7 +18,11 @@ public static class FighterMeleeAnimations
     /// <param name="Voice">The shout of the fighter, or null.</param>
     /// <param name="VoiceStep">When it comes, in steps from the start.</param>
     /// <param name="Cue">The common sound it starts with, or null.</param>
-    public sealed record Definition(string Name, IReadOnlyList<Picture> Pictures, bool Loops = false, int? Voice = null, int VoiceStep = 0, int? Cue = null);
+    public sealed record Definition(string Name, IReadOnlyList<Picture> Pictures, bool Loops = false, int? Voice = null, int VoiceStep = 0, int? Cue = null)
+    {
+        /// <summary>When smoke rises from the ground, in steps from the start.</summary>
+        public IReadOnlyList<int> SmokeSteps { get; init; } = [];
+    }
 
     public static readonly IReadOnlyList<Definition> Definitions =
     [
@@ -42,8 +46,8 @@ public static class FighterMeleeAnimations
         new(FighterMeleeAnimationNames.LaunchedDown, Of(21, (0, 4)), Voice: 5, VoiceStep: 1),
         new(FighterMeleeAnimationNames.LaunchedAway, Of(22, (0, 1), (1, 1), (2, 8)), Voice: 5, VoiceStep: 1),
         // State 0x19 on the ground: a picture on the way up, one on the way down and one at rest, for bounces of 5 and 7 steps.
-        // The sound comes at the first one only (0x80103944).
-        new(FighterMeleeAnimationNames.Bounce, Of(18, (0, 2), (1, 3), (0, 3), (1, 4), (2, 41)), Cue: BattleCues.Bounce),
+        // The sound comes at the first landing only (0x80103944), the smoke at the three (0x8010394C, 0x801039C0, 0x801039E4).
+        new(FighterMeleeAnimationNames.Bounce, Of(18, (0, 2), (1, 3), (0, 3), (1, 4), (2, 41)), Cue: BattleCues.Bounce) { SmokeSteps = [0, 5, 12] },
         // State 0x1F: it moves on from the step 3, at each step.
         new(FighterMeleeAnimationNames.GettingUp, Of(19, (0, 2), (1, 1), (2, 1), (3, 6))),
         // State 0x22.
@@ -74,6 +78,8 @@ public static class FighterMeleeAnimations
             yield return new FighterAnimationEvent(0, BattleCues.AnimationEvent(cue));
         if (definition.Voice is { } voice)
             yield return new FighterAnimationEvent(definition.VoiceStep, FighterAnimationEvents.Voice(voice));
+        foreach (int step in definition.SmokeSteps)
+            yield return new FighterAnimationEvent(step, FighterAnimationEvents.Smoke);
     }
 
     private static Picture[] Of(int sequence, params (int Number, int Steps)[] pictures)
