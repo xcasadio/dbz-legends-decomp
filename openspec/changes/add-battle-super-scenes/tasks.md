@@ -72,23 +72,35 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
   - Validation : `CH_01` et `CH_25` vont au bout avec 0, 1 et 2 coéquipiers, avec la même durée. Tests ciblés des scènes réussis.
 - [ ] ⏳ 2.3 Ajouter les 16 autres commandes, dans l'ordre `CH_03`, `CH_07`, `CH_06`, `CH_16`, `CH_23`, `CH_32_2`. Validation : les 50 scènes se terminent ; comparaison au relevé pour `CH_03`, `CH_07` et `CH_32_2` ; liste des séquences d'images pour A et des effets pour B, notée ici.
 - [ ] ⏳ 2.4 Simplifier les relevés en clés, et compter ce qui ne se réduit pas à une couleur ou à une échelle par élément. Validation : test des tolérances sur les 50 scènes ; tableau des clés, éléments et tailles ; conclusion écrite sur le manque 5.
+  - Reste à faire : le tableau des clés pour les 50 scènes. `SceneKeys` et `SceneElements` sont écrits, testés et servent à `CH_33`.
+  - Manque 5 (sommets animés dans un effet), décidé sous le mandat, à confirmer par l'auteur : pas cette nuit. Six scènes et sept éléments ne se réduisent pas à une couleur ou à une échelle : `CH_02` entrées 2 et 5 (couleurs), `CH_04` entrée 6 (couleurs), `CH_05` entrée 15 (couleurs), `CH_06` entrée 5 (forme), `CH_29` entrée 0 (forme et couleurs), `CH_49` entrée 5 (couleurs). `CH_12` et `CH_31` ne sont pas comptées : leur évaluation ne va pas encore au bout.
 - [x] ✅ 2.5 Écrire l'ADR « Super attack scenes are baked to timelines at conversion time », avec le skill `adr` et le premier numéro libre sur toutes les branches. Validation : index à jour.
   - Fait le 2026-12-23 : `docs/decisions/0015-super-attack-scenes-are-baked-to-timelines.md`, index à jour.
 
-## 3. Première scène complète : CH_01
+## 3. Première scène complète : CH_33
+
+`CH_33` remplace `CH_01` comme première scène, avec l'accord du coordinateur le 2026-12-24 : elle n'a pas d'élément à coins déformés. C'est celle du personnage 32.
 
 - [x] ✅ 3.1 Écrire `SuperSceneSelector` et `SuperSceneOutcome`. Validation : tests du tour de rôle, du personnage 36, des dégâts, du coup fatal, du ki et des places.
   - Fait le 2026-12-23. `DbzLegendsGame.Tests` : 119 réussis sur 119.
   - `BattleConfiguration.Create` refuse deux fois le même personnage : les scènes 52 et 53, qui demandent plusieurs personnages 36, ne peuvent donc pas être tirées aujourd'hui. La règle est gardée telle que la spec la décrit.
-- [ ] ⏳ 3.2 Écrire les modèles et les planches de `CH_01`, avec leurs modes de transparence. Validation : test de conversion ; modèles et textures ouverts dans l'éditeur.
-- [ ] ⚠️ 3.3 Écrire la cinématique, la caméra et les effets de `CH_01`. Validation : validateur du moteur sans message ; test des assets cités ; scène vue dans l'éditeur.
-  - Attend `add-cutscene-sprite-animations`, `add-cutscene-transform-tracks` et `add-effect-mesh-uv-tracks` dans le moteur. Aucun n'existe encore.
-- [ ] ⚠️ 3.4 Écrire `SuperScenePlayer` et le monde d'essai : fondus, figurants, passage par START, scène absente. Validation : tests du résultat appliqué une seule fois, scène vue, passée et absente ; durée et état final égaux à 30, 60 et 144 images par seconde ; temps d'image mesuré.
-  - Attend 3.3.
-- [ ] ⚠️ 3.5 Ajouter les sons, les répliques et la musique de `CH_01`. Validation : test des sons cités ; écoute ; plus aucun son après le passage.
-  - Attend la fusion de `add-battle-sound-conversion`.
-- [ ] ⚠️ 3.6 Faire la planche de comparaison de `CH_01` : huit images du jeu et de CasaEngine. Validation : planche hors de Git, écarts notés ici et corrigés ou justifiés.
-  - Attend 3.4.
+- [x] ✅ 3.2 Écrire les modèles et les planches de `CH_33`, avec leurs modes de transparence. Validation : test de conversion ; modèles et textures vus dans le jeu.
+  - Fait le 2026-12-24 : sept éléments (l'explosion, le rayon en deux modes, quatre flammes), lus dans la mémoire vidéo reconstituée par `SceneVideoMemory`. Pas ouverts dans l'éditeur.
+- [x] ✅ 3.3 Écrire la cinématique, la caméra et les effets de `CH_33`. Validation : validateur du moteur sans message ; test des places à chaque pas ; scène vue dans le jeu.
+  - Fait le 2026-12-24. Le centre de projection du jeu dépend de l'inclinaison et de la distance de la caméra (UpdateBattleScene @ 0x80034EAC) ; il est cuit dans l'inclinaison, à deux lignes près sur 240.
+  - Pendant les 8 pas du fondu d'ouverture, la caméra du jeu vient de plus de 5 000 unités. Elle serait hors de notre arène : elle attend à la place du pas 8. Ensuite elle glisse vers l'attaquant pendant une demi-seconde, comme dans le jeu.
+  - Une teinte supérieure à 1 est ramenée à 1 : le moteur n'éclaircit pas un sprite.
+- [x] ✅ 3.4 Écrire `SuperScenePlayer` : fondus, figurants, passage par START, scène absente. Validation : tests du résultat appliqué une seule fois ; scène vue, passée et absente.
+  - Fait le 2026-12-24, vérifié par la session dans le vrai combat, sans monde d'essai à part : `BattleGameplayMode` joue la scène.
+  - START est ignoré pendant la première demi-seconde (M2), puis passe la scène ; une scène absente du projet donne un fondu et le même résultat.
+  - Le fondu passe par la couche `AboveUI` du moteur : la couche `BelowUI` ne couvre l'image que pour une caméra 2D.
+  - Pas fait : la mesure à 30, 60 et 144 images par seconde dans le jeu, et le temps d'image.
+- [ ] 🧪 3.5 Ajouter les sons, les répliques et la musique de `CH_33`. Validation : test des sons cités ; écoute ; plus aucun son après le passage.
+  - Écrits et testés le 2026-12-24 ; reste l'écoute.
+- [ ] ⏳ 3.6 Faire la planche de comparaison de `CH_33` : huit images du jeu et de CasaEngine. Validation : planche hors de Git, écarts notés ici et corrigés ou justifiés.
+  - `CH_33` n'a pas été relevée dans l'émulateur : la planche demande un relevé.
+  - Écart connu : une ombre translucide est dessinée par-dessus les flammes placées devant elle. Le moteur dessine tous les sprites après les maillages translucides ; les trier ensemble est un manque du moteur, à demander comme un changement générique.
+  - Écart connu : la première image d'une animation de plusieurs pas dure un pas de plus (0,05 s) que dans le jeu.
 
 ## 4. Les 49 autres scènes
 
@@ -109,8 +121,9 @@ Chaque groupe suit la même validation : contrôle automatique de la décision 8
 
 ## 5. Dans le combat
 
-- [ ] ⚠️ 5.1 Relier `SuperScenePlayer` à la demande et à la fin de scène de E, et supprimer la pause d'une seconde qui le remplaçait. Validation : test d'un combat complet, avec et sans K.-O. de la cible, scène vue et passée, pour les deux équipes.
-  - Attend `add-battle-teams-and-hud`. Correspond à sa tâche 6.1 : une seule des deux est à faire.
+- [x] ✅ 5.1 Relier `SuperScenePlayer` à la demande et à la fin de scène de E, et supprimer la pause d'une seconde qui le remplaçait. Validation : test d'un combat complet, avec et sans K.-O. de la cible, scène vue et passée, pour les deux équipes.
+  - Fait le 2026-12-24. Correspond à la tâche 6.1 de `add-battle-teams-and-hud`. `BattleDirector` choisit la scène et applique le résultat ; `ISuperSceneStage` la montre. La pause d'une seconde ne sert plus qu'à un combat sans image, dans les tests.
+  - Vérifié par la session, IA contre IA, personnages 32 et 4 : jauge pleine, affichage qui sort, scène, 550 points de dégâts, affichage qui revient, combat ; puis une seconde scène qui met K.-O. et mène à l'écran de résultat. La jauge et la santé étaient réduites dans la copie d'essai. La scène a été vue et passée pour l'équipe 1 ; l'équipe 2 n'a joué qu'une scène absente.
 - [ ] ⏳ 5.2 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md`, `docs/structure-ch-bin-files.md` et la fiche 4.12 de l'étude. Validation : relecture.
 - [ ] ⚠️ 5.3 Conversion complète, puis essai de l'auteur : les 38 personnages, et le passage par START (M2). Validation : avis de l'auteur noté ici.
   - Attend tout ce qui précède.

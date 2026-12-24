@@ -35,7 +35,8 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
         byte[] vsExe = File.ReadAllBytes(inputs.VsExePath);
         FighterFlightAnimations.CheckStreams(inputs.VsExePath);
         FighterMeleeStreams.Check(PsxExecutable.Open(inputs.VsExePath), ConverterInputs.VsExe);
-        return constants.FighterFiles.Distinct().Select(name => Read(inputs, constants, vsExe, name)).ToArray();
+        IReadOnlySet<string> attackers = SuperSceneAnimations.Users(constants, SuperSceneConstants.Read(inputs.VsExePath));
+        return constants.FighterFiles.Distinct().Select(name => Read(inputs, constants, vsExe, name, attackers.Contains(name))).ToArray();
     }
 
     /// <summary>The shadow of the fighters: black at 50 %, on a transparent background.</summary>
@@ -62,7 +63,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
         return new PsxImageDecoder.RgbaImage(group.Width, group.Height, rgba);
     }
 
-    private static FighterSource Read(ConverterInputs inputs, VsExeConstants constants, byte[] vsExe, string name)
+    private static FighterSource Read(ConverterInputs inputs, VsExeConstants constants, byte[] vsExe, string name, bool playsScenes)
     {
         FighterArchive archive = FighterArchiveLoader.Read(File.ReadAllBytes(Path.Combine(inputs.InputDirectory, name)), vsExe, name);
         if (archive.FirstStreamAddress != VsExeConstants.IdleStreamAddress)
@@ -76,7 +77,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
                 ReadIdle(archive, name, IdleInAir, constants.IdleInAir),
                 .. FighterFlightAnimations.Read(archive, name),
                 .. FighterMeleeAnimations.Read(archive, name),
-                .. SuperSceneAnimations.Read(archive, name),
+                .. playsScenes ? FighterMeleeAnimations.Read(archive, name, SuperSceneAnimations.Definitions) : [],
             ]);
     }
 

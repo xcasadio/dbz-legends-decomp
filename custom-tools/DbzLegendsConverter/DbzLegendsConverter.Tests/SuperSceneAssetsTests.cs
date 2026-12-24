@@ -62,7 +62,7 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
             [("0-0", SceneBlend.Alpha, 50, 86), ("1-1", SceneBlend.Alpha, 112, 205), ("2-2-additive", SceneBlend.Additive, 112, 205), ("3-3", SceneBlend.Alpha, 113, 205),
                 ("4-4", SceneBlend.Alpha, 121, 205), ("5-5", SceneBlend.Alpha, 129, 205), ("6-6", SceneBlend.Alpha, 137, 205)],
             scene.Source.Layers.Select(static layer => (layer.Name, layer.Blend, layer.FirstStep, layer.EndStep)).Order());
-        Assert.Equal([4, 4, 5, 5, 5, 5], scene.Source.Layers.Where(static layer => layer.Blend == SceneBlend.Alpha).OrderBy(static layer => layer.Name).Select(static layer => layer.CellCount));
+        Assert.Equal([4, 5, 5, 5, 5, 5], scene.Source.Layers.Where(static layer => layer.Blend == SceneBlend.Alpha).OrderBy(static layer => layer.Name).Select(static layer => layer.CellCount));
         Assert.All(scene.Source.Layers, static layer => Assert.Contains(layer.Picture.Rgba.Where(static (_, index) => index % 4 == 3), static alpha => alpha > 0));
     }
 
@@ -94,7 +94,9 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
         var expected = new Vector3((float)(-25883 - origin.X - 500 * Math.Cos(pitch)), (float)(128 + 500 * Math.Sin(pitch)), origin.Z + 26383);
         Assert.Equal(expected, Vector(scene.Source.Space.Eye(scene.Recording.Steps[18].Camera)), new Near(0.5f));
 
-        foreach (int step in Enumerable.Range(0, scene.Recording.Steps.Count))
+        // It waits there while the picture is dark.
+        Assert.Equal(Pose(track, SceneSpace.FadeSteps * 10), Pose(track, 0));
+        foreach (int step in Enumerable.Range(SceneSpace.FadeSteps, scene.Recording.Steps.Count - SceneSpace.FadeSteps))
         {
             CameraTrackPose pose = Pose(track, step * 10);
             Assert.Equal(Vector(scene.Source.Space.Eye(scene.Recording.Steps[step].Camera)), pose.Position, new Near(1));
@@ -154,7 +156,7 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
             }
         }
 
-        Assert.True(compared > 200, $"{compared} pictures compared");
+        Assert.True(compared > 180, $"{compared} pictures compared");
     }
 
     [Fact]

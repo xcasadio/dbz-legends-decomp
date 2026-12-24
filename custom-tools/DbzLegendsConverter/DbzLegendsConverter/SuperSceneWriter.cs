@@ -104,9 +104,11 @@ public sealed class SuperSceneWriter
         ArgumentNullException.ThrowIfNull(constants);
         // The angles are reduced with the place: a turn of the tolerance counts as much as a move of the other one.
         const double angleWeight = SceneKeys.PlaceTolerance / SceneKeys.AngleTolerance;
-        IReadOnlyList<double[]> angles = SceneKeys.Unwrap(source.Recording.Steps.Select(step => SceneSpace.CenteredOrientation(step.Camera, constants).ToAngles()).ToArray());
-        double[][] poses = source.Recording.Steps.Select((step, index) =>
-            (double[])[.. source.Space.Eye(step.Camera).ToArray(), .. angles[index].Select(static angle => angle * angleWeight)]).ToArray();
+        // The camera may come from far away while the picture is still dark, from out of the arena: it waits where the fade ends.
+        SceneCamera[] cameras = [.. source.Recording.Steps.Select((_, index) => source.Recording.Steps[Math.Max(index, SceneSpace.FadeSteps)].Camera)];
+        IReadOnlyList<double[]> angles = SceneKeys.Unwrap(cameras.Select(camera => SceneSpace.CenteredOrientation(camera, constants).ToAngles()).ToArray());
+        double[][] poses = cameras.Select((camera, index) =>
+            (double[])[.. source.Space.Eye(camera).ToArray(), .. angles[index].Select(static angle => angle * angleWeight)]).ToArray();
 
         var keys = new JArray();
         float view = 2 * MathF.Atan(constants.DisplayHeight / 2f / constants.ProjectionDistance);

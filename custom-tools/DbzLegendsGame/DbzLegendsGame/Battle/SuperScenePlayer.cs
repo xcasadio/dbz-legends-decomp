@@ -5,6 +5,7 @@ using CasaEngine.Framework.Audio;
 using CasaEngine.Framework.Audio.Streaming;
 using CasaEngine.Framework.Cutscenes;
 using CasaEngine.Framework.Rendering.Depth;
+using CasaEngine.Framework.Rendering.ScreenEffects;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.Transform;
@@ -42,6 +43,8 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
     private readonly IReadOnlyList<SuperSceneFighter> _fighters;
     private readonly PerspectiveCameraComponent _camera;
     private readonly CutsceneDirector _director;
+    private readonly ScreenEffectService? _screen;
+    private readonly ScreenEffectLayer _screenLayer;
     private readonly Dictionary<int, Assets> _assets = [];
     private readonly Dictionary<string, AssetHandle<SoundAsset>> _sounds = [];
     private readonly List<Double> _doubles = [];
@@ -83,6 +86,14 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
         _voices = voices;
         _fighters = fighters;
         _camera = camera;
+        // Over everything: under the screens, the engine covers the view of a 2D camera only.
+        _screen = world.Game.ScreenEffectComponent?.Service;
+        if (_screen is not null)
+        {
+            _screenLayer = _screen.Layer;
+            _screen.Layer = ScreenEffectLayer.AboveUI;
+        }
+
         _director = world.RuntimeSystems.CreateCutsceneDirector();
         _director.EventRaised += OnEvent;
         _director.Ended += OnEnded;
@@ -175,6 +186,12 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
     {
         if (IsPlaying)
             Restore();
+        if (_screen is not null)
+        {
+            _screen.Clear();
+            _screen.Layer = _screenLayer;
+        }
+
         _director.EventRaised -= OnEvent;
         _director.Ended -= OnEnded;
         _world.RuntimeSystems.ReleaseCutsceneDirector(_director);
@@ -359,6 +376,6 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
     private void Fade(bool toBlack, float seconds)
     {
         byte from = toBlack ? (byte)0 : byte.MaxValue, to = toBlack ? byte.MaxValue : (byte)0;
-        _world.Game.ScreenEffectComponent?.Service.StartFade(0, 0, 0, from, 0, 0, 0, to, seconds, SpriteBlendMode.AlphaBlend);
+        _screen?.StartFade(0, 0, 0, from, 0, 0, 0, to, seconds, SpriteBlendMode.AlphaBlend);
     }
 }

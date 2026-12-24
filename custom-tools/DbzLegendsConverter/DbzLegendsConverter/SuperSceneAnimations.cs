@@ -1,5 +1,4 @@
 using DbzLegendsGame.Battle;
-using PsxTools;
 
 namespace DbzLegendsConverter;
 
@@ -27,12 +26,14 @@ public static class SuperSceneAnimations
         [0x1B] = SuperSceneAnimationNames.Release,
     };
 
-    /// <summary>The animations an archive has all the pictures of: a fighter that plays none of these scenes may have fewer.</summary>
-    public static IReadOnlyList<FighterAnimation> Read(FighterArchive archive, string file)
+    /// <summary>The archives of those who attack in a scene of the project: only they show these animations.</summary>
+    public static IReadOnlySet<string> Users(VsExeConstants constants, SuperSceneConstants scenes)
     {
-        ArgumentNullException.ThrowIfNull(archive);
-        return FighterMeleeAnimations.Read(archive, file, Definitions.Where(definition => definition.Pictures.All(picture =>
-            archive.Sequences.All(view => picture.Sequence < view.Count && picture.Number < view[picture.Sequence].Count))).ToArray());
+        ArgumentNullException.ThrowIfNull(constants);
+        ArgumentNullException.ThrowIfNull(scenes);
+        return Enumerable.Range(1, SuperSceneConstants.CharacterCount)
+            .Where(character => scenes.CharacterScenes[character - 1].Any(SuperSceneSource.Written.Contains))
+            .Select(character => constants.FighterFiles[character - 1]).ToHashSet();
     }
 
     /// <summary>The animation of a sequence of the archive, or null when no scene of the project shows it yet.</summary>
