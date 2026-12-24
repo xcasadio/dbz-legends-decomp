@@ -32,6 +32,7 @@ public sealed class FighterAiOrders(FighterAi ai) : IFighterOrderSource
             HeightGap = Math.Abs(opponent.Position.Y - self.Position.Y),
             Ki = self.Ki,
             HasAura = self.HasAura,
+            CanGoForward = view.Allowed.Contains(FighterAction.Forward),
             CanFollowUp = self.Status.IsLaunching ? view.Allowed.Contains(FighterAction.Chase) : AllowsLaunch(view.Allowed),
             ComboLength = self.Combo,
         };
