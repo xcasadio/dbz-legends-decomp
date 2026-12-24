@@ -385,12 +385,13 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 - Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192, at most by 2. A linear
   fog replaces it: the mean ground colour with an intensity of 8, from 0 to 8192 units, with a maximum opacity of 1/7.
   The material of the backdrop ignores the fog (`disable_fog`), because the game brightens the ground only.
-- Window: each arena world declares `"virtual_resolution": { "mode": "Window" }`, so it uses the whole window at its real
-  size. The vertical field of view keeps the framing of the game and a wider window shows more of the backdrop. The menus
+- Window: each arena world declares `"virtual_resolution": { "mode": "Window", "scale_ui": true }`, so it uses the whole
+  window at its real size, and its screens keep the 320x240 design resolution of the project (engine ADR-0429). The vertical field of view keeps the framing of the game and a wider window shows more of the backdrop. The menus
   keep the 320x240 display of the project.
 - Camera: 26.4 degree vertical field of view, picture shifted down by 0.4958 of its height (projection centre on line
   239), 1568 units from a point 352 units above the middle, 22.5 degrees down. `Arenas/arena-opening-camera.cutscene`,
-  shared by the 8 worlds, turns it around in 34.2 seconds, without end.
+  shared by the 8 worlds, turns it around in 34.2 seconds, without end. `Arenas/arena-battle-start.cutscene`, with
+  which the 8 worlds start, opens the display of the battle, then plays the same shot.
 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
 half a pixel. Known differences:
@@ -438,7 +439,7 @@ delay rows of the idle state.
 
 Two documents of values go with the other battle values: `ki-attack-settings.typeddata` (charge, rate of fire, flight,
 spread, movement of the aura) and `fighter-ki-attacks.typeddata` (one line for each of the 38 fighter numbers). They are in
-seconds, world units and degrees.
+seconds, world units and degrees. A third one, `ki-attack-assets.typeddata`, gives the ids of the assets below to the game.
 
 The pictures go to `Effects/`, in three families ([ADR-0014](decisions/0014-three-families-of-battle-effects.md)). They come
 from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
@@ -460,7 +461,14 @@ from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
 - The game chooses the pictures with small programs. The converter replays each one and checks it whole: it stops when one is
   not the expected one.
 
-To see an effect: open its `.vfx` in CasaEngine.Editor.
+- Fighters are drawn nearer to the camera than they are, so that the ground does not hide their feet. The effects are too, by a
+  little more. This makes the short effects look slightly larger than in the game.
+
+To see one effect, open its `.vfx` in CasaEngine.Editor. To see everything at once, start `ki-attacks.json` with the launcher:
+the ten auras in turn, in two forms, every short effect in turn, and 180 ki blasts, whose time goes to the log.
+
+In the trials of the flight below, the button of the ranged attack (X or Square; A, or Q on AZERTY) held then released sends
+ki blasts. The opponent does not react: the rules of the blows belong to the fight.
 
 ## Flight
 
@@ -495,7 +503,7 @@ There is no button to go up or down: a fighter goes up with a dash, or by flying
 - Camera: `TargetGroupCameraComponent` keeps both fighters whole in the picture. Its values were calculated:
   the distance differs from the game by 20 % on average. It stops at 2850 units, before a row of clouds that would whiten the
   picture when a blow sends a fighter up.
-- The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
+- The aura gives 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
 ## Melee
 
@@ -553,13 +561,15 @@ level but more treble than the game: the console dulls a sound of 11025 Hz by 3 
 
 ## Battle teams and display
 
-No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.EXE`, checked instruction by instruction),
-`BattleRulesDataWriter.cs`, `BattleHudSource.cs`, `SpriteSheet.cs`.
+Code: `BattleRulesConstants.cs` (values of `VS.EXE`, checked instruction by instruction), `BattleRulesDataWriter.cs`,
+`BattleHudSource.cs`, `SpriteSheet.cs`, `BattleHudUiWriter.cs` (the screen), `HudTrialWriter.cs` (its trial world).
 
 | Asset | Content | Source |
 |---|---|---|
 | `Images/battle-portraits` | `face-01-normal`, `face-01-hurt`, `face-01-attacking`, up to `face-38`: 114 sprites of 48x48 | `FACE.B` |
-| `Images/battle-hud` | 28 sprites `hud-*`: panel and "CONNECT" of each team, two bars, seven letters, ten digits, "PAUSE", the two halves of the frame of the gauge, its two colours | `OV_CHR_A.B`; the colours of the gauge are in `VS.EXE` |
+| `Images/battle-hud-pictures` | 32 sprites `hud-*`: panel and "CONNECT" of each team, two bars, seven letters, ten digits, "PAUSE", the two halves of the frame of the gauge, the same brightened for each team, its two colours | `OV_CHR_A.B`; the colours of the gauge are in `VS.EXE` |
+| `Screens/battle_hud.uiscreen` | the screen `battle-hud`: panels, POWER BALANCE, banner of the longest chain | places and moves of `VS.EXE` |
+| `battle-hud-trial.json` | the project opened in `battle-hud-trial.world`, where the display is tried | a choice of the project |
 | `Battle/battle-rules.typeddata` | places, health, POWER BALANCE, K.-O., music levels | `VS.EXE` |
 | `Battle/battle-hud-settings.typeddata` | speeds of the bars and of the gauge, durations of the faces and of the banner | `VS.EXE` |
 | `Battle/default-battle.typeddata` | characters 1, 2, 3 for player 1 against 4, 5, 6 for the AI, arena 4 | a choice of the project |
@@ -567,6 +577,39 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 - The number in the name of a portrait is the number of the character, from 1 (0x8005CBE0).
 - A picture that both teams use is written once per team, with its own palette: team 1 is blue, team 2 is red.
 - `hud-gauge-team1` and `hud-gauge-team2` hold one period of 128 pixels: the screen repeats them to scroll.
+- "CONNECT" and the frame of a full gauge have the brightness the game multiplies them by (0x800594B4, 0x8005C6E4): the UI
+  can darken a picture but not brighten it.
+
+### The screen of the battle
+
+`battle-hud` is written for 320x240 and fills the view at a whole factor. The layers of the teams are at the left and right
+edges, the gauge at the bottom in the middle, so a wide window moves the panels apart without stretching them. The class
+`BattleHudScreen` shows a `BattleHudViewModel` and moves the elements with render transforms only: nothing is laid out again.
+
+- A gameplay mode opens it once it has its model, and implements `IBattleHudSource`:
+
+```csharp
+public sealed class MyBattleMode : GameplayMode, IBattleHudSource
+{
+    public BattleHudViewModel Hud { get; private set; }   // made in Start(), updated and given the events by the mode
+}
+```
+
+- The screen is not modal and nothing in it takes the focus: a modal screen would take the keyboard from the fighters.
+- The places and the durations are in `BattleHudLayout`, with their address in `VS.EXE`.
+- The game shows no name of a fighter during a battle, only the heads. The words POWER BALANCE are part of the frame.
+- Every panel shows the head of its target, also the small ones, and keeps its ki while it shows a chain (0x8005C048).
+- Two details of the game are left out: the panel is not in perspective while it turns over, and a head does not flash for
+  a step when its face changes.
+
+To try it without a battle (a script of 18 seconds: chain, change of fighters, full gauge, super attack, K.-O.):
+
+```text
+dotnet custom-tools/CasaEngineMonogame/CasaEngine.Launcher/bin/Debug/net9.0-windows/CasaEngine.Launcher.dll <output>/battle-hud-trial.json
+```
+
+### Values
+
 - The volumes of the music are relative to its files, which already have the volume of the fight.
 - Two values are choices of the project: the 0.05 second of a double K.-O., and the default battle.
 - The game asks for the world of an arena with `BattleArenas.WorldPath(number)`: the catalogue compares the text of the
@@ -576,10 +619,7 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
-- A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1. The aura itself is drawn by
-  `add-fighter-ki-attacks`.
-- `hand-glow` is not additive yet: the engine can now blend animated sprites, the converter does not ask for it.
-- Short effects are filtered, so they look softer than the sprites: the converter does not set the texture filter of their emitters yet.
+- A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of

@@ -11,6 +11,7 @@ using CasaEngine.Tests.UI;
 using DbzLegendsConverter;
 using DbzLegendsGame.Battle;
 using DbzLegendsGame.Battle.Contracts;
+using DbzLegendsGame.Battle.Hud;
 using DbzLegendsGame.Menus;
 using MGUI.Core.UI;
 using MGUI.Shared.Assets;
@@ -53,12 +54,13 @@ internal sealed class ScreenHost : IDisposable
 
     /// <param name="project">The folder of the generated project.</param>
     /// <param name="settingsFolder">Where the file of the player is.</param>
-    public ScreenHost(string project, string settingsFolder)
+    /// <param name="viewWidth">The width of the view, whose height is 240.</param>
+    public ScreenHost(string project, string settingsFolder, int viewWidth = 320)
     {
         _project = project;
         _heldPads = new HeldPads(this);
         SettingsFile = Path.Combine(settingsFolder, "settings.json");
-        (Desktop, _runtime) = HeadlessUiTestHarness.NewDesktop(320, 240);
+        (Desktop, _runtime) = HeadlessUiTestHarness.NewDesktop(viewWidth, 240);
         _runFrame = typeof(UIRoot).GetMethod("RunFrame", BindingFlags.Static | BindingFlags.NonPublic)!
             .CreateDelegate<Action<MGDesktop, UINavigationInput, ScreenStack, GameTime>>();
 
@@ -76,6 +78,9 @@ internal sealed class ScreenHost : IDisposable
 
     /// <summary>What the screens of the VS mode share, as in a running game.</summary>
     public GameSession Session { get; }
+
+    /// <summary>What the display of a battle shows. To set before it opens.</summary>
+    public BattleHudViewModel? Hud { get; set; }
 
     /// <summary>The worlds the session asked for.</summary>
     public List<string> Worlds { get; } = new();
@@ -172,12 +177,18 @@ internal sealed class ScreenHost : IDisposable
     private DataDrivenScreen CreateClass(UIScreenAsset asset, string file, IReadOnlyDictionary<string, string>? parameters)
     {
         Type type = typeof(VsMenuScreen).Assembly.GetType(asset.ScreenClassName, throwOnError: true)!;
-        var screen = (VsMenuScreen)Activator.CreateInstance(type)!;
+        var screen = (DataDrivenScreen)Activator.CreateInstance(type)!;
         Set(typeof(XamlUIScreenBase), "_asset", asset);
         Set(typeof(XamlUIScreenBase), "_assetFilePath", file);
         Set(typeof(DataDrivenScreen), "_context", Context());
         Set(typeof(DataDrivenScreen), "_givenParameters", parameters);
-        screen.Menu = new VsMenuGame
+        if (screen is BattleHudScreen battle)
+            battle.Model = Hud ?? throw new InvalidOperationException("The display of a battle needs its model.");
+        if (screen is VsMenuScreen menu)
+            menu.Menu = NewMenu();
+        return screen;
+
+        VsMenuGame NewMenu() => new()
         {
             Session = Session,
             ReadRoster = () => Data<FighterRoster>(FighterRosterWriter.RelativePath),
@@ -187,7 +198,6 @@ internal sealed class ScreenHost : IDisposable
             IsSecondGamePadConnected = () => GamePads.Contains(2),
             FadeOutMusic = seconds => MusicFades.Add((Time.TotalSeconds, seconds)),
         };
-        return screen;
 
         void Set(Type owner, string field, object? value) => owner.GetField(field, AnyInstance)!.SetValue(screen, value);
     }

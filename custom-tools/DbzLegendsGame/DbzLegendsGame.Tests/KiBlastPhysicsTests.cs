@@ -36,10 +36,10 @@ public sealed class KiBlastPhysicsTests : IDisposable
         _bodies.Add(_physics.AddGhostObject(new Capsule { Radius = BodyRadius, Length = 50 }, Vector3.One, ref place, body, profile));
     }
 
-    private void AddGround()
+    private void AddWall(float x)
     {
-        Matrix place = Matrix.CreateTranslation(0, -5, 0);
-        _bodies.Add(_physics.AddStaticObject(new Box { Size = new Vector3(4000, 10, 4000) }, Vector3.One, ref place, new object(),
+        Matrix place = Matrix.CreateTranslation(x, 0, 0);
+        _bodies.Add(_physics.AddStaticObject(new Box { Size = new Vector3(10, 4000, 4000) }, Vector3.One, ref place, new object(),
             new PhysicsDefinition { PhysicsType = PhysicsType.Static }, CollisionProfileIds.WorldStatic));
     }
 
@@ -60,7 +60,6 @@ public sealed class KiBlastPhysicsTests : IDisposable
     [InlineData(144)]
     public void A_blast_touches_the_opponent_behind_a_teammate(int rate)
     {
-        AddGround();
         AddFighter(0, Vector3.Zero);
         AddFighter(1, new Vector3(100, 0, 0));
         AddFighter(3, new Vector3(400, 0, 0));
@@ -77,13 +76,32 @@ public sealed class KiBlastPhysicsTests : IDisposable
     [InlineData(144)]
     public void The_ground_stops_a_blast(int rate)
     {
-        AddGround();
+        // The arenas have no volume: the ground is the height 0.
         AddFighter(0, Vector3.Zero);
         KiBlastProjectile blast = Fly(rate, new Vector3(30, 45, 0), new Vector3(1, -1, 0));
 
         Assert.Equal(KiBlastEnd.Stage, blast.End);
-        Assert.Equal(1, blast.Position.Y, 0.2);
+        Assert.Equal(0, blast.Position.Y, 0.01);
         Assert.Empty(_hits.Hits);
+    }
+
+    [Fact]
+    public void A_fighter_above_the_ground_is_touched_first()
+    {
+        AddFighter(3, new Vector3(60, 0, 0));
+        Fly(10, new Vector3(30, 45, 0), new Vector3(1, -1, 0));
+
+        Assert.Equal(3, Assert.Single(_hits.Hits).Target);
+    }
+
+    [Fact]
+    public void The_walls_of_an_arena_do_not_stop_a_blast()
+    {
+        AddWall(100);
+        AddFighter(3, new Vector3(200, 0, 0));
+        Fly(60, new Vector3(30, 45, 0), Vector3.UnitX);
+
+        Assert.Equal(3, Assert.Single(_hits.Hits).Target);
     }
 
     [Fact]

@@ -40,6 +40,17 @@ internal static class KiAttackValues
             UprightFadeScale = PerStep(-400, -400, One),
             UprightFadeHeightScale = PerStep(-200, -200, One),
         },
+        Effects = new BattleEffectSettings
+        {
+            UnitsPerPixel = 1.125f,
+            HitPlace = new EffectPlace(5, 25, 35),
+            ChargeSparkPlace = new EffectPlace(20, 0, 70),
+            ChargeSparkSeconds = (float)(2 * Step),
+            DepthOffset = 100,
+            MaximumAfterimages = 5,
+            AfterimageSpacingSeconds = (float)Step,
+            AfterimageSeconds = (float)(5 * Step),
+        },
     };
 
     public static readonly FighterKiAttackStats First = Fighter(1, 20, 200, 1), Third = Fighter(3, 30, 150, 1);
@@ -76,7 +87,6 @@ internal static class KiAttackValues
 /// <summary>Keeps what a volley launches, with the time of the battle.</summary>
 internal sealed class RecordingLauncher : IKiBlastLauncher
 {
-    public List<(float Charge, int Shots)> Releases { get; } = [];
     public List<KiBlastShot> Shots { get; } = [];
 
     /// <summary>The departures, in seconds after the release.</summary>
@@ -84,8 +94,6 @@ internal sealed class RecordingLauncher : IKiBlastLauncher
 
     /// <summary>The time since the release, at the end of the current update.</summary>
     public double Now { get; set; }
-
-    public void Release(float charge, int shots) => Releases.Add((charge, shots));
 
     public void Launch(in KiBlastShot shot)
     {

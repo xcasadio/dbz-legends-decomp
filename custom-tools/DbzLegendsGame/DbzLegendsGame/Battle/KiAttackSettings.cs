@@ -28,7 +28,39 @@ public sealed record KiAttackSettings
     public required float HighAimDegrees { get; init; }
 
     public required AuraSettings Aura { get; init; }
+
+    public required BattleEffectSettings Effects { get; init; }
 }
+
+/// <summary>The size and the places of the effects of a battle.</summary>
+public sealed record BattleEffectSettings
+{
+    /// <summary>The scale of the sprites; the visual effects have it already.</summary>
+    public required float UnitsPerPixel { get; init; }
+
+    /// <summary>Where the spark of a light blow is.</summary>
+    public required EffectPlace HitPlace { get; init; }
+
+    public required EffectPlace ChargeSparkPlace { get; init; }
+
+    /// <summary>The time between two sparks of a charge.</summary>
+    public required float ChargeSparkSeconds { get; init; }
+
+    /// <summary>How much nearer to the camera an effect is drawn, so that the fighter it touches does not hide it. The visual
+    /// effects have it already.</summary>
+    public required float DepthOffset { get; init; }
+
+    /// <summary>The still images one fighter can leave at the same time.</summary>
+    public required int MaximumAfterimages { get; init; }
+
+    /// <summary>The time between two still images of a fighter, and the time each one takes to fade.</summary>
+    public required float AfterimageSpacingSeconds { get; init; }
+    public required float AfterimageSeconds { get; init; }
+}
+
+/// <summary>A place at random around a fighter, from its ground point.</summary>
+/// <param name="Horizontal">The largest distance along each of the two horizontal axes.</param>
+public readonly record struct EffectPlace(float Horizontal, float MinimumHeight, float MaximumHeight);
 
 /// <summary>How far from the opponent the blasts of a charge aim, at random.</summary>
 /// <param name="FromSeconds">The charge it starts at.</param>

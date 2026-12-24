@@ -25,6 +25,7 @@ public sealed class FlightTrialMode(BattleStageSettings stage) : GameplayMode
     private Actor _player = null!;
     private Actor _opponent = null!;
     private BattleSteps? _steps;
+    private FlightTrialKi? _ki;
     private BattleEntrance _entrance = null!;
     private PlayerInput _input = null!;
     private PlayerOrderSource _orders = null!;
@@ -50,11 +51,19 @@ public sealed class FlightTrialMode(BattleStageSettings stage) : GameplayMode
         _player = Create(0, player, opponent, settings, table);
         _opponent = Create(3, opponent, player, settings, table);
 
-        _steps = new BattleSteps(world, seconds => FlyingFighter.UpdateDuel(_player.Fighter, _opponent.Fighter, seconds), () =>
+        _steps = new BattleSteps(world, seconds =>
+        {
+            _ki?.UpdateBlasts(seconds);
+            FlyingFighter.UpdateDuel(_player.Fighter, _opponent.Fighter, seconds);
+            _ki?.UpdateViews(seconds);
+        }, () =>
         {
             _player.Show();
             _opponent.Show();
+            _ki?.Show();
         });
+        _ki = new FlightTrialKi(world, _player.Fighter, _opponent.Fighter,
+            fighter => table.Of(FighterAnimator.CodeOf(SpriteOf(fighter.Body.Root.Owner))).Number, fighter => SpriteOf(fighter.Body.Root.Owner), _steps.Smooth);
         foreach (Entity entity in new[] { player, opponent, Find(PlayerName + ShadowSuffix), Find(OpponentName + ShadowSuffix) })
             _steps.Smooth(entity);
 
@@ -73,7 +82,7 @@ public sealed class FlightTrialMode(BattleStageSettings stage) : GameplayMode
         if (!_isPlaying && _entrance.IsOver)
         {
             _isPlaying = true;
-            _player.Fighter.Orders = _orders;
+            _player.Fighter.Orders = _ki!.WithShots(_player.Fighter, _orders);
         }
 
         if (_isPlaying)
@@ -84,15 +93,20 @@ public sealed class FlightTrialMode(BattleStageSettings stage) : GameplayMode
     {
         _steps?.Dispose();
         _steps = null;
+        _ki?.Dispose();
+        _ki = null;
     }
 
     private Entity Find(string name)
         => Context.World.Entities.FirstOrDefault(entity => entity.Name == name)
            ?? throw new InvalidOperationException($"The world '{Context.World.Name}' has no entity '{name}'.");
 
+    private static AnimatedSpriteComponent SpriteOf(Entity entity)
+        => entity.RootComponent.Children.OfType<AnimatedSpriteComponent>().Single();
+
     private Actor Create(int seat, Entity entity, Entity opponent, BattleFlightSettings settings, FighterFlightTable table)
     {
-        AnimatedSpriteComponent sprite = entity.RootComponent.Children.OfType<AnimatedSpriteComponent>().Single();
+        AnimatedSpriteComponent sprite = SpriteOf(entity);
         var flight = new FighterFlight(settings, table.Of(FighterAnimator.CodeOf(sprite)),
             opponent.RootComponent.Position - entity.RootComponent.Position);
         return new Actor(new FlyingFighter(seat, flight, new FighterBody(entity), stage.StartHealth),

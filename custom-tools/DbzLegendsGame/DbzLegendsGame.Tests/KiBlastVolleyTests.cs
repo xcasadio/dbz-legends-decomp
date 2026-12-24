@@ -34,7 +34,7 @@ public sealed class KiBlastVolleyTests
         (KiBlastVolley volley, RecordingLauncher launcher, _) = Fire(rate, 5);
 
         Assert.True(volley.IsFinished);
-        Assert.Equal((1f, 20), Assert.Single(launcher.Releases));
+        Assert.Equal((1f, 20), (volley.Charge, volley.Shots));
         Assert.Equal(20, launcher.Shots.Count);
     }
 
