@@ -84,7 +84,7 @@ public static class BattleResultUiWriter
         button.SetProperty("CommandName", command);
         // The picture behind is bright.
         foreach (string color in new[] { "Background", "SelectedBackground" })
-            button.SetProperty(color, "#000000C0");
+            button.SetProperty(color, "Black * 0.75");
         var texts = new UIScreenNode("OverlayPanel");
         button.AddChild(texts);
         texts.AddChild(Text("Gray"));
