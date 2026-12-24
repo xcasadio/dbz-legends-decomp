@@ -18,6 +18,7 @@ Conversions : 1 pas = 1 / 19,942 s. Un angle de 0x1000 vaut 360°. Une unité du
 | Durée de vie | 40 pas = 2,006 s, soit 1280 unités | flux 3 | CERTAIN |
 | Dispersion | aucune sous 10 pas de charge ; ±10 sous 20 pas ; puis ±20 en x et z, ±10 en y | flux 0x21, 0x80104D68 à 0x80104E68 | CERTAIN |
 | Visée | des pieds du tireur à ceux de la cible, plus la dispersion | flux 0x21, 0x80104E38 à 0x80104E73 : opérations 0x0C, 0 et 1 (`AimAtTarget` 0x80054C10) | CERTAIN |
+| Passage à travers une cible de l'autre côté de z = 0 ou x = 0 | défaut du repliement sur 16 bits, non repris | 0x800438C0 ; mesuré (tâche 5.5) | CERTAIN en z, lu seulement en x |
 | Départ | décalage de la main, trois bandes de hauteur de visée, ajouté au point de la pose | 0x80042F74, table 0x80082C8A | CERTAIN |
 | Contact | combattants, puis sol et décor | `UpdateAttackEventTask` 0x800429A8 | CERTAIN |
 | Cible touchable, déviée ou traversée | drapeaux de la cible | `FUN_8004ee48` 0x8004EE48 | CERTAIN |
