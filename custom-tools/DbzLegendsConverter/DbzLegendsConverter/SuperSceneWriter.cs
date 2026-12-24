@@ -110,7 +110,9 @@ public sealed class SuperSceneWriter
 
         var keys = new JArray();
         float view = 2 * MathF.Atan(constants.DisplayHeight / 2f / constants.ProjectionDistance);
-        foreach ((double step, double[] pose, _) in Dated(SceneKeys.Reduce(poses, SceneKeys.PlaceTolerance), 1.0 / PicturesPerStep))
+        (double Step, double[] Value, bool Holds)[] dated = [.. Dated(SceneKeys.Reduce(poses, SceneKeys.PlaceTolerance), 1.0 / PicturesPerStep)];
+        // The camera of the fight takes the picture back once the track is over: it lasts until the picture is black.
+        foreach ((double step, double[] pose, _) in dated.Append((poses.Length + 2 * SceneSpace.FadeSteps, dated[^1].Value, true)))
         {
             Quaternion turn = Turn(pose[3..].Select(static angle => angle / angleWeight).ToArray());
             keys.Add(new JObject

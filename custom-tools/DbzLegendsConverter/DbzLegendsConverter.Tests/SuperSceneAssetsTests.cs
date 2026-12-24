@@ -54,7 +54,7 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
 {
     private static Vector3 Vector(ScenePlace place) => new((float)place.X, (float)place.Y, (float)place.Z);
 
-    // The mesh of the ray, then one per puff of smoke; the first one is in front of the attacker.
+    // The blast around the attacker, the ray, then one mesh per flame.
     [Fact]
     public void Each_element_is_one_mesh()
     {
@@ -62,7 +62,7 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
             [("0-0", SceneBlend.Alpha, 50, 86), ("1-1", SceneBlend.Alpha, 112, 205), ("2-2-additive", SceneBlend.Additive, 112, 205), ("3-3", SceneBlend.Alpha, 113, 205),
                 ("4-4", SceneBlend.Alpha, 121, 205), ("5-5", SceneBlend.Alpha, 129, 205), ("6-6", SceneBlend.Alpha, 137, 205)],
             scene.Source.Layers.Select(static layer => (layer.Name, layer.Blend, layer.FirstStep, layer.EndStep)).Order());
-        Assert.All(scene.Source.Layers.Where(static layer => layer.Blend == SceneBlend.Alpha), static layer => Assert.Equal(4, layer.CellCount));
+        Assert.Equal([4, 4, 5, 5, 5, 5], scene.Source.Layers.Where(static layer => layer.Blend == SceneBlend.Alpha).OrderBy(static layer => layer.Name).Select(static layer => layer.CellCount));
         Assert.All(scene.Source.Layers, static layer => Assert.Contains(layer.Picture.Rgba.Where(static (_, index) => index % 4 == 3), static alpha => alpha > 0));
     }
 
@@ -147,7 +147,9 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
                     continue;
                 int[] pictures = definition.Pictures.SelectMany(static picture => Enumerable.Repeat(picture.Number, picture.Steps)).ToArray();
                 int index = definition.Loops ? (step - start) % pictures.Length : Math.Min(step - start, pictures.Length - 1);
-                Assert.True(pictures[index] == state.Picture, $"role {role}, step {step}: {definition.Name} shows {pictures[index]}, the game {state.Picture}");
+                // The first picture of a sequence is one step shorter in a scene than in the fight.
+                int next = Math.Min(index + 1, pictures.Length - 1);
+                Assert.True(pictures[index] == state.Picture || (step - start < pictures.Length && pictures[next] == state.Picture), $"role {role}, step {step}: {definition.Name} shows {pictures[index]}, the game {state.Picture}");
                 compared++;
             }
         }

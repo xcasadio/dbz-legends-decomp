@@ -1,4 +1,5 @@
 using DbzLegendsGame.Battle;
+using PsxTools;
 
 namespace DbzLegendsConverter;
 
@@ -25,6 +26,14 @@ public static class SuperSceneAnimations
         [0x1A] = SuperSceneAnimationNames.Gather,
         [0x1B] = SuperSceneAnimationNames.Release,
     };
+
+    /// <summary>The animations an archive has all the pictures of: a fighter that plays none of these scenes may have fewer.</summary>
+    public static IReadOnlyList<FighterAnimation> Read(FighterArchive archive, string file)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        return FighterMeleeAnimations.Read(archive, file, Definitions.Where(definition => definition.Pictures.All(picture =>
+            archive.Sequences.All(view => picture.Sequence < view.Count && picture.Number < view[picture.Sequence].Count))).ToArray());
+    }
 
     /// <summary>The animation of a sequence of the archive, or null when no scene of the project shows it yet.</summary>
     public static string? NameOf(int sequence) => BySequence.GetValueOrDefault(sequence);
