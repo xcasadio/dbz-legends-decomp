@@ -60,6 +60,20 @@ public sealed class SceneEvaluatorTests
         Assert.Equal(steps, evaluator.StepCount);
     }
 
+    // The records give 275 steps for the first scene. The second one never ends when its lines are over before they start.
+    [Theory]
+    [InlineData(1, 1, 275)]
+    [InlineData(31, 35, 308)]
+    public void A_scene_waits_for_the_end_of_its_voice_lines(int scene, int attacker, int steps)
+    {
+        ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.VsExe))!);
+        BattleSoundConstants sounds = BattleSoundConstants.Read(inputs.VsExePath);
+        SceneEvaluator evaluator = Evaluator(scene, attacker);
+        evaluator.VoiceSteps = voice => (int)Math.Ceiling(BattleSoundSource.VoiceClipSeconds(inputs, sounds, voice) * 20);
+
+        Assert.Equal(steps, evaluator.Run().Steps.Count);
+    }
+
     /// <summary>The angles, the target and the distance of the camera on screen, then the places and the angles of the attacker and of the target.</summary>
     private static int[] State(SceneEvaluator evaluator)
     {

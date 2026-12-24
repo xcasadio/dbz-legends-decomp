@@ -377,8 +377,8 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   256x128 for the two backdrop views side by side. The console never draws the last row and column of each quad, but they
   continue the drawing in the 8 arenas, so they are kept.
 - `ground`: a square at height 0, whose picture repeats from the middle. Its half side is 4770.6, twice
-  the distance of the backdrop: the ground does not follow the camera, and the scenes of the super attacks need up to 4539
-  to show no sky under the mountains. A pixel keeps its size in the game, 31 for 256 units, so the picture covers 528.5
+  the distance of the backdrop, so that no sky shows under the mountains. `ArenaScript` keeps it around the target of the
+  camera, by whole pictures: the cameras of the super attack scenes go up to 6238 units from the middle. A pixel keeps its size in the game, 31 for 256 units, so the picture covers 528.5
   units.
 - `backdrop`: a flat vertical panel of 7168 units, from y = -28 to 868, with 8 pairs of views in a turn. `ArenaScript` keeps it
   2385 units behind the target of the camera, turned to it, and scrolls its picture
@@ -386,7 +386,7 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   layer, the ground first.
 - `cloud-1` to `cloud-80`: additive sprites that face the camera, at the places of the table at 0x80082750, from 600 to 1400
   units high, 5 units a pixel. They are always visible: the game hides them during the opening and when both fighters are high.
-- Script: each arena world has `ArenaScript`, of the game DLL. It needs the entities `camera` and `backdrop`.
+- Script: each arena world has `ArenaScript`, of the game DLL. It needs the entities `camera`, `ground` and `backdrop`.
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
 - Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192, at most by 2. A linear
   fog replaces it: the mean ground colour with an intensity of 8, from 0 to 8192 units, with a maximum opacity of 1/7.
@@ -627,6 +627,23 @@ dotnet custom-tools/CasaEngineMonogame/CasaEngine.Launcher/bin/Debug/net9.0-wind
 - Two values are choices of the project: the 0.05 second of a double K.-O., and the default battle.
 - The game asks for the world of an arena with `BattleArenas.WorldPath(number)`: the catalogue compares the text of the
   paths, which have a `\` on Windows.
+
+## Super attack scenes
+
+`SuperScenes` holds the 48 scenes that a character can start ([ADR-0015](decisions/0015-super-attack-scenes-are-baked-to-timelines.md)):
+for each one a cutscene, a camera track, the tracks of the two fighters, an effect, and its models and pictures.
+`Battle/super-scenes.typeddata` says which scenes each character plays in turn, their damage and the places at the end.
+
+- `SceneEvaluator` runs the programs of the `CH_nn.BIN` file at conversion time, 20 steps a second, and records what is shown.
+  `SceneLayers` makes elements of the records, `SuperSceneWriter` writes them as tracks in seconds.
+- An element whose corners or colours change one by one becomes one model per pose. An element placed on the screen is put in
+  front of the camera, at the distance of the projection.
+- A spoken line is busy from its loading to the end of its sound, as in the game (0x8005DA78), and the scenes that wait for it
+  wait as long as the converted sound. The time of the disc is not kept.
+- The character 36 always plays the scene 51: the group rule also applies to one fighter alone. The scenes 52 and 53 need
+  several of them in one team, which a battle refuses.
+- Limits: the fighters are drawn after the translucent models; a tint above 1 is cut to 1; the first picture of an animation
+  lasts one step more; the random draws are the same each time.
 
 ## Limits
 

@@ -70,10 +70,11 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
   - Différences attendues et laissées : l'image de l'animation d'attente au tout début (la capture commence au milieu d'un cycle), et les images dont le fichier n'a pas de coordonnées (`CH_03`, entrée 21).
   - Huit images de `CH_06`, `CH_16`, `CH_23` et `CH_25` ont été relevées au milieu d'un pas, et seize pas de `CH_03`, `CH_07`, `CH_16` et `CH_32_2` deux fois : la comparaison les saute. Les attentes de voix prennent les réponses relevées dans le jeu.
   - Validation : `CH_01` et `CH_25` vont au bout avec 0, 1 et 2 coéquipiers, avec la même durée. Tests ciblés des scènes réussis.
-- [ ] ⏳ 2.3 Ajouter les 16 autres commandes, dans l'ordre `CH_03`, `CH_07`, `CH_06`, `CH_16`, `CH_23`, `CH_32_2`. Validation : les 50 scènes se terminent ; comparaison au relevé pour `CH_03`, `CH_07` et `CH_32_2` ; liste des séquences d'images pour A et des effets pour B, notée ici.
-- [ ] ⏳ 2.4 Simplifier les relevés en clés, et compter ce qui ne se réduit pas à une couleur ou à une échelle par élément. Validation : test des tolérances sur les 50 scènes ; tableau des clés, éléments et tailles ; conclusion écrite sur le manque 5.
+- [x] ✅ 2.3 Ajouter les 16 autres commandes, dans l'ordre `CH_03`, `CH_07`, `CH_06`, `CH_16`, `CH_23`, `CH_32_2`. Validation : les 50 scènes se terminent ; comparaison au relevé pour `CH_03`, `CH_07` et `CH_32_2` ; liste des séquences d'images pour A et des effets pour B, notée ici.
+  - Fait le 2026-12-24 : les 48 scènes jouables se terminent. Comparaison exacte au relevé pour `CH_03`, `CH_06`, `CH_07`, `CH_16` et `CH_32_2` (voir 2.2). Les séquences et les effets sont écrits par les tâches 4.5 et 4.6 ; il n'y a plus de liste à donner à A et B.
+- [ ] 🧪 2.4 Simplifier les relevés en clés, et compter ce qui ne se réduit pas à une couleur ou à une échelle par élément. Validation : test des tolérances sur les 50 scènes ; tableau des clés, éléments et tailles ; conclusion écrite sur le manque 5.
   - Reste à faire : le tableau des clés pour les 50 scènes. `SceneKeys` et `SceneElements` sont écrits, testés et servent à `CH_33`.
-  - Manque 5 (sommets animés dans un effet), décidé sous le mandat, à confirmer par l'auteur : pas cette nuit. Il est remplacé par un maillage par pose (voir le premier lot). Six scènes et sept éléments ne se réduisent pas à une couleur ou à une échelle : `CH_02` entrées 2 et 5 (couleurs), `CH_04` entrée 6 (couleurs), `CH_05` entrée 15 (couleurs), `CH_06` entrée 5 (forme), `CH_29` entrée 0 (forme et couleurs), `CH_49` entrée 5 (couleurs). `CH_31` n'est pas comptée : son évaluation ne va pas encore au bout. `CH_12` ne l'était pas non plus.
+  - Manque 5 (sommets animés dans un effet), décidé sous le mandat, à confirmer par l'auteur : pas cette nuit. Il est remplacé par un maillage par pose (voir le premier lot). Six scènes et sept éléments ne se réduisent pas à une couleur ou à une échelle : `CH_02` entrées 2 et 5 (couleurs), `CH_04` entrée 6 (couleurs), `CH_05` entrée 15 (couleurs), `CH_06` entrée 5 (forme), `CH_29` entrée 0 (forme et couleurs), `CH_49` entrée 5 (couleurs). `CH_12` et `CH_31` n'allaient pas encore au bout quand ce compte a été fait.
 - [x] ✅ 2.5 Écrire l'ADR « Super attack scenes are baked to timelines at conversion time », avec le skill `adr` et le premier numéro libre sur toutes les branches. Validation : index à jour.
   - Fait le 2026-12-23 : `docs/decisions/0015-super-attack-scenes-are-baked-to-timelines.md`, index à jour.
 
@@ -106,18 +107,18 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
 
 Chaque groupe suit la même validation : contrôle automatique de la décision 8, planche par scène, écarts notés ici.
 
-- [ ] ⚠️ 4.1 Scènes à coéquipiers déplacés : `CH_03`, `CH_11`, `CH_18`, `CH_28`, `CH_32_2`, `CH_32_3`, `CH_37`, `CH_45`.
-  - Attend la fin du groupe 3, et `add-cutscene-sound-fades` pour les volumes.
-- [ ] ⚠️ 4.2 Scènes à sommets déplacés qui restent : `CH_04`, `CH_06`, `CH_10`, `CH_26`, `CH_29`, `CH_31`, `CH_36`, `CH_38`, `CH_44`, `CH_49`.
-  - Attend 4.1, et `add-effect-mesh-vertex-tracks` si la tâche 2.4 le confirme.
-- [ ] ⚠️ 4.3 Autres scènes de `CH_BIN1`.
-  - Attend 4.1.
-- [ ] ⚠️ 4.4 Autres scènes de `CH_BIN2`.
-  - Attend 4.1.
-- [ ] ⚠️ 4.5 Remplacer les effets sautés par ceux de B dans les 26 scènes concernées. Validation : plus aucun avertissement d'effet absent.
-  - Attend `add-fighter-ki-attacks`.
-- [ ] ⚠️ 4.6 Brancher les séquences d'images hors vol. Validation : aucune séquence demandée n'est absente, pour les 36 archives.
-  - Attend `add-fighter-melee-combat`.
+- [ ] 🧪 4.1 Scènes à coéquipiers déplacés : `CH_03`, `CH_11`, `CH_18`, `CH_28`, `CH_32_2`, `CH_32_3`, `CH_37`, `CH_45`.
+  - Écrites, sauf `CH_32_2` et `CH_32_3`, qui demandent plusieurs personnages 36 : un combat les refuse. Restent les planches non vues et la comparaison avec le jeu (voir les lots).
+- [ ] 🧪 4.2 Scènes à sommets déplacés qui restent : `CH_04`, `CH_06`, `CH_10`, `CH_26`, `CH_29`, `CH_31`, `CH_36`, `CH_38`, `CH_44`, `CH_49`.
+  - Écrites avec un maillage par pose, sans le manque 5. Même reste que 4.1.
+- [ ] 🧪 4.3 Autres scènes de `CH_BIN1`.
+  - Écrites. Même reste que 4.1.
+- [ ] 🧪 4.4 Autres scènes de `CH_BIN2`.
+  - Écrites. Même reste que 4.1.
+- [x] ✅ 4.5 Remplacer les effets sautés par ceux de B dans les 26 scènes concernées. Validation : plus aucun avertissement d'effet absent.
+  - Fait le 2026-12-24 : les effets, la poussière et les boules lancées sont écrits comme des images de la scène (`SceneSprites`). La conversion des 48 scènes ne laisse aucun effet absent (contrôlé hors du dépôt).
+- [x] ✅ 4.6 Brancher les séquences d'images hors vol. Validation : aucune séquence demandée n'est absente, pour les 36 archives.
+  - Fait le 2026-12-24 : `SuperSceneAnimations` donne à chaque archive les séquences que ses scènes demandent . Contrôlé hors du dépôt : chaque image demandée existe dans les 36 archives, pour les cinq vues.
 
 ### Premier lot : 15 scènes complètes, le 2026-12-24
 
@@ -142,17 +143,17 @@ Vérifié par la session, dans le vrai combat, IA contre IA, personnage 4 comme 
 - Un élément qui change de forme ou de couleurs coin par coin est écrit comme un maillage par pose, montré à ses pas. Le manque 5 du moteur n'est donc pas nécessaire à ces scènes.
 - Les nuages de l'arène sont cachés pendant une scène. Le jeu ne les dessine que si la cible de la caméra est sous le sol ou à 1000 unités de haut et plus (0x80041090), ce qui n'arrive dans ces scènes que pendant 22 pas de `CH_28` et 31 pas de `CH_37`. Sans cela, l'un d'eux blanchissait la fin de `CH_39`.
 - Temps d'image de `CH_36`, la plus lourde (97 maillages) : le fil principal occupe 10 à 28 % d'un cœur pendant la scène, 10 à 24 % pendant le combat. Mesuré de l'extérieur, toutes les demi-secondes, en construction Debug.
-- Corrigé depuis par `add-battle-arena-conversion` (tâche 7.1) : quand la caméra était haute ou loin, le sol de l'arène s'arrêtait avant les montagnes (`CH_17`, `CH_18`, `CH_21`, `CH_50`).
+- Corrigé depuis par `add-battle-arena-conversion` (tâches 7.1 et 7.3) : quand la caméra était haute ou loin, le sol de l'arène s'arrêtait avant les montagnes (`CH_17`, `CH_18`, `CH_21`, `CH_50`).
 - Pas vérifiés : l'écoute, 30 et 144 images par seconde, une scène lancée par l'équipe 2, la comparaison avec les images du jeu.
 
-### Deuxième lot : 32 scènes de plus, le 2026-12-24
+### Deuxième lot : 33 scènes de plus, le 2026-12-24
 
-Le projet contient 47 scènes, et les 38 personnages en ont chacun au moins une. Même essai que le premier lot, vérifié par la session.
+Le projet contient 48 scènes, soit toutes celles qu'un personnage peut déclencher. Les 38 personnages ont donc toutes les leurs. Même essai que le premier lot, vérifié par la session.
 
 | Personnages | Scènes | Vu dans le combat |
 |---|---|---|
-| 1 | `CH_01`, `CH_02` | pas encore |
-| 2 | `CH_49`, `CH_01` | `CH_49` |
+| 1 | `CH_01`, `CH_02` | les deux |
+| 2 | `CH_49`, `CH_01` | les deux |
 | 3 | `CH_50`, `CH_03` | `CH_50` |
 | 4, 5, 6, 7 | `CH_05`, `CH_04`, `CH_06`, `CH_07` | les quatre |
 | 8 | `CH_09` | pas encore |
@@ -175,13 +176,13 @@ Le projet contient 47 scènes, et les 38 personnages en ont chacun au moins une.
 | 32 | `CH_33` | oui |
 | 33 | `CH_36`, `CH_37` | les deux |
 | 34 | `CH_38`, `CH_39` | `CH_39` |
-| 35 | `CH_47`, `CH_31` | `CH_47` ; `CH_31` donne son résultat après un fondu |
+| 35 | `CH_47`, `CH_31` | les deux |
 | 36 | `CH_32_1`, scène 51 | pas encore |
 
-- Manque : `CH_31`. Son évaluation ne finit pas : ses pistes attendent toutes un signal qu'aucune ne lève.
+- Une réplique occupe sa place de son chargement à la fin de son fichier (`UpdateSound` @ 0x8005DA78), et la scène attend cette fin. Avant, elle était finie avant d'être lancée : `CH_31` ne se terminait pas, et `CH_01`, `CH_03`, `CH_04`, `CH_06`, `CH_14` et `CH_16` coupaient leurs répliques. Avec la durée réelle, `CH_01` dure 275 pas, `CH_16` 604 et `CH_06` 366 ; le jeu en compte 275, 606 et 380. Le temps de lecture du disque n'est pas reproduit.
 - Le personnage 36 joue toujours la scène 51, jamais la 32 : la règle de groupe s'applique même quand il est seul. Les scènes 52 et 53 demandent plusieurs personnages 36, que le combat refuse.
 - Les effets du combat, la poussière et les éclats sont écrits comme des images de la scène ; un élément placé à l'écran est posé devant la caméra, à la distance de projection.
-- La bande de ciel du premier lot est corrigée par le sol agrandi de `add-battle-arena-conversion` (tâche 7.1). Les planches du deuxième lot ont été prises avec un essai antérieur, où le sol suivait la caméra ; cet essai n'est pas gardé.
+- La bande de ciel du premier lot est corrigée par le sol de `add-battle-arena-conversion` (tâches 7.1 et 7.3).
 - Écarts connus : les montagnes du fond sont placées depuis l'œil et non depuis le pivot de la caméra ; les combattants sont dessinés après les maillages translucides ; la poussière qui dépend de la vue n'est pas retournée.
 - L'aura de `CH_04` alterne un élément bleu opaque et un élément additif, un pas sur deux. C'est ce que disent les données ; ce n'est pas comparé à une image du jeu.
 

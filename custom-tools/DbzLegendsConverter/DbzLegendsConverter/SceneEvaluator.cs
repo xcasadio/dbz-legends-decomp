@@ -131,8 +131,11 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
         UpdateFighters();
     }
 
-    /// <summary>Whether a voice line is loaded or over at this step. By default a line is loaded once asked for, and ends at once.</summary>
-    public Func<SceneVoicePoll, bool> IsVoiceReady { get; set; } = static poll => poll.Wait != SceneVoiceWait.Loaded || poll.Voice != 0;
+    /// <summary>How many steps a voice line lasts. By default a line ends at once.</summary>
+    public Func<int, int> VoiceSteps { get; set; } = static _ => 0;
+
+    /// <summary>Answers whether a voice line is loaded or over at this step, instead of the lines of the scene.</summary>
+    public Func<SceneVoicePoll, bool>? IsVoiceReady { get; set; }
 
     /// <summary>The state of the commands, as in the memory of the game.</summary>
     public ReadOnlySpan<byte> WorkMemory => _work;

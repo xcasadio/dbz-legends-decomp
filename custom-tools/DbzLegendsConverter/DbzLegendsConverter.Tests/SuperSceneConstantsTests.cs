@@ -119,14 +119,9 @@ public sealed class SuperSceneConstantsTests
         }
     }
 
-    // The scene 31 never ends in the evaluator; its character has another one.
     [Fact]
-    public void Every_character_has_a_scene_in_the_project()
+    public void The_project_has_every_scene_of_every_character()
     {
-        int[] missing = Enumerable.Range(1, SuperSceneConstants.CharacterCount).SelectMany(Constants.ScenesOf).Distinct().Except(SuperSceneSource.Written).ToArray();
-
-        Assert.Equal([31], missing);
-        Assert.All(Enumerable.Range(1, SuperSceneConstants.CharacterCount), character => Assert.Contains(Constants.ScenesOf(character), SuperSceneSource.Written.Contains));
-        Assert.All(SuperSceneSource.Written, number => Assert.Contains(Enumerable.Range(1, SuperSceneConstants.CharacterCount), character => Constants.ScenesOf(character).Contains(number)));
+        Assert.Equal(Enumerable.Range(1, SuperSceneConstants.CharacterCount).SelectMany(Constants.ScenesOf).Distinct().Order(), SuperSceneSource.Written);
     }
 }

@@ -75,17 +75,18 @@ public static class Program
             melee = BattleMeleeSource.Read(inputs.VsExePath, battleConstants.FramesPerSecond);
             inputs.Require(battleConstants.FighterFiles);
             arenas = BattleArenaSource.ReadAll(inputs);
-            // Before the scenes, which draw with the same picture without checking it.
             fighterShadow = FighterSource.ReadShadow(inputs, battleConstants);
+            kiAttacks = KiAttackSource.Read(inputs, battleConstants);
+            hud = BattleHudSource.Read(inputs);
+            FighterSource.CheckArchives(inputs, battleConstants);
             superScenes = SuperSceneConstants.Read(inputs.VsExePath);
             inputs.Require(superScenes.Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct());
             inputs.Require([SuperSceneSource.PaletteFile]);
+            sounds = BattleSoundSource.Read(inputs);
+            // After all the files they play with: a scene cannot say which one is damaged.
             scenes = SuperSceneSource.ReadAll(inputs, battleConstants, superScenes);
             sceneAnimations = new SuperSceneAnimations(scenes, battleConstants.FighterFiles);
             fighters = FighterSource.ReadAll(inputs, battleConstants, sceneAnimations);
-            kiAttacks = KiAttackSource.Read(inputs, battleConstants);
-            hud = BattleHudSource.Read(inputs);
-            sounds = BattleSoundSource.Read(inputs);
         }
         catch (FileNotFoundException exception)
         {

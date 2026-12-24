@@ -777,13 +777,19 @@ public sealed partial class SceneEvaluator
         switch (flags & 0xC0)
         {
             case 0x00:
-                _voice = w[1] & 0x7FFF;
+                // A line is ignored until the one before it is over (StartVoiceClipStream @ 0x8005FF5C).
+                if (IsVoiceBusy())
+                    break;
+                (_voice, _voiceState) = (w[1] & 0x7FFF, VoiceState.Loaded);
                 _step.Sounds.Add(new SceneSoundEvent(SceneSoundKind.VoiceLoad, 0, _voice, 0));
                 break;
             case 0x40:
                 RaiseWhen(SceneVoiceWait.Loaded);
                 break;
             case 0x80:
+                if (_voiceState != VoiceState.Loaded)
+                    break;
+                (_voiceState, _voiceEnd) = (VoiceState.Playing, StepCount + VoiceSteps(_voice));
                 _step.Sounds.Add(new SceneSoundEvent(SceneSoundKind.VoicePlay, 0, _voice, 0));
                 break;
             default:
@@ -793,12 +799,30 @@ public sealed partial class SceneEvaluator
 
         void RaiseWhen(SceneVoiceWait wait)
         {
-            if (IsVoiceReady(new SceneVoicePoll(wait, _voice, flags & 0xF, w[1])))
+            bool isReady = IsVoiceReady?.Invoke(new SceneVoicePoll(wait, _voice, flags & 0xF, w[1]))
+                ?? (wait == SceneVoiceWait.Loaded ? _voiceState == VoiceState.Loaded : !IsVoiceBusy());
+            if (isReady)
                 RaiseVariable(flags & 0xF, w[1]);
         }
     }
 
-    private int _voice;
+    // A line keeps its place from its loading to the end of its sound, whether or not it has started (UpdateSound @ 0x8005DA78).
+    private bool IsVoiceBusy()
+    {
+        if (_voiceState == VoiceState.Playing && StepCount >= _voiceEnd)
+            _voiceState = VoiceState.None;
+        return _voiceState != VoiceState.None;
+    }
+
+    private enum VoiceState
+    {
+        None,
+        Loaded,
+        Playing,
+    }
+
+    private VoiceState _voiceState;
+    private int _voice, _voiceEnd;
 
     private void CharacterVoice(ushort[] w, int flags)
     {
@@ -811,7 +835,7 @@ public sealed partial class SceneEvaluator
                 _step.Sounds.Add(new SceneSoundEvent(SceneSoundKind.CharacterVoicePlay, 0, _characters[0], 0));
                 break;
             case 0x80:
-                if (IsVoiceReady(new SceneVoicePoll(SceneVoiceWait.CharacterFinished, _characters[0], flags & 0xF, w[1])))
+                if (IsVoiceReady?.Invoke(new SceneVoicePoll(SceneVoiceWait.CharacterFinished, _characters[0], flags & 0xF, w[1])) ?? true)
                     RaiseVariable(flags & 0xF, w[1]);
                 break;
         }

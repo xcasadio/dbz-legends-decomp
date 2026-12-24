@@ -63,9 +63,23 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
         return new PsxImageDecoder.RgbaImage(group.Width, group.Height, rgba);
     }
 
+    /// <summary>Reads every archive, so that a damaged one is named before the scenes play with them.</summary>
+    /// <exception cref="InvalidDataException">An archive is not the expected one; the message names it.</exception>
+    public static void CheckArchives(ConverterInputs inputs, VsExeConstants constants)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(constants);
+        byte[] vsExe = File.ReadAllBytes(inputs.VsExePath);
+        foreach (string name in constants.FighterFiles.Distinct())
+            ReadArchive(inputs, vsExe, name);
+    }
+
+    private static FighterArchive ReadArchive(ConverterInputs inputs, byte[] vsExe, string name)
+        => FighterArchiveLoader.Read(File.ReadAllBytes(Path.Combine(inputs.InputDirectory, name)), vsExe, name);
+
     private static FighterSource Read(ConverterInputs inputs, VsExeConstants constants, byte[] vsExe, string name, IReadOnlyList<FighterMeleeAnimations.Definition> scenes)
     {
-        FighterArchive archive = FighterArchiveLoader.Read(File.ReadAllBytes(Path.Combine(inputs.InputDirectory, name)), vsExe, name);
+        FighterArchive archive = ReadArchive(inputs, vsExe, name);
         if (archive.FirstStreamAddress != VsExeConstants.IdleStreamAddress)
             throw new InvalidDataException(
                 $"'{name}': its first animation stream is at 0x{archive.FirstStreamAddress:X8}, expected 0x{VsExeConstants.IdleStreamAddress:X8}.");
