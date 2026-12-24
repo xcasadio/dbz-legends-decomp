@@ -2,6 +2,14 @@ using Microsoft.Xna.Framework;
 
 namespace DbzLegendsGame.Battle;
 
+/// <summary>How high a fighter aims its blasts: it chooses its hand and its picture.</summary>
+public enum ShotHeight
+{
+    Level,
+    Low,
+    High,
+}
+
 /// <summary>Where a blast leaves from, and its direction, a unit vector.</summary>
 public readonly record struct KiBlastAim(Vector3 Position, Vector3 Direction)
 {
@@ -21,8 +29,20 @@ public readonly record struct KiBlastAim(Vector3 Position, Vector3 Direction)
         Vector3 forward = distance > 0 ? level / distance : facing;
         Vector3 direction = way == Vector3.Zero ? facing : Vector3.Normalize(way);
 
-        float slope = MathHelper.ToDegrees(MathF.Atan2(way.Y, distance));
-        HandPlace hand = slope > settings.HighAimDegrees ? stats.HighHand : slope < -settings.LowAimDegrees ? stats.LowHand : stats.LevelHand;
+        HandPlace hand = HeightOf(settings, way) switch
+        {
+            ShotHeight.High => stats.HighHand,
+            ShotHeight.Low => stats.LowHand,
+            _ => stats.LevelHand,
+        };
         return new KiBlastAim(shooter + forward * hand.Forward + Vector3.UnitY * hand.Height, direction);
+    }
+
+    /// <param name="way">From the ground point of the shooter to that of its opponent.</param>
+    public static ShotHeight HeightOf(KiAttackSettings settings, Vector3 way)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        float slope = MathHelper.ToDegrees(MathF.Atan2(way.Y, new Vector2(way.X, way.Z).Length()));
+        return slope > settings.HighAimDegrees ? ShotHeight.High : slope < -settings.LowAimDegrees ? ShotHeight.Low : ShotHeight.Level;
     }
 }

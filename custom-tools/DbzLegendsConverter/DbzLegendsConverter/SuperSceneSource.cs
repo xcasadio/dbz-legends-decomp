@@ -21,7 +21,7 @@ public sealed record SuperSceneSource(int Number, string Name, IReadOnlyList<int
 
     public static readonly string PaletteFile = Path.Combine("CHR_DATA", "CH_EF_P0.B");
 
-    /// <exception cref="InvalidDataException">A file of the scene is not the expected one.</exception>
+    /// <exception cref="InvalidDataException">A file of the scene is not the expected one; the message names the files.</exception>
     /// <exception cref="NotSupportedException">The scene shows something the converter cannot write; the message says what.</exception>
     public static IReadOnlyList<SuperSceneSource> ReadAll(ConverterInputs inputs, VsExeConstants constants, SuperSceneConstants scenes)
         => Written.Select(number => Read(inputs, constants, scenes, number)).ToArray();
@@ -36,10 +36,21 @@ public sealed record SuperSceneSource(int Number, string Name, IReadOnlyList<int
         SceneActor Actor(int character) => new(character, ReadFile(constants.FighterFiles[character - 1]));
 
         int[] attackers = Enumerable.Range(1, SuperSceneConstants.CharacterCount).Where(character => scenes.ScenesOf(character).Contains(number)).ToArray();
-        int attacker = attackers[0];
+        int attacker = attackers[0], target = attacker == 1 ? 2 : 1;
         // The scene is the same whatever the target: its commands never read who it is.
-        var cast = new SceneCast(Actor(attacker), Actor(attacker == 1 ? 2 : 1), [], []);
-        SceneRecording recording = new SceneEvaluator(PsxExecutable.Open(inputs.VsExePath), ReadFile(scene.File), scene.Name, cast).Run();
+        var cast = new SceneCast(Actor(attacker), Actor(target), [], []);
+        SceneRecording recording;
+        try
+        {
+            recording = new SceneEvaluator(PsxExecutable.Open(inputs.VsExePath), ReadFile(scene.File), scene.Name, cast).Run();
+        }
+        catch (InvalidDataException exception)
+        {
+            // The scene runs on the archives themselves, which are only checked afterwards.
+            throw new InvalidDataException(
+                $"'{scene.File}', played with '{constants.FighterFiles[attacker - 1]}' and '{constants.FighterFiles[target - 1]}': {exception.Message}", exception);
+        }
+
         var memory = new SceneVideoMemory();
         memory.LoadBattle(ReadFile(ConverterInputs.EffectPicture), ReadFile(PaletteFile));
         SceneSpace space = SceneSpace.Of(recording);

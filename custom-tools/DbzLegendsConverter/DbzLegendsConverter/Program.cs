@@ -75,13 +75,14 @@ public static class Program
             melee = BattleMeleeSource.Read(inputs.VsExePath, battleConstants.FramesPerSecond);
             inputs.Require(battleConstants.FighterFiles);
             arenas = BattleArenaSource.ReadAll(inputs);
+            // Before the scenes, which draw with the same picture without checking it.
+            fighterShadow = FighterSource.ReadShadow(inputs, battleConstants);
             superScenes = SuperSceneConstants.Read(inputs.VsExePath);
             inputs.Require(superScenes.Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct());
             inputs.Require([SuperSceneSource.PaletteFile]);
             scenes = SuperSceneSource.ReadAll(inputs, battleConstants, superScenes);
             sceneAnimations = new SuperSceneAnimations(scenes, battleConstants.FighterFiles);
             fighters = FighterSource.ReadAll(inputs, battleConstants, sceneAnimations);
-            fighterShadow = FighterSource.ReadShadow(inputs, battleConstants);
             kiAttacks = KiAttackSource.Read(inputs, battleConstants);
             hud = BattleHudSource.Read(inputs);
             sounds = BattleSoundSource.Read(inputs);

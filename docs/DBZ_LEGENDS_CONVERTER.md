@@ -376,8 +376,10 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
 - Pictures: read from `STG/STGxTX.B` ([format](STG_TX_FILE_FORMAT.md)). The pictures are whole: 64x64 for the ground,
   256x128 for the two backdrop views side by side. The console never draws the last row and column of each quad, but they
   continue the drawing in the 8 arenas, so they are kept.
-- `ground`: a square at height 0, half side 3072, whose picture repeats from the middle. A pixel keeps its size in the game, 31 for 256
-  units, so the picture covers 528.5 units.
+- `ground`: a square at height 0, whose picture repeats from the middle. Its half side is 4770.6, twice
+  the distance of the backdrop: the ground does not follow the camera, and the scenes of the super attacks need up to 4539
+  to show no sky under the mountains. A pixel keeps its size in the game, 31 for 256 units, so the picture covers 528.5
+  units.
 - `backdrop`: a flat vertical panel of 7168 units, from y = -28 to 868, with 8 pairs of views in a turn. `ArenaScript` keeps it
   2385 units behind the target of the camera, turned to it, and scrolls its picture
   ([ADR-0008](decisions/0008-arena-backdrop-follows-the-camera.md)). The ground and the panel are in the `Background` render
@@ -475,6 +477,9 @@ In the trials of the flight below, the button of the ranged attack (X or Square;
 ki blasts. The opponent does not react: the rules of the blows belong to the fight. In a battle (`battle.json`), `BattleKi` gives the
 six fighters their volleys, auras and sparks. A blast touches the body from the feet to the head, not the physics volume, which is
 centred on the feet.
+
+A fighter that loads or fires holds one picture of the state 0x21 (0x80104C70): `shoot-level` (sequence 10), `shoot-low` (11) or
+`shoot-high` (12). The aim that chooses the picture is the one that chooses the hand the blasts leave from.
 
 ## Flight
 

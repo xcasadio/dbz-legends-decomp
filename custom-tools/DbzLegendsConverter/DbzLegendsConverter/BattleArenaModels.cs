@@ -34,10 +34,18 @@ public static class BattleArenaModels
         return constants.BackdropDistance - (float)(opening.FocusHeight * Math.Sin(opening.Pitch));
     }
 
+    /// <summary>Half the side of the ground.</summary>
+    /// <remarks>
+    /// The grid of the game follows the point its camera looks at; this ground stays, so it is wide enough for every camera to see
+    /// it up to the foot of the backdrop: 4539 for the scenes of the super attacks. From 5148 on, the highest camera of a
+    /// fight would see it above the mountains (design of add-battle-arena-conversion, decision 3).
+    /// </remarks>
+    public static float GroundEdge(VsExeConstants constants) => 2 * BackdropDistance(constants);
+
     /// <summary>A square at height 0, centred on the arena, which repeats the picture from the origin.</summary>
     public static StaticModel Ground(VsExeConstants constants, int pictureTexels, string name, Guid materialId)
     {
-        float edge = MathF.Abs(constants.GroundEdge);
+        float edge = GroundEdge(constants);
         float pictureSize = GroundPictureSize(constants, pictureTexels);
         VertexPositionNormalTexture Vertex(float x, float z)
             => new(new Vector3(x, 0, z), Vector3.UnitY, new Vector2(x, -z) / pictureSize);

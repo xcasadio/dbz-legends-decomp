@@ -199,10 +199,11 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
     }
 
     [Fact]
-    public void The_fighters_have_36_sheets_24_animations_of_5_views_and_one_shadow()
+    public void The_fighters_have_36_sheets_27_animations_of_5_views_and_one_shadow()
     {
-        Assert.Equal(36 * 24 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
+        Assert.Equal(36 * 27 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
         Assert.Equal(36 + 1, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
-        Assert.Equal(7924 + 1, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
+        // The three poses of the ki blasts have one picture for each view.
+        Assert.Equal(7924 + 36 * 3 * 5 + 1, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
     }
 }
