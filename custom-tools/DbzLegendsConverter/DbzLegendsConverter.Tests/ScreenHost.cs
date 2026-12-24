@@ -231,8 +231,8 @@ internal sealed class ScreenHost : IDisposable
         TimeSpan step = TimeSpan.FromSeconds(seconds);
         Time += step;
         _pads.Update(_heldPads, (float)seconds);
-        Update(typeof(KeyboardManager), _keyboard, new KeyboardState(keys));
-        Update(typeof(MouseManager), _mouse, mouse);
+        Update(typeof(KeyboardManager), _keyboard, new KeyboardState(keys), false);
+        Update(typeof(MouseManager), _mouse, mouse, false);
         Update(typeof(PlayerInputMappings), PlayerInputs, _keyboard, _mouse, _pads, seconds, true);
         _runtime.ApplyFrame(new UpdateBaseArgs(Time, step, mouse, new KeyboardState(keys)));
         _runFrame(Desktop, _navigation, _stack, new GameTime(Time, step));
