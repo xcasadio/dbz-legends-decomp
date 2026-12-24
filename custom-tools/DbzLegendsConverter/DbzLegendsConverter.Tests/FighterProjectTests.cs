@@ -58,7 +58,9 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
     [Theory]
     [MemberData(nameof(Codes))]
     public void The_last_row_and_column_of_each_picture_belong_to_the_drawing(string code)
-        => Assert.All(Pictures(Fighter(code)), picture => Assert.False(
+        // The blows are drawn with several hands and feet apart from the body, up to the edge: only the other pictures can tell.
+        => Assert.All(Fighter(code).Animations.Where(animation => FighterMeleeAnimations.Definitions.All(melee => melee.Name != animation.Name))
+            .SelectMany(animation => animation.Views).SelectMany(view => view), picture => Assert.False(
             HasStrayEdge(picture.Image), $"view {picture.View}, image {picture.Frame.Image}"));
 
     // Negative control: a white line under the feet, as under the copyright of the title screen, and a piece of a neighbour.
@@ -128,8 +130,8 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
         ImageResult sheet = Sheet(code);
         Rectangle[] places = Pictures(Fighter(code)).Select(picture => Sprite(code, picture).PositionInTexture).Distinct().ToArray();
 
-        // 15 pictures per view; 5 of them (charge, exhausted) are the same in the two back views and in the three others.
-        Assert.Equal(15 * 5 - 5 * 3, places.Length);
+        // Each drawing is there once: several views share some poses.
+        Assert.Equal(Pictures(Fighter(code)).Select(picture => $"{picture.Image.Width}:{Convert.ToHexString(picture.Image.Rgba)}").Distinct().Count(), places.Length);
         Assert.Equal(places.Length, places.Select(place => Convert.ToHexString(Pixels(sheet.Data, sheet.Width, place))).Distinct().Count());
         Assert.All(places, place => Assert.True(new Rectangle(0, 0, sheet.Width, sheet.Height).Contains(place)));
         for (int i = 0; i < places.Length; i++)
@@ -186,7 +188,8 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
                         Assert.Equal(picture.Steps * step, keys[i + 1].TimeSeconds - keys[i].TimeSeconds, 0.0001);
                 }
 
-                player.Update(1);
+                // Longer than half of any last picture.
+                player.Update(3);
                 Assert.Equal(!source.Loops, player.IsFinished);
                 Assert.True(player.RuntimeState.TryGetPart(part.Id, out Animation2dPartRuntimeState last));
                 if (!source.Loops)
@@ -196,10 +199,10 @@ public sealed class FighterProjectTests(ConvertedProject project) : IClassFixtur
     }
 
     [Fact]
-    public void The_fighters_have_36_sheets_and_10_animations_of_5_views()
+    public void The_fighters_have_36_sheets_24_animations_of_5_views_and_one_shadow()
     {
-        Assert.Equal(36 * 10 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
-        Assert.Equal(36, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
-        Assert.Equal(3060, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
+        Assert.Equal(36 * 24 * 5, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".anim2d")));
+        Assert.Equal(36 + 1, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".texture")));
+        Assert.Equal(7924 + 1, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory) && file.EndsWith(".sprite")));
     }
 }

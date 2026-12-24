@@ -4,7 +4,9 @@ using CasaEngine.Framework.Configuration.Project;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
+using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
+using PsxTools;
 
 namespace DbzLegendsConverter;
 
@@ -17,12 +19,22 @@ public static class ProjectWriter
     public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
+    /// <param name="fighterShadow">The shadow of the fighters; null leaves out the worlds that show them.</param>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
     /// <param name="superScenes">The super attack scenes; null leaves them out.</param>
+    /// <param name="vsSelect">The images of the VS menus; null leaves them out.</param>
+    /// <param name="resultMusic">The music of the result screen; null leaves it out.</param>
+    /// <param name="vsResult">The images of the result screen; null leaves them out.</param>
+    /// <param name="hud">The teams and the display of the battles; null leaves them out.</param>
+    /// <param name="melee">The values of the melee; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
-        IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters, VsExeConstants battleConstants,
-        BattleFlightSource flight, BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null)
+        IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters,
+        PsxImageDecoder.RgbaImage? fighterShadow, VsExeConstants battleConstants,
+        BattleFlightSource flight, KiAttackSource kiAttacks, FighterAiConstants ai,
+        BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null,
+        VsSelectSource? vsSelect = null, MenuMusicSource? resultMusic = null, VsResultSource? vsResult = null,
+        BattleHudSource? hud = null, BattleMeleeSource? melee = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -35,33 +47,81 @@ public static class ProjectWriter
             TitleScreenAssets assets = TitleScreenAssetWriter.Write(titleScreen, constants);
             TitleScreenUiWriter.Write(TitleScreenLayout.WriteBandAssetsAndBuild(assets, constants), constants, MainMenuWriter.WorldRelativePath, options.Motion);
             OptionsAssetWriter.Write(modeSelect, OptionsAssetWriter.Write(options));
+            if (vsSelect != null)
+                OptionsAssetWriter.Write(vsSelect.Images, vsSelect.Sprites);
+            if (vsResult != null)
+                OptionsAssetWriter.Write(vsResult.Images, vsResult.Sprites);
             OptionsScreenUiWriter.Write(options, ModeSelectUiWriter.ReturnScreenName);
             OptionsMessages.WriteScreens(options);
-            ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName);
-            MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, MenuMusicWriter.Write(menuMusic));
+            ModeSelectUiWriter.Write(modeSelect, OptionsScreenUiWriter.ScreenName, vsSelect?.Constants);
+            Guid menuMusicId = MenuMusicWriter.Write(menuMusic);
+            MainMenuWriter.Write(ModeSelectUiWriter.ScreenName, menuMusicId);
+            if (vsSelect != null)
+            {
+                VsModeSelectUiWriter.Write(vsSelect, options);
+                VsTeamSelectUiWriter.Write(vsSelect, modeSelect);
+                FighterRosterWriter.Write(vsSelect.Constants, battleConstants.FramesPerSecond);
+                MainMenuWriter.Write(GameWorlds.VsSelect, "vs-select", VsTeamSelectUiWriter.ScreenName, menuMusicId);
+                MainMenuWriter.Write(GameWorlds.ModeSelect, "mode-select", ModeSelectUiWriter.ReturnScreenName, menuMusicId,
+                    (ModeSelectUiWriter.RowParameter, ModeSelectUiWriter.VersusRow));
+            }
+
+            if (resultMusic != null)
+            {
+                Guid resultMusicId = MenuMusicWriter.WriteResult(resultMusic);
+                if (vsResult != null)
+                {
+                    BattleResultUiWriter.Write(vsResult, options.ScreenSize);
+                    MainMenuWriter.Write(GameWorlds.BattleResult, "battle-result", BattleResultUiWriter.ScreenName, resultMusicId);
+                }
+            }
+
             ButtonScreenUiWriter.Write(options, defaults);
-            GameInputWriter.Write(options.Constants, defaults);
+            GameInputWriter.Write(options.Constants, defaults, (float)(flight.Constants.DoubleTapSteps / battleConstants.FramesPerSecond),
+                options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
-            BattleArenaWriter.Write(arenas, battleConstants);
+            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants);
             FighterWriter.Write(fighters, battleConstants);
-            BattleFlightWriter.Write(flight, battleConstants.FramesPerSecond);
+            if (fighterShadow is not null)
+            {
+                FighterWorldWriter.Write(arenaAssets, fighters, fighterShadow, battleConstants, flight.Constants);
+                FlightTrialWriter.Write(arenaAssets, fighters, battleConstants, flight.Constants);
+            }
+
+            BattleFlightWriter.Write(flight, battleConstants);
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
+            FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
+            if (melee is not null)
+                BattleMeleeDataWriter.Write(melee, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
             if (superScenes is not null)
                 SuperSceneDataWriter.Write(superScenes);
+            if (hud is not null)
+                BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
             EditorAssetCatalogService.Save();
 
             GameplayAssembly.CopyTo(fullOutput);
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);
-            ProjectSettingsHelper.Save(projectFile, new ProjectSettings
+            ProjectSettingsHelper.Save(projectFile, Settings(WorldRelativePath, TitleScreenUiWriter.ScreenName));
+            if (fighterShadow is not null)
+            {
+                // The same project, opened in a world of its own to try it.
+                foreach (string trial in FlightTrialWriter.Names)
+                    ProjectSettingsHelper.Save(Path.Combine(fullOutput, trial + ".json"), Settings(FlightTrialWriter.WorldPath(trial), ""));
+            }
+
+            return projectFile;
+
+            ProjectSettings Settings(string world, string screen) => new()
             {
                 WindowTitle = "Dragon Ball Z Legends",
                 ProjectName = ProjectName,
                 GameplayDllName = GameplayAssembly.FileName,
-                FirstWorldLoaded = WorldRelativePath,
-                FirstScreenName = TitleScreenUiWriter.ScreenName,
+                FirstWorldLoaded = world,
+                FirstScreenName = screen,
                 UIInputMapping = TitleScreenUiWriter.InputMappingName,
                 // Both players choose in the menus (author, 2026-12-23).
                 UIGamePads = UIGamePadSelection.Of(PlayerIndex.One, PlayerIndex.Two),
@@ -80,9 +140,7 @@ public static class ProjectWriter
                 },
                 DebugWidth = constants.DisplayWidth * 3,
                 DebugHeight = constants.DisplayHeight * 3,
-            });
-
-            return projectFile;
+            };
         }
         finally
         {

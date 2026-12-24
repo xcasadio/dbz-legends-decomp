@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DbzLegendsGame.Tests" />
+    <InternalsVisibleTo Include="DbzLegendsConverter.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\CasaEngineMonogame\CasaEngine\CasaEngine.csproj" />
   </ItemGroup>
 

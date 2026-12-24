@@ -1,11 +1,11 @@
 # DBZ Legends to CasaEngine project converter
 
-Status: Partial (the animated title screen, the mode select menu, the options screen, the two button screens, the settings
+Status: Partial (the animated title screen, the mode select menu, the options screen, the two button screens, the pictures of the VS menus, the settings
 of the player, the menu music, the 8 battle arenas, the sprites and idle animations of the fighters, and the battle sounds;
 the author's checks are open in `openspec/changes/add-casaengine-project-converter`,
 `openspec/changes/add-options-menu-and-saves`, `openspec/changes/add-mode-select-menu`,
-`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the fighters are not
-placed in a world yet, see `openspec/changes/add-fighter-sprite-conversion`).
+`openspec/changes/add-battle-arena-conversion` and `openspec/changes/add-battle-sound-conversion`; the
+fighters, see `openspec/changes/add-fighter-sprite-conversion`).
 
 ## Summary
 
@@ -28,8 +28,8 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 ## Code
 
 - `DbzLegendsConverter/ConverterInputs.cs` — the required input files (`TITLE.EXE`, `SUB/TITLE.B`, `SELECT.EXE`, `SLPS_003.55`,
-  `SUB/USAGI.B`, the one file of `tracks/` that ends with ` (1).wav`, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
-  `CHR_DATA/EFF_AUTO.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
+  `SUB/USAGI.B`, `SUB/VSEXT.B`, the files of `tracks/` that end with ` (1).wav` and ` (3).wav`, one each, `VS.EXE`, `STG/STG1TX.B` to `STG/STG8TX.B`,
+  `CHR_DATA/EFF_AUTO.B`, `FACE.B` and `OV_CHR_A.B`, the 36 archives of `AT1` and `AT2` that `VS.EXE` names, and `SOUND/ABTL.B`, `ATB.B`, `CHSE.B`,
   `CR.B` and `BGM.B`).
 - `DbzLegendsConverter/TitleScreenSource.cs` — reads `SUB/TITLE.B` through the shared `TitleBLoader`
   (`custom-tools/DbzLegendsAnalyser/PsxFormats`, ADR-0001) and checks 6 load-script entries, 5 sprite groups,
@@ -57,12 +57,17 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/ModeSelectUiWriter.cs` — the two UI screens of the mode select menu (`.uiscreen` and XAML).
 - `DbzLegendsConverter/MainMenuWriter.cs` — the world of the menus, its music and the cutscene that opens its first screen.
 - `DbzLegendsConverter/OptionsScreenSource.cs`, `OptionsAssetWriter.cs` — the images and the sprites of the options
-  screens.
+  screens. The writer also writes those of the VS menus.
+- `DbzLegendsConverter/VsSelectConstants.cs`, `VsSelectSource.cs` — the places, sizes and tables of the two VS menus, with
+  the same instruction check, and their images and sprites.
+- `DbzLegendsConverter/VsScreens.cs`, `VsModeSelectUiWriter.cs`, `VsTeamSelectUiWriter.cs`, `VsDepartureMotion.cs`,
+  `BattleResultUiWriter.cs`, `FighterRosterWriter.cs` — the screens of the VS mode, the departure for the battle, the result
+  screen, and the list of the fighters.
 - `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
   Yuji Boku drawn over a label of the game. The license of the font is written to `Licenses/` of the project.
 - `DbzLegendsConverter/PlayerSettingsWriter.cs` — the settings of the player (`player-settings.userSettings`): the audio
   output, the difficulty and the buttons of both players, with the defaults of `SLPS_003.55`.
-- `DbzLegendsConverter/GameInputWriter.cs` — the actions of the fight and their default buttons
+- `DbzLegendsConverter/GameInputWriter.cs` — the actions of the fight and of the choice of the teams, with their default buttons
   (`game-input.buttonsMapping`).
 - `DbzLegendsConverter/OptionsMessages.cs` — the messages of the save and of the load.
 - `DbzLegendsConverter/ButtonScreenMotion.cs`, `ButtonScreenUiWriter.cs` — how the button screen comes and goes, and the
@@ -70,10 +75,20 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
 - `DbzLegendsConverter/OptionsScreenMotion.cs` — how the options screen comes and goes and how the menu input repeats, in
   seconds.
 - `DbzLegendsConverter/OptionsScreenUiWriter.cs` — the options UI screen (`.uiscreen` and XAML).
-- `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music.
+- `DbzLegendsConverter/VsResultSource.cs` — the images and the sprites of the result screen, read by the shared
+  `ResultScreenLoader` (`PsxFormats`).
+- `DbzLegendsConverter/MenuMusicSource.cs`, `MenuMusicWriter.cs` — the menu music and the music of the result screen.
 - `DbzLegendsConverter/VsExeConstants.cs` — the arena, camera, frame rate and fighter values of `VS.EXE`.
 - `DbzLegendsConverter/BattleArena*.cs` — the battle arenas: source files, pictures, models, camera, worlds, writer.
-- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, writer.
+- `DbzLegendsConverter/Fighter*.cs` — the fighters: source archives, sprite sheet, animations, preview worlds and duel.
+- `DbzLegendsConverter/KiAttackConstants.cs`, `KiAttackSource.cs`, `KiAttackDataWriter.cs` — the ki blasts and the aura:
+  the values of `VS.EXE` with their instruction check, everything that is read, and the two documents of the game.
+- `DbzLegendsConverter/BattleEffect.cs`, `BattleEffectSheet.cs`, `BattleEffectWriter.cs` — the battle effects: their
+  pictures and order, one sheet per effect, the `.vfx`, `.particle` and `.anim2d` files.
+- `DbzLegendsConverter/AuraModels.cs`, `AuraWriter.cs` — the three models of the aura, its picture and its ten colours.
+- `DbzLegendsConverter/BattleFlight*.cs`, `FlightTrialWriter.cs` — the flight: values of `VS.EXE`, data files, trial worlds.
+- `DbzLegendsConverter/GameplayAssembly.cs` — copies the game DLL next to the project.
+- `DbzLegendsGame/` — the game DLL ([ADR-0007](decisions/0007-game-rules-live-in-a-game-dll.md)); its tests need no window.
 - `DbzLegendsConverter/BattleSoundConstants.cs` — the sound values and tables of `VS.EXE`: notes, volumes, pitches, reverb.
 - `DbzLegendsConverter/BattleSoundSource.cs` — reads the sound banks through the shared `VabLoader`, `AdpcmDecoder` and
   `SeqLoader` (`PsxFormats`), and lists the sounds and the sequences.
@@ -123,18 +138,22 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
   world starts. The mode menu and the options screen both open over it, so the music goes on between them and stops with
   the world.
 - Its startup cutscene, `Cutscenes/main-menu-start.cutscene`, has one `OpenScreen` action, on `ModeSelect`.
+- Three worlds are made the same way for what follows a battle: `VsSelect.world` opens `VsTeamSelect` and
+  `ModeSelect.world` opens `ModeSelectReturn` on VSバトル, both with `menu-music`; `BattleResult.world` opens `BattleResult`
+  with `result-music`.
 
 ## Mode select menu
 
 Two screens show the same menu. `Screens/mode_select.uiscreen` (`ModeSelect`) plays the whole entrance and starts on
-Zキャンペーン; `Screens/mode_select_return.uiscreen` (`ModeSelectReturn`) plays the short one and starts on オプション. Each
-has its XAML. The options screen goes back to the second one.
+Zキャンペーン; `Screens/mode_select_return.uiscreen` (`ModeSelectReturn`) plays the short one and starts on the row its
+parameter `row` names, `options` (default) or `versus`. Each has its XAML. The options screen and the choice of the VS mode
+go back to the second one.
 
 - Images, from `SUB/USAGI.B`: `mode-sheet` (176x232: title, rows, empty plate), one `mode-portrait-*-sheet` a row (80x48)
   and `mode-ball-sheet` (84x70). The band, the logo and the marble panel are on `menu-sheet`, which the options screen
   uses too. The portrait of the campaign is the first of nine: the others follow the progression, which does not exist yet.
 - A row is a `Button` with its dimmed image; its light image and its portrait are two `focus_markers`. Up and down go
-  around. Zキャンペーン and VSバトル have no command yet (author decision of 2026-12-23), and Cancel does nothing.
+  around. Zキャンペーン has no command yet (author decision of 2026-12-23), and Cancel does nothing.
 - The entrance lasts 108 game images, 1.805 s, and holds the input until its end. The game moves by groups of four images,
   one long step and three short ones; here each move is even between its first and its last image, at most 9 pixels away
   from the game. The bands slide with the animation `Walls`. The flash is a white layer that fades out evenly in
@@ -182,8 +201,8 @@ parameter. Both are written by the same code and open over the options.
   once; only セーブ writes it.
 - The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
-  own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
-  none.
+  own, so exchanging Circle and Cross does not change them. Each action of the fight also has a key, a choice
+  of the project: the game has no keyboard (see "Flight").
 - The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
@@ -209,11 +228,40 @@ parameter. Both are written by the same code and open over the options.
 
 Gamepads one and two both drive the menus (`UIGamePads` of the project file).
 
+## VS menus
+
+The images and sprites of the choice of the VS mode and of the choice of the teams (`docs/VS_SELECT_STUDY.md`). Each
+screen has a class in `DbzLegendsGame.Menus`, named by `screen_class_name`; its data hold the layout and the animations.
+
+- 6 images and 47 sprites from `SUB/USAGI.B`: background, title, rows, panels, plates, cross, 設定終了, バトルスタート and one
+  portrait for each of the 35 characters of the list.
+- The band and the logo of the mode menu (`menu-band`, `menu-logo`) stay visible on both screens.
+- `Screens/vs_mode_select.uiscreen` (`VsModeSelect`, class `VsModeSelectScreen`): three rows. The class chooses the first
+  row (the last mode, or 1P VS 2P with two gamepads) and keeps the choice in `GameSession`. The parameter `arrival` (`menu`
+  or `teams`) chooses the entrance.
+- `Screens/vs_team_select.uiscreen` (`VsTeamSelect`, class `VsTeamSelectScreen`): six places, a cursor for each player. No
+  element takes the focus: the class reads the `menu-*` actions of each player in `game-input` and gives them to
+  `TeamSelection`. The command `Start` plays the departure, then the class asks the session for the battle.
+- The game plays the end of the mode menu and the start of the next screen together; here one follows the other (+0.535 s).
+- `Battle/fighter-roster.typeddata`: the 38 fighters, the 35 a player can choose first, in the order of the game, with their
+  portrait. `Battle/team-select-settings.typeddata`: the repeat of a held direction, the level of what is dimmed, and the
+  fade of the music.
+
+## Result screen
+
+Two images from `SUB/VSEXT.B`: `vs-result-background-sheet` (320x240) and `vs-result-letters-sheet` (256x96). Five sprites:
+`vs-result-background`, `vs-result-1p`, `vs-result-2p`, `vs-result-com` and `vs-result-win`. 
+`Screens/battle_result.uiscreen` (`BattleResult`, class `BattleResultScreen`) shows the winner of `GameSession.LastResult`,
+then three buttons with text: REMATCH, FIGHTER SELECT and MODE SELECT. The game has no such choice and goes back to the title.
+
 ## Menu music
 
 `Audio/menu-music.wav` is an unchanged copy of track 3 of the disc (`docs/OPTIONS_AND_SAVE_STUDY.md`, 1.6), and
 `Audio/menu-music.sound` streams it in a loop, from its start, on the `Music` bus. A file that is not 44.1 kHz, 16 bit,
 stereo is refused (exit code 4). `MainMenu.world` plays it.
+
+`Audio/result-music.wav` and `.sound` are track 5 of the disc, the music of the result screen, with the same checks. It is
+streamed on the `Music` bus and played once, as in the game. `BattleResult.world` plays it.
 
 ## Title screen layout
 
@@ -325,10 +373,13 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   continue the drawing in the 8 arenas, so they are kept.
 - `ground`: a square at height 0, half side 3072, whose picture repeats from the middle. A pixel keeps its size in the game, 31 for 256
   units, so the picture covers 528.5 units.
-- `backdrop`: a cylinder seen from the inside, with 8 pairs of views in a turn. The game's strip is 2385 units from the
-  middle for the opening camera, from y = -28 to 868, drawn over the ground. The cylinder stands on the ground instead
-  (radius 2275.7, height 870.4), where its foot and its top are on the same screen lines straight ahead. The last row of
-  the picture is under the ground.
+- `backdrop`: a flat vertical panel of 7168 units, from y = -28 to 868, with 8 pairs of views in a turn. `ArenaScript` keeps it
+  2385 units behind the target of the camera, turned to it, and scrolls its picture
+  ([ADR-0008](decisions/0008-arena-backdrop-follows-the-camera.md)). The ground and the panel are in the `Background` render
+  layer, the ground first.
+- `cloud-1` to `cloud-80`: additive sprites that face the camera, at the places of the table at 0x80082750, from 600 to 1400
+  units high, 5 units a pixel. They are always visible: the game hides them during the opening and when both fighters are high.
+- Script: each arena world has `ArenaScript`, of the game DLL. It needs the entities `camera` and `backdrop`.
 - Sky: the background colour of the world, from the table at 0x80082C30, kept to 5 bits per component like the pictures.
 - Ground brightness: the game multiplies the ground colour by about 1 + depth / 8192, at most by 2. A linear
   fog replaces it: the mean ground colour with an intensity of 8, from 0 to 8192 units, with a maximum opacity of 1/7.
@@ -341,13 +392,10 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   shared by the 8 worlds, turns it around in 34.2 seconds, without end.
 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
-half a pixel, the backdrop is within 2 pixels in width and its foot within 3 lines at the centre of the picture.
-Halfway up, the backdrop is 3 lines lower than in the game, because the console does not correct the perspective of its
-textures. Known differences:
+half a pixel. Known differences:
 
-- the foot of the backdrop is curved, 8 to 10 lines lower near the sides of the picture, and the mountains there are up to 9
-  pixels off in width (18 lines lower at the sides of a 16:9 window): the game draws a flat strip that always faces the camera. This is accepted for now and will be
-  reviewed with the battle camera;
+- halfway up, the console does not correct the perspective of its textures: the backdrop was 3 lines higher
+  in the game with the former cylinder, and is not measured again with the panel;
 - the mean colour of the ground is within 7 levels of 255 of the game (arenas 1, 4 and 8, three angles, four distances);
 - the pattern of the ground has less contrast than in the game, even without fog (arena 1: 12.5 against 17.2). Open
   question, not studied yet.
@@ -362,13 +410,90 @@ case: the names of the fighters are not known. See [ADR-0005](decisions/0005-fig
 - `<code>-view<v>-image<i>-group<g>.sprite`: 25 sprites, numbered as in the archive. The origin is the ground point under
   the fighter. In the air one picture moves up and down: several sprites share its pixels.
 - `<code>-idle-ground-view<v>.anim2d` and `<code>-idle-air-view<v>.anim2d`: the two idle animations, looping in 0.4012
-  second, with 2 and 4 pictures.
+  second, with 2 and 4 pictures. The animations of the flight states follow the same names.
+- `<code>-<animation>.directionalAnim2d`: the animation to give to a component. It has 8 directions: 5 drawn views and 3
+  mirrors, the front first, in the order of the table at 0x80082E24.
+- `<code>-preview.world`: the fighter on the ground and in the air, in arena 1, with a camera that turns around it. At its
+  distance a pixel of a fighter is a pixel of a picture of 240 lines. The places and the camera are choices.
+
+`Fighters/fighter-duel.world` shows `gkn` and `ghn` at rest in arena 4, at the places and with the framing of the start of a
+battle (read in `VS.EXE`); only the turn of the camera is a choice. Nobody moves: to fly, see "Flight".
+
+To see one of these worlds, open it in CasaEngine.Editor and press Play. To start on it with the launcher, use a copy of
+`DbzLegends.json`, next to it, whose `FirstWorldLoaded` is the world and whose `FirstScreenName` is empty.
+
+A fighter is an `AnimatedSpriteComponent` in the mode `FaceCamera`, at 1.1428 unit per pixel. Its forward is -Z. Its
+`depth_offset` keeps the ground from hiding what is drawn under its feet; it depends on the camera of the world
+(`FighterWorldWriter.DepthOffset`). The shadow (`Fighters/fighter-shadow.sprite`, from `CHR_DATA/EFF_AUTO.B`) is an entity of
+its own, flat on the ground.
 
 Durations: a picture stays for its delay + 1 steps, at 59.826 / 3 steps per second. Measured in PCSX-Redux on 2026-12-23:
 24 vertical blanks per loop, on the ground and in the air, in a calm scene. A busy fight is not measured.
 
 The converter checks the start of the animation stream 0 at 0x80102078, byte by byte: it chooses the sequences and the
 delay rows of the idle state.
+
+## Ki blasts, effects and aura
+
+Two documents of values go with the other battle values: `ki-attack-settings.typeddata` (charge, rate of fire, flight,
+spread, movement of the aura) and `fighter-ki-attacks.typeddata` (one line for each of the 38 fighter numbers). They are in
+seconds, world units and degrees.
+
+The pictures go to `Effects/`, in three families ([ADR-0014](decisions/0014-three-families-of-battle-effects.md)). They come
+from the two pictures and the five palettes of `CHR_DATA/EFF_AUTO.B`.
+
+| Assets | Use |
+|---|---|
+| `hit`, `guarded-hit`, `combo-hit`, `heavy-hit-left`, `heavy-hit-right` | blows; right spreads to the right of the screen |
+| `blast-impact` | a ki blast that touches |
+| `charge-spark-1` to `charge-spark-5` | around a fighter that charges, in this order |
+| `attack-smoke`, `launch-smoke`, `dust`, `side-dust-left`, `side-dust-right`, `speed-lines` | attacks and movements; right = the fighter goes to the right |
+| `ki-blast.directionalAnim2d` | the ki blast: long from the side, round from the front and from behind |
+| `charge-flame-start`, `charge-flame`, `hand-glow` (`.anim2d`) | held effects: the start of the flame plays once, the other two loop |
+| `aura-motion`, `aura-trail`, `aura-upright` (`.staticModel`) | the aura of a fighter that moves, its trail, and the aura of one that stays |
+| `aura-color-0` to `aura-color-9` (`.material`) | the colours of the aura, additive |
+
+- The first group and the smokes are `.vfx` files, each with its `.particle`: one particle that plays its sheet once.
+- One picture pixel is 1.125 world units. The flame has its own scale for each fighter.
+- The lying models point to -Z, the upright one to +Y. Their scale for a fighter is in `fighter-ki-attacks.typeddata`.
+- The game chooses the pictures with small programs. The converter replays each one and checks it whole: it stops when one is
+  not the expected one.
+
+To see an effect: open its `.vfx` in CasaEngine.Editor.
+
+## Flight
+
+Two worlds let one fighter (`gkn`) fly in arena 4, in front of an opponent (`ghn`) that does not move:
+
+| Launch file | World | Opponent |
+|---|---|---|
+| `fighter-flight.json` | `Fighters/fighter-flight.world` | on the ground |
+| `fighter-flight-air.json` | `Fighters/fighter-flight-air.world` | 400 units high |
+
+```sh
+dotnet custom-tools/CasaEngineMonogame/CasaEngine.Launcher/bin/Debug/net9.0-windows/CasaEngine.Launcher.dll <output>/fighter-flight.json
+```
+
+Start ends the opening shot: the camera goes to the fight in 4 seconds, then the player has the control.
+
+| Order | Gamepad | Key, by its place on a QWERTY keyboard (AZERTY) |
+|---|---|---|
+| Fly to the opponent, fly back | up, down | up, down |
+| Charge the ki | Y (Triangle), held | W (Z) |
+| Light the aura | Y, held, then up or down; or Y while flying | the same |
+| Put it out | Y | W (Z) |
+| Dash up, back, left, right | the direction twice in 0.20 s, with the aura or with Y held | the same |
+| Start | Start | Enter |
+
+There is no button to go up or down: a fighter goes up with a dash, or by flying to an opponent that is higher.
+
+- Data: `Battle/flight-settings.typeddata` (common values), `fighter-flight.typeddata` (speeds and ki of each fighter) and
+  `stage-settings.typeddata`. They are in seconds, units and degrees.
+- Movement: `CharacterControllerComponent` in its flying mode, with a fixed step of 1/60 second. Invisible walls keep the
+  fighters in the arena; the shadow stays on the ground.
+- Camera: `TargetGroupCameraComponent` keeps both fighters whole in the picture. Its values were calculated:
+  the distance differs from the game by 17 % on average.
+- The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
 ## Battle sounds
 
@@ -398,11 +523,36 @@ Measured against two PCSX-Redux captures (2026-12-23): the battle music is 0.17 
 against 56.20) and within 0.5 dB up to 5000 Hz, then up to 1.6 dB brighter. The sound effects and the voices have the right
 level but more treble than the game: the console dulls a sound of 11025 Hz by 3 dB at 2500 Hz and 10 dB at 4750 Hz.
 
+## Battle teams and display
+
+No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.EXE`, checked instruction by instruction),
+`BattleRulesDataWriter.cs`, `BattleHudSource.cs`, `SpriteSheet.cs`.
+
+| Asset | Content | Source |
+|---|---|---|
+| `Images/battle-portraits` | `face-01-normal`, `face-01-hurt`, `face-01-attacking`, up to `face-38`: 114 sprites of 48x48 | `FACE.B` |
+| `Images/battle-hud` | 28 sprites `hud-*`: panel and "CONNECT" of each team, two bars, seven letters, ten digits, "PAUSE", the two halves of the frame of the gauge, its two colours | `OV_CHR_A.B`; the colours of the gauge are in `VS.EXE` |
+| `Battle/battle-rules.typeddata` | places, health, POWER BALANCE, K.-O., music levels | `VS.EXE` |
+| `Battle/battle-hud-settings.typeddata` | speeds of the bars and of the gauge, durations of the faces and of the banner | `VS.EXE` |
+| `Battle/default-battle.typeddata` | characters 1, 2, 3 for player 1 against 4, 5, 6 for the AI, arena 4 | a choice of the project |
+
+- The number in the name of a portrait is the number of the character, from 1 (0x8005CBE0).
+- A picture that both teams use is written once per team, with its own palette: team 1 is blue, team 2 is red.
+- `hud-gauge-team1` and `hud-gauge-team2` hold one period of 128 pixels: the screen repeats them to scroll.
+- The volumes of the music are relative to its files, which already have the volume of the fight.
+- Two values are choices of the project: the 0.05 second of a double K.-O., and the default battle.
+- The game asks for the world of an arena with `BattleArenas.WorldPath(number)`: the catalogue compares the text of the
+  paths, which have a `\` on Windows.
+
 ## Limits
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
-- Nothing uses the difficulty or the buttons of the players yet.
+- Nothing uses the difficulty yet. Both players read the same keyboard: with one keyboard, only the first one can play.
+- A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1. The aura itself is drawn by
+  `add-fighter-ki-attacks`.
+- `hand-glow` is not additive yet: the engine can now blend animated sprites, the converter does not ask for it.
+- Short effects are filtered, so they look softer than the sprites: the converter does not set the texture filter of their emitters yet.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 
 - The 2D camera's component id and the world id change from run to run (no id constructor; author decision of

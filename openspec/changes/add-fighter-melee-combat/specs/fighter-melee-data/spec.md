@@ -13,16 +13,16 @@ Preuve : `StepAnimStream` 0x800539D0, table des opérations 0x80083C10, entrée 
 #### Scenario: Lourd vers le haut
 
 - **WHEN** on lit les données générées du lourd vers le haut
-- **THEN** le coup est à 0,30 s du début de la frappe, la distance de frappe est 36 et la portée est 70, à 1 % près
+- **THEN** le coup est à 0,30 s du début de la frappe, la distance de frappe est 36 et le coup va 45 unités devant le combattant, à 1 % près
 
 ### Requirement: Contrôle des flux
 
-Le convertisseur SHALL contrôler que toutes les archives partagent les mêmes attaques et que chaque flux a la forme attendue. Sinon il SHALL s'arrêter avec un message qui nomme l'archive et l'état, sans écrire de projet partiel.
+Le convertisseur SHALL contrôler que toutes les archives partagent les mêmes attaques et que chaque flux a la forme attendue. Sinon il SHALL s'arrêter avec un message qui nomme le fichier (`VS.EXE` ou l'archive) et l'état, sans écrire de projet partiel.
 
 #### Scenario: Flux modifié
 
 - **WHEN** une opération d'une attaque est changée
-- **THEN** la conversion échoue en nommant l'archive et l'état
+- **THEN** la conversion échoue en nommant le fichier et l'état
 
 ### Requirement: Valeurs des 38 personnages
 

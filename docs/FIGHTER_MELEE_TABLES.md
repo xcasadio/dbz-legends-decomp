@@ -25,7 +25,7 @@ The 36 archives point to the same streams for the states 0x00 to 0x2D: the times
 | 0x27 | Heavy, down | 0x80103500 | 24 | 1.20 | 24 | down 0.50 to 0.60 | 3 at 0.50 | - |
 | 0x27 | Heavy, down | 0x801035BC | 24 | 1.20 | 24 | down 0.50 to 0.60 | 3 at 0.50 | - |
 | 0x27 | Heavy, down | 0x80103648 | 27 | 1.35 | 5, 24 | down 0.65 to 0.75 | 3 at 0.60 | 22 at 0.00 |
-| 0x27 | Heavy, down | 0x801034D8 | 24 | 1.20 | 24 | down 0.50 to 0.60 | 3 at 0.50 | - |
+| 0x27 | Heavy, down | 0x801034D8 | 24 | 1.20 | - | - | - | - |
 | 0x27 | Heavy, down | 0x80103A70 | 15 | 0.75 | 17 | - | 4 at 0.05 | - |
 | 0x27 | Heavy, down | 0x80103434 | 24 | 1.20 | 24 | down 0.50 to 0.60 | 3 at 0.50 | - |
 | 0x28 | Heavy, away | 0x80103F90 | 40 | 2.01 | 6, 5, 25 | light (anything in the way) 0.00 to 0.45<br>away 0.95 to 1.50 | 3 at 0.45 | - |
@@ -34,12 +34,10 @@ The 36 archives point to the same streams for the states 0x00 to 0x2D: the times
 | 0x28 | Heavy, away | 0x80104404 | 34 | 1.70 | 5, 25 | away 0.65 to 1.20 | 3 at 0.20 | 22 at 0.00 |
 | 0x28 | Heavy, away | 0x80103A70 | 15 | 0.75 | 17 | - | 4 at 0.05 | - |
 | 0x23 | Rush, clockwise | 0x80104634 | 112 | 5.62 | 9, 8, 6 | rush 0.00 to 5.01 | - | - |
-| 0x23 | Rush, clockwise | 0x801047D4 | 112 | 5.62 | 1, 9, 8, 6 | rush 0.00 to 5.01 | - | - |
+| 0x23 | Rush, clockwise | 0x801047D4 | 112 | 5.62 | 1 | - | - | - |
 | 0x23 | Rush, clockwise | 0x80104730 | 112 | 5.62 | 6 | rush 0.00 to 5.01 | - | - |
-| 0x23 | Rush, clockwise | 0x801049C4 | 112 | 5.62 | 1, 0, 6 | rush 0.00 to 5.01 | - | - |
-| 0x23 | Rush, clockwise | 0x801048FC | 112 | 5.62 | 6 | rush 0.00 to 5.01 | - | - |
 | 0x24 | Rush, counter-clockwise | 0x801047F4 | 112 | 5.62 | 9, 8, 6 | rush 0.00 to 5.01 | - | - |
-| 0x24 | Rush, counter-clockwise | 0x801049C4 | 112 | 5.62 | 1, 0, 6 | rush 0.00 to 5.01 | - | - |
+| 0x24 | Rush, counter-clockwise | 0x801049C4 | 112 | 5.62 | 1 | - | - | - |
 | 0x24 | Rush, counter-clockwise | 0x801048FC | 112 | 5.62 | 6 | rush 0.00 to 5.01 | - | - |
 | 0x25 | Rush, forward | 0x801049F0 | 112 | 5.62 | 9, 8, 6 | rush 0.00 to 5.01 | - | - |
 | 0x2A | Pursuit | 0x80104EB4 | 4 | 0.20 | 3, 2, 5 | - | - | - |

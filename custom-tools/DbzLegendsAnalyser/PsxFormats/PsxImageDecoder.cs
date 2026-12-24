@@ -72,6 +72,19 @@ public static class PsxImageDecoder
         return pal;
     }
 
+    /// <summary>The colour numbers of a picture at 4 bits per pixel, one byte per pixel: the low half of a byte comes first.</summary>
+    public static byte[] UnpackColorNumbers(ReadOnlySpan<byte> packed)
+    {
+        var numbers = new byte[packed.Length * 2];
+        for (int i = 0; i < packed.Length; i++)
+        {
+            numbers[i * 2] = (byte)(packed[i] & 0x0F);
+            numbers[i * 2 + 1] = (byte)(packed[i] >> 4);
+        }
+
+        return numbers;
+    }
+
     // ── Main decode ──────────────────────────────────────────────────────────
 
     /// <summary>

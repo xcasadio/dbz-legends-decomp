@@ -282,10 +282,12 @@ Corrections apportées à la liste de départ :
 **Fonctions principales.** `SelectAiFighterCommand` 0x80023890 et huit fonctions de décision, de 0x80024C78 à 0x800264D8.
 
 - **CERTAIN** : l'IA produit les mêmes numéros d'ordre que la manette (`SelectFighterCommand` 0x80049F54). Un combattant peut donc passer du joueur à l'IA sans autre changement.
-- **CERTAIN** : elle décide selon la distance, le ki et l'écart de hauteur, avec des profils à 0x80080204.
-- **INCONNU** : le sens de chaque colonne des profils.
+- **CERTAIN** : elle décide selon la distance, le ki et l'écart de hauteur, avec neuf tables de six variantes, de 0x80080204 à 0x800802C4. Le sens de chaque colonne est donné dans [`openspec/changes/add-fighter-ai/design.md`](../openspec/changes/add-fighter-ai/design.md), « Tables ».
+- **CERTAIN** : un profil choisit une variante de chaque table. Le jeu lit le profil « difficulté × 37 + personnage − 1 » (0x80059504, confirmé dans l'émulateur dans les trois difficultés).
+- **PROBABLE** : les 114 profils sont rangés par 38. En Super et en Potara, un combattant reçoit donc le profil d'un voisin.
+- **CERTAIN** : l'IA remarque les attaques répétées et devient alerte pendant quelques secondes.
 
-**CasaEngine.** `FiniteStateMachine` ou `BehaviourTree` ([M] `AI/StateMachines/FiniteStateMachine.cs:6`, `AI/Algorithms/BehaviourTree/BehaviourTree.cs:5`), avec les profils en `.typeddata`. Aucun manque connu.
+**CasaEngine.** `FiniteStateMachine` ([M] `AI/StateMachines/FiniteStateMachine.cs:6`), avec les profils en `.typeddata` (ADR-0011). Le `BehaviourTree` du moteur est inutilisable : il lève une exception au premier nœud, ne reçoit pas le temps écoulé et ne met jamais ses nœuds à jour. Manque signalé, sans plan : le jeu n'en a pas besoin.
 
 ### 4.10 Décors
 

@@ -35,6 +35,9 @@ public sealed class BattleFlightProjectTests(ConvertedProject project) : IClassF
         Assert.Equal((618.2, 598.3, 1276.3),
             (Math.Round(slowest.ForwardSpeed, 1), Math.Round(slowest.BackSpeed, 1), Math.Round(slowest.AuraKiPerSecond, 1)));
         Assert.Throws<KeyNotFoundException>(() => table.Of(39));
+        // The numbers 1 and 4 of the game, from the names of their archives.
+        Assert.All(table.Fighters, fighter => Assert.Contains(fighter.Code, project.Fighters.Select(source => source.Code)));
+        Assert.Same(table.Fighters.First(fighter => fighter.Code == "gkn"), table.Of("gkn"));
     }
 
     [Fact]
@@ -53,6 +56,41 @@ public sealed class BattleFlightProjectTests(ConvertedProject project) : IClassF
         Assert.Equal(5982.6, settings.ChargeKiPerSecond, 1);
         Assert.Equal((400f, 400f), (settings.ExhaustionKi, settings.RecoveredKi));
         Assert.Equal(3.009, settings.ExhaustionSeconds, 3);
+    }
+
+    [Fact]
+    public void The_ai_profiles_are_written_for_each_fighter_and_difficulty()
+    {
+        FighterAiProfileTable table = Read<FighterAiProfileTable>(FighterAiDataWriter.ProfilesPath);
+        FighterAiVariants variants = Read<FighterAiVariants>(FighterAiDataWriter.VariantsPath);
+
+        Assert.Equal(3 * 38, table.Profiles.Select(profile => (profile.Difficulty, profile.Fighter)).Distinct().Count());
+        FighterAiHabits first = variants.Of(table.Of(0, 1));
+        Assert.Equal(0.351, first.ReactionSeconds, 3);
+        Assert.Equal((0.351, 10, 15), (Math.Round(first.Defense.EvadeDelaySeconds, 3), first.Defense.EvadePercent, first.Defense.CounterPercent));
+        Assert.Equal((4800f, 43), (first.Near.LowKi, first.Near.StrikePercent));
+        Assert.Throws<KeyNotFoundException>(() => table.Of(3, 1));
+    }
+
+    [Fact]
+    public void The_ai_settings_are_written_in_seconds()
+    {
+        FighterAiSettings settings = Read<FighterAiSettings>(FighterAiDataWriter.SettingsPath);
+
+        Assert.Equal((48f, 96f, 512f, 25f), (settings.NearDistance, settings.MediumDistance, settings.FarDistance, settings.HeightGap));
+        Assert.Equal((16000f, 2000f, 16f), (settings.FullKi, settings.EvadeKi, settings.CounterAttackerKi));
+        Assert.Equal((2.006, 0.501, 1.003, 3.009),
+            (Math.Round(settings.HesitationSeconds, 3), Math.Round(settings.GuardSeconds, 3), Math.Round(settings.RetreatSeconds, 3), Math.Round(settings.RetaliationSeconds, 3)));
+        Assert.Equal((8.0, 5.0, 6.0), (Math.Round(settings.ShotAlertSeconds, 1), Math.Round(settings.StrikeAlertSeconds, 1), Math.Round(settings.LaunchAlertSeconds, 1)));
+        Assert.Equal([(30, 10, 25), (40, 15, 35), (50, 20, 45)], settings.Difficulties.Select(difficulty => (difficulty.AlertPercent, difficulty.EvadeBonus, difficulty.CounterBonus)));
+    }
+
+    [Fact]
+    public void The_values_of_the_arenas_are_written()
+    {
+        BattleStageSettings stage = Read<BattleStageSettings>(BattleFlightDataWriter.StagePath);
+        Assert.Equal((8f, 4f, 1600f), (stage.BackdropPairsPerTurn, stage.EntranceSeconds, stage.StartHealth));
+        Assert.Equal(2385.3, stage.BackdropDistance, 0.05);
     }
 
     // The editor's way: a copy of the assembly in a context that can be unloaded.

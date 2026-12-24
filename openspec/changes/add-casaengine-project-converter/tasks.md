@@ -117,7 +117,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## 4. Monde et cinématique
 
-- [ ] 🧪 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes en `SpriteBlendMode.Subtractive` (design, décision 9) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
+- [x] ✅ 4.1 Générer le monde de l'écran titre : une entité par sprite, aux positions de départ lues ; les bandes en `SpriteBlendMode.Subtractive` (design, décision 9) ; le projet en résolution virtuelle 320×240. Validation : le projet s'ouvre dans CasaEngine.Editor sans erreur de chargement, et une capture de l'état final de l'entrée est comparée à une capture de PCSX-Redux au même instant (vérification visuelle notée). La tâche reste 🧪 tant que l'auteur ne l'a pas vue.
   - Décision de l'auteur (2026-12-22) : le sprite est nommé par `StaticSpriteComponent.Load(JObject)`. `Load` exige aussi `id`, `name`, `local_transform` et `children_component` : le nœud porte ces clés, avec une transformation identité, puis la position passe par `LocalPosition`. Le `.world` est écrit par `EditorWorldWriter.SaveWorld(world, entities)`.
   - Fait : `TitleScreenWorldWriter.cs` (caméra 2D, 11 entités de sprite, 2 bandes) et `ProjectWriter.cs` (assets, monde, `AssetInfos.json`, `DbzLegends.json` en 320×240 `IntegerFit`). `Program` écrit le projet et sort avec 0. Les bandes : image blanche générée (téléversement du texel 0xFFFF par `LoadImageInVram` @ 0x800220A4), `Subtractive`, couleur 191 (0x60 / 0x80), ordre de dessin 1, entre le fond (0) et le texte (2). PRESS START part caché.
   - Projection : origine d'un groupe à l'écran = (0xa8 + x / 2, 0x80). Le facteur 1/2 est mesuré : la recomposition de l'état final à partir des fichiers générés, comparée à la capture PCSX-Redux de l'état 4, donne un écart absolu moyen de 11,5 / 11,3 / 8,7 (RVB) pour 1/2, et de 43 à 81 pour 1/4, 3/4 et 1. L'écart restant vient de l'étirement de la PSX (UV de u0 à u0 + w − 1 sur w pixels) : la moitié droite des sprites est décalée d'un pixel, et la dernière colonne n'est jamais affichée. Il n'est pas reproduit (règle « moteur moderne ») ; effet visible : une ligne blanche à x 160 dans le copyright. Noté dans la doc, section « Limits ».
@@ -125,8 +125,8 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Éditeur : `CasaEngine.Editor --project projects/DbzLegends/DbzLegends.json --open-asset TitleScreen.world` ouvre le monde, 14 entités, aucun avertissement ni erreur dans le journal. En Play (`--remote`, `casa-editor call play.start` puis `capture.viewport`), le monde s'affiche dans sa disposition de départ.
   - Comparaison faite avec la 4.2 : l'état final de l'entrée dans le moteur (Play, capture du viewport) contre la capture PCSX-Redux de l'état 4 donne un écart absolu moyen de 11,78 / 11,51 / 8,77 (RVB), le même que la recomposition hors moteur.
   - Reste pour ✅ : la vérification visuelle de l'auteur.
-  - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : le monde à entités et les bandes en sprites sont retirés, et la recette de l'auteur porte sur 4.3. La projection mesurée ici (facteur 1/2, écart avec PCSX-Redux) sert de référence à 4.3.
-- [ ] 🧪 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
+  - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : le monde à entités et les bandes en sprites sont retirés, et la recette de l'auteur porte sur 4.3. La projection mesurée ici (facteur 1/2, écart avec PCSX-Redux) sert de référence à 4.3. Close avec l'accord de l'auteur sur 4.3.
+- [x] ✅ 4.2 Générer la cinématique de l'écran titre en actions existantes, toutes en secondes (design, décision 8) : fondu d'entrée, glissements, clignotement sans fin, sortie sur Start ou au délai d'inactivité, fondu de sortie. Si la sortie sur délai ne s'exprime pas avec les actions existantes, ⚠️ et proposition d'un changement CasaEngine. Validation :
   - la cinématique passe la validation du moteur ;
   - un test vérifie qu'aucune `WaitFrames` ni `FadeScreenFrames` n'est générée ;
   - un test vérifie qu'une vitesse de glissement vaut `pas × cadence` ;
@@ -137,8 +137,8 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Tests `TitleScreenCutsceneWriterTests` : les deux cinématiques se rechargent et passent `Validate()` ; aucune `WaitFrames` ni `FadeScreenFrames` ; vitesse de glissement = 80 × 19,942 px/s pour le logo, le copyright et les deux bandes ; durées 16 / 4 / 8 / 25 tours / 1 / 16 frames ; `startup_cutscene_asset_id` du monde = id catalogue de l'entrée. Convertisseur : 49/49. Build : 0 avertissement, 0 erreur.
   - Éditeur (Play, `casa-editor call play.start` puis `capture.viewport`) : l'entrée se termine, PRESS START clignote (visible puis caché sur deux captures successives), et après environ 22 s le fondu de sortie sur délai donne un écran noir.
   - **Non confirmé : la sortie par Start.** Entrée envoyée à la fenêtre de l'éditeur (WScript `SendKeys`, puis `keybd_event` après `SetForegroundWindow`, touche tenue 150 ms) : les captures 0,3 s et 1,8 s après sont identiques à celle d'avant (moyenne RVB 86,4 / 73,2 / 72,2). Le contrôle à distance n'a aucune commande d'entrée (`casa-editor commands` : seulement `play.status`, `play.start`, `play.stop`). Cause non établie ; à vérifier à la main par l'auteur (Entrée ou Start de la manette en Play).
-  - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : les deux cinématiques et leur mapping sont retirés. Leur chronologie (`TitleScreenTimeline`, durées en secondes, 25 tours de clignotement) est reprise telle quelle.
-- [ ] 🧪 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
+  - Remplacée par 4.3 (décision de l'auteur du 2026-12-22, option B) : les deux cinématiques et leur mapping sont retirés. Leur chronologie (`TitleScreenTimeline`, durées en secondes, 25 tours de clignotement) est reprise telle quelle. Close avec l'accord de l'auteur sur 4.3.
+- [x] ✅ 4.3 Générer l'écran titre comme écran d'interface animé (design, décisions 4, 8 et 9 révisées) :
   - monter le sous-module `custom-tools/CasaEngineMonogame` sur le commit qui contient `add-ui-screen-animations` archivé ;
   - écrire `Screens/title.xaml` par `UIScreenXamlSerializer` : une `Image` par sprite (positions finales en coordonnées de l'écran 320×240), les deux bandes en `BlendType="Subtractive"`, PRESS START à `Opacity` 0 ;
   - écrire `Screens/title.uiscreen` par `EditorAssetJsonSerializer`, avec :
@@ -175,7 +175,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
   - Lancement (`CasaEngine.Launcher`, 2026-12-23, captures datées) : fondu puis glissements finis à environ 1,2 s ; quatre appuis sur Entrée pendant l'entrée, sans effet ; clignotement ; Entrée à 9,03 s : fondu puis écran noir à 9,9 s ; sans appui : fondu à 21,3 s, noir à 22,1 s. Aucun avertissement ni erreur au journal. Le bouton Start d'une manette n'a pas été essayé en vrai.
   - Comparaison avec la capture PCSX-Redux de l'état 4 : écart absolu moyen 11,54 / 11,29 / 8,70 (4.1 : 11,78 / 11,51 / 8,77). La ligne blanche à x 160 du copyright est retirée ensuite, voir plus bas.
   - Retouche (réponse de l'auteur, 2026-12-23) : le `.sprite` garde w − 1 par h − 1 texels, les seuls que la console affiche, et l'`Image` les étire sur w par h pixels (`Stretch="Fill"`). Un rognage sans étirement laisserait un trou noir à x 255, entre les deux moitiés du fond. La ligne blanche disparaît, et l'écart avec PCSX-Redux passe à 0,29 / 0,27 / 0,26 dans le jeu lancé. L'écart relevé en 4.1 venait donc de là. Convertisseur : 54/54.
-  - Reste pour ✅ : la vérification visuelle de l'auteur, Start de la manette compris.
+  - **Accord de l'auteur le 2026-12-23** : « OK titre », après l'essai de la branche commune (`b085b25`) dans CasaEngine.Launcher. L'auteur n'a pas dit s'il a utilisé le bouton Start d'une manette.
 
 ## 5. Intégration
 
@@ -202,7 +202,7 @@ Chaque tâche cochée correspond à un commit qui inclut la mise à jour de ce f
 
 ## Workflow follow-up
 
-- Recette de l'auteur dans CasaEngine.Editor de l'écran titre de la tâche 4.3, sortie par Start comprise.
+- Recette de l'auteur de l'écran titre (tâche 4.3) : faite le 2026-12-23, « OK titre ».
 - **4.3, réponse de l'auteur (2026-12-23) :** oui, l'entrée `start` du mapping de l'interface est aussi liée à la touche Entrée du clavier. C'est un choix du convertisseur, pas une donnée du jeu.
 - `openspec archive add-casaengine-project-converter` après la fusion.
 - Changements suivants : les écrans de SELECT.EXE, qui dépendront de `add-sprite-scale-rotation-tween` dans CasaEngineMonogame.

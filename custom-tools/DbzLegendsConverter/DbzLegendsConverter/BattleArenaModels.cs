@@ -10,9 +10,6 @@ namespace DbzLegendsConverter;
 /// </summary>
 public static class BattleArenaModels
 {
-    // 8 segments per view: the radius varies by less than 0.05 % between two vertices.
-    private const int SegmentsPerView = 8;
-
     /// <summary>World units covered by the ground picture. The game stretches texels 0 to 31 over a cell of 256 units.</summary>
     public static float GroundPictureSize(VsExeConstants constants, int texels)
         => (float)constants.GroundCellSize / constants.GroundCellLastTexel * texels;
@@ -25,28 +22,16 @@ public static class BattleArenaModels
     public static int BackdropPairsPerTurn(VsExeConstants constants)
         => VsExeConstants.AngleUnitsPerTurn / 2 / (constants.BackdropScrollMask + 1) * constants.BackdropPanelCount / 2;
 
-    /// <summary>The backdrop as it stands on the ground.</summary>
+    /// <summary>From the point the camera looks at to the backdrop, along the ground.</summary>
     /// <remarks>
-    /// The game's strip has its foot below the ground and is drawn over the ground. Bringing it closer to the eye of the
-    /// opening shot, until its foot touches the ground, gives the same picture straight ahead without anything below the
-    /// ground.
+    /// DrawStageBackdropStrip @ 0x80041D20 turns the strip toward the camera around the point (0, 0, distance - T.z)
+    /// (0x80041F08..0x80041F3C), where T is the translation of the view: T.z = distance + height of the focus x sin(pitch).
+    /// The value of the opening shot is kept for the whole battle (design of add-battle-flight, decision 8).
     /// </remarks>
-    public static (float Radius, float Top) BackdropPlacement(VsExeConstants constants)
+    public static float BackdropDistance(VsExeConstants constants)
     {
-        // The game's y axis points down.
-        float scale = constants.BackdropScale / 4096f;
-        float top = -constants.BackdropTop * scale;
-        float bottom = -constants.BackdropBottom * scale;
-
-        // DrawStageBackdropStrip @ 0x80041D20 turns the strip toward the camera around the point (0, 0, distance - T.z)
-        // (0x80041F08..0x80041F3C), where T is the translation of the view: T.z = distance + height of the focus x sin(pitch).
-        float origin = -(float)(BattleArenaCamera.FocusHeight(constants) * Math.Sin(BattleArenaCamera.Pitch(constants)));
-        float stripDistance = origin + constants.BackdropDistance;
-
-        float eyeHeight = BattleArenaCamera.EyeHeight(constants);
-        float eyeRadius = BattleArenaCamera.Radius(constants);
-        float closer = eyeHeight / (eyeHeight - bottom);
-        return ((eyeRadius + stripDistance) * closer - eyeRadius, eyeHeight - (eyeHeight - top) * closer);
+        BattleArenaShot opening = BattleArenaCamera.Opening(constants);
+        return constants.BackdropDistance - (float)(opening.FocusHeight * Math.Sin(opening.Pitch));
     }
 
     /// <summary>A square at height 0, centred on the arena, which repeats the picture from the origin.</summary>
@@ -63,40 +48,27 @@ public static class BattleArenaModels
     }
 
     /// <summary>
-    /// A cylinder around the arena, seen from the inside. The first view starts straight ahead of a camera that looks
-    /// down -Z and goes to its right.
+    /// An upright panel seen from +Z, centred on the point under it. The middle of the pictures is at the start of a first view.
     /// </summary>
     /// <remarks>
-    /// The game stretches the rows 0 to 126 between the foot and the top. The last row, which it never draws, is added
-    /// under the ground: the others stay where they are.
+    /// Its foot is under the ground, as in the game, which draws it over the ground. The game stretches the rows 0 to 126 over
+    /// the height and never draws the last one.
     /// </remarks>
-    public static StaticModel Backdrop(VsExeConstants constants, string name, Guid materialId)
+    public static StaticModel Backdrop(VsExeConstants constants, int pictureRows, string name, Guid materialId)
     {
-        int pairs = BackdropPairsPerTurn(constants);
-        int segments = pairs * 2 * SegmentsPerView;
-        (float radius, float top) = BackdropPlacement(constants);
-        float bottom = -top / constants.BackdropLastTexel;
+        // The y axis of the game points down.
+        float scale = constants.BackdropScale / 4096f;
+        float top = -constants.BackdropTop * scale, bottom = -constants.BackdropBottom * scale;
+        float half = constants.BackdropPanelWidth * constants.BackdropPanelCount * scale / 2;
+        // Two views are one picture.
+        float repeats = constants.BackdropPanelCount / 4f;
+        float lastRow = (float)constants.BackdropLastTexel / pictureRows;
+        VertexPositionNormalTexture Vertex(int side, float y, float v)
+            => new(new Vector3(side * half, y, 0), Vector3.UnitZ, new Vector2(side * repeats, v));
 
-        var vertices = new VertexPositionNormalTexture[(segments + 1) * 2];
-        var indices = new uint[segments * 6];
-        for (int i = 0; i <= segments; i++)
-        {
-            // The last pair of vertices takes the exact position of the first: no gap at the seam.
-            (float sin, float cos) = MathF.SinCos(MathHelper.TwoPi * (i % segments) / segments);
-            var outward = new Vector3(sin, 0, -cos);
-            float u = (float)pairs * i / segments;
-            vertices[i * 2] = new(outward * radius + Vector3.UnitY * top, -outward, new Vector2(u, 0));
-            vertices[i * 2 + 1] = new(outward * radius + Vector3.UnitY * bottom, -outward, new Vector2(u, 1));
-        }
-
-        for (uint i = 0; i < segments; i++)
-        {
-            uint topLeft = i * 2, bottomLeft = topLeft + 1, topRight = topLeft + 2, bottomRight = topLeft + 3;
-            uint[] quad = [topLeft, topRight, bottomLeft, bottomLeft, topRight, bottomRight];
-            quad.CopyTo(indices, i * 6);
-        }
-
-        return Model(name, materialId, vertices, indices);
+        return Model(name, materialId,
+            [Vertex(-1, top, 0), Vertex(1, top, 0), Vertex(-1, bottom, lastRow), Vertex(1, bottom, lastRow)],
+            [0, 1, 2, 2, 1, 3]);
     }
 
     private static StaticModel Model(string name, Guid materialId, VertexPositionNormalTexture[] vertices, uint[] indices)

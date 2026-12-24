@@ -10,6 +10,9 @@ namespace DbzLegendsConverter;
 /// </summary>
 public sealed class FighterSheet
 {
+    // The engine makes no larger texture.
+    private const int MaximumHeight = 4096;
+
     // One transparent pixel between two pictures, so that none shows an edge of its neighbour.
     private const int Gap = 1;
 
@@ -27,7 +30,7 @@ public sealed class FighterSheet
     public Rectangle Place(FighterPicture picture) => _places[(picture.View, picture.Frame.Image)];
 
     /// <summary>
-    /// One column per view, one row per picture of the view. Some poses have the same drawing in several views: it is only in
+    /// One column per view, or more when it has many pictures, and one row per picture. Some poses have the same drawing in several views: it is only in
     /// the column of the first one.
     /// </summary>
     public static FighterSheet Build(FighterSource fighter)
@@ -42,8 +45,11 @@ public sealed class FighterSheet
         ILookup<string, FighterPicture> drawings = pictures.ToLookup(Drawing);
         int cellWidth = pictures.Max(picture => picture.Image.Width) + Gap;
         int cellHeight = pictures.Max(picture => picture.Image.Height) + Gap;
-        int columns = fighter.Animations.Max(animation => animation.Views.Count);
-        int rows = drawings.Select(drawing => drawing.First()).GroupBy(picture => picture.View).Max(view => view.Count());
+        int views = fighter.Animations.Max(animation => animation.Views.Count);
+        int most = drawings.Select(drawing => drawing.First()).GroupBy(picture => picture.View).Max(view => view.Count());
+        int rows = Math.Min(most, (MaximumHeight + Gap) / cellHeight);
+        int viewColumns = (most + rows - 1) / rows;
+        int columns = views * viewColumns;
         int width = columns * cellWidth - Gap;
         int height = rows * cellHeight - Gap;
 
@@ -51,17 +57,17 @@ public sealed class FighterSheet
         var places = new Dictionary<(int, int), Rectangle>();
         foreach (IGrouping<int, FighterPicture> view in drawings.Select(drawing => drawing.First()).GroupBy(picture => picture.View))
         {
-            int row = 0;
+            int index = 0;
             foreach (FighterPicture picture in view)
             {
                 PsxImageDecoder.RgbaImage image = picture.Image;
-                var place = new Rectangle(view.Key * cellWidth, row * cellHeight, image.Width, image.Height);
+                var place = new Rectangle((view.Key * viewColumns + index / rows) * cellWidth, index % rows * cellHeight, image.Width, image.Height);
                 for (int y = 0; y < place.Height; y++)
                     image.Rgba.AsSpan(y * image.Width * 4, place.Width * 4).CopyTo(rgba.AsSpan(((place.Y + y) * width + place.X) * 4));
 
                 foreach (FighterPicture same in drawings[Drawing(picture)])
                     places.Add((same.View, same.Frame.Image), place);
-                row++;
+                index++;
             }
         }
 

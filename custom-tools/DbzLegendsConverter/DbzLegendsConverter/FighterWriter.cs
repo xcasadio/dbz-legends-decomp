@@ -24,6 +24,13 @@ public static class FighterWriter
 
     public static string AnimationName(string code, string animation, int view) => $"{code}-{animation}-view{view}";
 
+    /// <summary>The animation with its eight directions, which a component plays.</summary>
+    public static string DirectionalName(string code, string animation) => $"{code}-{animation}";
+
+    public static Guid DirectionalId(string code, string animation) => Ids.For("directionalAnim2d:" + DirectionalPath(code, animation));
+
+    private static string DirectionalPath(string code, string animation) => PathOf(code, DirectionalName(code, animation) + ".directionalAnim2d");
+
     public static void Write(IReadOnlyList<FighterSource> fighters, VsExeConstants constants)
     {
         ArgumentNullException.ThrowIfNull(fighters);
@@ -34,8 +41,10 @@ public static class FighterWriter
             IReadOnlyDictionary<string, Guid> sprites = WriteSprites(fighter);
             foreach (FighterAnimation animation in fighter.Animations)
             {
-                for (int view = 0; view < animation.Views.Count; view++)
-                    WriteAnimation(fighter.Code, animation, view, sprites, constants.FramesPerSecond);
+                Guid[] views = Enumerable.Range(0, animation.Views.Count)
+                    .Select(view => WriteAnimation(fighter.Code, animation, view, sprites, constants.FramesPerSecond))
+                    .ToArray();
+                WriteDirections(fighter.Code, animation.Name, views, constants.FighterViews);
             }
         }
     }
@@ -69,8 +78,8 @@ public static class FighterWriter
         return sprites;
     }
 
-    /// <summary>One view of an animation: a track of pictures, dated in seconds.</summary>
-    private static void WriteAnimation(
+    /// <summary>One view of an animation: a track of pictures, dated in seconds. Returns its id.</summary>
+    private static Guid WriteAnimation(
         string code, FighterAnimation animation, int view, IReadOnlyDictionary<string, Guid> sprites, double stepsPerSecond)
     {
         const string body = "body";
@@ -97,7 +106,33 @@ public static class FighterWriter
         var data = new Animation2dData(Ids.For("anim2d:" + path)) { Name = name, AnimationType = animation.Loops ? AnimationType.Loop : AnimationType.Once };
         data.Parts.Add(new Animation2dPartData { Id = body, Name = body, DefaultSpriteId = track.SpriteKeyframes[0].Value });
         data.Tracks.Add(track);
+        // The component plays one view for the logic: the event comes once.
+        foreach (FighterAnimationEvent animationEvent in animation.Events)
+            data.Events.Add(new AnimationEventAsset((float)(animationEvent.Step / stepsPerSecond), animationEvent.Name));
         Save(data, data.Id, name, path);
+        return data.Id;
+    }
+
+    /// <summary>
+    /// Eight directions from the five drawn views and the mirrors of three. The game counts its sectors from the back of the
+    /// fighter, two per direction, and the engine its angles from the front, in the same sense. The front comes first: the
+    /// first direction drives the logic, whatever the camera.
+    /// </summary>
+    private static void WriteDirections(string code, string animation, Guid[] views, IReadOnlyList<FighterView> sectors)
+    {
+        const int count = 8;
+        string path = DirectionalPath(code, animation);
+        var data = new DirectionalAnimation2dData(DirectionalId(code, animation)) { Name = DirectionalName(code, animation) };
+        for (int i = 0; i < count; i++)
+        {
+            FighterView view = sectors[(i + count / 2) % count * (sectors.Count / count)];
+            data.Directions.Add(new DirectionalAnimation2dDirection
+            {
+                AngleDegrees = i * 360f / count, AnimationId = views[view.View], FlipX = view.Mirrored,
+            });
+        }
+
+        Save(data, data.Id, data.Name, path);
     }
 
     private static void Save(object asset, Guid id, string name, string relativePath)
