@@ -77,7 +77,7 @@ Preuve : 0x80104D68 à 0x80104E68. Niveau : CERTAIN.
 
 ### Requirement: Vol de la boule
 
-Une boule SHALL avancer en ligne droite à 638,1 unités par seconde et disparaître après 2,006 s, ou au contact du sol ou du décor.
+Une boule SHALL avancer en ligne droite à 638,1 unités par seconde et disparaître après 2,006 s, ou au contact du sol. Les limites de l'arène SHALL NOT l'arrêter.
 
 Preuve : flux d'effet 3, 0x800429A8. Niveau : CERTAIN.
 

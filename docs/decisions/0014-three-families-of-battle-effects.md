@@ -34,5 +34,6 @@
 
 - The super attacks can play the same short effects by name.
 - A new timing is a change of data, not of code.
-- The glow of the hand is additive and the flame is translucent: both wait for the blend mode of animated sprites (CasaEngine change `add-animated-sprite-blending`).
-- Particles are filtered while sprites are not, so short effects are a little softer than the fighters until the engine lets a particle choose its filter.
+- The glow of the hand is additive and the flame is translucent: the game sets the blend mode of their sprites (CasaEngine ADR-0416).
+- The particles take the nearest texel, like the sprites (CasaEngine change `add-particle-texture-filter`).
+- A particle that is drawn nearer to the camera also looks larger: the short effects are slightly larger than in the game.
