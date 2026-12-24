@@ -1,4 +1,7 @@
 using System.Reflection;
+using CasaEngine.Engine.Input;
+using CasaEngine.Engine.Input.Providers;
+using CasaEngine.Framework.Assets.Data;
 using CasaEngine.Framework.Audio;
 using CasaEngine.Framework.Input;
 using CasaEngine.Framework.UI;
@@ -6,6 +9,9 @@ using CasaEngine.Framework.UI.MGUI;
 using CasaEngine.Framework.UserSettings;
 using CasaEngine.Tests.UI;
 using DbzLegendsConverter;
+using DbzLegendsGame.Battle;
+using DbzLegendsGame.Battle.Contracts;
+using DbzLegendsGame.Menus;
 using MGUI.Core.UI;
 using MGUI.Shared.Assets;
 using MGUI.Shared.Rendering;
@@ -13,6 +19,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Newtonsoft.Json.Linq;
 using Xunit;
+using ButtonState = Microsoft.Xna.Framework.Input.ButtonState;
 
 namespace DbzLegendsConverter.Tests;
 
@@ -38,6 +45,10 @@ internal sealed class ScreenHost : IDisposable
     private readonly Dictionary<IUIScreen, string> _names = new();
     private readonly Dictionary<string, string> _files = new();
     private readonly ButtonsMapping _menus = new();
+    private readonly KeyboardManager _keyboard = new();
+    private readonly MouseManager _mouse = new();
+    private readonly GamePadManager _pads = new();
+    private readonly HeldPads _heldPads;
     private bool _isVeilBlack = true;
 
     /// <param name="project">The folder of the generated project.</param>
@@ -45,6 +56,7 @@ internal sealed class ScreenHost : IDisposable
     public ScreenHost(string project, string settingsFolder)
     {
         _project = project;
+        _heldPads = new HeldPads(this);
         SettingsFile = Path.Combine(settingsFolder, "settings.json");
         (Desktop, _runtime) = HeadlessUiTestHarness.NewDesktop(320, 240);
         _runFrame = typeof(UIRoot).GetMethod("RunFrame", BindingFlags.Static | BindingFlags.NonPublic)!
@@ -59,7 +71,20 @@ internal sealed class ScreenHost : IDisposable
 
         AddImages();
         StartSettings();
+        Session = new GameSession(BattleRulesDataWriter.DefaultBattle, Worlds.Add);
     }
+
+    /// <summary>What the screens of the VS mode share, as in a running game.</summary>
+    public GameSession Session { get; }
+
+    /// <summary>The worlds the session asked for.</summary>
+    public List<string> Worlds { get; } = new();
+
+    /// <summary>The time the music took to fade, each time a screen asked for it, with when.</summary>
+    public List<(double Time, float Seconds)> MusicFades { get; } = new();
+
+    /// <summary>What each gamepad holds, by its number from 1.</summary>
+    public Dictionary<int, Buttons[]> HeldButtons { get; } = new();
 
     public MGDesktop Desktop { get; }
 
@@ -124,19 +149,54 @@ internal sealed class ScreenHost : IDisposable
         return mappings;
     }
 
-    public DataDrivenScreen Open(string name)
+    public DataDrivenScreen Open(string name) => Open(name, null);
+
+    public DataDrivenScreen Open(string name, IReadOnlyDictionary<string, string>? parameters)
     {
         string file = _files[name];
         var asset = new UIScreenAsset();
         asset.Load(JObject.Parse(File.ReadAllText(file)));
         _isVeilBlack = true;
-        var screen = new DataDrivenScreen(asset, file, Context());
+        DataDrivenScreen screen = asset.ScreenClassName.Length == 0
+            ? new DataDrivenScreen(asset, file, Context(), parameters)
+            : CreateClass(asset, file, parameters);
         MGWindow window = screen.BuildWindow(Desktop);
         Desktop.Windows.Add(window);
         _windows.Add(screen, window);
         _names.Add(screen, name);
         typeof(ScreenStack).GetMethod("PushBuilt", AnyInstance)!.Invoke(_stack, new object[] { screen });
         return screen;
+    }
+
+    // What DataDrivenScreen.Create does with an envelope of the catalog.
+    private DataDrivenScreen CreateClass(UIScreenAsset asset, string file, IReadOnlyDictionary<string, string>? parameters)
+    {
+        Type type = typeof(VsMenuScreen).Assembly.GetType(asset.ScreenClassName, throwOnError: true)!;
+        var screen = (VsMenuScreen)Activator.CreateInstance(type)!;
+        Set(typeof(XamlUIScreenBase), "_asset", asset);
+        Set(typeof(XamlUIScreenBase), "_assetFilePath", file);
+        Set(typeof(DataDrivenScreen), "_context", Context());
+        Set(typeof(DataDrivenScreen), "_givenParameters", parameters);
+        screen.Menu = new VsMenuGame
+        {
+            Session = Session,
+            ReadRoster = () => Data<FighterRoster>(FighterRosterWriter.RelativePath),
+            ReadSettings = () => Data<TeamSelectSettings>(VsTeamSelectUiWriter.SettingsRelativePath),
+            ReadDifficulty = () => BattleDifficulty.Normal,
+            Input = new MenuInput(MenuInput.Finder(PlayerInputs), player => GamePads.Contains((int)player + 1)),
+            IsSecondGamePadConnected = () => GamePads.Contains(2),
+            FadeOutMusic = seconds => MusicFades.Add((Time.TotalSeconds, seconds)),
+        };
+        return screen;
+
+        void Set(Type owner, string field, object? value) => owner.GetField(field, AnyInstance)!.SetValue(screen, value);
+    }
+
+    private T Data<T>(string relativePath) where T : class
+    {
+        var schemas = new TypedDataSchemaRegistry();
+        BattleData.Register(schemas);
+        return ((TypedDataAsset)typeof(TypedDataSchemaRegistry).GetMethod("ReadDocument", AnyInstance)!.Invoke(schemas, [Json(relativePath)])!).ReadData<T>();
     }
 
     public bool IsVeilBlack => _isVeilBlack;
@@ -159,8 +219,26 @@ internal sealed class ScreenHost : IDisposable
     {
         TimeSpan step = TimeSpan.FromSeconds(seconds);
         Time += step;
+        _pads.Update(_heldPads, (float)seconds);
+        Update(typeof(KeyboardManager), _keyboard, new KeyboardState(keys));
+        Update(typeof(MouseManager), _mouse, mouse);
+        Update(typeof(PlayerInputMappings), PlayerInputs, _keyboard, _mouse, _pads, seconds, true);
         _runtime.ApplyFrame(new UpdateBaseArgs(Time, step, mouse, new KeyboardState(keys)));
         _runFrame(Desktop, _navigation, _stack, new GameTime(Time, step));
+    }
+
+    private static void Update(Type type, object target, params object[] arguments)
+        => type.GetMethod("Update", AnyInstance)!.Invoke(target, arguments);
+
+    private sealed class HeldPads(ScreenHost host) : IGamePadStateProvider
+    {
+        public GamePadState GetState(PlayerIndex playerIndex, GamePadDeadZone gamePadDeadZone)
+        {
+            int number = (int)playerIndex + 1;
+            return host.GamePads.Contains(number)
+                ? new GamePadState(Vector2.Zero, Vector2.Zero, 0, 0, host.HeldButtons.GetValueOrDefault(number, []))
+                : default;
+        }
     }
 
     private void Close(IUIScreen screen)
@@ -183,6 +261,17 @@ internal sealed class ScreenHost : IDisposable
             {
                 Calls.Add($"open:{name}");
                 Open(name);
+            },
+            OpenScreenWithParameters = (name, parameters) =>
+            {
+                Calls.Add($"open:{name}({string.Join(", ", parameters.Select(value => $"{value.Key}={value.Value}"))})");
+                Open(name, parameters);
+            },
+            ReadScreenParameters = name =>
+            {
+                var target = new UIScreenAsset();
+                target.Load(JObject.Parse(File.ReadAllText(_files[name])));
+                return target.Parameters;
             },
             CloseScreen = screen =>
             {

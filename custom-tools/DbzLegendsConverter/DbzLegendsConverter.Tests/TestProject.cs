@@ -15,6 +15,8 @@ internal static class TestProject
         return ProjectWriter.Write(output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath), MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect,
             [], [], null, constants, new BattleFlightSource(BattleFlightConstants.Read(inputs.VsExePath), []), KiAttackSource.Read(inputs, constants),
-            FighterAiConstants.Read(inputs.VsExePath));
+            FighterAiConstants.Read(inputs.VsExePath),
+            vsSelect: VsSelectSource.Read(inputs.UsagiBPath, modeSelect.Options, VsSelectConstants.Read(inputs.SelectExePath)),
+            resultMusic: MenuMusicSource.Read(inputs.ResultMusicPath), vsResult: VsResultSource.Read(inputs.VsExtBPath));
     }
 }

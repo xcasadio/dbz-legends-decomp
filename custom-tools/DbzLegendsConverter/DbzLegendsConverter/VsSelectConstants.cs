@@ -128,7 +128,30 @@ public sealed class VsSelectConstants
         new ExeConstant("start.growStep", 0x8003344C, 0x2610, "addiu s0,s0,0xcc"),
         new ExeConstant("start.growCount", 0x80033454, 0x2A62, "slti v0,s3,0x15"),
         new ExeConstant("start.endScale", 0x8003345C, 0x3402, "ori v0,zero,0x1000"),
+        // FUN_8002cc04 @ 0x8002CC04, the departure: the balls turn and close in, then burst from the centre.
+        new ExeConstant("orbit.startRadius", 0x8002CCC8, 0x3416, "ori s6,zero,0x104"),
+        new ExeConstant("orbit.startScale", 0x8002CCFC, 0x3407, "ori a3,zero,0x3000"),
+        new ExeConstant("orbit.ballCount", 0x8002CED0, 0x2A62, "slti v0,s3,0x7"),
+        new ExeConstant("orbit.angleStep", 0x8002CEEC, 0x2442, "addiu v0,v0,0xf"),
+        new ExeConstant("orbit.radiusStep", 0x8002CF1C, 0x26D6, "addiu s6,s6,-0x8"),
+        new ExeConstant("orbit.scaleStep", 0x8002CF48, 0x2442, "addiu v0,v0,-0x15e"),
+        new ExeConstant("orbit.endRadius", 0x8002CF7C, 0x2842, "slti v0,v0,0x15"),
+        new ExeConstant("burst.angle2", 0x8002D00C, 0x3402, "ori v0,zero,0x3c"),
+        new ExeConstant("burst.angle3", 0x8002D014, 0x3402, "ori v0,zero,0x78"),
+        new ExeConstant("burst.angle4", 0x8002D01C, 0x3402, "ori v0,zero,0xb4"),
+        new ExeConstant("burst.angle5", 0x8002D024, 0x3402, "ori v0,zero,0xf0"),
+        new ExeConstant("burst.angle6", 0x8002D02C, 0x3402, "ori v0,zero,0x12c"),
+        new ExeConstant("burst.endScale", 0x8002D054, 0x2842, "slti v0,v0,0x55f0"),
+        new ExeConstant("burst.delayShift", 0x8002D084, 0x0002, "sll v0,v0,0x3"),
+        new ExeConstant("burst.radiusStep", 0x8002D1E4, 0x2463, "addiu v1,v1,0xc"),
+        new ExeConstant("burst.ballCount", 0x8002D1EC, 0x2A62, "slti v0,s3,0x7"),
+        new ExeConstant("burst.growStep", 0x8002D23C, 0x2442, "addiu v0,v0,0x190"),
+        new ExeConstant("burst.centreStart", 0x8002D270, 0x2842, "slti v0,v0,0x30"),
+        new ExeConstant("burst.centreGrowStep", 0x8002D2B8, 0x2463, "addiu v1,v1,0x190"),
     };
+
+    /// <summary>The angle of each ball, in degrees, when the departure starts.</summary>
+    public const uint DepartureAngleTableAddress = 0x80020638;
 
     /// <summary>The highest index of the list the player can reach, for each of the 8 steps of the story mode.</summary>
     public const uint LastIndexTableAddress = 0x80055A68;
@@ -153,6 +176,7 @@ public sealed class VsSelectConstants
         int count = exe.Read(LastIndexTableAddress, StoryStepCount)[^1] + 1;
         Fighters = ReadBytes(exe, FighterTableAddress, count);
         Portraits = ReadBytes(exe, PortraitTableAddress, count);
+        DepartureAngles = exe.ReadInt16s(DepartureAngleTableAddress, Get("orbit.ballCount")).Select(angle => (int)angle).ToArray();
         if (Fighters.Distinct().Count() != count || Fighters.Any(fighter => fighter is < 1 or > FighterCount))
             throw new InvalidDataException($"SELECT.EXE: the list at 0x{FighterTableAddress:X8} is not {count} different fighters.");
         if (!Portraits.Order().SequenceEqual(Enumerable.Range(0, count)))
@@ -164,6 +188,9 @@ public sealed class VsSelectConstants
 
     /// <summary>The number of the image of each fighter of <see cref="Fighters"/>.</summary>
     public IReadOnlyList<int> Portraits { get; }
+
+    /// <summary>The angle of each ball, in degrees, when the departure starts.</summary>
+    public IReadOnlyList<int> DepartureAngles { get; }
 
     public int Get(string name) => _values[name];
 

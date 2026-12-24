@@ -65,7 +65,7 @@ public sealed class GameSession(BattleConfiguration defaultConfiguration, Action
     public void StartBattle(BattleConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        if (!RequestWorld(GameWorlds.OfArena(configuration.Arena)))
+        if (!RequestWorld(BattleArenas.WorldPath(configuration.Arena)))
             return;
         Configuration = configuration;
         LastResult = null;
