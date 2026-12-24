@@ -79,6 +79,13 @@ Commandes (`DBZ_LEGENDS_DATA` désigne le dossier `data` du dépôt principal) :
 - [x] ✅ 3.2 Écrire l'ADR en anglais « Fighter AI is a state machine driven by data profiles » (ADR-0011) et compléter le §4.9 de `docs/CASAENGINE_BATTLE_STUDY.md`. Validation : index des ADR à jour ; liens valides.
   - Fait : ADR-0011 écrite et inscrite dans l'index ; §4.9 de l'étude complété, avec le sens des tables et l'arbre de comportement inutilisable.
 
+- [x] ✅ 3.3 Corriger les pauses de l'IA au contact : une avance choisie devant la cible était prise pour un refus et coûtait 2 s. Validation : test à 30, 60 et 144 images par seconde ; délai comparé au jeu.
+  - Vérifié par la session. Dans le jeu, le combattant entre dans l'état 2 et en sort dans le même pas : `ApplyFighterCommandState` 0x8004A638 pose l'état et le bit « nouvelle entrée » (+0x22C), puis le script de l'état 2 (0x80102100) trouve la distance restante sous un pas (0x80102194) et remet l'état 0 (0x8010206C). Les compteurs repartent au pas suivant. Vu aussi par points d'arrêt : 6 avances au contact sur 6.
+  - Délai jusqu'au choix suivant, sans coup reçu : jeu, 0,20 à 0,45 s, médiane 0,35 s (33 cas ; 2 autres coupés par une super attaque) ; nous, médiane 2,33 s avant (3 cas), 0,38 s après (19 cas).
+  - Pauses à moins de 27 unités, tirs simulés, 12 combats de 100 s : plus de 2 s, 6 avant et 0 après ; la plus longue, 3,12 s puis 1,23 s. Dans le jeu (11 combats) : médiane 0,20 s, neuf sur dix sous 0,40 s.
+  - Sans tirs, il reste 14 pauses de plus de 2 s : ce sont les tirs refusés (4.2).
+  - Joueur immobile : un combat de plus de 600 s n'est pas un défaut. Dans le jeu (Normal, personnages 1, 2, 3 contre 4, 5, 6, aucune touche), un seul combattant est hors de combat après 598 s, à 573 s. Un seul combat relevé.
+
 ## 4. Intégration
 
 - [ ] ⚠️ 4.1 Brancher l'IA sur les ordres du combattant : déplacements, garde, coups, projections, ruées, poursuite, contre. Validation : tests avec les vraies règles de combat ; un ordre refusé ne bloque pas l'IA.

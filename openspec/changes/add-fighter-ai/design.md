@@ -91,6 +91,8 @@ Les délais de réaction et les durées minimales sont des minuteries en seconde
 
 Au repos, si rien ne se passe pendant 2,0 s, l'IA décide de nouveau. Le jeu a la même sécurité, en 40 pas.
 
+Une avance choisie au contact n'est pas dans ce cas. Dans le jeu, le combattant entre dans l'état 2, son script constate dans le même pas que le but est atteint et remet l'état 0. L'entrée dans l'état 2 a relancé les compteurs : le choix suivant vient après le délai de réaction. L'IA fait de même quand le combat accepte l'avance (`CanGoForward`) et que l'état ne change pas. La règle de vol n'est pas touchée : rester sur place quand le but est atteint est juste.
+
 - Écarté : décider à chaque image. L'IA serait plus agressive à 144 images par seconde.
 
 Règle moderne : c'est l'intervalle d'un service de Behavior Tree dans Unreal.
