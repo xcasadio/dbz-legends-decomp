@@ -73,5 +73,21 @@ Commandes :
 
 - [x] ✅ 6.1 Ajouter un monde d'essai, à deux joueurs ou contre un adversaire immobile. Validation : conversion complète, lancement, captures hors de git.
   - Fait : vérifiée par la session : `fighter-melee.json`, adversaire immobile. Conversion complète, lancement et deux planches de captures (hors de git) : coup léger, chancellement, lourds vers le haut et vers le bas, poursuite, chute et relevé ; un lourd vers l'avant a été demandé, son départ est visible. Rafales non vues à l'écran. Sans sons.
-- [ ] ⚠️ 6.2 Comparer avec le jeu : coup léger, trois lourds, trois rafales, chaîne complète. Validation : tableau des écarts ici ; essai par l'auteur.
-  - Bloquée par la tâche 6.1.
+- [ ] 🧪 6.2 Comparer avec le jeu : coup léger, trois lourds, trois rafales, chaîne complète. Validation : tableau des écarts ici ; essai par l'auteur.
+  - Fait : vérifiée par la session, en chiffres. Colonne « jeu » : mesures et lectures de `docs/FIGHTER_MELEE_COMBAT.md`. Colonne « converti » : règles et vrai contrôleur du moteur, à 60 pas par seconde, relevés par une sonde non conservée. Un impact est compté depuis le début de l'ordre ; un pas de la version convertie dure 0,017 s.
+
+  | Cas | Jeu | Converti | Écart |
+  |---|---|---|---|
+  | Coup léger à 60 : impact, fin, recul | 0,00 s ; 0,75 s ; 16 unités | 0,02 s ; 0,77 s ; 16 unités | 1 pas |
+  | Coup léger : contacts | 6 à 9, chacun pour un sixième | 1, pour le total | voulu (spec) |
+  | Vers le haut, à 150 : impact, fin après l'impact, montée | 0,45 s ; 0,40 s ; 640 unités | 0,47 s ; 0,42 s ; 640 unités | 1 pas |
+  | Vers le bas, à 500 de haut : impact, fin après l'impact | 0,50 s ; 0,65 s | 0,52 s ; 0,67 s | 1 pas |
+  | Vers le bas : de l'impact au relevé, puis relevé | 60 pas, 3,01 s ; 0,50 s | 2,95 s ; 0,53 s | −0,06 s : le jeu arrondit la chute au pas |
+  | Vers l'avant, approche entière : impact | 1,00 s | non relevé : à 150, l'adversaire est rejoint pendant l'approche, impact à 0,87 s | saut lu aussi dans le jeu (0x80104070) |
+  | Vers l'avant : fin après l'impact, recul | 0,55 s ; 800 unités | 0,57 s ; 800 unités | 1 pas |
+  | Trois rafales : durée, déplacement | 5,62 s ; 400 en arrière, 200 en haut, 200 en bas | 5,62 s ; 400, 200, 200 | aucun |
+  | Rafales : contacts | 49 vers l'avant, environ 75 en cercle (calculé) | 50 | voulu (M3) |
+  | Chaîne haut, poursuite, avant, poursuite, bas : compteur | 2 puis 3 | 2 puis 3 | aucun |
+  | Chaîne : étourdissement par attaque comptée | 0,60 s | 0,63 s | 2 pas |
+
+  - Reste : la même chaîne côte à côte avec le jeu à l'écran, et l'essai global par l'auteur. La rafale vers l'avant a été vue à l'écran, demandée au clavier (captures hors de git) ; les deux rafales en cercle, non.
