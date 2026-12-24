@@ -88,6 +88,13 @@ public sealed class BattleKi : IGameplayEventListener, IDisposable
         _smooth.Clear();
     }
 
+    /// <summary>How high a fighter aims at its opponent now.</summary>
+    public ShotHeight AimOf(int seat)
+    {
+        FighterSnapshot fighter = _fighters.StateOf(seat);
+        return KiBlastAim.HeightOf(_documents.Settings, _fighters.StateOf(fighter.Target).Position - fighter.Position);
+    }
+
     /// <summary>The start of an advanced attack.</summary>
     public void PulseAura(int seat) => _seats[seat].View.Pulse();
 
