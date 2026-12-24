@@ -127,6 +127,12 @@ Commandes :
 - [ ] ⚠️ 7.2 Relecture indépendante, puis correction de ce qui est confirmé. Validation : constats et suites notés ici.
   - Attend 7.1.
 
+## Points ouverts
+
+- **Moteur : touche encore tenue.** Une touche déjà tenue quand une vue retrouve ses entrées ne doit pas compter comme un nouvel appui (point D10 de `docs/architecture/input.md`). À corriger dans CasaEngine ; le coordinateur le propose à l'auteur. Ensuite, retirer `_hasScreenJustClosed` et `_isStartIgnored` de `BattlePause` : c'est une solution provisoire, pour START seulement. Les ordres ont le même défaut : D, tenue pendant la fermeture de la pause, lance un coup une image après la reprise (vérifié par la session dans le vrai jeu).
+- **Moteur : couleur d'un sprite.** `AnimatedSpriteComponent.Color` s'arrête à 1. L'éclaircissement du vaincu attend une couleur plus forte ; rien ne le remplace.
+- **Moteur : ouvrir un écran.** Un mode de jeu n'a pas de méthode publique pour ouvrir un écran. La pause passe par l'action de cinématique `OpenScreen`.
+
 ## Workflow follow-up
 
 - Essai par l'auteur : lisibilité des panneaux, changement de combattant et pause.
