@@ -202,7 +202,8 @@ parameter. Both are written by the same code and open over the options.
 - The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
   own, so exchanging Circle and Cross does not change them. Each action of the fight also has a key, a choice
-  of the project: the game has no keyboard (see "Flight").
+  of the project: the game has no keyboard. Both players read the same keyboard in
+  the flight trial (see "Flight"); in a battle one player has it.
 - The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
@@ -499,7 +500,8 @@ There is no button to go up or down: a fighter goes up with a dash, or by flying
 - Movement: `CharacterControllerComponent` in its flying mode, with a fixed step of 1/60 second. Invisible walls keep the
   fighters in the arena; the shadow stays on the ground.
 - Camera: `TargetGroupCameraComponent` keeps both fighters whole in the picture. Its values were calculated:
-  the distance differs from the game by 17 % on average.
+  the distance differs from the game by 20 % on average. It stops at 2850 units, before a row of clouds that would whiten the
+  picture when a blow sends a fighter up.
 - The aura gives 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
 ## Melee
@@ -578,7 +580,6 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
-- Nothing uses the difficulty yet. Both players read the same keyboard: with one keyboard, only the first one can play.
 - A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1.
 - The CasaEngine submodule points to a commit that is not pushed, so a new clone cannot build the converter until it is.
 

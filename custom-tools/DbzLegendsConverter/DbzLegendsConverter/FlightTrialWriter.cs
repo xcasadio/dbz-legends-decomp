@@ -79,14 +79,14 @@ public static class FlightTrialWriter
     public static int RowsBelowGroundPoint(FighterSource fighter, string worldName)
         => Animations(fighter, worldName).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
 
-    /// <summary>The animations a world uses, the one of the start of a battle first: those of the blows only where there are blows.</summary>
+    /// <summary>The animations a world uses, the one of the start of a battle first: without those of the blows where the fighters only fly.</summary>
     public static IEnumerable<string> Animations(FighterSource fighter, string worldName)
         => fighter.Animations.Select(animation => animation.Name)
-            .Where(name => worldName == MeleeName || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
+            .Where(name => worldName is not (GroundName or AirName) || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
             .OrderByDescending(name => name == FighterSource.IdleOnGround);
 
     /// <summary>A fighter that flies: its volume and its pictures on a root between its feet, moved by a character controller.</summary>
-    private static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
+    internal static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
         VsExeConstants constants, float depthOffset)
     {
         Vector3 facing = opponent - place;

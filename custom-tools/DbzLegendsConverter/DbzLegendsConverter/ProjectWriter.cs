@@ -16,6 +16,9 @@ public static class ProjectWriter
     public const string ProjectName = "DbzLegends";
     public const string ProjectFileName = ProjectName + ".json";
     public const string WorldName = "TitleScreen";
+    /// <summary>The project file that opens the default battle at once.</summary>
+    public const string BattleTrialName = "battle";
+
     public const string WorldRelativePath = WorldName + ".world";
 
     /// <summary>Converts into <paramref name="outputDirectory"/>; returns the path of the project file.</summary>
@@ -87,6 +90,7 @@ public static class ProjectWriter
             {
                 FighterWorldWriter.Write(arenaAssets, fighters, fighterShadow, battleConstants, flight.Constants);
                 FlightTrialWriter.Write(arenaAssets, fighters, battleConstants, flight.Constants);
+                BattleFighterWriter.Write(fighters, battleConstants);
             }
 
             BattleFlightWriter.Write(flight, battleConstants);
@@ -100,7 +104,7 @@ public static class ProjectWriter
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
             if (superScenes is not null)
-                SuperSceneDataWriter.Write(superScenes);
+                SuperSceneDataWriter.Write(superScenes, BattleArenaLimits.Places(flight.Constants));
             if (hud is not null)
                 BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
             EditorAssetCatalogService.Save();
@@ -115,6 +119,8 @@ public static class ProjectWriter
                 ProjectSettingsHelper.Save(Path.Combine(fullOutput, KiAttackTrialWriter.Name + ".json"), Settings(KiAttackTrialWriter.WorldPath, ""));
                 foreach (string trial in FlightTrialWriter.Names)
                     ProjectSettingsHelper.Save(Path.Combine(fullOutput, trial + ".json"), Settings(FlightTrialWriter.WorldPath(trial), ""));
+                ProjectSettingsHelper.Save(Path.Combine(fullOutput, BattleTrialName + ".json"),
+                    Settings(BattleArenas.WorldPath(BattleRulesDataWriter.DefaultBattle.Arena), ""));
             }
 
             return projectFile;

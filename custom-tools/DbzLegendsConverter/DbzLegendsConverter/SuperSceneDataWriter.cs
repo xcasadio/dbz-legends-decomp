@@ -2,6 +2,7 @@ using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Assets.Data;
 using DbzLegendsGame.Battle;
+using Microsoft.Xna.Framework;
 using Newtonsoft.Json.Linq;
 
 namespace DbzLegendsConverter;
@@ -14,7 +15,8 @@ public static class SuperSceneDataWriter
 {
     public static readonly string TablePath = Path.Combine(BattleFlightDataWriter.Directory, "super-scenes.typeddata");
 
-    public static SuperSceneTable Table(SuperSceneConstants constants)
+    /// <param name="arena">The places a fighter can take. The game gives places out of it, and brings the fighter back at its next step.</param>
+    public static SuperSceneTable Table(SuperSceneConstants constants, BoundingBox arena)
     {
         ArgumentNullException.ThrowIfNull(constants);
         // Its own list has one scene, that the group rule always replaces.
@@ -26,7 +28,8 @@ public static class SuperSceneDataWriter
         ];
         HashSet<int> played = [.. constants.CharacterScenes.SelectMany(scenes => scenes), .. groups.Select(group => group.Scene)];
         // The game's y axis is down and its z axis goes away from the viewer (ADR-0004).
-        SuperScenePlace[] places = constants.Places.Select(place => new SuperScenePlace(place.X, -place.Y, -place.Z)).ToArray();
+        SuperScenePlace[] places = constants.Places.Select(place => Vector3.Clamp(new Vector3(place.X, -place.Y, -place.Z), arena.Min, arena.Max))
+            .Select(place => new SuperScenePlace(place.X, place.Y, place.Z)).ToArray();
         return new SuperSceneTable
         {
             Scenes = constants.Scenes.Where(scene => played.Contains(scene.Number))
@@ -39,13 +42,13 @@ public static class SuperSceneDataWriter
         };
     }
 
-    public static void Write(SuperSceneConstants constants)
+    public static void Write(SuperSceneConstants constants, BoundingBox arena)
     {
         Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, BattleFlightDataWriter.Directory));
         var schemas = new TypedDataSchemaRegistry();
         BattleData.Register(schemas);
         TypedDataAsset asset = TypedDataAssetSerializer.Create(schemas, Ids.For("data:" + TablePath), BattleData.SuperScenesSchema,
-            BattleData.Version, Table(constants), new JObject { ["source"] = ConverterInputs.VsExe });
+            BattleData.Version, Table(constants, arena), new JObject { ["source"] = ConverterInputs.VsExe });
         EditorAssetWriterService.SaveAsset(TablePath, asset);
         EditorAssetCatalogService.Add(asset.Id, Path.GetFileNameWithoutExtension(TablePath), TablePath);
     }
