@@ -69,7 +69,10 @@ public static class BattleArenaCamera
             LocalPosition = Vector3.Transform(new Vector3(0, shot.EyeHeight, shot.Radius), turn),
             LocalOrientation = turn * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -(float)shot.Pitch),
         };
-        return new Entity(Ids.For($"entity:{worldName}:{EntityName}")) { Name = EntityName, RootComponent = camera };
+        var entity = new Entity(Ids.For($"entity:{worldName}:{EntityName}")) { Name = EntityName, RootComponent = camera };
+        // Without a track of its own: the scenes of the super attacks give theirs.
+        entity.AddComponent(new CameraTrackComponent());
+        return entity;
     }
 
     /// <summary>The framing of the fight, for the camera of an arena: it keeps the fighters in the picture.</summary>

@@ -55,7 +55,11 @@ public static class FighterMeleeAnimations
     {
         ArgumentNullException.ThrowIfNull(archive);
         FighterMeleeStreams.Check(archive, file);
-        return Definitions
+        return Read(archive, file, Definitions);
+    }
+
+    internal static IReadOnlyList<FighterAnimation> Read(FighterArchive archive, string file, IReadOnlyList<Definition> definitions)
+        => definitions
             .Select(definition => new FighterAnimation(
                 definition.Name,
                 Enumerable.Range(0, FighterArchiveLoader.ViewCount).Select(view => ReadView(archive, file, definition, view)).ToArray(),
@@ -64,9 +68,8 @@ public static class FighterMeleeAnimations
                 Events = definition.Voice is { } voice ? [new FighterAnimationEvent(definition.VoiceStep, FighterAnimationEvents.Voice(voice))] : [],
             })
             .ToArray();
-    }
 
-    private static Picture[] Of(int sequence, params (int Number, int Steps)[] pictures)
+    internal static Picture[] Of(int sequence, params (int Number, int Steps)[] pictures)
         => pictures.Select(picture => new Picture(sequence, picture.Number, picture.Steps)).ToArray();
 
     private static FighterPicture[] ReadView(FighterArchive archive, string file, Definition definition, int view)

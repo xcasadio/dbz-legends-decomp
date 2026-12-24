@@ -76,6 +76,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
                 ReadIdle(archive, name, IdleInAir, constants.IdleInAir),
                 .. FighterFlightAnimations.Read(archive, name),
                 .. FighterMeleeAnimations.Read(archive, name),
+                .. FighterMeleeAnimations.Read(archive, name, SuperSceneAnimations.Definitions),
             ]);
     }
 
