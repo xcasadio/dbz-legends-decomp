@@ -116,7 +116,8 @@ Commandes :
   - Reste à faire : comparer les captures à celles du jeu.
 - [ ] 🧪 4.5 Afficher la rémanence avec une réserve de 5 sprites par combattant. Validation : test des naissances et des fins, puis captures.
   - Test des naissances et des fins. Vérifié par la session avec un déclencheur temporaire, non committé : trois ou quatre images derrière le combattant, qui s'éteignent.
-  - Reste à faire : le vrai déclencheur (événements d'animation, tâche 5.3), et comparer les captures à celles du jeu.
+  - Vérifié par la session avec le vrai déclencheur (tâche 5.3), dans `battle.json` : images d'une poursuite, qui pâlissent puis s'éteignent.
+  - Reste à faire : comparer les captures à celles du jeu.
 
 ## 5. Intégration au combat
 
@@ -126,9 +127,10 @@ Commandes :
   - **Défaut trouvé et corrigé** : le volume physique est centré sur les pieds, donc aucune boule ne touchait (design, décision 3).
 - [x] ✅ 5.2 Faire passer les coups par le vrai `IHitResolver` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
   - Test : une étincelle par sorte de coup, garde comprise. Une boule gardée joue l'effet 2, pas l'impact.
-- [ ] ⚠️ 5.3 Brancher la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence sur les événements d'animation. Validation : test de chaque événement et de la règle du sol.
-  - Écrite par la session de `add-fighter-melee-combat` (`FighterEffects`), sur décision du coordinateur. `BattleKi` lui offre `Effects`, `PulseAura` et `SetLeavesImages`.
+- [x] ✅ 5.3 Brancher la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence sur les événements d'animation. Validation : test de chaque événement et de la règle du sol.
+  - Écrite par la session de `add-fighter-melee-combat` (`FighterEffects`), sur décision du coordinateur. `BattleKi` lui offre `Effects`, `PulseAura` et `SetLeavesImages` ; `BattleGameplayMode` la crée, l'appelle à chaque pas et la libère.
+  - Tests de chaque effet et de la règle du sol : `FighterEffectsTests`. Vérifié par la session dans `battle.json` le 2026-12-24 : fumée des attaques et des chutes, poussière, traits de vitesse, impulsion d'aura et rémanence.
+  - **Défaut trouvé et corrigé** : loin du centre de l'arène, l'aura, la flamme, la lueur, les boules et la rémanence n'étaient plus dessinées. Le moteur prend un modèle ou un sprite animé pour un décor fixe et le cherche là où il est entré dans le monde ; `MovingEntity` déclare ces entités mobiles.
 - [x] ✅ 5.4 Lire le camp et la cible des six combattants, et vider les effets au début d'une scène. Validation : test à trois contre trois, sans tir contre son camp.
   - Test à trois contre trois : personne ne touche son camp, les boules suivent la cible du moment, une scène commence sans boule, effet ni aura.
-- [ ] ⚠️ 5.5 Essai complet à 30, 60 et 144 images par seconde, avec les 38 numéros. Validation : liste des numéros vus, captures hors de git, temps de calcul noté ici.
-  - Bloquée par 5.3.
+- [ ] ⏳ 5.5 Essai complet à 30, 60 et 144 images par seconde, avec les 38 numéros. Validation : liste des numéros vus, captures hors de git, temps de calcul noté ici.

@@ -34,6 +34,7 @@ public sealed class BattleGameplayMode(
     private readonly List<string> _framed = [];
     private BattleFighters _fighters = null!;
     private BattleKi _ki = null!;
+    private FighterEffects _effects = null!;
     private BattleDirector _director = null!;
     private BattleSteps _steps = null!;
     private BattleEntrance _entrance = null!;
@@ -79,8 +80,9 @@ public sealed class BattleGameplayMode(
         Flow = new BattleFlow(configuration, documents.Rules);
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
         CameraComponent view = Find(ArenaScript.CameraName).GetRequiredComponent<CameraComponent>();
-        _ki = new BattleKi(world, Flow, _fighters, Context.Events, BattleKiDocuments.Load(Game.AssetContentManager),
-            () => PlayerOrderSource.RightOf(view), new Random(random.Next()));
+        Vector3 Right() => PlayerOrderSource.RightOf(view);
+        _ki = new BattleKi(world, Flow, _fighters, Context.Events, BattleKiDocuments.Load(Game.AssetContentManager), Right, new Random(random.Next()));
+        _effects = new FighterEffects(_fighters, documents.Melee.Dust, Context.Events, effect => effect.PlayOn(_ki.Effects, _ki.PulseAura, Right()));
         for (int seat = 0; seat < BattleSeats.Count; seat++)
         {
             if (Flow.Roster.IsPresent(seat))
@@ -95,6 +97,9 @@ public sealed class BattleGameplayMode(
         {
             _ki.UpdateBlasts(seconds);
             _director.Update(seconds);
+            _effects.Update(seconds);
+            foreach (Actor actor in _actors)
+                _ki.SetLeavesImages(actor.Seat, _effects.LeavesImages(actor.Seat));
             _ki.UpdateViews(seconds);
         }, Show);
         _ki.SmoothWith(_steps.Smooth);
@@ -136,6 +141,7 @@ public sealed class BattleGameplayMode(
         SetPaused(false);
         _steps.Dispose();
         _director.Dispose();
+        _effects.Dispose();
         _ki.Dispose();
         _track.Dispose();
         Context.Events.Unregister(this);
@@ -238,6 +244,7 @@ public sealed class BattleGameplayMode(
             Facing = Vector3.Normalize(facing with { Y = 0 }),
             Volley = _ki.Add(seat, body, sprite, character),
         });
+        _effects.Add(seat, sprite);
         _actors.Add(new Actor(seat, entity, body, sprite, new FighterCombatAnimator(sprite), Find(FighterName(seat) + ShadowSuffix)));
     }
 
