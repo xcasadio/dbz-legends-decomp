@@ -13,9 +13,6 @@ public static class KiAttackDataWriter
 
     public static readonly string AssetsPath = Path.Combine(BattleFlightDataWriter.Directory, "ki-attack-assets.typeddata");
 
-    // A design value: the game looks for a contact along a line without thickness (design, decision 3).
-    private const float BlastRadius = 1;
-
     private const float One = KiAttackConstants.One;
     private const float DegreesPerUnit = 360 / One;
 
@@ -34,7 +31,6 @@ public static class KiAttackDataWriter
             ShotsPerSecond = (float)stepsPerSecond,
             BlastSpeed = (float)(constants.BlastSpeed * stepsPerSecond),
             BlastSeconds = Seconds(constants.BlastLifeSteps),
-            BlastRadius = BlastRadius,
             Spreads =
             [
                 new KiBlastSpread(0, 0, 0),

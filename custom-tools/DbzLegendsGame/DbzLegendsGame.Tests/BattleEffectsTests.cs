@@ -1,9 +1,6 @@
-using System.Reflection;
-using CasaEngine.Framework.Application;
 using CasaEngine.Framework.Assets;
 using CasaEngine.Framework.Cutscenes;
 using CasaEngine.Framework.Effects;
-using CasaEngine.Framework.Particles.Authoring;
 using CasaEngine.Framework.Scene.Entities;
 using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
@@ -14,80 +11,22 @@ namespace DbzLegendsGame.Tests;
 /// <summary>The short effects in a world of the engine, with small effects made here.</summary>
 public sealed class BattleEffectsTests : IDisposable
 {
-    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
-    private const float EffectSeconds = 0.3f;
-
-    private readonly HeadlessWorld _headless = new();
-    private readonly AssetContentManager _content;
-    private readonly Dictionary<Guid, AssetInfo> _infos = [];
-    private readonly Dictionary<string, object> _files = [];
-    private readonly Dictionary<Guid, string> _names = [];
+    private readonly EffectWorld _world = new();
+    private readonly HeadlessWorld _headless;
     private readonly BattleEffectAssets _assets;
     private readonly BattleEffects _effects;
 
     public BattleEffectsTests()
     {
-        CasaEngineGame game = _headless.World.Game;
-        _content = new AssetContentManager { RuntimeContext = new EngineRuntimeContext(null, Path.GetTempPath(), id => _infos.GetValueOrDefault(id)) };
-        typeof(Game).GetField("_components", Hidden)!.SetValue(game, new GameComponentCollection());
-        typeof(CasaEngineGame).GetField($"<{nameof(CasaEngineGame.AssetContentManager)}>k__BackingField", Hidden)!.SetValue(game, _content);
-        var loader = new FileLoader(_files);
-        _content.RegisterAssetLoader(typeof(VisualEffectAsset), loader);
-        _content.RegisterAssetLoader(typeof(ParticleEffectAsset), loader);
-
-        _assets = new BattleEffectAssets
-        {
-            Hit = Effect("hit"),
-            GuardedHit = Effect("guarded"),
-            ComboHit = Effect("combo"),
-            HeavyHitRight = Effect("heavy-right"),
-            HeavyHitLeft = Effect("heavy-left"),
-            BlastImpact = Effect("impact"),
-            AttackSmoke = Effect("attack-smoke"),
-            LaunchSmoke = Effect("launch-smoke"),
-            Dust = Effect("dust"),
-            SideDustRight = Effect("dust-right"),
-            SideDustLeft = Effect("dust-left"),
-            SpeedLines = Effect("speed-lines"),
-            ChargeSparks = [Effect("spark-0"), Effect("spark-1"), Effect("spark-2"), Effect("spark-3"), Effect("spark-4")],
-        };
+        _headless = _world.Headless;
+        _assets = _world.Assets;
         _effects = new BattleEffects(_headless.World, _assets, KiAttackValues.Settings.Effects, new Random(1));
     }
 
     public void Dispose()
     {
         _effects.Dispose();
-        _headless.Dispose();
-    }
-
-    private Guid Add(object asset, string name)
-    {
-        Guid id = Guid.NewGuid();
-        _infos.Add(id, new AssetInfo(id) { Name = name, FileName = name });
-        _files.Add(name, asset);
-        return id;
-    }
-
-    private Guid Effect(string name)
-    {
-        var particles = new ParticleEffectAsset();
-        particles.Emitters.Add(new ParticleEmitterDefinition
-        {
-            Name = name,
-            Duration = EffectSeconds,
-            Looping = false,
-            MaxParticles = 1,
-            Emission = { RateOverTime = 0, Bursts = { new ParticleBurst { CountMin = 1, CountMax = 1 } } },
-        });
-        var effect = new VisualEffectAsset
-        {
-            Name = name,
-            DurationSeconds = EffectSeconds,
-            Elements = { new VisualEffectParticlesElement { ParticleAssetId = Add(particles, name + ".particle") } },
-        };
-        Guid id = Add(effect, name + ".vfx");
-        _names.Add(id, name);
-        return id;
+        _world.Dispose();
     }
 
     /// <summary>The entities of the effects that play.</summary>
@@ -144,7 +83,7 @@ public sealed class BattleEffectsTests : IDisposable
     public void Stopping_the_effects_leaves_the_others_of_the_world()
     {
         CutsceneDirector director = _headless.World.CutsceneDirector;
-        using AssetHandle<VisualEffectAsset> other = _content.Acquire<VisualEffectAsset>(_assets.SpeedLines);
+        using AssetHandle<VisualEffectAsset> other = _world.Content.Acquire<VisualEffectAsset>(_assets.SpeedLines);
         int kept = director.PlayEffect(other.Asset, new EffectAnchorData { Position = Vector3.Zero });
         _effects.BlastImpact(Vector3.Zero);
         _effects.AttackSmoke(Vector3.Zero);
@@ -208,15 +147,6 @@ public sealed class BattleEffectsTests : IDisposable
     {
         play();
         _headless.Run(1 / 60.0, 60);
-        string entity = Assert.Single(Playing()).Name;
-        // The longest name first: "dust" also starts "dust-right".
-        return _names.Values.OrderByDescending(name => name.Length).First(entity.Contains);
-    }
-
-    private sealed class FileLoader(Dictionary<string, object> files) : IAssetLoader
-    {
-        public object LoadAsset(string fileName, AssetContentManager assetContentManager) => files[Path.GetFileName(fileName)];
-
-        public bool IsFileSupported(string fileName) => true;
+        return _world.NameOf(Assert.Single(Playing()))!;
     }
 }

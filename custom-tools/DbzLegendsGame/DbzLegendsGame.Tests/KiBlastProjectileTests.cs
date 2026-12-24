@@ -109,7 +109,8 @@ public sealed class KiBlastProjectileTests
     private static Vector3[] PlacesAfterTwoSeconds(int rate)
     {
         var launcher = new FieldLauncher();
-        var volley = new KiBlastVolley(KiAttackValues.Settings, KiAttackValues.First, KiAttackValues.Energy(), launcher, new Random(5));
+        FighterEnergy energy = KiAttackValues.Energy();
+        var volley = new KiBlastVolley(KiAttackValues.Settings, KiAttackValues.First, () => energy, launcher, new Random(5));
         volley.Start();
         volley.Update(true, 3);
         for (int i = 0; i < 2 * rate; i++)

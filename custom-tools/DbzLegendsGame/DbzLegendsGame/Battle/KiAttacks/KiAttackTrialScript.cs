@@ -31,7 +31,6 @@ public sealed class KiAttackTrialScript : ArenaScript
     private KiAttackSettings _settings = null!;
     private BattleEffects _effects = null!;
     private Action<Vector3>[] _plays = [];
-    private KiBlastPhysicsContacts _contacts = null!;
     private KiBlastField _field = null!;
     private float _time, _nextEffect, _nextBlasts, _nextLog;
     private int _effect, _updates;
@@ -61,8 +60,7 @@ public sealed class KiAttackTrialScript : ArenaScript
             place => _effects.Dust(place, Vector3.UnitZ, right), place => _effects.Dust(place, right, right), place => _effects.Dust(place, -right, right),
             .. Enumerable.Range(0, assets.Effects.ChargeSparks.Count).Select(number => (Action<Vector3>)(place => _effects.ChargeSpark(number, place))),
         ];
-        _contacts = new KiBlastPhysicsContacts(world.PhysicsWorld, _settings.BlastRadius, _ => null);
-        _field = new KiBlastField(world, assets.Blast, _settings, _contacts, new NoHits(), _random, Blasts);
+        _field = new KiBlastField(world, assets.Blast, _settings, new KiBlastBodyContacts(), new NoHits(), _random, Blasts);
     }
 
     public override void Update(float elapsedTime)
@@ -115,7 +113,6 @@ public sealed class KiAttackTrialScript : ArenaScript
         foreach ((FighterAuraView view, _, _) in _auras)
             view.Remove();
         _effects.Dispose();
-        _contacts.Dispose();
         base.OnEndPlay(world);
     }
 }

@@ -112,7 +112,7 @@ public sealed class FighterAuraView
             _draw = new StaticModelEffectDraw { BlendMode = RiggedMaterialBlendMode.Additive, DoubleSided = true };
             _model = new StaticModelComponent { Name = name, StaticModelAssetId = model, EffectDraw = _draw };
             _model.MaterialOverrides.Add(new MaterialSlotOverride { SlotIndex = 0, MaterialAssetId = material });
-            Entity = new Entity { Name = name, RootComponent = _model, IsVisible = false };
+            Entity = MovingEntity.Create(name, _model);
             world.AddEntity(Entity);
         }
 

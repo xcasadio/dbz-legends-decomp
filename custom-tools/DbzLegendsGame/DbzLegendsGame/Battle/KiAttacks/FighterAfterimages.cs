@@ -88,7 +88,7 @@ public sealed class FighterAfterimages
                 IsPlaybackPaused = true,
             };
             _sprite.DirectionalAnimationAssetIds.AddRange(fighter.DirectionalAnimationAssetIds);
-            Entity = new Entity { Name = "afterimage", RootComponent = _sprite, IsVisible = false };
+            Entity = MovingEntity.Create("afterimage", _sprite);
         }
 
         public Entity Entity { get; }
