@@ -525,12 +525,15 @@ opponent does not act. It starts like the flight worlds, with the same keys for 
 - "Toward" and "away" are left or right on the screen. Up and down are the arrows that also fly to the opponent and back.
 - Keys and sequences: `game-input.buttonsMapping`. The longest times between two presses are those of the game, in seconds.
 - Data: `melee-settings.typeddata` and `fighter-melee.typeddata` in `Battle/`.
-- Limits: guard, counter, escape and call need an opponent that attacks, so this world does not show them. No sound yet.
+- Limits: guard, counter, escape and call need an opponent that attacks, so this world does not show them.
+- Sounds: `BattleSounds` plays `battle-cue-*` from the events of the battle, and the shouts from the events of the
+  animations (`Voice3`, `Cue13`). The engine does not send an event placed at 0 s: until it does, the shouts of the light
+  attacks and of the heavy attack forward, and the bounce on the ground, are silent.
 
 ## Battle sounds
 
-2168 `.sound` assets that play 2013 `.wav` files, under `Sounds/` ([study](BATTLE_SOUND_STUDY.md)). Nothing plays them in
-the project yet: to hear one, double-click its `.sound` in the content browser of CasaEngine.Editor, then press Play.
+2168 `.sound` assets that play 2013 `.wav` files, under `Sounds/` ([study](BATTLE_SOUND_STUDY.md)). The melee
+plays some of them. To hear one, double-click its `.sound` in the content browser of CasaEngine.Editor, then press Play.
 
 | Folder | Names | Source | Bus, volume |
 |---|---|---|---|

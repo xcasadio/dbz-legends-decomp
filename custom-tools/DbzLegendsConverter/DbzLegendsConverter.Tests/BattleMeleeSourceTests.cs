@@ -40,6 +40,15 @@ public class BattleMeleeSourceTests
         }
     }
 
+    [Fact]
+    public void Every_sound_a_battle_can_ask_for_is_converted()
+    {
+        var sounds = BattleSoundSource.Read(ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.VsExe))!))
+            .Sounds.Select(sound => sound.Name).ToHashSet();
+        Assert.All(Source.Fighters.Fighters, fighter => Assert.True(fighter.VoiceBank > 0));
+        Assert.Empty(BattleSounds.NamesOf(Source.Fighters.Fighters).Except(sounds));
+    }
+
     // docs/BATTLE_SOUND_STUDY.md, part 9.
     [Theory]
     [InlineData(1, 1)]

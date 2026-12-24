@@ -17,7 +17,8 @@ public static class FighterMeleeAnimations
 
     /// <param name="Voice">The shout of the fighter, or null.</param>
     /// <param name="VoiceStep">When it comes, in steps from the start.</param>
-    public sealed record Definition(string Name, IReadOnlyList<Picture> Pictures, bool Loops = false, int? Voice = null, int VoiceStep = 0);
+    /// <param name="Cue">The common sound it starts with, or null.</param>
+    public sealed record Definition(string Name, IReadOnlyList<Picture> Pictures, bool Loops = false, int? Voice = null, int VoiceStep = 0, int? Cue = null);
 
     public static readonly IReadOnlyList<Definition> Definitions =
     [
@@ -41,7 +42,8 @@ public static class FighterMeleeAnimations
         new(FighterMeleeAnimationNames.LaunchedDown, Of(21, (0, 4)), Voice: 5, VoiceStep: 1),
         new(FighterMeleeAnimationNames.LaunchedAway, Of(22, (0, 1), (1, 1), (2, 8)), Voice: 5, VoiceStep: 1),
         // State 0x19 on the ground: a picture on the way up, one on the way down and one at rest, for bounces of 5 and 7 steps.
-        new(FighterMeleeAnimationNames.Bounce, Of(18, (0, 2), (1, 3), (0, 3), (1, 4), (2, 41))),
+        // The sound comes at the first one only (0x80103944).
+        new(FighterMeleeAnimationNames.Bounce, Of(18, (0, 2), (1, 3), (0, 3), (1, 4), (2, 41)), Cue: BattleCues.Bounce),
         // State 0x1F: it moves on from the step 3, at each step.
         new(FighterMeleeAnimationNames.GettingUp, Of(19, (0, 2), (1, 1), (2, 1), (3, 6))),
         // State 0x22.
@@ -61,9 +63,17 @@ public static class FighterMeleeAnimations
                 Enumerable.Range(0, FighterArchiveLoader.ViewCount).Select(view => ReadView(archive, file, definition, view)).ToArray(),
                 definition.Loops)
             {
-                Events = definition.Voice is { } voice ? [new FighterAnimationEvent(definition.VoiceStep, FighterAnimationEvents.Voice(voice))] : [],
+                Events = EventsOf(definition).ToArray(),
             })
             .ToArray();
+    }
+
+    private static IEnumerable<FighterAnimationEvent> EventsOf(Definition definition)
+    {
+        if (definition.Cue is { } cue)
+            yield return new FighterAnimationEvent(0, BattleCues.AnimationEvent(cue));
+        if (definition.Voice is { } voice)
+            yield return new FighterAnimationEvent(definition.VoiceStep, FighterAnimationEvents.Voice(voice));
     }
 
     private static Picture[] Of(int sequence, params (int Number, int Steps)[] pictures)
