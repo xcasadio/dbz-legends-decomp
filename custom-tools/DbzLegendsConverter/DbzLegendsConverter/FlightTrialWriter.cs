@@ -41,16 +41,15 @@ public static class FlightTrialWriter
         BattleArenaAssets arena = arenas.Single(assets => assets.Source.Number == FighterWorldWriter.DuelArena);
         FighterSource player = fighters.Single(source => source.Code == FighterWorldWriter.DuelPlayer);
         FighterSource opponent = fighters.Single(source => source.Code == FighterWorldWriter.DuelOpponent);
-        // The same for both, so that the nearer fighter is drawn in front.
-        int rows = Math.Max(RowsBelowGroundPoint(player), RowsBelowGroundPoint(opponent));
-        float depthOffset = FighterWorldWriter.DepthOffset(rows, constants, MathHelper.ToRadians((float)SmallestSight));
-
         // The axes of the game: y down, z away.
         var playerPlace = new Vector3(flight.PlayerStart.X, -flight.PlayerStart.Y, -flight.PlayerStart.Z);
         var opponentPlace = new Vector3(flight.OpponentStart.X, -flight.OpponentStart.Y, -flight.OpponentStart.Z);
         BattleArenaShot opening = BattleArenaCamera.Opening(constants);
         foreach (string name in Names)
         {
+            // The same for both, so that the nearer fighter is drawn in front.
+            int rows = Math.Max(RowsBelowGroundPoint(player, name), RowsBelowGroundPoint(opponent, name));
+            float depthOffset = FighterWorldWriter.DepthOffset(rows, constants, MathHelper.ToRadians((float)SmallestSight));
             Vector3 place = opponentPlace + (name == AirName ? Vector3.UnitY * AirHeight : Vector3.Zero);
             World world = BattleArenaWorlds.Build(arena.Source, constants, name, WorldPath(name));
             world.GameplayProxyClassName = (name == MeleeName ? typeof(MeleeTrialScript) : typeof(FlightTrialScript)).FullName;
@@ -71,13 +70,15 @@ public static class FlightTrialWriter
         }
     }
 
-    /// <summary>The rows of visible pixels under the ground point, in all the pictures of a flight.</summary>
-    public static int RowsBelowGroundPoint(FighterSource fighter)
-        => fighter.Animations.Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation.Name));
+    /// <summary>The rows of visible pixels under the ground point, in all the pictures of a trial.</summary>
+    public static int RowsBelowGroundPoint(FighterSource fighter, string trial)
+        => Animations(fighter, trial).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
 
-    /// <summary>The animations of a flight, the one of the start of a battle first.</summary>
-    public static IEnumerable<string> Animations(FighterSource fighter)
-        => fighter.Animations.Select(animation => animation.Name).OrderByDescending(name => name == FighterSource.IdleOnGround);
+    /// <summary>The animations of a trial, the one of the start of a battle first. Only the melee shows the blows.</summary>
+    public static IEnumerable<string> Animations(FighterSource fighter, string trial)
+        => fighter.Animations.Select(animation => animation.Name)
+            .Where(name => trial == MeleeName || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
+            .OrderByDescending(name => name == FighterSource.IdleOnGround);
 
     /// <summary>A fighter that flies: its volume and its pictures on a root between its feet, moved by a character controller.</summary>
     private static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
@@ -106,7 +107,7 @@ public static class FlightTrialWriter
             DepthOffset = depthOffset,
             LocalScale = new Vector3(constants.FighterUnitsPerPixel),
         };
-        sprite.DirectionalAnimationAssetIds.AddRange(Animations(fighter).Select(animation => FighterWriter.DirectionalId(fighter.Code, animation)));
+        sprite.DirectionalAnimationAssetIds.AddRange(Animations(fighter, worldName).Select(animation => FighterWriter.DirectionalId(fighter.Code, animation)));
         root.AddChildComponent(sprite);
 
         var entity = new Entity(Ids.For($"entity:{worldName}:{name}")) { Name = name, RootComponent = root };

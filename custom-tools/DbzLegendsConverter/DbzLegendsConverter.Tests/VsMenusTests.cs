@@ -282,6 +282,14 @@ public sealed class VsMenusTests : IClassFixture<ConvertedMenus>, IDisposable
             (Selection.CursorOf(BattleSide.Team1), Selection.CursorOf(BattleSide.Team2)));
     }
 
+    // The host gives the keys to the actions by itself; the engine does not when a modal screen is open.
+    [Fact]
+    public void The_screen_lets_the_keyboard_reach_the_actions()
+    {
+        OpenTeams(VsMode.PlayerVsAi);
+        Assert.False(_host.Top.IsModal);
+    }
+
     [Fact]
     public void Both_players_choose_at_the_same_time()
     {
@@ -319,6 +327,55 @@ public sealed class VsMenusTests : IClassFixture<ConvertedMenus>, IDisposable
             if (team == 0)
                 Tap(1, Buttons.B);
         }
+    }
+
+    [Theory]
+    [InlineData(VsMode.PlayerVsPlayer, 2)]
+    [InlineData(VsMode.PlayerVsAi, 1)]
+    [InlineData(VsMode.AiVsAi, 1)]
+    public void A_team_of_one_fighter_at_any_place_leads_to_the_battle_in_every_mode(VsMode mode, int secondTeamPad)
+    {
+        _host.GamePads.Add(2);
+        OpenTeams(mode);
+        ChooseOneFighter(1, column: 2);
+        Assert.Equal(TeamSelectionState.Choosing, Selection.State);
+        ChooseOneFighter(secondTeamPad, column: 1);
+        Assert.Equal(TeamSelectionState.Confirmed, Selection.State);
+        int[] places = [.. Selection.Places];
+        Assert.Equal((0, 0, 0, 0), (places[0], places[1], places[3], places[5]));
+        Finish();
+        _host.Step(0.01);
+
+        BattleConfiguration battle = _host.Session.Configuration;
+        Assert.Equal(BattleArenas.WorldPath(battle.Arena), Assert.Single(_host.Worlds));
+        Assert.Equal((mode.ControllerOf(BattleSide.Team1), mode.ControllerOf(BattleSide.Team2)), (battle.Team1.Controller, battle.Team2.Controller));
+        Assert.Equal([places[2]], battle.Team1.Fighters);
+        Assert.Equal([places[4]], battle.Team2.Fighters);
+        Assert.DoesNotContain(0, new[] { places[2], places[4] });
+    }
+
+    private void ChooseOneFighter(int pad, int column)
+    {
+        for (int i = 0; i < column; i++)
+            Tap(pad, Buttons.DPadRight);
+        Tap(pad, Buttons.DPadDown);
+        for (int i = column; i < TeamSelection.ConfirmColumn; i++)
+            Tap(pad, Buttons.DPadRight);
+        Tap(pad, Buttons.B);
+    }
+
+    [Theory]
+    [InlineData(VsMode.PlayerVsAi)]
+    [InlineData(VsMode.AiVsAi)]
+    public void The_second_gamepad_does_nothing_when_player_2_does_not_play(VsMode mode)
+    {
+        _host.GamePads.Add(2);
+        OpenTeams(mode);
+        Tap(2, Buttons.DPadDown);
+        Tap(2, Buttons.DPadRight);
+        Tap(2, Buttons.A);
+        Assert.Equal((TeamSelectionState.Choosing, 0, 0), (Selection.State, Selection.CursorOf(BattleSide.Team1), Selection.CursorOf(BattleSide.Team2)));
+        Assert.All(Selection.Places, fighter => Assert.Equal(TeamSelection.Empty, fighter));
     }
 
     // ---- The departure ----
