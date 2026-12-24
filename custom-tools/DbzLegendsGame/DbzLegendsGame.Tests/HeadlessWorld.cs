@@ -37,8 +37,9 @@ internal sealed class HeadlessWorld : IDisposable
         var manager = (GameManager)RuntimeHelpers.GetUninitializedObject(typeof(GameManager));
         SetField(manager, "<ViewManager>k__BackingField", new CasaEngine.Framework.Rendering.ViewManager());
         SetField(_game, "<GameManager>k__BackingField", manager);
-        // A sprite looks for what draws it: there is nothing here.
-        SetField(_game, "_components", new GameComponentCollection(), typeof(Game));
+        // A sprite looks for its renderer among the components of the game, and does without it.
+        (typeof(Game).GetField("_components", AnyInstance) ?? throw new MissingFieldException(nameof(Game), "_components"))
+            .SetValue(_game, new GameComponentCollection());
         SetField(_game, "_screenSizeWidth", width);
         SetField(_game, "_screenSizeHeight", height);
         SetProperty(nameof(World.Game), _game);
@@ -71,10 +72,6 @@ internal sealed class HeadlessWorld : IDisposable
 
     private void SetProperty(string name, object value) => typeof(World).GetProperty(name, AnyInstance)!.SetValue(World, value);
 
-    /// <param name="type">The class that has the field; the one of the owner by default.</param>
-    private static void SetField(object owner, string name, object value, Type? type = null)
-    {
-        type ??= owner.GetType();
-        (type.GetField(name, AnyInstance) ?? throw new MissingFieldException(type.Name, name)).SetValue(owner, value);
-    }
+    private static void SetField(object owner, string name, object value)
+        => (owner.GetType().GetField(name, AnyInstance) ?? throw new MissingFieldException(owner.GetType().Name, name)).SetValue(owner, value);
 }

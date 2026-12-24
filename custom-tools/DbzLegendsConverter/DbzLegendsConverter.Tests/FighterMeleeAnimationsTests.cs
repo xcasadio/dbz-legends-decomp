@@ -29,15 +29,15 @@ public class FighterMeleeAnimationsTests
     [InlineData("launched-up", 8, "Voice5", 1)]
     [InlineData("launched-down", 4, "Voice5", 1)]
     [InlineData("launched-away", 10, "Voice5", 1)]
-    [InlineData("bounce", 53, null, 0)]
+    [InlineData("bounce", 53, "Cue13", 0)]
     [InlineData("getting-up", 10, null, 0)]
     [InlineData("knocked-out", 50, null, 0)]
-    public void An_animation_has_the_length_and_the_voice_of_the_game(string name, int steps, string? voice, int voiceStep)
+    public void An_animation_has_the_length_and_the_sound_of_the_game(string name, int steps, string? sound, int soundStep)
     {
         FighterAnimation animation = FighterMeleeAnimations.Read(Archives.Value[0].Archive, Archives.Value[0].File).Single(item => item.Name == name);
 
         Assert.All(animation.Views, view => Assert.Equal(steps, view.Sum(picture => picture.Steps)));
-        Assert.Equal(voice is null ? [] : [new FighterAnimationEvent(voiceStep, voice)], animation.Events);
+        Assert.Equal(sound is null ? [] : [new FighterAnimationEvent(soundStep, sound)], animation.Events);
     }
 
     [Fact]

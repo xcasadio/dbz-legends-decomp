@@ -170,9 +170,11 @@ CERTAIN for the cue, the moment and the voice bank of each fighter.
 | 1 to 4, at random | rush blow |
 | 5, 6, 7 | up, down and away blow |
 | 9 | projectile |
-| 13 | bounce on the ground |
+| 13 | first bounce on the ground (0x80103944) |
 | 15, 16 | launched up or down, launched away |
 | 22 | counter |
+
+The sound of a blow comes before the test of the guard: a guarded blow has it too.
 
 Voices of the fighter: 0 and 1 light attacks, 3 heavy attack, 4 stagger, 5 launched. `SOUND/ABTL.B` and `SOUND/ATB.B` start
 with a standard VAB header.
