@@ -123,7 +123,7 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
             ? scene.Source
             : SuperSceneSource.Read(inputs, scene.Constants, SuperSceneConstants.Read(inputs.VsExePath), number);
         CameraTrackAsset track = CameraTrackAsset.Parse(SuperSceneWriter.Camera(source, scene.Constants).ToString(), "camera");
-        var stage = new BattleStageSettings { BackdropDistance = BattleArenaModels.BackdropDistance(scene.Constants), BackdropPairsPerTurn = 1, EntranceSeconds = 0, StartHealth = 0 };
+        var stage = new BattleStageSettings { BackdropDistance = BattleArenaModels.BackdropDistance(scene.Constants), BackdropPairsPerTurn = 1, GroundPictureSize = BattleArenaModels.GroundPictureSize(scene.Constants, BattleArenaModels.GroundPictureTexels), EntranceSeconds = 0, StartHealth = 0 };
         for (int step = 0; step < source.Recording.Steps.Count; step++)
         {
             CameraTrackPose pose = Pose(track, step * 10);
@@ -135,7 +135,7 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
             // It fails where the ground or the mountains stop.
             foreach (float aspect in new[] { 4 / 3f, 16 / 9f, 21 / 9f })
             foreach (float x in new[] { -1f, 0, 1f })
-                ArenaView.Column(camera, view, aspect, panel, x);
+                ArenaView.Column(camera, view, aspect, panel, x, ArenaScript.GroundPlace(camera, stage));
         }
     }
 

@@ -19,15 +19,17 @@ public sealed record BattleArenaAssets(BattleArenaSource Source, Guid GroundMode
 {
     /// <summary>
     /// The ground, then the backdrop over it, both behind everything else. The backdrop starts straight ahead of the opening
-    /// shot; the script of the arena moves it with the camera.
+    /// shot; the script of the arena moves both with the camera.
     /// </summary>
     public Entity[] BuildScenery(string worldName)
     {
         Entity backdrop = BattleArenaWorlds.ModelEntity(
             worldName, ArenaScript.BackdropName, BackdropModel, 1, new Vector3(0, 0, -BackdropDistance));
+        Entity ground = BattleArenaWorlds.ModelEntity(worldName, ArenaScript.GroundName, GroundModel, 0, Vector3.Zero);
         // A model is static by default: the engine would go on looking for it at its first place, and stop drawing it.
         backdrop.ApplyExplicitPolicies(EntityPolicySet.DynamicDefault);
-        return [BattleArenaWorlds.ModelEntity(worldName, "ground", GroundModel, 0, Vector3.Zero), backdrop];
+        ground.ApplyExplicitPolicies(EntityPolicySet.DynamicDefault);
+        return [ground, backdrop];
     }
 }
 

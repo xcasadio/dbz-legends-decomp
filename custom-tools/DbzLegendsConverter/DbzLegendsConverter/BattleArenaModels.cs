@@ -1,4 +1,5 @@
 using CasaEngine.Framework.Rendering.Models;
+using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -10,6 +11,9 @@ namespace DbzLegendsConverter;
 /// </summary>
 public static class BattleArenaModels
 {
+    /// <summary>The side of the picture of the ground.</summary>
+    public const int GroundPictureTexels = 64;
+
     /// <summary>World units covered by the ground picture. The game stretches texels 0 to 31 over a cell of 256 units.</summary>
     public static float GroundPictureSize(VsExeConstants constants, int texels)
         => (float)constants.GroundCellSize / constants.GroundCellLastTexel * texels;
@@ -36,9 +40,9 @@ public static class BattleArenaModels
 
     /// <summary>Half the side of the ground.</summary>
     /// <remarks>
-    /// The grid of the game follows the point its camera looks at; this ground stays, so it is wide enough for every camera to see
-    /// it up to the foot of the backdrop: 4539 for the scenes of the super attacks. From 5148 on, the highest camera of a
-    /// fight would see it above the mountains (design of add-battle-arena-conversion, decision 3).
+    /// The ground follows the point the camera looks at, by whole pictures (<see cref="ArenaScript.GroundPlace"/>). It is wide
+    /// enough for every camera to see it up to the foot of the backdrop, and not so wide that a high camera sees it above the
+    /// mountains (design of add-battle-arena-conversion, decision 3).
     /// </remarks>
     public static float GroundEdge(VsExeConstants constants) => 2 * BackdropDistance(constants);
 

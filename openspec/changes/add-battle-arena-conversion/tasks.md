@@ -280,3 +280,7 @@ Défaut vu dans les scènes 17, 18, 21 et 50 : une bande de ciel entre le bord d
       médiane de 0,54 ms avant et 0,56 ms après. L'écart est plus petit que la dispersion (0,46 à 0,61 ms).
   - Limites : le scintillement avec une caméra en mouvement est jugé à l'œil sur des images fixes, sans mesure. Le coût n'est
     pas mesuré pendant une scène. Les scènes 17, 18 et 50 sont vérifiées par le calcul seulement, pas rejouées.
+- [x] ✅ 7.3 Faire suivre la caméra au sol. Validation : le test par rayons passe sur les caméras des 48 scènes.
+  - Fait, vérifié par la session. Le sol agrandi de 7.1 ne suffisait plus : les scènes 35, 41, 42 et 49 demandent de 4786 à
+    5704 unités, et la limite est 5148. `ArenaScript.GroundPlace` place le sol autour de la cible de la caméra, comme la
+    grille du jeu, par pas d'une image entière : le dessin ne glisse pas. Le demi-côté de 7.1 est gardé.

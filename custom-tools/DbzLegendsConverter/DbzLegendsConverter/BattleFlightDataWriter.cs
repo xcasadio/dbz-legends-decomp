@@ -57,6 +57,7 @@ public static class BattleFlightDataWriter
         {
             BackdropDistance = BattleArenaModels.BackdropDistance(arena),
             BackdropPairsPerTurn = BattleArenaModels.BackdropPairsPerTurn(arena),
+            GroundPictureSize = BattleArenaModels.GroundPictureSize(arena, BattleArenaModels.GroundPictureTexels),
             EntranceSeconds = EntranceSeconds,
             StartHealth = constants.StartHealth,
         };
