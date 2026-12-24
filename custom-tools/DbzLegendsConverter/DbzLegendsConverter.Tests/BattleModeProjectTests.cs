@@ -42,7 +42,9 @@ public sealed class BattleModeProjectTests(ConvertedProject project) : IClassFix
         foreach (FighterFlightStats fighter in table.Fighters)
         {
             Entity entity = Entity(BattleGameplayMode.FighterAsset(fighter.Code));
-            Assert.Single(entity.RootComponent.Children.OfType<AnimatedSpriteComponent>());
+            AnimatedSpriteComponent sprite = Assert.Single(entity.RootComponent.Children.OfType<AnimatedSpriteComponent>());
+            // Those of the flight and those of the blows.
+            Assert.Equal(project.Fighters.Single(source => source.Code == fighter.Code).Animations.Count, sprite.DirectionalAnimationAssetIds.Count);
             Assert.NotNull(entity.GetComponent<CharacterControllerComponent>());
         }
 
