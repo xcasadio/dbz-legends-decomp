@@ -38,7 +38,8 @@ public sealed class ConvertedProject : IDisposable
         ProjectWriter.Write(Output, TitleScreenSource.Read(inputs.TitleBPath), TitleExeConstants.Read(inputs.TitleExePath),
             modeSelect.Options, BootExeConstants.Read(inputs.BootExePath),
             MenuMusicSource.Read(inputs.MenuMusicPath), modeSelect, Arenas, Fighters, FighterSource.ReadShadow(inputs, Constants), Constants, Flight, KiAttacks,
-            FighterAiConstants.Read(inputs.VsExePath), hud: Hud);
+            FighterAiConstants.Read(inputs.VsExePath), hud: Hud,
+            melee: BattleMeleeSource.Read(inputs.VsExePath, Constants.FramesPerSecond));
         Files = Json("AssetInfos.json")["asset_infos"]!
             .ToDictionary(info => Guid.Parse((string)info["id"]!), info => (string)info["file_name"]!);
     }

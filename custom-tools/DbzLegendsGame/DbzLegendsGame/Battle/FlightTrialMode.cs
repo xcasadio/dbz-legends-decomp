@@ -69,7 +69,7 @@ public sealed class FlightTrialMode(BattleStageSettings stage) : GameplayMode
 
         _entrance = new BattleEntrance(world, Find(ArenaScript.CameraName), stage.EntranceSeconds);
         _input = new PlayerInput(new PlayerController { Player = new LocalPlayer { ControllerId = PlayerIndex.One } }, world.Game.InputComponent);
-        _orders = new PlayerOrderSource(_input);
+        _orders = new PlayerOrderSource(_input, Find(ArenaScript.CameraName).GetRequiredComponent<CameraComponent>());
     }
 
     public override void Update(FrameTime frameTime)

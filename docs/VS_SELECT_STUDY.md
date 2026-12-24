@@ -65,8 +65,14 @@ Animations: mode rows shrink (10 pictures, 0.167 s), panels grow (10), plates fa
 (12, 0.201 s), 設定終了 fades in (4, 0.067 s). Once confirmed, バトルスタート widens in 22 pictures (0.368 s).
 Going back: panels shrink in 10 pictures, rows grow back in 32.
 
-Departure, `FUN_8002cc04`: the dragon balls meet in the centre (30 pictures, 0.501 s), then grow over the screen
-(about 98 pictures, 1.638 s). The music then stops and `VS.EXE` is loaded.
+Departure, `FUN_8002cc04`, read again in the disassembly: 148 pictures with バトルスタート, 2.474 s.
+
+- One picture without the balls, then 30 pictures (0.501 s) in which the seven balls turn around the centre and close in:
+  angles 0, 50, … 300 (table 0x80020638) plus 15 degrees a picture, radius 260 minus 8 a picture, scale 3 minus 350/4096.
+- Three pictures without the balls, then 92 pictures (1.538 s). Balls 2 to 7 leave the centre one after the other, 8
+  pictures apart, at 0, 60, … 300 degrees: radius 20 plus 12 a picture, scale 1 plus 400/4096. From picture 48 the first
+  ball grows in the centre at the same speed, up to 22 096/4096: it covers the screen.
+- The music then stops and `VS.EXE` is loaded.
 
 ## 3. The 35 characters of the list and the 38 fighters — CERTAIN
 
@@ -114,8 +120,10 @@ Mode 1 also uses wider bounds, ±20000 (0x800512CC).
 0x800313F4 shows a picture of the fighters, and "1P", "2P" or "COM" above "WIN".
 
 - Entry of the words, measured: one step every 3 vertical blanks (0.05 s). The two words start 128 pixels away from their
-  place vertically and come closer by 16 a step, while their scale value goes from 4096 to 0 by 512: 8 steps, 0.4 s. The
-  white tint goes from 128 to 0 by 16, from step 5 to step 12: the entry ends after 0.6 s.
+  place vertically, the winner above and "WIN" below, and come closer by 16 a step, while their depth goes from 4096 to 0
+  by 512: 8 steps, 0.4 s. Their size does not change. The picture behind lights up from black, by 16 levels of 128 a step,
+  from step 5 to step 12: the entry ends after 0.6 s. (Code: `DrawSpriteGroup` takes this value as z, and the picture has
+  the level 0x80 minus the measured value.)
 - Method: PCSX-Redux without a window, a Lua listener on the vertical blank, a save state in a battle, and the state of the
   hand-back task forced at vertical blank 5, then 48. Both runs give the same values, step by step.
 - Places on the 320×240 screen: "1P" and "2P" at 134, 72; "COM" at 112, 72; "WIN" at 96, 120.

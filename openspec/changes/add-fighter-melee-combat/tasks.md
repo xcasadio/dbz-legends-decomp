@@ -43,9 +43,12 @@ Commandes :
 
 ## 3. Conversion des attaques
 
-- [ ] ⏳ 3.1 Lire les flux et les segments de coup dans `PsxFormats`. Validation : les 20 opérations décodées sur les 36 archives ; mêmes flux et mêmes durées que le script Python.
-- [ ] ⏳ 3.2 Écrire les données d'attaque communes et celles des 38 personnages. Validation : égalité avec `docs/FIGHTER_MELEE_TABLES.md` et avec les mesures ; échec clair sur un flux modifié.
-- [ ] ⏳ 3.3 Convertir les séquences 8, 9, 13 et 17 à 25, avec leurs événements. Validation : durées, nombre d'images et d'événements ; conversion complète ; volume et temps notés ici.
+- [x] ✅ 3.1 Lire les flux et les segments de coup dans `PsxFormats`. Validation : les 20 opérations décodées sur les 36 archives ; mêmes flux et mêmes durées que le script Python.
+  - Fait : vérifiée par la session. Pas de lecteur général de flux : les états communs sont contrôlés un par un (adresse, taille, empreinte) dans `VS.EXE` et dans les 36 archives, puis chaque valeur est lue à son enregistrement (`FighterMeleeStreams`). Le décodeur complet reste le script Python de l'étude.
+- [x] ✅ 3.2 Écrire les données d'attaque communes et celles des 38 personnages. Validation : égalité avec `docs/FIGHTER_MELEE_TABLES.md` et avec les mesures ; échec clair sur un flux modifié.
+  - Fait : vérifiée par la session : `Battle/melee-settings.typeddata` et `Battle/fighter-melee.typeddata` ; 38 personnages égaux à `docs/FIGHTER_MELEE_TABLES.md`, attaques égales aux mesures, flux modifié refusé. Le nombre de tirs à pleine charge est dans les données des tirs (`add-fighter-ki-attacks`).
+- [x] ✅ 3.3 Convertir les séquences 8, 9, 13 et 17 à 25, avec leurs événements. Validation : durées, nombre d'images et d'événements ; conversion complète ; volume et temps notés ici.
+  - Fait : vérifiée par la session : 14 animations de plus par personnage et par vue, voix en événements ; planches de quatre personnages regardées ; 433 tests ciblés ; conversion complète en 91 s, dossier `Fighters` de 37 Mo. Manquent les événements de poussière et d'image rémanente.
 
 ## 4. Sons
 
@@ -54,16 +57,16 @@ Commandes :
 
 ## 5. Dans le monde
 
-- [ ] ⚠️ 5.1 Brancher les règles sur les combattants : déplacement, balayage de forme, animations, événements. Validation : tests avec le vrai contrôleur ; scénarios des specs dans un monde.
-  - Bloquée par `add-battle-flight` 5.1, `add-character-flying-movement` et les trois changements de sprites du moteur.
-- [ ] ⚠️ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
-  - Bloquée par `add-battle-flight` 5.2, `add-input-sequence-recognition` et `add-runtime-input-rebinding`.
+- [x] ✅ 5.1 Brancher les règles sur les combattants : déplacement, balayage de forme, animations, événements. Validation : tests avec le vrai contrôleur ; scénarios des specs dans un monde.
+  - Fait : vérifiée par la session : `BattleSpace` (corps des combattants), `FighterCombatAnimator` (phases d'attaque et réactions), membres de lecture sur `BattleFighters` ; coup léger, lourd vers le haut et rafale complète avec le vrai contrôleur à 30, 60 et 144 images par seconde ; 293 tests. Pas de balayage de forme : les volumes de la physique ne suivent les combattants qu'une fois par image, une requête dépendrait donc de la cadence ; le coup est comparé au volume à la place du pas courant.
+- [x] ✅ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
+  - Fait : vérifiée par la session : `PlayerOrderSource` lit les séquences de `game-input.buttonsMapping` (direction puis attaque, demi-tours, trois attaques, direction double puis ki, direction puis garde, cinq gardes), avec les durées du jeu ; tableau des ordres corrigé dans `docs/FIGHTER_MELEE_COMBAT.md` (lourd vers l'avant : à l'opposé, puis vers l'adversaire). Tests des deux côtés du regard à 30, 60 et 144 images par seconde. Écarts : l'échappée accepte les quatre directions dans tous les états ; une direction latérale contraire pendant le lourd vers l'avant n'abandonne pas la poursuite. Garde, contre, échappée et appel sont testés, pas encore vus à l'écran.
 - [ ] ⚠️ 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.
   - Bloquée par les tâches 4.3 et 5.1.
 
 ## 6. Essai
 
-- [ ] ⚠️ 6.1 Ajouter un monde d'essai, à deux joueurs ou contre un adversaire immobile. Validation : conversion complète, lancement, captures hors de git.
-  - Bloquée par les tâches 5.1 à 5.3 et `add-target-group-camera`.
+- [x] ✅ 6.1 Ajouter un monde d'essai, à deux joueurs ou contre un adversaire immobile. Validation : conversion complète, lancement, captures hors de git.
+  - Fait : vérifiée par la session : `fighter-melee.json`, adversaire immobile. Conversion complète, lancement et deux planches de captures (hors de git) : coup léger, chancellement, lourds vers le haut et vers le bas, poursuite, chute et relevé ; un lourd vers l'avant a été demandé, son départ est visible. Rafales non vues à l'écran. Sans sons.
 - [ ] ⚠️ 6.2 Comparer avec le jeu : coup léger, trois lourds, trois rafales, chaîne complète. Validation : tableau des écarts ici ; essai par l'auteur.
   - Bloquée par la tâche 6.1.

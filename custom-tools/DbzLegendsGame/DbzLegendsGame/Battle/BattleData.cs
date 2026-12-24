@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
+using CasaEngine.Framework.Application;
 using CasaEngine.Framework.Assets;
 using CasaEngine.Framework.Assets.Data;
 using DbzLegendsGame.Battle.Contracts;
+using DbzLegendsGame.Menus;
 
 namespace DbzLegendsGame.Battle;
 
@@ -23,6 +25,8 @@ public static class BattleData
     public const string MeleeSettingsSchema = "dbz-legends.battle-melee-settings";
     public const string FighterMeleeSchema = "dbz-legends.fighter-melee";
     public const string StageSettingsSchema = "dbz-legends.battle-stage-settings";
+    public const string FighterRosterSchema = "dbz-legends.fighter-roster";
+    public const string TeamSelectSettingsSchema = "dbz-legends.team-select-settings";
     public const int Version = 1;
 
     // The names of the documents in the catalog.
@@ -32,12 +36,15 @@ public static class BattleData
     public const string FighterKiAttacksName = "fighter-ki-attacks";
     public const string KiAttackAssetsName = "ki-attack-assets";
     public const string StageSettingsName = "stage-settings";
+    public const string DefaultConfigurationName = "default-battle";
+    public const string FighterRosterName = "fighter-roster";
+    public const string TeamSelectSettingsName = "team-select-settings";
     public const string MeleeSettingsName = "melee-settings";
     public const string FighterMeleeName = "fighter-melee";
 
     private static readonly ConditionalWeakTable<TypedDataSchemaRegistry, object> Registered = new();
 
-    /// <summary>To call before a content manager loads a document of the battle. Further calls do nothing.</summary>
+    /// <summary>The plugin calls it when it starts; a tool or a test, before it reads or writes a document. Further calls do nothing.</summary>
     public static void Register(TypedDataSchemaRegistry schemas)
     {
         ArgumentNullException.ThrowIfNull(schemas);
@@ -58,6 +65,15 @@ public static class BattleData
         schemas.Register<BattleMeleeSettings>(MeleeSettingsSchema, Version);
         schemas.Register<FighterMeleeTable>(FighterMeleeSchema, Version);
         schemas.Register<BattleStageSettings>(StageSettingsSchema, Version);
+        schemas.Register<FighterRoster>(FighterRosterSchema, Version);
+        schemas.Register<TeamSelectSettings>(TeamSelectSettingsSchema, Version);
+    }
+
+    /// <summary>The session of a running game. Without a choice in the menus, it plays the default battle of the project.</summary>
+    public static GameSession SessionOf(CasaEngineGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return GameSession.Of(game, () => Load<BattleConfiguration>(game.AssetContentManager, DefaultConfigurationName));
     }
 
     /// <summary>Reads a document of the project.</summary>

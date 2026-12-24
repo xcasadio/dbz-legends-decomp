@@ -382,8 +382,8 @@ public sealed class TitleScreenUiWriterTests : IDisposable
     [Fact]
     public void The_title_uses_no_cutscene_and_no_other_input_mapping()
     {
-        Assert.Equal(MainMenuWriter.CutsceneRelativePath,
-            Path.GetRelativePath(_output, Assert.Single(Directory.GetFiles(_output, "*.cutscene", SearchOption.AllDirectories))));
+        Assert.Equal(new[] { "battle-result-start", MainMenuWriter.CutsceneName, "mode-select-start", "vs-select-start" },
+            Directory.GetFiles(_output, "*.cutscene", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).Order());
         Assert.DoesNotContain("startup_cutscene_asset_id", File.ReadAllText(Path.Combine(_output, ProjectWriter.WorldRelativePath)));
         Assert.Equal(new[] { GameInputWriter.RelativePath, TitleScreenUiWriter.InputMappingName + ".buttonsMapping" },
             Directory.GetFiles(_output, "*.buttonsMapping", SearchOption.AllDirectories).Select(Path.GetFileName).Order());

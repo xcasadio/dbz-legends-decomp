@@ -16,6 +16,7 @@ internal sealed class RushState(FighterAction rush, bool isChained) : CombatStat
 
     public override FighterAction Action => rush;
     public override bool IsChained => isChained;
+    public override AttackProgress Progress => new(AttackPhase.Strike);
 
     /// <summary>The rush has already hit: its next blows belong to the same attack.</summary>
     public bool HasLanded { get; private set; }

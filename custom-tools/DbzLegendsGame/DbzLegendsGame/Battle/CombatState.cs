@@ -19,6 +19,9 @@ internal abstract class CombatState : IState<FighterCombat>
     /// <summary>It follows an attack that hit.</summary>
     public virtual bool IsChained => false;
 
+    /// <summary>The part of the attack, to show it.</summary>
+    public virtual AttackProgress Progress => default;
+
     /// <summary>What the fighter can do instead of this now.</summary>
     public virtual FighterActionSet Allowed(FighterCombat fighter) => default;
 

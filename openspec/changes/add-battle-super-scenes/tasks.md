@@ -61,10 +61,16 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
   - Fait le 2026-12-23. Les tables sont lues par `SuperSceneConstants`, un fichier neuf, et non par `VsExeConstants` : plusieurs parties du mode VS modifient ce dernier en même temps.
   - Validation : 9 tests sur 9, dont les personnages 1, 2 et 36 et le refus d'un exécutable modifié.
   - Les places sont écrites en trois nombres (`SuperScenePlace`) : un `Vector3` revient à zéro après un aller-retour dans les données typées du moteur.
-- [ ] ⏳ 2.2 Écrire `SceneEvaluator` pour les 30 commandes de `CH_01`. Validation : `CH_01` et `CH_25` vont au bout avec 0, 1 et 2 coéquipiers ; caméra et combattants de `CH_01` égaux au relevé de 1.2, dans la tolérance.
+- [x] ✅ 2.2 Écrire `SceneEvaluator` pour les 30 commandes de `CH_01`. Validation : `CH_01` et `CH_25` vont au bout avec 0, 1 et 2 coéquipiers ; caméra et combattants de `CH_01` égaux au relevé de 1.2, dans la tolérance.
+  - Fait le 2026-12-23. Sept scènes relevées sur huit donnent le même état que le jeu à chaque pas, jusqu'au bout : `CH_01`, `CH_03`, `CH_06`, `CH_07`, `CH_16`, `CH_25`, `CH_32_2`. L'égalité est exacte, sans tolérance, pour la mémoire des commandes, la caméra, la place et l'angle des combattants. Comparaison faite hors du dépôt sur chaque pas ; les tests en gardent 49.
+  - Écart : `CH_23` suit le jeu jusqu'au pas 38, puis s'en écarte. Son programme tire au sort la durée d'une animation de la cible (0x0C9E : variable 11 égale à 6 ou 7), et le relevé ne contient pas le tirage. La scène n'est donc pas prouvée au-delà ; sa durée est la même, 394 pas.
+  - Différences attendues et laissées : l'image de l'animation d'attente au tout début (la capture commence au milieu d'un cycle), et les images dont le fichier n'a pas de coordonnées (`CH_03`, entrée 21).
+  - Huit images de `CH_06`, `CH_16`, `CH_23` et `CH_25` ont été relevées au milieu d'un pas, et seize pas de `CH_03`, `CH_07`, `CH_16` et `CH_32_2` deux fois : la comparaison les saute. Les attentes de voix prennent les réponses relevées dans le jeu.
+  - Validation : `CH_01` et `CH_25` vont au bout avec 0, 1 et 2 coéquipiers, avec la même durée. Tests ciblés des scènes réussis.
 - [ ] ⏳ 2.3 Ajouter les 16 autres commandes, dans l'ordre `CH_03`, `CH_07`, `CH_06`, `CH_16`, `CH_23`, `CH_32_2`. Validation : les 50 scènes se terminent ; comparaison au relevé pour `CH_03`, `CH_07` et `CH_32_2` ; liste des séquences d'images pour A et des effets pour B, notée ici.
 - [ ] ⏳ 2.4 Simplifier les relevés en clés, et compter ce qui ne se réduit pas à une couleur ou à une échelle par élément. Validation : test des tolérances sur les 50 scènes ; tableau des clés, éléments et tailles ; conclusion écrite sur le manque 5.
-- [ ] ⏳ 2.5 Écrire l'ADR « Super attack scenes are baked to timelines at conversion time », avec le skill `adr` et le premier numéro libre sur toutes les branches. Validation : index à jour.
+- [x] ✅ 2.5 Écrire l'ADR « Super attack scenes are baked to timelines at conversion time », avec le skill `adr` et le premier numéro libre sur toutes les branches. Validation : index à jour.
+  - Fait le 2026-12-23 : `docs/decisions/0015-super-attack-scenes-are-baked-to-timelines.md`, index à jour.
 
 ## 3. Première scène complète : CH_01
 

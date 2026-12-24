@@ -39,6 +39,7 @@ public sealed class BattleFighters : IBattleFighters
     internal BattleFlightSettings FlightSettings { get; }
     internal BattleMeleeSettings Settings { get; }
     internal IBattleSpace Space { get; }
+    internal Random Random => _random;
     internal IList<FighterCombat> All => _fighters.Values;
 
     internal FighterCombat Fighter(int seat)
@@ -62,6 +63,17 @@ public sealed class BattleFighters : IBattleFighters
 
     /// <summary>The horizontal direction a fighter looks to.</summary>
     public Vector3 FacingOf(int seat) => Fighter(seat).Facing;
+
+    /// <summary>The flight of a fighter, to show it.</summary>
+    public FighterFlight FlightOf(int seat) => Fighter(seat).Flight;
+
+    /// <summary>The last movement a fighter asked for.</summary>
+    public FlightMotion MotionOf(int seat) => Fighter(seat).Motion;
+
+    public bool IsOnGround(int seat) => Fighter(seat).Body.IsOnGround;
+
+    /// <summary>How far a fighter is in its attack.</summary>
+    public AttackProgress AttackOf(int seat) => Fighter(seat).State.Progress;
 
     public FighterHealth HealthOf(int seat) => Fighter(seat).Health;
 

@@ -11,13 +11,14 @@ using Microsoft.Xna.Framework;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// Writes the worlds where the flight is tried: the arena, the places and the fighters of the duel, with an opponent on the
-/// ground or in the air. The catalog is not saved here: the project writer saves it once.
+/// Writes the worlds where the flight and the melee are tried: the arena, the places and the fighters of the duel, with an
+/// opponent on the ground or in the air. The catalog is not saved here: the project writer saves it once.
 /// </summary>
 public static class FlightTrialWriter
 {
     public const string GroundName = "fighter-flight";
     public const string AirName = "fighter-flight-air";
+    public const string MeleeName = "fighter-melee";
 
     // A choice for the trial: about half of the height of the arena.
     private const float AirHeight = 400;
@@ -25,7 +26,7 @@ public static class FlightTrialWriter
     // The smallest angle, in degrees, at which the camera of the fight sees the ground under a fighter.
     public const double SmallestSight = 4.5;
 
-    public static readonly IReadOnlyList<string> Names = [GroundName, AirName];
+    public static readonly IReadOnlyList<string> Names = [GroundName, AirName, MeleeName];
 
     public static string WorldPath(string name) => FighterWorldWriter.FilePath(name, ".world");
 
@@ -51,7 +52,7 @@ public static class FlightTrialWriter
         {
             Vector3 place = opponentPlace + (name == AirName ? Vector3.UnitY * AirHeight : Vector3.Zero);
             World world = BattleArenaWorlds.Build(arena.Source, constants, name, WorldPath(name));
-            world.GameplayProxyClassName = typeof(FlightTrialScript).FullName;
+            world.GameplayProxyClassName = (name == MeleeName ? typeof(MeleeTrialScript) : typeof(FlightTrialScript)).FullName;
             world.StartupCutsceneAssetId = arena.Opening;
 
             Entity camera = BattleArenaCamera.BuildEntity(name, constants, opening);

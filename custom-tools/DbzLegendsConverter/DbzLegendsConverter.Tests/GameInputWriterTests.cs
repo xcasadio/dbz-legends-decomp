@@ -3,6 +3,7 @@ using CasaEngine.Engine.Environment;
 using CasaEngine.Engine.Input;
 using CasaEngine.Framework.Input;
 using DbzLegendsConverter;
+using DbzLegendsGame.Menus;
 using Microsoft.Xna.Framework.Input;
 using Newtonsoft.Json.Linq;
 using PsxFormats.Tests;
@@ -49,20 +50,33 @@ public sealed class GameInputWriterTests : IDisposable
     public void Each_action_is_on_the_button_the_game_gives_it()
     {
         GameInputWriter.Write(SelectExeConstants.Read(GameData.File(ConverterInputs.SelectExe)),
-            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), 0.2f);
+            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), 0.2f, 20, Buttons.B, Buttons.A);
         var mapping = new ButtonsMapping();
         mapping.Load(JObject.Parse(File.ReadAllText(Path.Combine(_output, GameInputWriter.RelativePath))));
 
         Assert.Equal(
             GameRows.Concat(new[] { (Buttons.DPadRight, "right"), (Buttons.DPadLeft, "left"), (Buttons.Start, "start") }),
-            mapping.Buttons.Select(entry => (entry.KeyButton.GamePadButton, entry.Name)));
-        // Each action also has a key of its own.
-        Assert.All(mapping.Buttons, entry => Assert.Equal(InputDevices.Keyboard, entry.AlternativeKeyButton.InputDevice));
-        Assert.Equal(mapping.Buttons.Count, mapping.Buttons.Select(entry => entry.AlternativeKeyButton.Key).Distinct().Count());
+            mapping.Buttons.Take(14).Select(entry => (entry.KeyButton.GamePadButton, entry.Name)));
+        Assert.Equal(new[]
+        {
+            (Buttons.DPadLeft, MenuActions.Left), (Buttons.DPadRight, MenuActions.Right), (Buttons.DPadUp, MenuActions.Up),
+            (Buttons.DPadDown, MenuActions.Down), (Buttons.B, MenuActions.Confirm), (Buttons.A, MenuActions.Cancel),
+        }, mapping.Buttons.Skip(14).Take(6).Select(entry => (entry.KeyButton.GamePadButton, entry.Name)));
+        Assert.Equal(new[]
+        {
+            (Keys.Left, MenuActions.KeyLeft), (Keys.Right, MenuActions.KeyRight), (Keys.Up, MenuActions.KeyUp),
+            (Keys.Down, MenuActions.KeyDown), (Keys.Enter, MenuActions.KeyConfirm), (Keys.Escape, MenuActions.KeyCancel),
+        }, mapping.Buttons.Skip(20).Select(entry => (entry.KeyButton.Key, entry.Name)));
+        Assert.All(mapping.Buttons, entry => Assert.Equal(entry.Name.StartsWith("menu-key-") ? InputDevices.Keyboard : InputDevices.GamePad, entry.KeyButton.InputDevice));
+
+        // Each action of a fight also has a key of its own. An action of the menus has one input.
+        Assert.All(mapping.Buttons.Take(14), entry => Assert.Equal(InputDevices.Keyboard, entry.AlternativeKeyButton.InputDevice));
+        Assert.Equal(14, mapping.Buttons.Take(14).Select(entry => entry.AlternativeKeyButton.Key).Distinct().Count());
+        Assert.All(mapping.Buttons.Skip(14), entry => Assert.Equal(InputDevices.NoDevice, entry.AlternativeKeyButton.InputDevice));
 
         Assert.Equal(
             [("dash-up", "chase"), ("dash-back", "distance"), ("dash-left", "left"), ("dash-right", "right")],
-            mapping.Sequences.Select(sequence => (sequence.Name, Assert.Single(sequence.Steps).Action)));
-        Assert.All(mapping.Sequences, sequence => Assert.Equal(InputSequenceStep.Repeat(sequence.Steps[0].Action, 2, 0.2f), sequence.Steps[0]));
+            mapping.Sequences.Take(4).Select(sequence => (sequence.Name, Assert.Single(sequence.Steps).Action)));
+        Assert.All(mapping.Sequences.Take(4), sequence => Assert.Equal(InputSequenceStep.Repeat(sequence.Steps[0].Action, 2, 0.2f), sequence.Steps[0]));
     }
 }

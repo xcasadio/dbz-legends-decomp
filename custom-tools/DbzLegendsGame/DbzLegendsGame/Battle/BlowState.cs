@@ -27,6 +27,7 @@ internal sealed class BlowState : CombatState
     private bool _hasTouched;
     private bool _hasLanded;
     private bool _gaveChaseUp;
+    private bool _isSecondStrike;
 
     public BlowState(FighterAction attack, Start start = Start.Free)
     {
@@ -38,6 +39,11 @@ internal sealed class BlowState : CombatState
     public override bool IsChained => _start == Start.Chained;
 
     public bool IsCounter => _start == Start.Counter;
+
+    public override AttackProgress Progress => new(
+        _time >= -Rounding ? AttackPhase.Strike
+        : _start == Start.Free && _time < -_data.ApproachSeconds - Rounding ? AttackPhase.Windup
+        : AttackPhase.Approach, _isSecondStrike);
 
     /// <summary>The time before the blow can land, or null when it cannot any more.</summary>
     public float? SecondsBeforeHit => _hasTouched || _time >= _data.HitEndSeconds ? null : Math.Max(_data.HitStartSeconds - _time, 0);
@@ -53,6 +59,8 @@ internal sealed class BlowState : CombatState
             _ => 0,
         };
         _isJoining = _start is not Start.Free;
+        // The game has two strikes and takes one of them at random.
+        _isSecondStrike = _attack == FighterAction.Strike && fighter.Random.Next(2) == 1;
         fighter.FaceOpponent();
         fighter.Publish(new AttackStarted(fighter.Time, fighter.Seat, _attack, IsChained));
     }

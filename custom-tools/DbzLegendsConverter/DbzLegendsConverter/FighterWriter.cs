@@ -106,6 +106,9 @@ public static class FighterWriter
         var data = new Animation2dData(Ids.For("anim2d:" + path)) { Name = name, AnimationType = animation.Loops ? AnimationType.Loop : AnimationType.Once };
         data.Parts.Add(new Animation2dPartData { Id = body, Name = body, DefaultSpriteId = track.SpriteKeyframes[0].Value });
         data.Tracks.Add(track);
+        // The component plays one view for the logic: the event comes once.
+        foreach (FighterAnimationEvent animationEvent in animation.Events)
+            data.Events.Add(new AnimationEventAsset((float)(animationEvent.Step / stepsPerSecond), animationEvent.Name));
         Save(data, data.Id, name, path);
         return data.Id;
     }

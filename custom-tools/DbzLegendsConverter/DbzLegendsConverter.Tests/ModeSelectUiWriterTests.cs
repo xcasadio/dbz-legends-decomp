@@ -329,7 +329,6 @@ public sealed class ModeSelectUiWriterTests : IDisposable
     [Theory]
     [InlineData("campaign", Keys.Enter)]
     [InlineData("campaign", Keys.Escape)]
-    [InlineData("versus", Keys.Enter)]
     [InlineData("versus", Keys.Escape)]
     [InlineData("options", Keys.Escape)]
     public void A_row_with_no_screen_and_cancel_do_nothing(string row, Keys key)
