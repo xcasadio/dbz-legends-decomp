@@ -49,7 +49,7 @@ public sealed class FlightTrialKi : IDisposable
         {
             FighterKiAttackStats stats = table.Of(numberOf(fighter));
             var launcher = new FighterKiBlastLauncher(fighter.Seat, settings, stats,
-                seat => seat == fighter.Seat ? fighter.Snapshot(target.Seat) : target.Snapshot(fighter.Seat), () => _time, _field, world.GameplayEvents);
+                seat => seat == fighter.Seat ? fighter.Snapshot(target.Seat) : target.Snapshot(fighter.Seat), () => _time, _field);
             var view = new FighterKiView(world, spriteOf(fighter), assets, settings, stats, _effects, random);
             foreach (Entity entity in view.SmoothEntities)
                 smooth(entity);

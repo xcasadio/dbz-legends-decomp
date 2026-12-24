@@ -1,6 +1,5 @@
 using CasaEngine.Engine.Physics;
 using CasaEngine.Framework.Application.Components.Physics;
-using CasaEngine.Framework.Gameplay;
 using CasaEngine.Framework.Physics;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.World;
@@ -114,25 +113,13 @@ public sealed class KiBlastFieldTests
             Health = 1,
             Target = seat == 0 ? 3 : 0,
         };
-        var events = new GameplayEventBus();
-        var shots = new Listener();
-        events.Register(shots);
         KiBlastField field = Field(new PlaneContacts(), 1);
-        var launcher = new FighterKiBlastLauncher(0, KiAttackValues.Settings, KiAttackValues.First, StateOf, () => 4, field, events);
+        var launcher = new FighterKiBlastLauncher(0, KiAttackValues.Settings, KiAttackValues.First, StateOf, () => 4, field);
 
-        launcher.Release(0.5f, 10);
         launcher.Launch(new KiBlastShot(Vector3.Zero, 0));
 
-        Assert.Equal(new ShotsRequested(4, 0, 0.5f, 10), Assert.Single(shots.Events));
         Vector3 place = _entities[0].RootComponent.LocalPosition;
         Assert.Equal(-KiAttackValues.First.LevelHand.Forward, place.Z, 0.01);
         Assert.Equal(KiAttackValues.First.LevelHand.Height, place.Y, 0.01);
     }
-}
-
-internal sealed class Listener : IGameplayEventListener
-{
-    public List<IGameplayEvent> Events { get; } = [];
-
-    public void OnGameplayEvent(IGameplayEvent gameplayEvent) => Events.Add(gameplayEvent);
 }

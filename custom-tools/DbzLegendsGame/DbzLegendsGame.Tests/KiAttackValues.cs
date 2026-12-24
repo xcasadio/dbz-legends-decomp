@@ -87,7 +87,6 @@ internal static class KiAttackValues
 /// <summary>Keeps what a volley launches, with the time of the battle.</summary>
 internal sealed class RecordingLauncher : IKiBlastLauncher
 {
-    public List<(float Charge, int Shots)> Releases { get; } = [];
     public List<KiBlastShot> Shots { get; } = [];
 
     /// <summary>The departures, in seconds after the release.</summary>
@@ -95,8 +94,6 @@ internal sealed class RecordingLauncher : IKiBlastLauncher
 
     /// <summary>The time since the release, at the end of the current update.</summary>
     public double Now { get; set; }
-
-    public void Release(float charge, int shots) => Releases.Add((charge, shots));
 
     public void Launch(in KiBlastShot shot)
     {
