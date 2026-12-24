@@ -26,6 +26,7 @@ public static class ProjectWriter
     /// <param name="resultMusic">The music of the result screen; null leaves it out.</param>
     /// <param name="vsResult">The images of the result screen; null leaves them out.</param>
     /// <param name="hud">The teams and the display of the battles; null leaves them out.</param>
+    /// <param name="melee">The values of the melee; null leaves them out.</param>
     public static string Write(string outputDirectory, TitleScreenSource titleScreen, TitleExeConstants constants,
         OptionsScreenSource options, BootExeConstants defaults, MenuMusicSource menuMusic, ModeSelectSource modeSelect,
         IReadOnlyList<BattleArenaSource> arenas, IReadOnlyList<FighterSource> fighters,
@@ -33,7 +34,7 @@ public static class ProjectWriter
         BattleFlightSource flight, KiAttackSource kiAttacks, FighterAiConstants ai,
         BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null,
         VsSelectSource? vsSelect = null, MenuMusicSource? resultMusic = null, VsResultSource? vsResult = null,
-        BattleHudSource? hud = null)
+        BattleHudSource? hud = null, BattleMeleeSource? melee = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -91,6 +92,8 @@ public static class ProjectWriter
             BattleFlightWriter.Write(flight, battleConstants);
             KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
             FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
+            if (melee is not null)
+                BattleMeleeDataWriter.Write(melee, battleConstants.FramesPerSecond);
             if (sounds is not null)
                 BattleSoundWriter.Write(sounds);
             if (superScenes is not null)

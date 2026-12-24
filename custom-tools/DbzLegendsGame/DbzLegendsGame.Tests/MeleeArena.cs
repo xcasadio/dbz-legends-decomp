@@ -6,16 +6,13 @@ using Microsoft.Xna.Framework;
 namespace DbzLegendsGame.Tests;
 
 /// <summary>A battle whose fighters do what a test says. The first fighter is at the origin and looks to +X.</summary>
-internal sealed class MeleeArena : IBattleSpace, IGameplayEventListener
+internal sealed class MeleeArena : IGameplayEventListener
 {
     public const int Player = 0, Rival = 3;
 
-    // The body of a fighter is a box: docs/FIGHTER_MELEE_COMBAT.md.
-    private const float BodyHalfWidth = 25, BodyHeight = 50;
-
     private readonly float _seconds;
     private readonly bool _hasLimits;
-    private readonly Dictionary<int, ArenaBody> _bodies = [];
+    private readonly BattleSpace _space = new();
     private readonly Dictionary<int, Script> _scripts = [];
 
     public MeleeArena(int rate, float distance, float height = 0, float rivalHeight = 0, bool hasLimits = false, FakeVolley? volley = null)
@@ -24,7 +21,7 @@ internal sealed class MeleeArena : IBattleSpace, IGameplayEventListener
         _hasLimits = hasLimits;
         GameplayEventBus events = new();
         events.Register(this);
-        Fighters = new BattleFighters(FlightValues.Settings, MeleeValues.Settings, this, events, new Random(1));
+        Fighters = new BattleFighters(FlightValues.Settings, MeleeValues.Settings, _space, events, new Random(1));
         Add(Player, new Vector3(0, height, 0), Rival, volley);
         Add(Rival, new Vector3(distance, rivalHeight, 0), Player);
     }
@@ -34,7 +31,8 @@ internal sealed class MeleeArena : IBattleSpace, IGameplayEventListener
 
     public void Add(int seat, Vector3 position, int target, IKiBlastVolley? volley = null)
     {
-        ArenaBody body = _bodies[seat] = new ArenaBody(position, _hasLimits);
+        ArenaBody body = new(position, _hasLimits);
+        _space.Add(seat, body);
         Script script = _scripts[seat] = new Script();
         Fighters.Add(seat, new FighterSetup
         {
@@ -84,37 +82,6 @@ internal sealed class MeleeArena : IBattleSpace, IGameplayEventListener
     public IEnumerable<T> Of<T>() where T : IBattleEvent => Events.OfType<T>();
 
     void IGameplayEventListener.OnGameplayEvent(IGameplayEvent gameplayEvent) => Events.Add((IBattleEvent)gameplayEvent);
-
-    bool IBattleSpace.Touches(int target, Vector3 from, Vector3 to)
-    {
-        Vector3 body = _bodies[target].Position;
-        // With the rounding of the places.
-        const float width = BodyHalfWidth + 0.01f;
-        return Overlaps(body, from, to, Math.Max(width, 0), 0.01f);
-    }
-
-    int? IBattleSpace.FighterInWay(int mover, int ignored, Vector3 movement)
-    {
-        Vector3 from = _bodies[mover].Position, to = from + movement;
-        foreach ((int seat, ArenaBody body) in _bodies)
-        {
-            if (seat != mover && seat != ignored && Overlaps(body.Position - Vector3.Up * BodyHeight / 2, from, to, 2 * BodyHalfWidth, BodyHeight / 2))
-                return seat;
-        }
-
-        return null;
-    }
-
-    /// <summary>Whether a segment meets the box over a place, made larger.</summary>
-    private static bool Overlaps(Vector3 feet, Vector3 from, Vector3 to, float halfWidth, float margin)
-    {
-        Vector3 minimum = new(feet.X - halfWidth, feet.Y - margin, feet.Z - halfWidth), maximum = new(feet.X + halfWidth, feet.Y + BodyHeight + margin, feet.Z + halfWidth);
-        BoundingBox box = new(minimum, maximum);
-        Vector3 way = to - from;
-        if (box.Contains(from) != ContainmentType.Disjoint)
-            return true;
-        return way.Length() > 0 && new Ray(from, Vector3.Normalize(way)).Intersects(box) is { } distance && distance <= way.Length();
-    }
 
     private sealed class Script : IFighterOrderSource
     {
