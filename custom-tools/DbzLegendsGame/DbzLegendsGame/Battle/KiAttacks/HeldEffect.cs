@@ -30,7 +30,7 @@ public sealed class HeldEffect
         };
         _sprite.AnimationAssetIds.AddRange(animations);
         _sprite.AnimationFinished += (_, _) => _sprite.SetCurrentAnimation(_sprite.Animations.Count - 1, forceReset: true);
-        Entity = new Entity { Name = name, RootComponent = _sprite, IsVisible = false, IsEnabled = false };
+        Entity = MovingEntity.Create(name, _sprite, isEnabled: false);
         world.AddEntity(Entity);
     }
 

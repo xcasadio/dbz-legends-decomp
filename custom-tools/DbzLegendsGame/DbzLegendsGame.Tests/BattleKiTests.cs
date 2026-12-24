@@ -50,6 +50,28 @@ public sealed class BattleKiTests
     }
 
     [Fact]
+    public void What_follows_a_fighter_is_drawn_where_it_goes()
+    {
+        using var arena = new Arena();
+        arena.Run(0.1, 60);
+        Assert.Equal(["aura-motion", "aura-trail", "aura-upright", "charge-flame", "hand-glow", "ki-blast"],
+            arena.Moving.Select(entity => entity.Name).Distinct().Order(StringComparer.Ordinal));
+        Assert.All(arena.Moving, entity => Assert.True(entity.GetResolvedPolicies().UsesDynamicSpatialMaintenance, entity.Name));
+
+        // Far from where everything entered the world. The sprites without a picture did not enter this one.
+        Entity[] followers = [.. arena.World.World.Entities.Where(entity => entity.Name == "aura-motion" || entity.Name == "afterimage")];
+        Assert.Equal(2, followers.Select(entity => entity.Name).Distinct().Count());
+        var place = new Vector3(5000, 0, 5000);
+        foreach (Entity entity in followers)
+            entity.RootComponent.LocalPosition = place;
+        arena.World.World.Update(1f / 60);
+
+        var found = new List<Entity>();
+        arena.World.World.SpatialServices.WorldIndex.Query(new BoundingBox(place - new Vector3(500), place + new Vector3(500)), found);
+        Assert.All(followers, entity => Assert.Contains(entity, found));
+    }
+
+    [Fact]
     public void Nobody_shoots_its_own_team()
     {
         using var arena = new Arena();
@@ -169,7 +191,11 @@ public sealed class BattleKiTests
                 Flow.Update(seconds, Fighters.Time);
                 Ki.UpdateViews(seconds);
             }, Ki.Show);
-            Ki.SmoothWith(_steps.Smooth);
+            Ki.SmoothWith(entity =>
+            {
+                Moving.Add(entity);
+                _steps.Smooth(entity);
+            });
             Flow.Start();
             Flow.Update(BattleValues.Rules.EnteringSeconds, 0);
         }
@@ -182,6 +208,9 @@ public sealed class BattleKiTests
         public Dictionary<int, Orders> Orders { get; } = [];
 
         public List<string> Effects => _effects.Playing();
+
+        /// <summary>What the battle moves and has drawn between two steps.</summary>
+        public List<Entity> Moving { get; } = [];
 
         /// <summary>What is seen, without the fighters.</summary>
         public List<string> Shown => [.. World.World.Entities.Where(entity => entity.IsVisible && !entity.ToBeRemoved && !entity.Name.StartsWith("fighter-seat", StringComparison.Ordinal)).Select(entity => entity.Name)];
