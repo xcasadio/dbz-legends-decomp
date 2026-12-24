@@ -4,6 +4,7 @@ using CasaEngine.Framework.Assets.Sprites;
 using CasaEngine.Framework.Rendering.Depth;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
+using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
 using PsxTools;
 
@@ -44,7 +45,7 @@ public static class BattleArenaCloudWriter
         ArgumentNullException.ThrowIfNull(flight);
         return flight.Clouds.Select((place, i) =>
         {
-            string name = $"cloud-{i + 1}";
+            string name = $"{ArenaScript.CloudPrefix}{i + 1}";
             StaticSpriteComponent sprite = FighterWorldWriter.Sprite(worldName, name, Name(arena));
             // The axes of the game: y down, z away.
             sprite.LocalPosition = new Vector3(place.X, -place.Y, -place.Z);

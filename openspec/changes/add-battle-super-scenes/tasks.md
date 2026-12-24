@@ -73,7 +73,7 @@ Les tests du convertisseur lisent `DBZ_LEGENDS_DATA=D:/development/repo/dbz-lege
 - [ ] ⏳ 2.3 Ajouter les 16 autres commandes, dans l'ordre `CH_03`, `CH_07`, `CH_06`, `CH_16`, `CH_23`, `CH_32_2`. Validation : les 50 scènes se terminent ; comparaison au relevé pour `CH_03`, `CH_07` et `CH_32_2` ; liste des séquences d'images pour A et des effets pour B, notée ici.
 - [ ] ⏳ 2.4 Simplifier les relevés en clés, et compter ce qui ne se réduit pas à une couleur ou à une échelle par élément. Validation : test des tolérances sur les 50 scènes ; tableau des clés, éléments et tailles ; conclusion écrite sur le manque 5.
   - Reste à faire : le tableau des clés pour les 50 scènes. `SceneKeys` et `SceneElements` sont écrits, testés et servent à `CH_33`.
-  - Manque 5 (sommets animés dans un effet), décidé sous le mandat, à confirmer par l'auteur : pas cette nuit. Six scènes et sept éléments ne se réduisent pas à une couleur ou à une échelle : `CH_02` entrées 2 et 5 (couleurs), `CH_04` entrée 6 (couleurs), `CH_05` entrée 15 (couleurs), `CH_06` entrée 5 (forme), `CH_29` entrée 0 (forme et couleurs), `CH_49` entrée 5 (couleurs). `CH_12` et `CH_31` ne sont pas comptées : leur évaluation ne va pas encore au bout.
+  - Manque 5 (sommets animés dans un effet), décidé sous le mandat, à confirmer par l'auteur : pas cette nuit. Il est remplacé par un maillage par pose (voir le premier lot). Six scènes et sept éléments ne se réduisent pas à une couleur ou à une échelle : `CH_02` entrées 2 et 5 (couleurs), `CH_04` entrée 6 (couleurs), `CH_05` entrée 15 (couleurs), `CH_06` entrée 5 (forme), `CH_29` entrée 0 (forme et couleurs), `CH_49` entrée 5 (couleurs). `CH_12` et `CH_31` ne sont pas comptées : leur évaluation ne va pas encore au bout.
 - [x] ✅ 2.5 Écrire l'ADR « Super attack scenes are baked to timelines at conversion time », avec le skill `adr` et le premier numéro libre sur toutes les branches. Validation : index à jour.
   - Fait le 2026-12-23 : `docs/decisions/0015-super-attack-scenes-are-baked-to-timelines.md`, index à jour.
 
@@ -118,6 +118,45 @@ Chaque groupe suit la même validation : contrôle automatique de la décision 8
   - Attend `add-fighter-ki-attacks`.
 - [ ] ⚠️ 4.6 Brancher les séquences d'images hors vol. Validation : aucune séquence demandée n'est absente, pour les 36 archives.
   - Attend `add-fighter-melee-combat`.
+
+### Premier lot : 15 scènes complètes, le 2026-12-24
+
+Vérifié par la session, dans le vrai combat, IA contre IA, personnage 4 comme cible, arène 4. Planches hors de Git : `D:/development/dbz-super-scene-captures/run/sc<numéro>.jpg`. Moteur `2120ef610` : les effets restent visibles loin du centre.
+
+| Scène | Personnages qui la déclenchent | Vu |
+|---|---|---|
+| `CH_11` | 14, une fois sur deux avec `CH_10` | du début au retour |
+| `CH_16`, `CH_17` | 16, une fois sur deux | jusqu'au fondu de fin |
+| `CH_18` | 9, 10, 11, 19, 37, une fois sur deux avec `CH_19` | du début au retour |
+| `CH_21` | 21, une fois sur deux avec `CH_45` | du début au retour |
+| `CH_22` | 22 | du début au retour |
+| `CH_25` | 25 | du début au retour |
+| `CH_28` | 29 | du début au retour |
+| `CH_30` | 31, une fois sur deux avec `CH_46` | jusqu'au fondu de fin |
+| `CH_33` | 32 | du début au retour |
+| `CH_34` | 18, une fois sur deux avec `CH_35` | du début au retour |
+| `CH_36`, `CH_37` | 33, une fois sur deux | du début au retour |
+| `CH_39` | 34, une fois sur deux avec `CH_38` | du début au retour |
+| `CH_50` | 3, une fois sur deux avec `CH_03` | du début au retour |
+
+- Un élément qui change de forme ou de couleurs coin par coin est écrit comme un maillage par pose, montré à ses pas. Le manque 5 du moteur n'est donc pas nécessaire à ces scènes.
+- Les nuages de l'arène sont cachés pendant une scène. Le jeu ne les dessine que si la cible de la caméra est sous le sol ou à 1000 unités de haut et plus (0x80041090), ce qui n'arrive dans ces scènes que pendant 22 pas de `CH_28` et 31 pas de `CH_37`. Sans cela, l'un d'eux blanchissait la fin de `CH_39`.
+- Temps d'image de `CH_36`, la plus lourde (97 maillages) : le fil principal occupe 10 à 28 % d'un cœur pendant la scène, 10 à 24 % pendant le combat. Mesuré de l'extérieur, toutes les demi-secondes, en construction Debug.
+- Écart connu : quand la caméra est haute ou loin, le sol de l'arène s'arrête avant les montagnes et une bande de ciel se voit entre les deux (`CH_17`, `CH_18`, `CH_21`, `CH_50`). Le sol appartient à la conversion des arènes.
+- Pas vérifiés : l'écoute, 30 et 144 images par seconde, une scène lancée par l'équipe 2, la comparaison avec les images du jeu.
+
+### Ce que les autres scènes attendent
+
+Elles donnent leur résultat après un fondu.
+
+| Scènes | Ce qui manque |
+|---|---|
+| 1, 2, 5, 6, 7, 9, 13, 14, 19, 24, 26, 29, 32, 38, 41, 42, 44, 48 | effets du combat par numéro (éclairs, fumées, éclats), poussière, sons du combat |
+| 20, 43, 45, 46 | poussière ou fumée des combattants, ou un son du combat |
+| 3, 4, 10, 15, 35, 47, 49 | un élément placé à l'écran |
+| 12 | des coins à l'écran mêlés à des places dans le monde, et les effets |
+| 23, 27 | des boules lancées par la scène |
+| 31 | l'évaluation ne finit pas après 5000 pas |
 
 ## 5. Dans le combat
 

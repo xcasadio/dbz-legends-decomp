@@ -25,10 +25,11 @@ public sealed class WrittenScene : IDisposable
         ConverterInputs inputs = ConverterInputs.Open(Path.GetDirectoryName(GameData.File(ConverterInputs.VsExe))!);
         Constants = VsExeConstants.Read(inputs.VsExePath);
         Source = SuperSceneSource.Read(inputs, Constants, SuperSceneConstants.Read(inputs.VsExePath), Number);
+        Animations = new SuperSceneAnimations([Source], Constants.FighterFiles);
         Directory.CreateDirectory(Output);
         EngineEnvironment.ProjectPath = Output;
         EditorAssetCatalogService.Clear();
-        SuperSceneWriter.Write([Source], Constants, SoundNames.ToDictionary(static name => name, static name => Ids.For(name)));
+        SuperSceneWriter.Write([Source], Constants, SoundNames.ToDictionary(static name => name, static name => Ids.For(name)), Animations);
     }
 
     public static IReadOnlyList<string> SoundNames => ["scene-33-tone-1", "scene-33-tone-2", "scene-33-tone-3", "voice-clip-1624"];
@@ -36,6 +37,7 @@ public sealed class WrittenScene : IDisposable
     public string Output { get; } = Path.Combine(Path.GetTempPath(), $"dbz-scene-{Guid.NewGuid():N}");
     public VsExeConstants Constants { get; }
     public SuperSceneSource Source { get; }
+    public SuperSceneAnimations Animations { get; }
     public SceneRecording Recording => Source.Recording;
 
     public string Text(string name) => File.ReadAllText(Path.Combine(Output, SuperSceneWriter.PathOf(name)));
@@ -135,29 +137,46 @@ public sealed class SuperSceneAssetsTests(WrittenScene scene) : IClassFixture<Wr
     [Fact]
     public void The_fighters_show_the_pictures_of_the_game()
     {
-        FighterMeleeAnimations.Definition[] definitions = [.. FighterMeleeAnimations.Definitions, .. SuperSceneAnimations.Definitions];
         int compared = 0;
-        foreach (int role in new[] { 0, 3 })
+        foreach (int role in new[] { SuperSceneSource.AttackerRole, SuperSceneSource.TargetRole })
         {
-            int start = 0;
-            for (int step = 0; step < scene.Recording.Steps.Count; step++)
+            IReadOnlyList<SuperSceneAnimations.Cue> cues = scene.Animations.CuesOf(WrittenScene.Number, role);
+            Assert.Equal(0, cues[0].Step);
+            for (int i = 0; i < cues.Count; i++)
             {
-                SceneFighterState state = scene.Recording.Steps[step].Fighters[role]!;
-                if (step > 0 && scene.Recording.Steps[step - 1].Fighters[role]!.Sequence != state.Sequence)
-                    start = step;
-                if (definitions.FirstOrDefault(definition => definition.Name == SuperSceneAnimations.NameOf(state.Sequence)) is not { } definition)
+                // Those at rest are the animations of the fight.
+                if (scene.Animations.Definitions.FirstOrDefault(definition => definition.Name == cues[i].Animation) is not { } definition)
                     continue;
-                int[] pictures = definition.Pictures.SelectMany(static picture => Enumerable.Repeat(picture.Number, picture.Steps)).ToArray();
-                int index = definition.Loops ? (step - start) % pictures.Length : Math.Min(step - start, pictures.Length - 1);
-                // The first picture of a sequence is one step shorter in a scene than in the fight.
-                int next = Math.Min(index + 1, pictures.Length - 1);
-                Assert.True(pictures[index] == state.Picture || (step - start < pictures.Length && pictures[next] == state.Picture), $"role {role}, step {step}: {definition.Name} shows {pictures[index]}, the game {state.Picture}");
-                compared++;
+                (int, int)[] pictures = definition.Pictures.SelectMany(static picture => Enumerable.Repeat((picture.Sequence, picture.Number), picture.Steps)).ToArray();
+                int end = i + 1 < cues.Count ? cues[i + 1].Step : scene.Recording.Steps.Count;
+                for (int step = cues[i].Step; step < end; step++)
+                {
+                    SceneFighterState state = scene.Recording.Steps[step].Fighters[role]!;
+                    int index = step - cues[i].Step;
+                    Assert.Equal((state.Sequence, state.Picture), pictures[definition.Loops ? index % pictures.Length : Math.Min(index, pictures.Length - 1)]);
+                    compared++;
+                }
             }
         }
 
         Assert.True(compared > 180, $"{compared} pictures compared");
     }
+
+    [Fact]
+    public void Only_the_attacker_has_the_animations_of_its_role()
+    {
+        string attacker = scene.Constants.FighterFiles[Assert.Single(scene.Source.Attackers) - 1], other = scene.Constants.FighterFiles[0];
+        Assert.Equal([0x11, 0x1A, 0x1B], scene.Animations.DefinitionsOf(attacker).Select(static definition => definition.Pictures[0].Sequence).Distinct().Order());
+        Assert.All(scene.Animations.DefinitionsOf(other), static definition => Assert.Equal(0x11, definition.Pictures[0].Sequence));
+    }
+
+    [Theory]
+    [InlineData(new[] { 0, 0, 1, 2, 2, 2 }, new[] { 0, 4, 0 })]
+    [InlineData(new[] { 0, 1, 0, 1, 0 }, new[] { 0, 2, 1 })]
+    [InlineData(new[] { 0, 0, 1, 2, 1, 2, 1 }, new[] { 0, 2, 0, 2, 2, 1 })]
+    [InlineData(new[] { 3 }, new[] { 0, 1, 0 })]
+    public void A_run_of_pictures_is_held_or_starts_again(int[] pictures, int[] expected)
+        => Assert.Equal(expected, SuperSceneAnimations.Parts(pictures).SelectMany(static part => new[] { part.First, part.Length, part.Loops ? 1 : 0 }));
 
     [Fact]
     public void The_cutscene_and_its_effect_are_valid()

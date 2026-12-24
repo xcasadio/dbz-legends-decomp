@@ -205,9 +205,10 @@ public sealed partial class SceneEvaluator
         var channels = new (int Operation, int Value)[3];
         for (int channel = 0; channel < 3; channel++)
         {
-            if (channel == 2 && used == 2)
-                bytes = w[4];
             int operation = (operations >> (5 * channel)) & 0x1F;
+            // The command has a fourth word only when something reads it.
+            if (channel == 2 && used == 2 && ((operation & 0xF) != NoOperation || (operations & 0x8000) == 0))
+                bytes = w[4];
             if ((operation & 0xF) == NoOperation)
             {
                 channels[channel] = (NoOperation, 0);

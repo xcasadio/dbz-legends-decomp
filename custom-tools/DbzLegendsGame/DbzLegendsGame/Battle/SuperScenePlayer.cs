@@ -69,7 +69,10 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
     private sealed record Assets(AssetHandle<CutsceneAsset> Cutscene, IReadOnlyList<AssetHandle<TransformTrackAsset>> Tracks);
 
     /// <summary>The one who plays a role in place of a fighter.</summary>
-    private sealed record Double(string Role, Entity Body, AnimatedSpriteComponent Sprite, Entity Shadow, string Code);
+    private sealed record Double(string Role, Entity Body, AnimatedSpriteComponent Sprite, Entity Shadow, string Code, int Character)
+    {
+        public AudioVoiceHandle Shout { get; set; }
+    }
 
     /// <param name="table">Who plays which scene.</param>
     /// <param name="voices">The banks of their shouts, or null for none.</param>
@@ -233,19 +236,30 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
             LocalScale = source.LocalScale,
             DepthOffset = DoubleDepthOffset,
         };
-        IEnumerable<Guid> own = new[] { SuperSceneAnimationNames.Gather, SuperSceneAnimationNames.Release }
+        IEnumerable<Guid> own = AnimationsOf(_assets[_scene!.Number].Cutscene.Asset.RootAction, SuperSceneRoles.AnimationEvent(role))
             .Select(animation => AssetCatalog.Get($"{code}-{animation}")).OfType<AssetInfo>().Select(info => info.Id);
         sprite.DirectionalAnimationAssetIds.AddRange(source.DirectionalAnimationAssetIds.Union(own));
-        sprite.AnimationEventTriggered += (_, animationEvent) => Shout(fighter.Character, animationEvent);
 
         var body = new Entity { Name = sprite.Name, RootComponent = sprite, IsVisible = false };
         Entity shadow = fighter.Shadow.Clone();
         shadow.Name = sprite.Name + "-shadow";
         shadow.IsVisible = false;
+        // The engine takes an animated sprite for a still decoration, and would go on looking for it where it entered the world.
+        body.ApplyExplicitPolicies(EntityPolicySet.DynamicDefault);
+        shadow.ApplyExplicitPolicies(EntityPolicySet.DynamicDefault);
         _world.AddEntity(body);
         _world.AddEntity(shadow);
-        return new Double(role, body, sprite, shadow, code);
+        return new Double(role, body, sprite, shadow, code, fighter.Character);
     }
+
+    /// <summary>The animations that a cutscene asks for with an event.</summary>
+    private static IEnumerable<string> AnimationsOf(CutsceneActionData action, string eventName) => action switch
+    {
+        ParallelCutsceneActionData parallel => parallel.Actions.SelectMany(child => AnimationsOf(child, eventName)),
+        AtCutsceneActionData at => at.Actions.SelectMany(child => AnimationsOf(child, eventName)),
+        EventCutsceneActionData { Payload: { } animation } shown when shown.Name == eventName => [animation],
+        _ => [],
+    };
 
     private static AnimatedSpriteComponent SpriteOf(Entity body)
         => body.RootComponent as AnimatedSpriteComponent ?? body.RootComponent.Children.OfType<AnimatedSpriteComponent>().First();
@@ -263,7 +277,11 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
             return;
         }
 
-        _hidden = [.. _fighters.SelectMany(fighter => new[] { fighter.Body, fighter.Shadow }).Where(entity => entity.IsVisible)];
+        // The clouds too: the game draws none while its camera looks at the ground or at someone near it (0x80041090), and the
+        // camera of a scene goes through them.
+        _hidden = [.. _fighters.SelectMany(static fighter => new[] { fighter.Body, fighter.Shadow })
+            .Concat(_world.Entities.Where(static entity => entity.Name?.StartsWith(ArenaScript.CloudPrefix, StringComparison.Ordinal) == true))
+            .Where(static entity => entity.IsVisible)];
         foreach (Entity entity in _hidden)
             entity.IsVisible = false;
         foreach (Double extra in _doubles)
@@ -336,6 +354,13 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
             return;
         }
 
+        if (SuperSceneRoles.ShouterOf(notification.Name) is { } shouter)
+        {
+            if (_doubles.FirstOrDefault(candidate => candidate.Role == shouter) is { } shouting && int.TryParse(notification.Payload, out int number))
+                Shout(shouting, number);
+            return;
+        }
+
         string? role = SuperSceneRoles.RoleOf(notification.Name);
         if (_doubles.FirstOrDefault(candidate => candidate.Role == role) is not { } extra)
             return;
@@ -347,12 +372,13 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
     // A scene that fails ends too: the fight must come back.
     private void OnEnded(object? sender, CutsceneEndedEventArgs e) => _isSceneOver = true;
 
-    private void Shout(int character, AnimationEventAsset animationEvent)
+    /// <summary>A fighter has one voice: a shout cuts the one before.</summary>
+    private void Shout(Double extra, int number)
     {
-        if (FighterAnimationEvents.VoiceNumber(animationEvent.EventName) is { } number && _voices?.Of(character).VoiceSoundName(number) is { } name
-            && FindSound(name) is { } sound)
+        if (_world.Game.AudioSystemComponent?.Service is { } audio && _voices?.Of(extra.Character).VoiceSoundName(number) is { } name && FindSound(name) is { } sound)
         {
-            _world.Game.AudioSystemComponent?.Service?.PlaySound(sound, _world);
+            audio.Stop(extra.Shout);
+            extra.Shout = audio.PlaySound(sound, _world);
         }
     }
 

@@ -180,6 +180,15 @@ public class ProgramTests : IDisposable
     public void A_truncated_fighter_file_is_named_and_nothing_is_written(string truncated)
         => A_truncated_arena_file_is_named_and_nothing_is_written(truncated);
 
+    // One scene of each folder, and the palettes they share.
+    public static TheoryData<string> SceneFiles => new(
+        Path.Combine("CH_BIN1", "CH_01.BIN"), Path.Combine("CH_BIN2", "CH_33.BIN"), SuperSceneSource.PaletteFile);
+
+    [Theory]
+    [MemberData(nameof(SceneFiles))]
+    public void A_missing_scene_file_is_named_and_nothing_is_written(string missing)
+        => A_missing_arena_file_is_named_and_nothing_is_written(missing);
+
     public static TheoryData<string> BattleSoundFiles => new(BattleSoundSource.RequiredFiles);
 
     [Theory]
@@ -242,11 +251,15 @@ public class ProgramTests : IDisposable
     private static string[] ArenaInputs
         => [ConverterInputs.VsExe, .. Enumerable.Range(1, VsExeConstants.ArenaCount).Select(ConverterInputs.ArenaTextures)];
 
+    private static IEnumerable<string> SceneInputs
+        => [.. SuperSceneConstants.Read(GameData.File(ConverterInputs.VsExe)).Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct(),
+            SuperSceneSource.PaletteFile];
+
     private string CopyInputs()
     {
         string input = Path.Combine(_root, "data");
         IEnumerable<string> fighters = VsExeConstants.Read(GameData.File(ConverterInputs.VsExe)).FighterFiles.Distinct();
-        foreach (string file in ConverterInputs.RequiredFiles.Except(BattleSoundSource.RequiredFiles).Concat(fighters))
+        foreach (string file in ConverterInputs.RequiredFiles.Except(BattleSoundSource.RequiredFiles).Concat(fighters).Union(SceneInputs))
         {
             string target = Path.Combine(input, file);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
