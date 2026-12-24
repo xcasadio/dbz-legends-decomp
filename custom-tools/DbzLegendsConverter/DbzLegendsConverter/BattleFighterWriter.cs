@@ -22,7 +22,7 @@ public static class BattleFighterWriter
         ArgumentNullException.ThrowIfNull(constants);
         // The same for all, so that the nearer fighter is drawn in front.
         float depthOffset = FighterWorldWriter.DepthOffset(
-            fighters.Max(fighter => FlightTrialWriter.RowsBelowGroundPoint(fighter, FlightTrialWriter.MeleeName)), constants, MathHelper.ToRadians((float)FlightTrialWriter.SmallestSight));
+            fighters.Max(fighter => FlightTrialWriter.RowsBelowGroundPoint(fighter, Owner)), constants, MathHelper.ToRadians((float)FlightTrialWriter.SmallestSight));
         foreach (FighterSource fighter in fighters)
         {
             string name = BattleGameplayMode.FighterAsset(fighter.Code);

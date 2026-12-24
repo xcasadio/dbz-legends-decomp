@@ -493,7 +493,8 @@ There is no button to go up or down: a fighter goes up with a dash, or by flying
 - Movement: `CharacterControllerComponent` in its flying mode, with a fixed step of 1/60 second. Invisible walls keep the
   fighters in the arena; the shadow stays on the ground.
 - Camera: `TargetGroupCameraComponent` keeps both fighters whole in the picture. Its values were calculated:
-  the distance differs from the game by 17 % on average.
+  the distance differs from the game by 20 % on average. It stops at 2850 units, before a row of clouds that would whiten the
+  picture when a blow sends a fighter up.
 - The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
 ## Melee
@@ -572,7 +573,6 @@ No screen uses these assets yet. Code: `BattleRulesConstants.cs` (values of `VS.
 
 - The loop start of a sound effect needs the engine's software audio backend, the default one: the MonoGame backend
   repeats the whole file (CasaEngine ADR-0410).
-- In the trial worlds both players read the same keyboard: only the first one can play.
 - A fighter with its aura is not brighter: `AnimatedSpriteComponent` has no colour factor above 1. The aura itself is drawn by
   `add-fighter-ki-attacks`.
 - `hand-glow` is not additive yet: the engine can now blend animated sprites, the converter does not ask for it.

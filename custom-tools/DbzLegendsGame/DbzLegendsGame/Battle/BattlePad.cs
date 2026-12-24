@@ -11,7 +11,7 @@ namespace DbzLegendsGame.Battle;
 /// <param name="right">The right of the screen in the world.</param>
 public sealed class BattlePad(Func<string, bool> isPressed, Func<string, bool> isJustPressed, Func<Vector3> right)
 {
-    /// <param name="camera">What the player sees.</param>
+    /// <param name="camera">What the player sees: "left" and "right" are those of the screen.</param>
     public BattlePad(PlayerInput input, CameraComponent camera)
         : this((input ?? throw new ArgumentNullException(nameof(input))).IsActionPressed, input.IsActionJustPressed, () => PlayerOrderSource.RightOf(camera))
     {

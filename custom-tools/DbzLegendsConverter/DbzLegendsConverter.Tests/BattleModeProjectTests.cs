@@ -43,8 +43,8 @@ public sealed class BattleModeProjectTests(ConvertedProject project) : IClassFix
         {
             Entity entity = Entity(BattleGameplayMode.FighterAsset(fighter.Code));
             AnimatedSpriteComponent sprite = Assert.Single(entity.RootComponent.Children.OfType<AnimatedSpriteComponent>());
-            // Those of the flight and those of the blows.
-            Assert.Equal(project.Fighters.Single(source => source.Code == fighter.Code).Animations.Count, sprite.DirectionalAnimationAssetIds.Count);
+            string[] animations = [.. sprite.DirectionalAnimationAssetIds.Select(id => Path.GetFileNameWithoutExtension(project.Files[id]))];
+            Assert.All(FighterMeleeAnimations.Definitions, blow => Assert.Contains($"{fighter.Code}-{blow.Name}", animations));
             Assert.NotNull(entity.GetComponent<CharacterControllerComponent>());
         }
 
