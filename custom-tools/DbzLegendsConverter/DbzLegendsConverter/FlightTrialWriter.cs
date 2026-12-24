@@ -72,11 +72,12 @@ public static class FlightTrialWriter
 
     /// <summary>The rows of visible pixels under the ground point, in all the pictures of a flight.</summary>
     public static int RowsBelowGroundPoint(FighterSource fighter)
-        => fighter.Animations.Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation.Name));
+        => Animations(fighter).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
 
     /// <summary>The animations of a flight, the one of the start of a battle first.</summary>
     public static IEnumerable<string> Animations(FighterSource fighter)
-        => fighter.Animations.Select(animation => animation.Name).OrderByDescending(name => name == FighterSource.IdleOnGround);
+        => fighter.Animations.Select(animation => animation.Name)
+            .Where(name => FighterMeleeAnimations.Definitions.All(melee => melee.Name != name)).OrderByDescending(name => name == FighterSource.IdleOnGround);
 
     /// <summary>A fighter that flies: its volume and its pictures on a root between its feet, moved by a character controller.</summary>
     private static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
