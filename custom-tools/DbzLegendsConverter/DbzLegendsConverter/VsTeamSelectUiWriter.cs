@@ -124,6 +124,8 @@ public static class VsTeamSelectUiWriter
     private static UIScreenAsset BuildScreen(VsSelectSource source, VsDepartureMotion departure)
     {
         UIScreenAsset screen = VsScreens.Screen(ScreenName, FileName, source.ScreenSize, typeof(VsTeamSelectScreen));
+        // Its players use the actions of the game, and in a running game a modal screen keeps the keyboard from them.
+        screen.IsModal = false;
         screen.OnOpenCommand = VsScreens.OpenCommandName;
         VsSelectConstants constants = source.Constants;
         int[] teams = Enumerable.Range(0, VsSelectSource.TeamCount).ToArray();
