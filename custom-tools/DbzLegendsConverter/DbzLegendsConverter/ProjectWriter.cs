@@ -84,7 +84,7 @@ public static class ProjectWriter
                 battleConstants.FramesPerSecond, options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
-            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants);
+            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants, hasDisplay: hud is not null);
             FighterWriter.Write(fighters, battleConstants);
             if (fighterShadow is not null)
             {
@@ -106,13 +106,21 @@ public static class ProjectWriter
             if (superScenes is not null)
                 SuperSceneDataWriter.Write(superScenes, BattleArenaLimits.Places(flight.Constants));
             if (hud is not null)
+            {
                 BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
+                BattleHudUiWriter.Write(options.ScreenSize);
+                if (arenaAssets.Count > 0)
+                    HudTrialWriter.Write(arenaAssets, battleConstants);
+            }
+
             EditorAssetCatalogService.Save();
 
             GameplayAssembly.CopyTo(fullOutput);
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);
             ProjectSettingsHelper.Save(projectFile, Settings(WorldRelativePath, TitleScreenUiWriter.ScreenName));
+            if (hud is not null && arenaAssets.Count > 0)
+                ProjectSettingsHelper.Save(Path.Combine(fullOutput, HudTrialWriter.Name + ".json"), Settings(HudTrialWriter.WorldPath, ""));
             if (fighterShadow is not null)
             {
                 // The same project, opened in a world of its own to try it.

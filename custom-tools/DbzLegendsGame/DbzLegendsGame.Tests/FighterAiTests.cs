@@ -43,6 +43,29 @@ public sealed class FighterAiTests
         Assert.InRange(seconds, 2.1, 2.1 + 3.0 / rate);
     }
 
+    // VS.EXE enters and leaves the state in one step, then waits the reaction time again.
+    [Theory]
+    [MemberData(nameof(Rates))]
+    public void A_fighter_already_in_front_of_its_target_chooses_again_after_its_reaction_time(int rate)
+    {
+        FighterAiHabits forward = FighterAiValues.Strong with
+        {
+            Near = FighterAiValues.Strong.Near with
+            {
+                LaunchForwardPercent = 0, LaunchUpPercent = 0, LaunchDownPercent = 0, StrikePercent = 0, ShotPercent = 0, GuardPercent = 0,
+                RushForwardPercent = 0, RushClockwisePercent = 0, RushCounterclockwisePercent = 0, ForwardPercent = 100,
+            },
+        };
+        var body = new AiBody(FighterAiValues.Fighter(habits: forward), rate) { Distance = 25, Obeys = false, CanGoForward = true };
+        body.Until(intent => intent is { IsNew: true, Action: FighterAction.Forward });
+
+        // It does not follow a target that leaves before it chose to.
+        Assert.Equal(FighterAction.Stay, body.Update().Action);
+        double seconds = 1.0 / rate + body.Until(intent => intent.IsNew);
+
+        Assert.InRange(seconds, 0.1, 0.1 + 2.01 / rate);
+    }
+
     // At 60 units: a move of 0.15 s, then every 0.05 s one chance out of two to attack.
     [Fact]
     public void A_moving_fighter_reconsiders_as_often_at_every_rate()
@@ -507,6 +530,7 @@ internal sealed class AiBody(FighterAi ai, int rate, int changes = 0)
     public float Distance { get; set; }
     public float Ki { get; set; } = 16000;
     public bool HasAura { get; set; }
+    public bool CanGoForward { get; init; }
     public bool CanFollowUp { get; set; }
     public int ComboLength { get; set; }
     public FighterIntent LastIntent { get; private set; }
@@ -530,6 +554,7 @@ internal sealed class AiBody(FighterAi ai, int rate, int changes = 0)
             Distance = Distance,
             Ki = Ki,
             HasAura = HasAura,
+            CanGoForward = CanGoForward,
             CanFollowUp = CanFollowUp,
             ComboLength = ComboLength,
         }, _seconds);

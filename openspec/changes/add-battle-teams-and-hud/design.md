@@ -116,21 +116,22 @@ Le menu est un écran modal. Pendant qu'il est ouvert, le jeu ne lit que START.
 
 ### 7. Affichage
 
-**Écrans.** `Screens/battle-hud` et `Screens/battle-pause`, chacun avec son `.uiscreen` et son `.xaml`. Les deux dérivent de `XamlUIScreenBase` et reçoivent un modèle de vue, selon l'ADR-0038 du moteur. Un fichier de données d'aperçu permet de les voir dans l'éditeur.
+**Écrans.** `battle-hud` et `battle-pause`, chacun avec son `.uiscreen` et son `.xaml`, écrits par le convertisseur. Leur classe dérive de `DataDrivenScreen` et est nommée par `screen_class_name` (ADR-0426 du moteur). `BattleHudScreen` lit le modèle de vue du mode de jeu courant, qui implémente `IBattleHudSource`. Le mode crée ce modèle avant d'ouvrir l'écran. L'écran du combat est non modal et ne prend pas le focus, pour laisser les commandes aux combattants. Les données placent les éléments au repos, donc l'aperçu de l'éditeur montre l'affichage.
 
 **Modèles de vue.** `BattleHudViewModel` contient six `FighterPanelViewModel`, la jauge et le bandeau. Ils lisent l'état du combat et ne notifient que les valeurs qui changent. Le suivi de la santé, l'ordre des panneaux et la durée des visages y sont calculés, avec des tests sans fenêtre.
 
 | Élément | Moyen du moteur |
 |---|---|
-| santé et ki | `MGProgressBar`, avec `IsReversed` pour l'équipe 2 |
-| portraits, lettres, chiffres | `Image` liée à un nom de sprite |
-| place, taille et retournement des panneaux | animations de `RenderTransform` |
-| jauge centrale | deux images dans deux cadres qui coupent ce qui dépasse ; la largeur suit la valeur |
+| santé et ki | `Image` dont la largeur suit la valeur par `RenderTransform` ; ancrée au milieu du panneau, comme dans le jeu |
+| portraits, lettres, chiffres | `Image` dont la classe change le nom de sprite |
+| place, taille et retournement des panneaux | `RenderTransform` écrit par la classe : les durées partent de l'état présent, donc un changement en cours de route ne saute pas |
+| jauge centrale | deux images dans deux cadres qui coupent ce qui dépasse ; le cadre de l'équipe 1 glisse avec la valeur |
+| jauge pleine | une copie plus claire du cadre, visible un pas sur deux |
 | éclair blanc du K.-O. | `ScreenEffectService.StartFade` |
 
-**Taille.** L'écran est écrit en pixels de 320×240 et prend toute la vue (`fill_view`), avec un facteur entier. Panneaux ancrés à gauche et à droite, jauge ancrée en bas au centre. Cela demande `add-bound-screen-design-scale`.
+**Taille.** L'écran est écrit en pixels de 320×240 et prend toute la vue (`fill_view`), avec un facteur entier. Panneaux ancrés à gauche et à droite, jauge ancrée en bas au centre. Les écrans pilotés par les données le font déjà : `add-bound-screen-design-scale` n'est plus nécessaire.
 
-*Écarté* : un écran sans modèle de vue. Il aurait la bonne taille, mais aucune valeur ne pourrait y être liée.
+*Écarté* : dériver de `XamlUIScreenBase` avec des liaisons. Il faudrait une échelle de conception qu'il n'a pas, et les mouvements resteraient à écrire en code.
 *Écarté* : calculer l'échelle dans la DLL. Ce serait contourner le moteur.
 
 **Valeurs de l'affichage**, à 19,942 pas par seconde :

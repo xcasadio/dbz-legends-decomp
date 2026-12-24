@@ -20,6 +20,9 @@ public readonly record struct FighterAiSituation
     public required float Ki { get; init; }
     public bool HasAura { get; init; }
 
+    /// <summary>The fight accepts an order to go forward now.</summary>
+    public bool CanGoForward { get; init; }
+
     /// <summary>The attack of the fighter hit, and another one can follow now.</summary>
     public bool CanFollowUp { get; init; }
     public int ComboLength { get; init; }

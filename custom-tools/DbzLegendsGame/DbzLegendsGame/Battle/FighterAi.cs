@@ -219,6 +219,15 @@ public sealed class FighterAi
 
             if (_hasChosen)
             {
+                // In front of its target, the fighter goes forward and arrives in the same moment (0x80102194, 0x8010206C):
+                // that is done, not refused.
+                if (ai._intent.Action == FighterAction.Forward && ai._situation.CanGoForward)
+                {
+                    ai._intent = new FighterIntent(FighterAction.Stay);
+                    Enter(ai);
+                    return;
+                }
+
                 // The choice changed nothing: it was to wait, or the fight refused it.
                 if (Elapsed >= ai._settings.HesitationSeconds)
                     Enter(ai);
