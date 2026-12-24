@@ -5,10 +5,6 @@ namespace DbzLegendsGame.Battle;
 /// <summary>Where the blasts of a volley go.</summary>
 public interface IKiBlastLauncher
 {
-    /// <summary>The button was released: <paramref name="shots"/> blasts are to leave.</summary>
-    /// <param name="charge">From 0 to 1.</param>
-    void Release(float charge, int shots);
-
     void Launch(in KiBlastShot shot);
 }
 

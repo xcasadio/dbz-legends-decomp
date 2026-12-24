@@ -82,14 +82,17 @@ Commandes :
 ## 4. Écrans
 
 - [x] ✅ 4.1 Avancer le sous-module du moteur, si une autre partie ne l'a pas fait, et inscrire les schémas par le plugin. Validation : builds et tests ; écran titre, arènes et personnages comme avant.
-  - Fait par les fusions de vs-mode : sous-module à beac6297f, schémas inscrits par le plugin.
-- [ ] ⚠️ 4.2 Écrire l'écran du combat : panneaux et jauge centrale. Validation : chargement dans un test ; captures en 4:3 et 16:9 avec des données d'essai, comparées au jeu.
-  - Attend 4.1 et `add-bound-screen-design-scale`, à créer dans CasaEngine.
-- [ ] ⚠️ 4.3 Ajouter le compteur d'enchaînement, le bandeau et les animations des panneaux. Validation : captures aux instants 0, 0,20 et 0,40 s ; aucun travail de mise en page répété quand rien ne change.
-  - Attend 4.2.
+  - Fait par les fusions de vs-mode : sous-module à c6135b6ae, schémas inscrits par le plugin.
+- [x] ✅ 4.2 Écrire l'écran du combat : panneaux et jauge centrale. Validation : chargement dans un test ; captures en 4:3 et 16:9 avec des données d'essai, comparées au jeu.
+  - Fait le 2026-12-24, vérifié par le coordinateur sur une planche à côté du jeu (960×720 et 1280×720). `add-bound-screen-design-scale` n'est pas nécessaire : la classe de l'écran (ADR-0426 du moteur) suffit.
+  - Les arènes déclarent `scale_ui` (ADR-0429 du moteur, commit 6ab9fe603) : sans lui, l'écran y était dessiné à l'échelle 1.
+  - Essai : `battle-hud-trial.json`, un combat de 18 secondes écrit d'avance avec les vraies règles.
+  - Branché dans le vrai combat : `BattleGameplayMode` est la source du HUD, et la scène `arena-battle-start` des huit arènes ouvre l'écran avant le plan d'ouverture. Vérifié par la session : combat de 120 secondes avec une super attaque, sans avertissement.
+- [x] ✅ 4.3 Ajouter le compteur d'enchaînement, le bandeau et les animations des panneaux. Validation : captures aux instants 0, 0,20 et 0,40 s ; aucun travail de mise en page répété quand rien ne change.
+  - Fait le 2026-12-24, vérifié par le coordinateur sur la même planche. Les captures sont prises toutes les 0,5 seconde ; les instants des mouvements sont contrôlés par les tests, qui vérifient aussi que les mouvements ne refont pas la mise en page.
+  - Laissés de côté : la perspective du panneau qui se retourne et l'éclat d'un pas sur la tête.
 - [x] ✅ 4.4 Écrire l'écran de pause. Validation : navigation à la manette et au clavier, depuis chaque joueur ; captures.
   - Fait le 2026-12-24, vérifié par la session dans le vrai jeu, au clavier : reprise, recommencer, choix des combattants, sans erreur. START de la manette est contrôlé par les données ; aucune manette n'a été essayée.
-  - L'écran est dessiné petit, en haut à gauche, tant que les arènes n'ont pas `scale_ui` (branche de l'écran du combat).
 
 ## 5. Combat dans le monde
 

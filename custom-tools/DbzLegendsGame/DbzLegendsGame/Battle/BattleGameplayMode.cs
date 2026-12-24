@@ -22,7 +22,7 @@ namespace DbzLegendsGame.Battle;
 /// <param name="bank">The sounds of the fighters, released at the end of the battle; null for a battle without them.</param>
 public sealed class BattleGameplayMode(
     GameSession session, BattleDocuments documents, IReadOnlyList<BattlePad> pads, Random random, IDisposable? keyboard = null, BattleSoundBank? bank = null)
-    : GameplayMode, IGameplayEventListener
+    : GameplayMode, IGameplayEventListener, IBattleHudSource
 {
     public const string ShadowSuffix = "-shadow";
 
@@ -62,7 +62,7 @@ public sealed class BattleGameplayMode(
 
     public IBattleFighters Fighters => _fighters;
 
-    /// <summary>What the screen of the battle shows.</summary>
+    /// <summary>What the screen of the battle shows. The cutscene that starts an arena opens it.</summary>
     public BattleHudViewModel Hud { get; private set; } = null!;
 
     public bool IsPaused => _pause.IsPaused;

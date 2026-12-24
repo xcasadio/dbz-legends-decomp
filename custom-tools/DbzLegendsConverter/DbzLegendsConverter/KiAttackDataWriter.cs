@@ -11,6 +11,8 @@ public static class KiAttackDataWriter
     public static readonly string SettingsPath = Path.Combine(BattleFlightDataWriter.Directory, "ki-attack-settings.typeddata");
     public static readonly string FightersPath = Path.Combine(BattleFlightDataWriter.Directory, "fighter-ki-attacks.typeddata");
 
+    public static readonly string AssetsPath = Path.Combine(BattleFlightDataWriter.Directory, "ki-attack-assets.typeddata");
+
     // A design value: the game looks for a contact along a line without thickness (design, decision 3).
     private const float BlastRadius = 1;
 
@@ -20,7 +22,8 @@ public static class KiAttackDataWriter
     // 1 in the colours of the console, which can go over it.
     private const float FullColor = 0x80;
 
-    public static KiAttackSettings Settings(KiAttackConstants constants, double stepsPerSecond)
+    /// <param name="depthOffset">How much nearer to the camera the effects are drawn.</param>
+    public static KiAttackSettings Settings(KiAttackConstants constants, double stepsPerSecond, float depthOffset)
     {
         ArgumentNullException.ThrowIfNull(constants);
         float Seconds(double steps) => (float)(steps / stepsPerSecond);
@@ -42,6 +45,19 @@ public static class KiAttackDataWriter
             LowAimDegrees = constants.AimDownSlope * DegreesPerUnit,
             HighAimDegrees = constants.AimUpSlope * DegreesPerUnit,
             Aura = Aura(constants, stepsPerSecond),
+            Effects = new BattleEffectSettings
+            {
+                UnitsPerPixel = constants.EffectUnitsPerPixel,
+                // The heights of the game go down.
+                HitPlace = new EffectPlace(-constants.HitSpreadStart, -constants.HitHeight - KiAttackConstants.HitSpread / 2, -constants.HitHeight + KiAttackConstants.HitSpread / 2),
+                ChargeSparkPlace = new EffectPlace(KiAttackConstants.ChargeSparkSpread, 0, KiAttackConstants.ChargeSparkHeight),
+                ChargeSparkSeconds = Seconds(KiAttackConstants.ChargeSparkSteps),
+                DepthOffset = depthOffset,
+                MaximumAfterimages = constants.MaximumAfterimages,
+                // The animations of the fighters ask for one at each step.
+                AfterimageSpacingSeconds = Seconds(1),
+                AfterimageSeconds = Seconds(constants.AfterimageSteps),
+            },
         };
     }
 
@@ -68,10 +84,45 @@ public static class KiAttackDataWriter
         };
     }
 
-    public static void Write(KiAttackSource source, double stepsPerSecond)
+    /// <param name="effects">The ids of the visual effects, by name.</param>
+    public static KiAttackAssets Assets(
+        IReadOnlyDictionary<string, Guid> effects, (Guid[] Materials, Guid Motion, Guid Trail, Guid Upright) aura)
+    {
+        ArgumentNullException.ThrowIfNull(effects);
+        return new KiAttackAssets
+        {
+            Blast = BattleEffectWriter.BlastId,
+            ChargeFlameStart = BattleEffectWriter.AnimationId(BattleEffect.ChargeFlame + BattleEffectWriter.StartSuffix),
+            ChargeFlame = BattleEffectWriter.AnimationId(BattleEffect.ChargeFlame),
+            HandGlow = BattleEffectWriter.AnimationId(BattleEffect.HandGlow),
+            AuraMotionModel = aura.Motion,
+            AuraTrailModel = aura.Trail,
+            AuraUprightModel = aura.Upright,
+            AuraMaterials = aura.Materials,
+            Effects = new BattleEffectAssets
+            {
+                Hit = effects["hit"],
+                GuardedHit = effects["guarded-hit"],
+                ComboHit = effects["combo-hit"],
+                HeavyHitRight = effects["heavy-hit-right"],
+                HeavyHitLeft = effects["heavy-hit-left"],
+                BlastImpact = effects["blast-impact"],
+                AttackSmoke = effects["attack-smoke"],
+                LaunchSmoke = effects["launch-smoke"],
+                Dust = effects["dust"],
+                SideDustRight = effects["side-dust-right"],
+                SideDustLeft = effects["side-dust-left"],
+                SpeedLines = effects["speed-lines"],
+                ChargeSparks = Enumerable.Range(1, 5).Select(number => effects[$"charge-spark-{number}"]).ToArray(),
+            },
+        };
+    }
+
+    public static void Write(KiAttackSource source, KiAttackAssets assets, double stepsPerSecond, float depthOffset)
     {
         ArgumentNullException.ThrowIfNull(source);
-        BattleFlightDataWriter.Save(SettingsPath, BattleData.KiAttackSettingsSchema, Settings(source.Constants, stepsPerSecond), stepsPerSecond);
+        BattleFlightDataWriter.Save(AssetsPath, BattleData.KiAttackAssetsSchema, assets, stepsPerSecond);
+        BattleFlightDataWriter.Save(SettingsPath, BattleData.KiAttackSettingsSchema, Settings(source.Constants, stepsPerSecond, depthOffset), stepsPerSecond);
         BattleFlightDataWriter.Save(FightersPath, BattleData.FighterKiAttackSchema, Fighters(source), stepsPerSecond);
     }
 

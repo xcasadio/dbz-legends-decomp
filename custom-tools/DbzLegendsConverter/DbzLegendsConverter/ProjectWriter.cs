@@ -84,7 +84,7 @@ public static class ProjectWriter
                 battleConstants.FramesPerSecond, options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
-            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants);
+            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants, hasDisplay: hud is not null);
             FighterWriter.Write(fighters, battleConstants);
             if (fighterShadow is not null)
             {
@@ -94,7 +94,10 @@ public static class ProjectWriter
             }
 
             BattleFlightWriter.Write(flight, battleConstants);
-            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
+            // In front of the fighters in all their pictures, those of the blows too.
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond, FlightTrialWriter.DepthOffset(fighters, FlightTrialWriter.MeleeName, battleConstants));
+            if (fighterShadow is not null)
+                KiAttackTrialWriter.Write(arenaAssets, battleConstants, flight.Constants);
             FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
             if (melee is not null)
                 BattleMeleeDataWriter.Write(melee, battleConstants.FramesPerSecond);
@@ -106,6 +109,9 @@ public static class ProjectWriter
             {
                 BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);
                 BattlePauseUiWriter.Write(options.ScreenSize);
+                BattleHudUiWriter.Write(options.ScreenSize);
+                if (arenaAssets.Count > 0)
+                    HudTrialWriter.Write(arenaAssets, battleConstants);
             }
 
             EditorAssetCatalogService.Save();
@@ -114,9 +120,12 @@ public static class ProjectWriter
 
             string projectFile = Path.Combine(fullOutput, ProjectFileName);
             ProjectSettingsHelper.Save(projectFile, Settings(WorldRelativePath, TitleScreenUiWriter.ScreenName));
+            if (hud is not null && arenaAssets.Count > 0)
+                ProjectSettingsHelper.Save(Path.Combine(fullOutput, HudTrialWriter.Name + ".json"), Settings(HudTrialWriter.WorldPath, ""));
             if (fighterShadow is not null)
             {
                 // The same project, opened in a world of its own to try it.
+                ProjectSettingsHelper.Save(Path.Combine(fullOutput, KiAttackTrialWriter.Name + ".json"), Settings(KiAttackTrialWriter.WorldPath, ""));
                 foreach (string trial in FlightTrialWriter.Names)
                     ProjectSettingsHelper.Save(Path.Combine(fullOutput, trial + ".json"), Settings(FlightTrialWriter.WorldPath(trial), ""));
                 ProjectSettingsHelper.Save(Path.Combine(fullOutput, BattleTrialName + ".json"),

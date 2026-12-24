@@ -113,9 +113,9 @@ Ordre des règles au contact d'un combattant :
 1. Le tireur et son camp sont ignorés.
 2. Une cible intouchable est traversée.
 3. Une cible avec aura, ou en coup simple, **dévie** la boule : deux angles tirés entre −135° et +135°. La boule garde sa vitesse, sa durée de vie et son camp.
-4. Sinon la boule disparaît et envoie `KiBlastHit`.
+4. Sinon la boule disparaît et appelle `IHitResolver.Resolve`, comme tout autre coup.
 
-Le sol et le décor arrêtent la boule. Une boule en fin de vie disparaît sans effet.
+Le sol arrête la boule, sans effet ni jauge : dans le jeu, c'est le plan de hauteur 0 (nœud 0x80082DE8). Les bords de l'arène ne l'arrêtent pas. Une boule en fin de vie disparaît sans effet.
 
 Le hasard vient d'un générateur reçu en paramètre, donc les tests sont stables.
 
@@ -193,7 +193,7 @@ Les noms sont proposés. Le premier des deux plans exécuté crée le type.
 | A → B | corps des combattants | volume de collision sur un canal connu |
 | A → B | `HitLanded` | attaquant, cible, point, sorte (simple, série, fort), gardé ou non |
 | A → B | événements d'animation | `Smoke`, `Dust`, `SpeedLines`, `AfterimageStart`, `AfterimageEnd`, `AuraPulse` |
-| B → A | `KiBlastHit` | tireur, cible, point, puissance. A décide garde, réaction et son |
+| B → A | `IHitResolver.Resolve(HitRequest)` | tireur, cible, point, puissance. A décide garde, réaction et son |
 | A → E | contribution à la jauge | A l'envoie pour tous les coups, tirs compris |
 | B → C | charge de 0 à 1, boules prêtes, salve en cours | lecture seule |
 | D → B | arrêt des effets | `StopAll` avant une scène ; les effets convertis sont réutilisables par leur nom |

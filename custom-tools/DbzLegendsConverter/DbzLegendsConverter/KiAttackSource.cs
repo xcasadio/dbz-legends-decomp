@@ -51,11 +51,13 @@ public readonly record struct FighterHands((int Forward, int Height) Level, (int
 public static class KiAttackWriter
 {
     /// <param name="stepsPerSecond">The rate of the game, whose values are per step.</param>
-    public static void Write(KiAttackSource source, double stepsPerSecond)
+    /// <param name="fighterDepthOffset">How much nearer to the camera the fighters are drawn.</param>
+    public static void Write(KiAttackSource source, double stepsPerSecond, float fighterDepthOffset)
     {
+        float depthOffset = fighterDepthOffset + BattleEffectWriter.CameraOffset;
         ArgumentNullException.ThrowIfNull(source);
-        KiAttackDataWriter.Write(source, stepsPerSecond);
-        BattleEffectWriter.Write(source.Effects, source.EffectPictures, source.Constants.EffectUnitsPerPixel, source.Constants.BlastLifeSteps, stepsPerSecond);
-        AuraWriter.Write(source.Aura);
+        IReadOnlyDictionary<string, Guid> effects = BattleEffectWriter.Write(
+            source.Effects, source.EffectPictures, source.Constants.EffectUnitsPerPixel, source.Constants.BlastLifeSteps, stepsPerSecond, depthOffset);
+        KiAttackDataWriter.Write(source, KiAttackDataWriter.Assets(effects, AuraWriter.Write(source.Aura)), stepsPerSecond, depthOffset);
     }
 }

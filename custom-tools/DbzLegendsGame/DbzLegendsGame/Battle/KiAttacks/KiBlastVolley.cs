@@ -71,7 +71,6 @@ public sealed class KiBlastVolley : IKiBlastVolley
 
             _state = State.Firing;
             Shots = Math.Max((int)(_stats.Shots * Charge + Tolerance), _settings.MinimumShots);
-            _launcher.Release(Charge, Shots);
         }
 
         if (_state != State.Firing)
