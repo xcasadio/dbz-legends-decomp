@@ -129,6 +129,9 @@ public sealed partial class SceneEvaluator
     private short Variable(int index) => _memory.ReadS16(Variables + (uint)index * 2);
     private void WriteVariable(int index, int value) => _memory.WriteU16(Variables + (uint)index * 2, value);
 
+    /// <summary>Sets bits of a variable; it keeps 16 bits, so its sign never counts here.</summary>
+    private void RaiseVariable(int index, int bits) => WriteVariable(index, _memory.ReadU16(Variables + (uint)index * 2) | bits);
+
     /// <summary>A value of a command, or the variable it names.</summary>
     private short Value(ushort word, bool isVariable) => isVariable ? Variable((short)word) : (short)word;
 
@@ -244,7 +247,7 @@ public sealed partial class SceneEvaluator
             _ => false,
         };
         if (holds)
-            WriteVariable((sbyte)(w[1] >> 8), Variable((sbyte)(w[1] >> 8)) | w[2]);
+            RaiseVariable((sbyte)(w[1] >> 8), w[2]);
     }
 
     /// <summary>bit_chk: when the bits are set, starts the step again next time, skips the rest of it, or jumps.</summary>
@@ -578,7 +581,7 @@ public sealed partial class SceneEvaluator
             _memory.WriteU8(fighter + FighterState, 0);
             _memory.WriteU32(at, 0);
 
-            void RaiseBits() => WriteVariable((int)(wait & 0xF), Variable((int)(wait & 0xF)) | _memory.ReadU16(StateMasks + role * 2));
+            void RaiseBits() => RaiseVariable((int)(wait & 0xF), _memory.ReadU16(StateMasks + role * 2));
         }
     }
 
@@ -674,7 +677,7 @@ public sealed partial class SceneEvaluator
             bits <<= role;
         }
 
-        WriteVariable(variable, Variable(variable) | bits);
+        RaiseVariable(variable, bits);
         if ((flags & 0x10) == 0)
             return;
         for (uint axis = 0; axis < 3; axis++)
@@ -693,7 +696,7 @@ public sealed partial class SceneEvaluator
         for (int role = 0; role < RoleCount; role++)
         {
             if (_roles[role] != 0 && _hits.IsWithin(_roles[role] + FighterNode, place, radius))
-                WriteVariable(variable, Variable(variable) | w[3] << role);
+                RaiseVariable(variable, w[3] << role);
         }
     }
 
@@ -717,7 +720,7 @@ public sealed partial class SceneEvaluator
             return;
 
         int role = Array.IndexOf(_roles, _projectileHit - FighterNode);
-        WriteVariable(variable, Variable(variable) | (_memory.ReadU32(_projectileHit + 0xC) == SceneHitTest.GroundOwner ? w[2] : w[2] << (role + 1)));
+        RaiseVariable(variable, _memory.ReadU32(_projectileHit + 0xC) == SceneHitTest.GroundOwner ? w[2] : w[2] << (role + 1));
         _memory.WritePoint(place, _memory.ReadPoint(_projectileHit + 0x2C));
         _projectileHit = 0;
     }
@@ -794,7 +797,7 @@ public sealed partial class SceneEvaluator
         void RaiseWhen(SceneVoiceWait wait)
         {
             if (IsVoiceReady(new SceneVoicePoll(wait, _voice, flags & 0xF, w[1])))
-                WriteVariable(flags & 0xF, Variable(flags & 0xF) | w[1]);
+                RaiseVariable(flags & 0xF, w[1]);
         }
     }
 
@@ -812,7 +815,7 @@ public sealed partial class SceneEvaluator
                 break;
             case 0x80:
                 if (IsVoiceReady(new SceneVoicePoll(SceneVoiceWait.CharacterFinished, _characters[0], flags & 0xF, w[1])))
-                    WriteVariable(flags & 0xF, Variable(flags & 0xF) | w[1]);
+                    RaiseVariable(flags & 0xF, w[1]);
                 break;
         }
     }

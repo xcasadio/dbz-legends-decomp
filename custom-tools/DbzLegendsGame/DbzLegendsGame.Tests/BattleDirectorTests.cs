@@ -91,6 +91,24 @@ public sealed class BattleDirectorTests
     }
 
     [Fact]
+    public void A_scene_that_is_shown_gives_its_result_when_it_is_over()
+    {
+        var stage = new Stage();
+        using var battle = new Battle(BattleValues.Battle(1, 2), stage: stage);
+        battle.StartFight();
+        battle.Fill(BattleSide.Team1);
+        battle.Run(5);
+        Assert.Equal([(1, 0, 3)], stage.Started);
+        Assert.Equal((BattlePhase.SuperAttack, 1600f), (battle.Flow.Phase, battle.Fighters.HealthOf(3).Current));
+
+        stage.Finish();
+        battle.Update();
+        Assert.Equal((BattlePhase.Fighting, 1100f), (battle.Flow.Phase, battle.Fighters.HealthOf(3).Current));
+        stage.Finish();
+        Assert.Equal(1100, battle.Fighters.HealthOf(3).Current);
+    }
+
+    [Fact]
     public void Everyone_stops_at_once_during_a_super_attack()
     {
         using var battle = new Battle(BattleValues.Battle(first: BattleController.Ai, second: BattleController.Ai));
@@ -144,7 +162,7 @@ public sealed class BattleDirectorTests
         private readonly BattleDirector _director;
         private readonly Dictionary<int, Vector3> _starts = [];
 
-        public Battle(BattleConfiguration configuration, int rate = 60)
+        public Battle(BattleConfiguration configuration, int rate = 60, ISuperSceneStage? stage = null)
         {
             _seconds = 1f / rate;
             Flow = new BattleFlow(configuration, BattleValues.Rules);
@@ -164,7 +182,7 @@ public sealed class BattleDirectorTests
 
             _director = new BattleDirector(Flow, Fighters, Events,
                 [configuration.Team1.Controller == BattleController.Ai ? null : Player1, configuration.Team2.Controller == BattleController.Ai ? null : Player2],
-                FighterAiValues.Everyone, Scenes, new Random(1));
+                FighterAiValues.Everyone, Scenes, new Random(1), stage);
         }
 
         private static SuperSceneTable Scenes { get; } = new()
@@ -208,6 +226,18 @@ public sealed class BattleDirectorTests
         bool IBattleSpace.Touches(int target, Vector3 from, Vector3 to) => false;
 
         int? IBattleSpace.FighterInWay(int mover, int ignored, Vector3 movement) => null;
+    }
+
+    /// <summary>A scene that lasts as long as the test wants.</summary>
+    private sealed class Stage : ISuperSceneStage
+    {
+        public event Action? Finished;
+
+        public List<(int Scene, int Attacker, int Target)> Started { get; } = [];
+
+        public void Start(SuperScene scene, int attacker, int target) => Started.Add((scene.Number, attacker, target));
+
+        public void Finish() => Finished?.Invoke();
     }
 
     /// <summary>A player that presses nothing.</summary>
