@@ -33,7 +33,7 @@ Commandes :
   | 0x8005CF78 | gagnant de la jauge = combattant actif de l'équipe favorisée | confirmé : équipe 1 si la valeur est 30000, sinon équipe 2 |
   | 0x800578E0 | résultat 3, 4 ou 5 | confirmé : équipe 1 → 3 (modes 0 et 1) ou 5 ; équipe 2 → 4 (mode 0) ou 5 |
   | 0x8005EE5C, 0x8005E1EC | volumes 82 et 54 ; durée en 3e argument (PROBABLE) | volumes confirmés. L'argument est le nombre de mises à jour d'une rampe linéaire : 16 au lancement, 40 jusqu'à 0 au départ d'une super attaque. **Passe à CERTAIN**, sauf la durée d'une mise à jour du son |
-  | 0x80042054, 0x800424B0 | éclair blanc du K.-O. | montée additive de 16 sur 255 par pas, de 2,51 à 3,01 s, jusqu'à 160 ; puis descente en trois pas environ |
+  | 0x80042054, 0x800424B0 | éclair blanc du K.-O. | montée additive de 16 sur 255 par pas, de 2,51 à 3,01 s, jusqu'à 160 ; puis descente en trois pas environ. **Corrigé le 2026-12-24 par les captures** : la couleur s'applique à une texture blanche, 128 vaut donc 1. L'écran gagne 32 sur 255 par pas et devient tout blanc |
 - [x] ✅ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : durée d'un K.-O., visage montré quand on frappe et quand on est touché, cible d'une super attaque. Validation : valeurs notées ici, captures hors de git.
 
   Mesures du 2026-12-23, point 7 chargé, un relevé par pas du jeu. Un pas dure 3 images d'écran.
@@ -104,7 +104,7 @@ Commandes :
   - Fait : `BattlePause`. L'arrêt des sons à l'oreille reste à écouter.
 - [ ] 🧪 5.4 Ajouter la disparition après un K.-O. : clignotement, éclaircissement et éclairs. Validation : test des instants aux trois cadences ; captures comparées au jeu.
   - Fait : clignotement du combattant et de son ombre, et éclair blanc (`KnockOutLook`), avec des tests aux trois cadences. La visibilité s'inverse à chaque pas (0x80056C64).
-  - Manque : l'éclaircissement. Il attend une couleur de sprite plus forte que 1 dans le moteur ; `AnimatedSpriteComponent.Color` s'arrête à 1. Manque aussi la comparaison des captures avec le jeu.
+  - Manque : l'éclaircissement. Il attend une couleur de sprite plus forte que 1 dans le moteur ; `AnimatedSpriteComponent.Color` s'arrête à 1. Reste donc cette décision de l'auteur sur le moteur.
 - [x] ✅ 5.5 Ajouter la fin : le résultat va une fois à `GameSession`. Validation : test d'un second combat dans la même partie ; aucune entité ni aucun son du combat précédent ne reste.
   - Fait : résultat envoyé une seule fois, testé aux trois cadences. Vérifié par la session dans le vrai jeu, au clavier : deux combats complets à la suite dans la même partie, le second après FIGHTER SELECT ; dans un autre essai, un combat relancé par REMATCH. Mémoire entre 58 et 146 Mo, sans hausse continue.
 - [ ] 🧪 5.6 Jouer la musique, avec ses niveaux et sa reprise. Validation : tests des niveaux par phase ; écoute à noter en 🧪 si personne n'a écouté.
@@ -126,7 +126,10 @@ Commandes :
 - [ ] ⚠️ 7.1 Convertir le vrai disque et jouer un combat complet dans chacune des trois sortes. Validation : tous les tests ; captures comparées au jeu ; cadence et mémoire notées ici ; `openspec validate --all`.
   - Vérifié par la session : vrai disque converti, combats complets de 1P contre COM, de COM contre COM, et de 1P contre 2P avec deux manettes simulées (équipes, combat jusqu'au K.-O., résultat commandé par 2P). Pas essayé avec de vraies manettes.
   - Pause et résultat, vérifiés par la session dans le vrai jeu avec CasaEngine b3dc93ee3 (ADR-0430), sans protection dans `BattlePause` : START ferme la pause sans la rouvrir, puis la rouvre au second appui ; un joueur ferme la pause ouverte par l'autre ; B tenu à la fermeture ne donne pas de coup ; « haut » tenu agit tout de suite ; REMATCH avec le bouton tenu, au clavier et à la manette simulée, laisse le combat dans son ouverture jusqu'à un nouvel appui. Les entrées des joueurs sont fermées pendant la pause (`IsInputEnable`) : sinon, un appui sous la pause et un appui juste après donnaient une esquive.
-  - Reste : les captures comparées au jeu et la suite complète, passée sur `vs-mode`.
+  - Captures comparées au jeu par la session le 2026-12-24 (PCSX-Redux, un contre un, même arène ; ouverture, K.-O. pas à pas, fin, résultat). Trois écarts nets corrigés : l'éclair du K.-O. s'arrêtait à 63 % de blanc ; la fin coupait à 0,80 s, sans fondu au noir de 1,60 s ; l'ouverture apparaissait sans sortir du noir. Le projet doit être reconverti.
+  - Concordent : panneaux, jauge, début du clignotement, montée et chute de l'éclair, entrée des mots et du fond du résultat.
+  - Écarts notés, non corrigés : pendant un K.-O., la caméra du jeu montre le vaincu de près, la nôtre garde les deux combattants ; après, elle est plus loin du gagnant. Le fondu d'ouverture a environ 0,2 s d'avance, à cause de la première image après le chargement. L'éclaircissement du vaincu manque (tâche 5.4).
+  - Reste : la suite complète, passée sur `vs-mode`.
 - [ ] ⚠️ 7.2 Relecture indépendante, puis correction de ce qui est confirmé. Validation : constats et suites notés ici.
   - Attend 7.1.
 

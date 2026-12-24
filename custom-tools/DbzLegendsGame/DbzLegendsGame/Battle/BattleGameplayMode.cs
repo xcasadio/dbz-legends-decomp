@@ -81,7 +81,8 @@ public sealed class BattleGameplayMode(
     {
         World world = Context.World;
         _pause = new BattlePause(world, pads);
-        _knockOut = new KnockOutLook(documents.Rules.KnockOutEffect, Game.ScreenEffectComponent?.Service);
+        _knockOut = new KnockOutLook(documents.Rules, Game.ScreenEffectComponent?.Service);
+        _knockOut.Open();
         BattleConfiguration configuration = session.Configuration;
         Flow = new BattleFlow(configuration, documents.Rules);
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
@@ -144,9 +145,9 @@ public sealed class BattleGameplayMode(
         FrameFight();
         _scenes.Update(frameTime.DeltaTime);
         _track.Follow(Flow.Phase);
-        _knockOut.Update(Flow, SetVisible);
+        _knockOut.Update(Flow, frameTime.DeltaTime, SetVisible);
         Hud.Update(frameTime.DeltaTime, _fighters.StateOf);
-        if (!_isOver && Flow.Result is { } result && Flow.PhaseSeconds >= documents.Rules.Music.RampSeconds)
+        if (!_isOver && Flow.Result is { } result && Flow.PhaseSeconds >= documents.Rules.EndFadeSeconds)
         {
             _isOver = true;
             session.EndBattle(result);

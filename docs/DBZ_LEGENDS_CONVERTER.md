@@ -578,7 +578,7 @@ Code: `BattleRulesConstants.cs` (values of `VS.EXE`, checked instruction by inst
 | `Images/battle-hud-pictures` | 32 sprites `hud-*`: panel and "CONNECT" of each team, two bars, seven letters, ten digits, "PAUSE", the two halves of the frame of the gauge, the same brightened for each team, its two colours | `OV_CHR_A.B`; the colours of the gauge are in `VS.EXE` |
 | `Screens/battle_hud.uiscreen` | the screen `battle-hud`: panels, POWER BALANCE, banner of the longest chain | places and moves of `VS.EXE` |
 | `battle-hud-trial.json` | the project opened in `battle-hud-trial.world`, where the display is tried | a choice of the project |
-| `Battle/battle-rules.typeddata` | places, health, POWER BALANCE, K.-O., music levels | `VS.EXE` |
+| `Battle/battle-rules.typeddata` | places, health, POWER BALANCE, K.-O., the fades of the start and of the end, music levels | `VS.EXE` |
 | `Battle/battle-hud-settings.typeddata` | speeds of the bars and of the gauge, durations of the faces and of the banner | `VS.EXE` |
 | `Battle/default-battle.typeddata` | characters 1, 2, 3 for player 1 against 4, 5, 6 for the AI, arena 4 | a choice of the project |
 
