@@ -277,7 +277,11 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
             return;
         }
 
-        _hidden = [.. _fighters.SelectMany(fighter => new[] { fighter.Body, fighter.Shadow }).Where(entity => entity.IsVisible)];
+        // The clouds too: the game draws none while its camera looks at the ground or at someone near it (0x80041090), and the
+        // camera of a scene goes through them.
+        _hidden = [.. _fighters.SelectMany(static fighter => new[] { fighter.Body, fighter.Shadow })
+            .Concat(_world.Entities.Where(static entity => entity.Name?.StartsWith(ArenaScript.CloudPrefix, StringComparison.Ordinal) == true))
+            .Where(static entity => entity.IsVisible)];
         foreach (Entity entity in _hidden)
             entity.IsVisible = false;
         foreach (Double extra in _doubles)

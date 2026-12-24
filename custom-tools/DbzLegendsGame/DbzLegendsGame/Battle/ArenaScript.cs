@@ -17,6 +17,9 @@ public class ArenaScript : GameplayProxy
     public const string CameraName = "camera";
     public const string BackdropName = "backdrop";
 
+    /// <summary>Starts the names of the clouds.</summary>
+    public const string CloudPrefix = "cloud-";
+
     private PerspectiveCameraComponent? _camera;
     private StaticModelComponent? _backdrop;
 
