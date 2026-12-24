@@ -495,6 +495,29 @@ There is no button to go up or down: a fighter goes up with a dash, or by flying
   the distance differs from the game by 17 % on average.
 - The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
+## Melee
+
+`fighter-melee.json` opens `Fighters/fighter-melee.world`: the same arena and the same two fighters, with the blows. The
+opponent does not act. It starts like the flight worlds, with the same keys for the flight.
+
+| Order | Gamepad | Key, by its place on a QWERTY keyboard |
+|---|---|---|
+| Light attack | B (Circle) | D |
+| Heavy attack up, down | up or down, then attack | the same |
+| Heavy attack forward | away from the opponent, toward it, then attack | the same |
+| Chase, during a heavy attack that hit | up, down or toward the opponent: the direction of the attack | the same |
+| Rush, during a light attack that hit | toward the opponent twice, or half a turn, then attack | the same |
+| End a chase or a rush | a direction, then attack; after a chase also half a turn, or attack three times | the same |
+| Guard | A (Cross), held | S |
+| Counter a heavy attack | the direction of the attack, then guard | S |
+| Escape | a direction twice, then Y (Triangle) | W |
+| Call a teammate | A (Cross) five times in 1 second | S |
+
+- "Toward" and "away" are left or right on the screen. Up and down are the arrows that also fly to the opponent and back.
+- Keys and sequences: `game-input.buttonsMapping`. The longest times between two presses are those of the game, in seconds.
+- Data: `melee-settings.typeddata` and `fighter-melee.typeddata` in `Battle/`.
+- Limits: guard, counter, escape and call need an opponent that attacks, so this world does not show them. No sound yet.
+
 ## Battle sounds
 
 2168 `.sound` assets that play 2013 `.wav` files, under `Sounds/` ([study](BATTLE_SOUND_STUDY.md)). Nothing plays them in

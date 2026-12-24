@@ -61,6 +61,9 @@ public static class GameInputWriter
         ["start"] = Keys.Enter,
     };
 
+    private const string Up = PlayerOrderSource.ForwardAction, Down = PlayerOrderSource.BackAction,
+        Left = PlayerOrderSource.LeftAction, Right = PlayerOrderSource.RightAction, Attack = PlayerOrderSource.AttackAction;
+
     // Two presses of a direction. They follow the action, so also the button a player chose for it.
     private static readonly (string Name, string Action)[] Dashes =
     [
@@ -104,9 +107,10 @@ public static class GameInputWriter
     }
 
     /// <param name="doubleTapSeconds">The longest time between the two presses of a dash.</param>
+    /// <param name="stepsPerSecond">The steps of the game, which its other sequences count in.</param>
     /// <param name="submit">The button that confirms in the menus.</param>
     /// <param name="cancel">The button that goes back in the menus.</param>
-    public static void Write(SelectExeConstants screen, BootExeConstants defaults, float doubleTapSeconds, Buttons submit, Buttons cancel)
+    public static void Write(SelectExeConstants screen, BootExeConstants defaults, float doubleTapSeconds, double stepsPerSecond, Buttons submit, Buttons cancel)
     {
         var mapping = new ButtonsMapping { Name = AssetName };
         foreach ((Buttons button, string action) in ReadRows(screen, defaults))
@@ -121,8 +125,57 @@ public static class GameInputWriter
         foreach ((string name, string action) in Dashes)
             mapping.Sequences.Add(new InputSequence(name, [InputSequenceStep.Repeat(action, 2, doubleTapSeconds)]));
 
+        mapping.Directions = new InputDirections(Up, Down, Left, Right);
+        mapping.Sequences.AddRange(CombatSequences(stepsPerSecond));
+
         EditorAssetWriterService.SaveAsset(RelativePath, mapping);
         EditorAssetCatalogService.Add(mapping.Id, AssetName, RelativePath);
+    }
+
+    /// <summary>
+    /// The sequences of the melee. The game keeps the presses of its last steps, the newest first, and looks for each press in
+    /// the few ones before the next: that many steps are the longest time here. A direction and a button can come together.
+    /// </summary>
+    private static IEnumerable<InputSequence> CombatSequences(double stepsPerSecond)
+    {
+        float Steps(int count) => (float)(count / stepsPerSecond);
+        InputSequenceStep Then(string action, int steps) => InputSequenceStep.Press(action, Steps(steps));
+        InputSequence Sequence(string name, params InputSequenceStep[] steps) => new(name, steps);
+
+        // MatchFaceButton1000Within3 @ 0x80047FB8, MatchFaceButton4000Within3 @ 0x8004808C, FUN_8004b4a4 @ 0x8004B4A4.
+        yield return Sequence(PlayerOrderSource.AttackUpSequence, InputSequenceStep.Press(Up), Then(Attack, 3));
+        yield return Sequence(PlayerOrderSource.AttackDownSequence, InputSequenceStep.Press(Down), Then(Attack, 3));
+        yield return Sequence(PlayerOrderSource.AttackLeftSequence, InputSequenceStep.Press(Left), Then(Attack, 4));
+        yield return Sequence(PlayerOrderSource.AttackRightSequence, InputSequenceStep.Press(Right), Then(Attack, 4));
+        // MatchFacingFaceThenOppositeFace @ 0x80047E18.
+        yield return Sequence(PlayerOrderSource.AttackLeftRightSequence, InputSequenceStep.Press(Left), Then(Right, 4), Then(Attack, 4));
+        yield return Sequence(PlayerOrderSource.AttackRightLeftSequence, InputSequenceStep.Press(Right), Then(Left, 4), Then(Attack, 4));
+        // MatchFacingFaceTwice @ 0x80048160.
+        yield return Sequence(PlayerOrderSource.AttackLeftLeftSequence, InputSequenceStep.Repeat(Left, 2, Steps(4)), Then(Attack, 3));
+        yield return Sequence(PlayerOrderSource.AttackRightRightSequence, InputSequenceStep.Repeat(Right, 2, Steps(4)), Then(Attack, 3));
+        // MatchClockwiseFaceSweep @ 0x800487DC, MatchCounterClockwiseFaceSweep @ 0x800489FC: four eighths of a turn in 8 steps.
+        yield return Sequence(PlayerOrderSource.AttackClockwiseSequence,
+            InputSequenceStep.Rotate(InputRotationSense.Clockwise, 180, Steps(8)), Then(Attack, 3));
+        yield return Sequence(PlayerOrderSource.AttackCounterclockwiseSequence,
+            InputSequenceStep.Rotate(InputRotationSense.CounterClockwise, 180, Steps(8)), Then(Attack, 3));
+        // FUN_8004b5ac @ 0x8004B5AC.
+        yield return Sequence(PlayerOrderSource.AttackThreeTimesSequence, InputSequenceStep.Repeat(Attack, 3, Steps(10)));
+
+        // MatchStateGatedRepeatedFace @ 0x80049008, FUN_8004d0fc @ 0x8004D0FC.
+        foreach ((string direction, string escape, string counter) in new[]
+        {
+            (Up, PlayerOrderSource.EscapeUpSequence, PlayerOrderSource.CounterUpSequence),
+            (Down, PlayerOrderSource.EscapeDownSequence, PlayerOrderSource.CounterDownSequence),
+            (Left, PlayerOrderSource.EscapeLeftSequence, PlayerOrderSource.CounterLeftSequence),
+            (Right, PlayerOrderSource.EscapeRightSequence, PlayerOrderSource.CounterRightSequence),
+        })
+        {
+            yield return Sequence(escape, InputSequenceStep.Repeat(direction, 2, Steps(5)), Then(PlayerOrderSource.PowerAction, 5));
+            yield return Sequence(counter, InputSequenceStep.Press(direction), Then(PlayerOrderSource.GuardAction, 5));
+        }
+
+        // FUN_8004c300 @ 0x8004C300: five presses in the 20 steps it keeps.
+        yield return Sequence(PlayerOrderSource.CallAssistSequence, InputSequenceStep.Repeat(PlayerOrderSource.GuardAction, 5, Steps(20)));
     }
 
     // The keys are those of the other menus (ui-input).

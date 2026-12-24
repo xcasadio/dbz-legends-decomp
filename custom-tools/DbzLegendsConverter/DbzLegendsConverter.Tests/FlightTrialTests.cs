@@ -31,7 +31,7 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
     {
         var world = new World();
         world.Load(project.Json(FlightTrialWriter.WorldPath(name)));
-        Assert.Equal("DbzLegendsGame.Battle.FlightTrialScript", world.GameplayProxyClassName);
+        Assert.Equal(name == FlightTrialWriter.MeleeName ? "DbzLegendsGame.Battle.MeleeTrialScript" : "DbzLegendsGame.Battle.FlightTrialScript", world.GameplayProxyClassName);
         Assert.Equal(1f / 60, world.CharacterMotionFixedTimeStep);
         Assert.Equal(BattleArenaWriter.OpeningPath, project.Files[world.StartupCutsceneAssetId]);
 
@@ -56,7 +56,7 @@ public sealed class FlightTrialTests(ConvertedProject project) : IClassFixture<C
                 {
                     FighterAnimator.IdleOnGround, FighterAnimator.IdleInAir, FighterAnimator.ForwardStart, FighterAnimator.Forward, FighterAnimator.ForwardSteep,
                     FighterAnimator.BackStart, FighterAnimator.Back, FighterAnimator.ChargeStart, FighterAnimator.Charge, FighterAnimator.Exhausted,
-                }.Select(animation => $"{code}-{animation}").Order(),
+                }.Concat(FighterMeleeAnimations.Definitions.Select(definition => definition.Name)).Select(animation => $"{code}-{animation}").Order(),
                 sprite.DirectionalAnimationAssetIds.Select(id => Path.GetFileNameWithoutExtension(project.Files[id])).Order());
             Assert.Equal(0, entities[fighter + "-shadow"].RootComponent.LocalPosition.Y);
         }
