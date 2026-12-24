@@ -132,10 +132,11 @@ internal sealed class BlowState : CombatState
         Vector3 toward = distance > 0 ? way / distance : fighter.Facing;
         Vector3 step = (toward * _data.ApproachSpeed + Vector3.Up * _data.ApproachRiseSpeed) * left;
 
-        // Too close for the whole approach: the fighter strikes at once.
+        // Too close for the whole approach: the fighter strikes at once. An answer keeps its time.
         if (distance - _data.ApproachSpeed * left <= _data.StrikeDistance)
         {
-            _time = 0;
+            if (_start == Start.Free)
+                _time = 0;
             _isJoining = true;
             Join(fighter, 0, seconds);
             return;
