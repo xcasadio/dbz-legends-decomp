@@ -109,8 +109,8 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
         UpdateFighters();
     }
 
-    /// <summary>Whether a voice line is loaded or over at this step. By default a line loads at once and ends at once.</summary>
-    public Func<SceneVoicePoll, bool> IsVoiceReady { get; set; } = static _ => true;
+    /// <summary>Whether a voice line is loaded or over at this step. By default a line is loaded once asked for, and ends at once.</summary>
+    public Func<SceneVoicePoll, bool> IsVoiceReady { get; set; } = static poll => poll.Wait != SceneVoiceWait.Loaded || poll.Voice != 0;
 
     /// <summary>The state of the commands, as in the memory of the game.</summary>
     public ReadOnlySpan<byte> WorkMemory => _work;
@@ -518,7 +518,8 @@ public sealed partial class SceneEvaluator : ISceneStreamHost
 
     ScenePoint ISceneStreamHost.ShownCameraAngles => _memory.ReadPoint(ShownAngles);
     void ISceneStreamHost.PlaySound(uint record, int cue) => _step.Sounds.Add(new SceneSoundEvent(SceneSoundKind.Cue, 0, cue, 0));
-    void ISceneStreamHost.PlayVoice(uint record, int slot, int tone) => _step.Sounds.Add(new SceneSoundEvent(SceneSoundKind.Cue, slot, tone, 0));
+    void ISceneStreamHost.PlayVoice(uint record, int slot, int tone) =>
+        _step.Sounds.Add(new SceneSoundEvent(SceneSoundKind.FighterVoice, Array.IndexOf(_roles, record), tone, 0));
 
     void ISceneStreamHost.SpawnAfterimage(uint fighter) => Spawn(SceneSpawnKind.Afterimage, fighter, 0);
 

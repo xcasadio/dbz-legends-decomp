@@ -79,7 +79,7 @@ public sealed class BattleSoundsTests
 
     [Theory]
     [MemberData(nameof(Rates))]
-    public void An_animation_plays_the_shout_of_its_fighter_once(int rate)
+    public void An_animation_plays_each_shout_of_its_fighter_once(int rate)
     {
         using var world = new HeadlessWorld();
         var sprite = new AnimatedSpriteComponent();
@@ -89,6 +89,8 @@ public sealed class BattleSoundsTests
         var track = new Animation2dTrackData { TargetPartId = "body", Property = Animation2dTrackProperty.Position };
         track.PositionKeyframes.Add(new Animation2dVector2KeyframeData(1, Vector2.Zero));
         data.Tracks.Add(track);
+        // The shout of a strike comes with its first picture.
+        data.Events.Add(new AnimationEventAsset(0, "Voice0"));
         data.Events.Add(new AnimationEventAsset(0.2f, "Voice3"));
         data.Events.Add(new AnimationEventAsset(0.4f, "Cue13"));
         data.Events.Add(new AnimationEventAsset(0.5f, "Dust"));
@@ -101,11 +103,11 @@ public sealed class BattleSoundsTests
             sounds.Add(sprite, MeleeValues.First);
             sprite.SetCurrentAnimation(animation, true);
             world.Run(2, rate);
-            Assert.Equal(["fighter-bank-01-tone-4", "battle-cue-13"], played);
+            Assert.Equal(["fighter-bank-01-tone-1", "fighter-bank-01-tone-4", "battle-cue-13"], played);
         }
 
         sprite.SetCurrentAnimation(animation, true);
         world.Run(2, rate);
-        Assert.Equal(2, played.Count);
+        Assert.Equal(3, played.Count);
     }
 }

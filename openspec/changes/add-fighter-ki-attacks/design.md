@@ -106,7 +106,9 @@ Règle moderne : accumulateur de temps, solution courante pour une arme automati
 
 ### 3. La boule balaie sa trajectoire
 
-`KiBlastProjectile` avance tout droit et interroge le moteur avec `PhysicsWorld.ShapeSweep` entre l'ancienne et la nouvelle position. Une boule rapide ne traverse donc personne, à toute cadence. Le jeu teste un segment sans épaisseur ; le balayage prend une sphère d'une unité de rayon, réglable.
+`KiBlastProjectile` avance tout droit et cherche un contact sur tout le segment entre l'ancienne et la nouvelle position. Une boule rapide ne traverse donc personne, à toute cadence. Comme dans le jeu, le segment est sans épaisseur et le corps d'un combattant est une boîte de 50 unités, des pieds à la tête (0x80101BA4).
+
+**Corrigé le 2026-12-24.** Le premier choix était `PhysicsWorld.ShapeSweep`. Le volume physique d'un combattant est centré sur ses pieds, pour le contrôleur : une boule à hauteur de main (45) passait au-dessus. De plus, les corps physiques ne suivent qu'une fois par image. `KiBlastBodyContacts` lit donc la place des corps au pas courant, comme `BattleSpace` pour les coups.
 
 Ordre des règles au contact d'un combattant :
 

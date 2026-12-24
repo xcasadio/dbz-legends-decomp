@@ -57,6 +57,9 @@ public enum SceneSoundKind
     VoicePlay,
     CharacterVoice,
     CharacterVoicePlay,
+
+    /// <summary>A shout of the animation of a fighter: the channel is its role.</summary>
+    FighterVoice,
 }
 
 /// <param name="Channel">0 for any free channel.</param>

@@ -156,7 +156,8 @@ public sealed class BattleGameplayModeTests
     /// <summary>Six fighters in an arena without a picture.</summary>
     private sealed class Match : IDisposable
     {
-        private readonly HeadlessWorld _world = new();
+        private readonly EffectWorld _effects = new();
+        private readonly HeadlessWorld _world;
         private readonly HashSet<string>[] _pressed = [[], []];
         private readonly int _rate;
         private readonly TargetGroupCameraComponent _camera;
@@ -164,6 +165,7 @@ public sealed class BattleGameplayModeTests
         public Match(BattleConfiguration configuration, int rate = 60, int seed = 5, bool isStartHeld = false)
         {
             _rate = rate;
+            _world = _effects.Headless;
             Session = new GameSession(configuration, Worlds.Add);
             AddWalls();
             foreach (BattleSide side in Enum.GetValues<BattleSide>())
@@ -222,16 +224,17 @@ public sealed class BattleGameplayModeTests
         public void Dispose()
         {
             World.GameplayModeRunner.Stop();
-            _world.Dispose();
+            _effects.Dispose();
         }
 
-        private static BattleDocuments Documents(BattleConfiguration configuration)
+        private BattleDocuments Documents(BattleConfiguration configuration)
         {
             int[] characters = [.. configuration.Team1.Fighters, .. configuration.Team2.Fighters];
             return new BattleDocuments
             {
                 Rules = BattleValues.Rules,
                 Hud = BattleValues.Hud,
+                Ki = _effects.KiDocuments(characters),
                 Stage = null!,
                 Flight = FlightValues.Settings,
                 FighterFlights = new FighterFlightTable { Fighters = [.. characters.Select(number => FlightValues.First with { Number = number })] },

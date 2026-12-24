@@ -1,4 +1,5 @@
 using DbzLegendsConverter;
+using DbzLegendsGame.Battle.Contracts;
 using PsxFormats.Tests;
 using PsxTools;
 using Xunit;
@@ -37,8 +38,22 @@ public class FighterMeleeAnimationsTests
         FighterAnimation animation = FighterMeleeAnimations.Read(Archives.Value[0].Archive, Archives.Value[0].File).Single(item => item.Name == name);
 
         Assert.All(animation.Views, view => Assert.Equal(steps, view.Sum(picture => picture.Steps)));
-        Assert.Equal(sound is null ? [] : [new FighterAnimationEvent(soundStep, sound)], animation.Events);
+        Assert.Equal(sound is null ? [] : [new FighterAnimationEvent(soundStep, sound)], animation.Events.Where(item => item.Name != FighterAnimationEvents.Smoke));
     }
+
+    [Fact]
+    public void Smoke_rises_at_the_three_landings_of_a_fall_only()
+    {
+        IReadOnlyList<FighterAnimation> animations = FighterMeleeAnimations.Read(Archives.Value[0].Archive, Archives.Value[0].File);
+
+        Assert.Equal([("bounce", 0), ("bounce", 5), ("bounce", 12)],
+            animations.SelectMany(animation => animation.Events.Where(item => item.Name == FighterAnimationEvents.Smoke).Select(item => (animation.Name, item.Step))));
+    }
+
+    // An event at the start of a loop comes back at each turn.
+    [Fact]
+    public void No_shout_and_no_sound_is_in_an_animation_that_loops()
+        => Assert.All(FighterMeleeAnimations.Definitions.Where(definition => definition.Loops), definition => Assert.True(definition.Voice is null && definition.Cue is null));
 
     [Fact]
     public void Every_archive_has_the_animations_in_the_five_views()

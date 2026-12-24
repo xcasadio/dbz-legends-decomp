@@ -472,7 +472,9 @@ To see one effect, open its `.vfx` in CasaEngine.Editor. To see everything at on
 the ten auras in turn, in two forms, every short effect in turn, and 180 ki blasts, whose time goes to the log.
 
 In the trials of the flight below, the button of the ranged attack (X or Square; A, or Q on AZERTY) held then released sends
-ki blasts. The opponent does not react: the rules of the blows belong to the fight.
+ki blasts. The opponent does not react: the rules of the blows belong to the fight. In a battle (`battle.json`), `BattleKi` gives the
+six fighters their volleys, auras and sparks. A blast touches the body from the feet to the head, not the physics volume, which is
+centred on the feet.
 
 ## Flight
 
@@ -532,8 +534,10 @@ opponent does not act. It starts like the flight worlds, with the same keys for 
 - Data: `melee-settings.typeddata` and `fighter-melee.typeddata` in `Battle/`.
 - Limits: guard, counter, escape and call need an opponent that attacks, so this world does not show them.
 - Sounds: `BattleSounds` plays `battle-cue-*` from the events of the battle, and the shouts from the events of the
-  animations (`Voice3`, `Cue13`). The engine does not send an event placed at 0 s: until it does, the shouts of the light
-  attacks and of the heavy attack forward, and the bounce on the ground, are silent.
+  animations (`Voice3`, `Cue13`). No animation that loops has a sound: it would come back at each turn.
+- Effects: the animations `forward` and `back` hold the events `Dust`, and `bounce` the events `Smoke`. `FighterEffects` turns
+  them, the events of the battle and the state of the fighters into effects; `melee-settings` gives the times of the dust.
+  This world does not show them: they belong to the battle.
 
 ## Battle sounds
 

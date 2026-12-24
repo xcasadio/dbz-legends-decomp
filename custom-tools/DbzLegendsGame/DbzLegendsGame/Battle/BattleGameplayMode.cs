@@ -33,11 +33,14 @@ public sealed class BattleGameplayMode(
     private readonly List<Actor> _actors = [];
     private readonly List<string> _framed = [];
     private BattleFighters _fighters = null!;
+    private BattleKi _ki = null!;
+    private FighterEffects _effects = null!;
     private BattleDirector _director = null!;
     private BattleSteps _steps = null!;
     private BattleEntrance _entrance = null!;
     private BattleTrack _track = null!;
     private BattleSounds? _sounds;
+    private SuperScenePlayer _scenes = null!;
     private TargetGroupCameraComponent _camera = null!;
     private float _framingRadius;
     private bool _isOver;
@@ -84,6 +87,10 @@ public sealed class BattleGameplayMode(
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
         if (bank is not null)
             _sounds = new BattleSounds(Context.Events, bank.Play, new Random(random.Next()));
+        CameraComponent view = Find(ArenaScript.CameraName).GetRequiredComponent<CameraComponent>();
+        Vector3 Right() => PlayerOrderSource.RightOf(view);
+        _ki = new BattleKi(world, Flow, _fighters, Context.Events, documents.Ki, Right, new Random(random.Next()));
+        _effects = new FighterEffects(_fighters, documents.Melee.Dust, Context.Events, effect => effect.PlayOn(_ki.Effects, _ki.PulseAura, Right()));
         for (int seat = 0; seat < BattleSeats.Count; seat++)
         {
             if (Flow.Roster.IsPresent(seat))
@@ -92,17 +99,31 @@ public sealed class BattleGameplayMode(
 
         Hud = new BattleHudViewModel(Flow, documents.Rules, documents.Hud, documents.Flight.MaximumKi);
         Context.Events.Register(this);
+        Entity camera = Find(ArenaScript.CameraName);
+        _camera = camera.GetRequiredComponent<TargetGroupCameraComponent>();
+        _scenes = new SuperScenePlayer(world, documents.SuperScenes, documents.FighterMelees,
+            [.. _actors.Select(actor => new SuperSceneFighter(actor.Seat, Flow.Roster.CharacterOf(actor.Seat), actor.Entity, actor.Shadow))],
+            camera.GetRequiredComponent<PerspectiveCameraComponent>());
         _director = new BattleDirector(Flow, _fighters, Context.Events, [PadOf(BattleSide.Team1)?.Orders, PadOf(BattleSide.Team2)?.Orders],
-            documents.Ai, documents.SuperScenes, random);
-        _steps = new BattleSteps(world, _director.Update, Show);
+            documents.Ai, documents.SuperScenes, random, _scenes);
+        // After the rules put everyone at their place, while the picture is black.
+        _scenes.Finished += _camera.SnapToTargets;
+        _steps = new BattleSteps(world, seconds =>
+        {
+            _ki.UpdateBlasts(seconds);
+            _director.Update(seconds);
+            _effects.Update(seconds);
+            foreach (Actor actor in _actors)
+                _ki.SetLeavesImages(actor.Seat, _effects.LeavesImages(actor.Seat));
+            _ki.UpdateViews(seconds);
+        }, Show);
+        _ki.SmoothWith(_steps.Smooth);
         foreach (Actor actor in _actors)
         {
             _steps.Smooth(actor.Entity);
             _steps.Smooth(actor.Shadow);
         }
 
-        Entity camera = Find(ArenaScript.CameraName);
-        _camera = camera.GetRequiredComponent<TargetGroupCameraComponent>();
         _framingRadius = _camera.GetNamedTargets().Select(target => (float?)target.Radius).FirstOrDefault()
                          ?? throw new InvalidOperationException($"The camera of the world '{world.Name}' frames nobody.");
         FrameFight();
@@ -121,6 +142,7 @@ public sealed class BattleGameplayMode(
         _entrance.Update(frameTime.DeltaTime);
         ReadPads();
         FrameFight();
+        _scenes.Update(frameTime.DeltaTime);
         _track.Follow(Flow.Phase);
         _knockOut.Update(Flow, SetVisible);
         Hud.Update(frameTime.DeltaTime, _fighters.StateOf);
@@ -136,6 +158,9 @@ public sealed class BattleGameplayMode(
         SetPaused(false);
         _steps.Dispose();
         _director.Dispose();
+        _scenes.Dispose();
+        _effects.Dispose();
+        _ki.Dispose();
         _track.Dispose();
         _knockOut.Dispose();
         _sounds?.Dispose();
@@ -185,6 +210,8 @@ public sealed class BattleGameplayMode(
             return;
         if (Flow.Start())
             _entrance.Start();
+        else if (_scenes.IsPlaying)
+            _scenes.Skip();
         else
             SetPaused(true);
     }
@@ -240,7 +267,9 @@ public sealed class BattleGameplayMode(
             Target = roster.TargetOf(seat),
             Health = documents.Rules.MaximumHealth,
             Facing = Vector3.Normalize(facing with { Y = 0 }),
+            Volley = _ki.Add(seat, body, sprite, character),
         });
+        _effects.Add(seat, sprite);
         _actors.Add(new Actor(seat, entity, body, sprite, new FighterCombatAnimator(sprite), Find(FighterName(seat) + ShadowSuffix)));
     }
 
@@ -263,6 +292,8 @@ public sealed class BattleGameplayMode(
             actor.Shadow.RootComponent.LocalPosition = place with { Y = 0 };
             actor.Animator.Show(_fighters, actor.Seat);
         }
+
+        _ki.Show();
     }
 
     private void SetVisible(int seat, bool isVisible)

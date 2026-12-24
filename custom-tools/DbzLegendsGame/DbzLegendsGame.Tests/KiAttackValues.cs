@@ -16,7 +16,6 @@ internal static class KiAttackValues
         ShotsPerSecond = (float)(1 / Step),
         BlastSpeed = (float)(32 / Step),
         BlastSeconds = (float)(40 * Step),
-        BlastRadius = 1,
         Spreads = [new KiBlastSpread(0, 0, 0), new KiBlastSpread((float)(10 * Step), 10, 10), new KiBlastSpread((float)(20 * Step), 20, 10)],
         MaximumDeflectionDegrees = 135,
         LowAimDegrees = 22.5f,

@@ -1,4 +1,5 @@
 using DbzLegendsConverter;
+using DbzLegendsGame.Battle.Contracts;
 using PsxFormats.Tests;
 using Xunit;
 
@@ -39,6 +40,17 @@ public class FighterFlightAnimationsTests
             Assert.Equal(5, animation.Views.Count);
             Assert.All(animation.Views, view => Assert.Equal(images, view.Select(picture => picture.Frame.Image)));
             Assert.All(animation.Views, view => Assert.Equal(steps, view.Select(picture => picture.Steps)));
+        }
+    }
+
+    // The effect of the dust starts at each step of the loops (0x801023E0, 0x801026BC); the attacks and the dash choose in the game.
+    [Fact]
+    public void A_flight_forward_or_back_raises_dust_at_each_step_of_its_loop()
+    {
+        foreach (FighterAnimation animation in Fighters.Value[0].Animations.Where(animation => Expected.Any(row => (string)row[0] == animation.Name)))
+        {
+            int steps = animation.Name is "forward" or "back" ? animation.Views[0].Sum(picture => picture.Steps) : 0;
+            Assert.Equal(Enumerable.Range(0, steps).Select(step => new FighterAnimationEvent(step, FighterAnimationEvents.Dust)), animation.Events);
         }
     }
 

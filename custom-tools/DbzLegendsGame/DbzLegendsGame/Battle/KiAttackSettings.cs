@@ -12,9 +12,6 @@ public sealed record KiAttackSettings
     public required float BlastSpeed { get; init; }
     public required float BlastSeconds { get; init; }
 
-    /// <summary>The radius of the sphere that looks for a contact.</summary>
-    public required float BlastRadius { get; init; }
-
     /// <summary>The spread by charge, the shortest charge first.</summary>
     public required IReadOnlyList<KiBlastSpread> Spreads { get; init; }
 

@@ -25,6 +25,7 @@ public static class ProjectWriter
     /// <param name="fighterShadow">The shadow of the fighters; null leaves out the worlds that show them.</param>
     /// <param name="sounds">The battle sounds; null leaves them out.</param>
     /// <param name="superScenes">The super attack scenes; null leaves them out.</param>
+    /// <param name="scenes">The super attack scenes that are shown; the sounds must be there too. Null leaves them out.</param>
     /// <param name="vsSelect">The images of the VS menus; null leaves them out.</param>
     /// <param name="resultMusic">The music of the result screen; null leaves it out.</param>
     /// <param name="vsResult">The images of the result screen; null leaves them out.</param>
@@ -37,7 +38,7 @@ public static class ProjectWriter
         BattleFlightSource flight, KiAttackSource kiAttacks, FighterAiConstants ai,
         BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null,
         VsSelectSource? vsSelect = null, MenuMusicSource? resultMusic = null, VsResultSource? vsResult = null,
-        BattleHudSource? hud = null, BattleMeleeSource? melee = null)
+        BattleHudSource? hud = null, BattleMeleeSource? melee = null, IReadOnlyList<SuperSceneSource>? scenes = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -105,6 +106,12 @@ public static class ProjectWriter
                 BattleSoundWriter.Write(sounds);
             if (superScenes is not null)
                 SuperSceneDataWriter.Write(superScenes, BattleArenaLimits.Places(flight.Constants));
+            if (scenes is not null)
+            {
+                SuperSceneWriter.Write(scenes, battleConstants,
+                    (sounds?.Sounds ?? []).ToDictionary(sound => sound.Name, sound => SoundAssetWriter.IdOf(sound.Directory, sound.Name)));
+            }
+
             if (hud is not null)
             {
                 BattleHudWriter.Write(hud, flight.Constants, battleConstants.FramesPerSecond);

@@ -31,6 +31,17 @@ Preuve : 0x80049F54. Niveau : CERTAIN.
 - **WHEN** aucun joueur ne participe
 - **THEN** l'IA dirige les six combattants
 
+### Requirement: Avance au contact
+
+Quand l'IA choisit d'avancer alors que son combattant est déjà devant sa cible, l'avance SHALL être tenue pour terminée, et non pour refusée. L'IA SHALL alors attendre son délai de réaction, puis choisir de nouveau. Elle ne SHALL pas suivre une cible qui s'éloigne avant ce nouveau choix.
+
+Preuve : `ApplyFighterCommandState` 0x8004A638, script de l'état 2 à 0x80102100 (but atteint à 0x80102194, retour à l'état 0 à 0x8010206C). Niveau : CERTAIN, relu dans l'émulateur.
+
+#### Scenario: Avance choisie au contact
+
+- **WHEN** l'IA, à 25 unités de sa cible, choisit d'avancer et que rien ne la touche
+- **THEN** elle choisit de nouveau après son délai de réaction, de la même façon à 30, 60 et 144 images par seconde
+
 ### Requirement: Profils lus dans VS.EXE
 
 Le convertisseur SHALL écrire un profil pour chacun des 38 personnages et chacune des trois difficultés, avec des durées en secondes. Il SHALL s'arrêter avec un message qui nomme la table et l'adresse si une valeur sort des limites attendues.

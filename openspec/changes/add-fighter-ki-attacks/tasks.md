@@ -41,7 +41,7 @@ Commandes :
 
   - **Modèle à 8 faces** (0x80080B88) : c'est la traînée de l'aura couchée. Quatre lames croisées partent du combattant et s'étirent vers l'arrière, de 1000 unités avant l'échelle. `UpdateFighterAura` la dessine à la place, à la rotation et à la largeur de l'aura couchée, à partir du 4e pas. Sa longueur part de 200 / 4096 et gagne 500 / 4096 par pas, jusqu'à celle de l'aura. Une seule couleur de la palette (texel 0, 0), avec un dégradé dans les sommets. La tâche 2.7 la convertit donc.
   - **Modèles** : traînée 15 sommets et 8 faces (0x80080ADC, 0x80080B38) ; couchée 62 et 40 (0x80080D24, 0x80080B94) ; debout 62 et 40 (0x80081034, 0x80080EA4). Un en-tête = nombre de faces, adresse des sommets, adresse des faces. Une face = 4 numéros de sommet, puis 1 pour un triangle ou 0 pour un quadrilatère. L'erreur de lecture notée dans l'étude venait de l'ordre des deux adresses.
-  - **Effet 14, la poussière** : né toutes les 2 images de l'animation d'un déplacement (états 0x02 à 0x11) si l'état d'avant était déjà un déplacement (0x02 à 0x09, octet +0x16B), si la direction est à 45° au plus de l'horizontale, et si le combattant est au sol (y = 0). État 0x2A : pas 1 et 2, au sol. État 0x17 (au sol après une chute) : pas 2 et 3.
+  - **Effet 14, la poussière** : né à chaque pas de la boucle d'animation d'un déplacement (flux 0x801023E0, boucle de 2 pas ; relu par `add-fighter-melee-combat`, qui corrige « toutes les 2 images » écrit d'abord ici ; aucune mesure) (états 0x02 à 0x11) si l'état d'avant était déjà un déplacement (0x02 à 0x09, octet +0x16B), si la direction est à 45° au plus de l'horizontale, et si le combattant est au sol (y = 0). État 0x2A : pas 1 et 2, au sol. État 0x17 (au sol après une chute) : pas 2 et 3.
   - **Santé** : `VS.EXE` écrit la santé (contexte + 0x15B2) à 7 endroits : départ à 1600 (0x80059650), limites 1600 et 0 (0x8005A64C, 0x8005A660), KO (0x8005A7C4), fin d'une scène (0x80036BB4, 0x80036BF4, 0x80036C28, table 0x80082264). Aucun coup et aucune boule. Mesure sur 40 s : 71 ajouts à la jauge, dont 8 boules, et 1600 de santé pour les deux combattants à chaque image.
   - Conséquence de l'écart : la spec de l'aura est précisée (apparition de chaque forme, traînée). Rien d'autre ne change.
 - [x] ✅ 1.2 Mesurer dans PCSX-Redux, sous le verrou `%TEMP%/pcsx-redux.lock` : une salve complète, une salve sans assez de ki, une boule déviée. Validation : place de la boule, ki et nombre de boules à chaque pas, notés ici ; captures hors de git.
@@ -97,7 +97,7 @@ Commandes :
 - [x] ✅ 3.2 Écrire `KiBlastProjectile` : vol, durée de vie, filtre des cibles, déviation avec graine. La recherche de contact est une interface. Validation : tests des specs « Vol », « Impact », « Déviation » et « Boules qui se croisent », sans moteur physique.
   - Un coup passe par `IHitResolver` (contrat commun) : il n'y a pas d'événement `KiBlastHit`.
 - [x] ✅ 3.3 Brancher la recherche de contact sur `PhysicsWorld.ShapeSweep`. Validation : test avec un vrai monde physique, une cible et un sol, à 10 et 144 images par seconde.
-  - Les arènes n'ont encore aucun volume de collision : dans une arène, une boule ne s'arrête donc pas au sol.
+  - Remplacé en 5.1 par `KiBlastBodyContacts` : le volume physique est centré sur les pieds, donc une boule passait au-dessus (design, décision 3).
 - [x] ✅ 3.4 Écrire les courbes de l'aura : apparition, disparition, rotation, impulsion. Validation : tests contre les valeurs du jeu calculées pas à pas, et résultat égal aux trois fréquences.
   - Les valeurs suivent le temps écoulé depuis le dernier changement.
 
@@ -116,17 +116,21 @@ Commandes :
   - Reste à faire : comparer les captures à celles du jeu.
 - [ ] 🧪 4.5 Afficher la rémanence avec une réserve de 5 sprites par combattant. Validation : test des naissances et des fins, puis captures.
   - Test des naissances et des fins. Vérifié par la session avec un déclencheur temporaire, non committé : trois ou quatre images derrière le combattant, qui s'éteignent.
-  - Reste à faire : le vrai déclencheur (événements d'animation, tâche 5.3), et comparer les captures à celles du jeu.
+  - Vérifié par la session avec le vrai déclencheur (tâche 5.3), dans `battle.json` : images d'une poursuite, qui pâlissent puis s'éteignent.
+  - Reste à faire : comparer les captures à celles du jeu.
 
 ## 5. Intégration au combat
 
-- [ ] ⚠️ 5.1 Brancher la salve sur l'état de tir, et les réponses des cibles (touchée, déviée, traversée). Validation : test d'une salve complète entre deux combattants, ki compris.
-  - Bloquée par `add-fighter-melee-combat` : états, volumes de corps, réponse des cibles.
-- [ ] ⚠️ 5.2 Faire passer les coups par le vrai `IHitResolver` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
-  - Bloquée par `add-fighter-melee-combat` : événements des coups.
-- [ ] ⚠️ 5.3 Brancher la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence sur les événements d'animation. Validation : test de chaque événement et de la règle du sol.
-  - Bloquée par `add-fighter-melee-combat` : événements d'animation.
-- [ ] ⚠️ 5.4 Lire le camp et la cible des six combattants, et vider les effets au début d'une scène. Validation : test à trois contre trois, sans tir contre son camp.
-  - Bloquée par `add-battle-teams-and-hud`.
-- [ ] ⚠️ 5.5 Essai complet à 30, 60 et 144 images par seconde, avec les 38 numéros. Validation : liste des numéros vus, captures hors de git, temps de calcul noté ici.
-  - Bloquée par 5.1 à 5.4.
+- [x] ✅ 5.1 Brancher la salve sur l'état de tir, et les réponses des cibles (touchée, déviée, traversée). Validation : test d'une salve complète entre deux combattants, ki compris.
+  - `BattleKi` porte les salves, les boules et les auras du combat ; `BattleGameplayMode` la crée, l'appelle à chaque pas et la libère.
+  - Test : du bouton à la jauge, ki compris, à 30, 60 et 144 images par seconde ; une cible avec aura dévie les boules.
+  - **Défaut trouvé et corrigé** : le volume physique est centré sur les pieds, donc aucune boule ne touchait (design, décision 3).
+- [x] ✅ 5.2 Faire passer les coups par le vrai `IHitResolver` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
+  - Test : une étincelle par sorte de coup, garde comprise. Une boule gardée joue l'effet 2, pas l'impact.
+- [x] ✅ 5.3 Brancher la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence sur les événements d'animation. Validation : test de chaque événement et de la règle du sol.
+  - Écrite par la session de `add-fighter-melee-combat` (`FighterEffects`), sur décision du coordinateur. `BattleKi` lui offre `Effects`, `PulseAura` et `SetLeavesImages` ; `BattleGameplayMode` la crée, l'appelle à chaque pas et la libère.
+  - Tests de chaque effet et de la règle du sol : `FighterEffectsTests`. Vérifié par la session dans `battle.json` le 2026-12-24 : fumée des attaques et des chutes, poussière, traits de vitesse, impulsion d'aura et rémanence.
+  - **Défaut trouvé et corrigé** : loin du centre de l'arène, l'aura, la flamme, la lueur, les boules et la rémanence n'étaient plus dessinées. Le moteur prend un modèle ou un sprite animé pour un décor fixe et le cherche là où il est entré dans le monde ; `MovingEntity` déclare ces entités mobiles.
+- [x] ✅ 5.4 Lire le camp et la cible des six combattants, et vider les effets au début d'une scène. Validation : test à trois contre trois, sans tir contre son camp.
+  - Test à trois contre trois : personne ne touche son camp, les boules suivent la cible du moment, une scène commence sans boule, effet ni aura.
+- [ ] ⏳ 5.5 Essai complet à 30, 60 et 144 images par seconde, avec les 38 numéros. Validation : liste des numéros vus, captures hors de git, temps de calcul noté ici.

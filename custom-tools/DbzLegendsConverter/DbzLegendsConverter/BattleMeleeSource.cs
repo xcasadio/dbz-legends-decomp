@@ -169,6 +169,13 @@ public sealed record BattleMeleeSource(BattleMeleeSettings Settings, FighterMele
                 // At the very moment of the hit the opponent is still near.
                 MinimumSeconds = Seconds(1),
             },
+            Dust = new MeleeDust
+            {
+                // The record starts the effect again at each of its steps.
+                SpacingSeconds = Seconds(1),
+                ChaseSeconds = Seconds(At(0x80104FD8, Operation.StartEffect).Steps),
+                ChaseCycleSeconds = Seconds(Length(0x80105090)),
+            },
             Reactions = new MeleeReactions
             {
                 StaggerSeconds = Seconds(Length(0x80103C08)),
