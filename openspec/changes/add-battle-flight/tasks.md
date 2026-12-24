@@ -124,7 +124,8 @@ Commandes :
 - [ ] 🧪 4.3 Ajouter les 80 nuages, toujours visibles (design, décision 10). Validation : tests des places et de l'image ; comparaison avec une capture du jeu.
   - Fait : 80 nuages par arène et par monde d'essai, tests des places et de l'image. Vérifié par la session, au Launcher.
   - Comparé au jeu dans PCSX-Redux le 2026-12-24, 15 captures : adversaires à 768 et 0, 768 et 400, 768 et 768, à cinq places.
-  - Un combattant en haut, l'autre au sol : le jeu montre les nuages, et un nuage proche blanchit aussi le bord droit de l'image. Effet gardé.
+  - Un combattant en haut, l'autre au sol : le jeu montre les nuages, et un nuage proche peut blanchir l'image.
+  - Repris à états égaux le 2026-12-24, 8 états : quand un coup envoie l'adversaire au-dessus du joueur, le jeu ne blanchit rien et nous blanchissions jusqu'à 9 % de l'image. Cause : notre caméra trop loin, derrière une rangée de nuages. Corrigé par la limite de distance (design, décision 6), avec un test.
   - Les deux en haut, ou à 768 et 400 : le jeu cache tous les nuages. Ils restent visibles ici, selon le choix de l'auteur (question 11, option A).
 
 ## 5. Vol dans l'arène
@@ -140,6 +141,7 @@ Commandes :
 - [ ] 🧪 5.3 Écrire la caméra de combat et le mouvement adouci de 4 s après START (design, décision 6). Validation : tests des cinq distances du réglage, et, pour une grille de positions en 4:3 et 16:9, des deux combattants dans l'image et du décor qui la couvre.
   - Fait : caméra de groupe et mouvement de 4 s. Test sur toutes les paires d'une grille de 36 places, en 4:3 et 16:9 : la plus grande image d'un combattant tient en entier, et le décor couvre l'image. Ce test remplace les cinq distances à 1 % (coordinateur, 2026-12-23).
   - Vérifié par la session, au Launcher. Le retard identique à 30, 60 et 144 images par seconde n'a pas de test ici : il dépend du composant du moteur.
+  - Distance la plus grande passée de 3840 à 2850 le 2026-12-24, contre la tache blanche des coups vers le haut. À confirmer par l'auteur.
   - Souplesse à régler par l'auteur.
 - [ ] 🧪 5.4 Écrire le monde d'essai (question 7). Validation : test du monde relu, références résolues ; le projet démarre sur l'écran titre.
   - Fait : `fighter-flight.json`, adversaire au sol, et `fighter-flight-air.json`, adversaire à 400 unités de haut. Tests des mondes, des références et des fichiers de lancement ; le projet démarre toujours sur l'écran titre.

@@ -177,14 +177,19 @@ Preuve : `DrawFighterShadow` 0x80047A24. Niveau : CERTAIN.
 
 ### Requirement: Caméra de combat
 
-En combat, la caméra SHALL cadrer les deux combattants selon leur taille à l'écran, avec un angle fixe de 180° et une inclinaison de 16,875°. Sa distance SHALL rester entre 728 et 3840 unités. Les deux combattants SHALL rester dans l'image, en 4:3 et en 16:9.
+En combat, la caméra SHALL cadrer les deux combattants selon leur taille à l'écran, avec un angle fixe de 180° et une inclinaison de 16,875°. Sa distance SHALL rester entre 728 et 2850 unités. Les deux combattants SHALL rester dans l'image, en 4:3 et en 16:9.
 
-Preuve : angle, inclinaison et maximum lus dans `RunBattleCameraTask` 0x80027670, et mesurés. Niveau : CERTAIN. Le cadrage à l'écran est un écart voulu par l'auteur (2026-12-23).
+Preuve : angle et inclinaison lus dans `RunBattleCameraTask` 0x80027670, et mesurés. Niveau : CERTAIN. Le cadrage à l'écran est un écart voulu par l'auteur (2026-12-23).
 
 #### Scenario: Combattants visibles et entiers
 
 - **WHEN** les combattants vont n'importe où dans l'arène
 - **THEN** la plus grande image d'un combattant tient en entier dans le cadre pour chacun des deux, en 4:3 et en 16:9
+
+#### Scenario: Coup vers le haut
+
+- **WHEN** un coup envoie un combattant jusqu'à 768 unités au-dessus de l'autre, qui reste au sol
+- **THEN** aucun nuage à moins de 1000 unités de la caméra ne couvre plus de 5 % de l'image
 
 #### Scenario: Décor autour des combattants
 

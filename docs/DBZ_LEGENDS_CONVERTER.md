@@ -419,7 +419,8 @@ There is no button to go up or down: a fighter goes up with a dash, or by flying
 - Movement: `CharacterControllerComponent` in its flying mode, with a fixed step of 1/60 second. Invisible walls keep the
   fighters in the arena; the shadow stays on the ground.
 - Camera: `TargetGroupCameraComponent` keeps both fighters whole in the picture. Its values were calculated:
-  the distance differs from the game by 17 % on average.
+  the distance differs from the game by 20 % on average. It stops at 2850 units, before a row of clouds that would whiten the
+  picture when a blow sends a fighter up.
 - The aura is only a state here: 1.5 times the speed, for some ki each second. Without ki, a fighter cannot act for 3 seconds.
 
 ## Battle sounds
