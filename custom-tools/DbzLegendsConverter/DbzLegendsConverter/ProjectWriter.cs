@@ -38,7 +38,8 @@ public static class ProjectWriter
         BattleFlightSource flight, KiAttackSource kiAttacks, FighterAiConstants ai,
         BattleSoundSource? sounds = null, SuperSceneConstants? superScenes = null,
         VsSelectSource? vsSelect = null, MenuMusicSource? resultMusic = null, VsResultSource? vsResult = null,
-        BattleHudSource? hud = null, BattleMeleeSource? melee = null, IReadOnlyList<SuperSceneSource>? scenes = null)
+        BattleHudSource? hud = null, BattleMeleeSource? melee = null, IReadOnlyList<SuperSceneSource>? scenes = null,
+        SuperSceneAnimations? sceneAnimations = null)
     {
         string fullOutput = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(fullOutput);
@@ -106,10 +107,10 @@ public static class ProjectWriter
                 BattleSoundWriter.Write(sounds);
             if (superScenes is not null)
                 SuperSceneDataWriter.Write(superScenes, BattleArenaLimits.Places(flight.Constants));
-            if (scenes is not null)
+            if (scenes is not null && sceneAnimations is not null)
             {
                 SuperSceneWriter.Write(scenes, battleConstants,
-                    (sounds?.Sounds ?? []).ToDictionary(sound => sound.Name, sound => SoundAssetWriter.IdOf(sound.Directory, sound.Name)));
+                    (sounds?.Sounds ?? []).ToDictionary(sound => sound.Name, sound => SoundAssetWriter.IdOf(sound.Directory, sound.Name)), sceneAnimations);
             }
 
             if (hud is not null)

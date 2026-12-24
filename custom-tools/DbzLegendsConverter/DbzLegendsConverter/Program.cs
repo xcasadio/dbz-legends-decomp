@@ -49,6 +49,7 @@ public static class Program
         BattleHudSource hud;
         BattleMeleeSource melee;
         IReadOnlyList<SuperSceneSource> scenes;
+        SuperSceneAnimations sceneAnimations;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -74,15 +75,16 @@ public static class Program
             melee = BattleMeleeSource.Read(inputs.VsExePath, battleConstants.FramesPerSecond);
             inputs.Require(battleConstants.FighterFiles);
             arenas = BattleArenaSource.ReadAll(inputs);
-            fighters = FighterSource.ReadAll(inputs, battleConstants);
-            fighterShadow = FighterSource.ReadShadow(inputs, battleConstants);
-            kiAttacks = KiAttackSource.Read(inputs, battleConstants);
-            hud = BattleHudSource.Read(inputs);
-            sounds = BattleSoundSource.Read(inputs);
             superScenes = SuperSceneConstants.Read(inputs.VsExePath);
             inputs.Require(superScenes.Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct());
             inputs.Require([SuperSceneSource.PaletteFile]);
             scenes = SuperSceneSource.ReadAll(inputs, battleConstants, superScenes);
+            sceneAnimations = new SuperSceneAnimations(scenes, battleConstants.FighterFiles);
+            fighters = FighterSource.ReadAll(inputs, battleConstants, sceneAnimations);
+            fighterShadow = FighterSource.ReadShadow(inputs, battleConstants);
+            kiAttacks = KiAttackSource.Read(inputs, battleConstants);
+            hud = BattleHudSource.Read(inputs);
+            sounds = BattleSoundSource.Read(inputs);
         }
         catch (FileNotFoundException exception)
         {
@@ -109,7 +111,7 @@ public static class Program
         Console.WriteLine($"{ConverterInputs.BootExe}: {BootExeConstants.Table.Count} constants checked.");
 
         string projectFile = ProjectWriter.Write(args[1], titleScreen, titleConstants, options, defaults, menuMusic, modeSelect,
-            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, vsSelect, resultMusic, vsResult, hud, melee, scenes);
+            arenas, fighters, fighterShadow, battleConstants, flight, kiAttacks, ai, sounds, superScenes, vsSelect, resultMusic, vsResult, hud, melee, scenes, sceneAnimations);
         Console.WriteLine($"Project written: {projectFile}");
         return ExitOk;
     }

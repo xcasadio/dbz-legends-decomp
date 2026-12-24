@@ -1,9 +1,12 @@
+using System.Globalization;
 using CasaEngine.EditorServices;
 using CasaEngine.Engine.Environment;
 using CasaEngine.Framework.Cutscenes;
 using CasaEngine.Framework.Effects;
 using CasaEngine.Framework.Materials.Runtime;
+using CasaEngine.Framework.Rendering.Depth;
 using CasaEngine.Framework.Rendering.Models;
+using CasaEngine.Framework.Rendering.ScreenEffects;
 using DbzLegendsGame.Battle;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -31,13 +34,15 @@ public sealed class SuperSceneWriter
     private readonly SuperSceneSource _source;
     private readonly VsExeConstants _constants;
     private readonly IReadOnlyDictionary<string, Guid> _sounds;
+    private readonly SuperSceneAnimations _animations;
     private readonly double _stepsPerSecond;
 
-    private SuperSceneWriter(SuperSceneSource source, VsExeConstants constants, IReadOnlyDictionary<string, Guid> sounds)
+    private SuperSceneWriter(SuperSceneSource source, VsExeConstants constants, IReadOnlyDictionary<string, Guid> sounds, SuperSceneAnimations animations)
     {
         _source = source;
         _constants = constants;
         _sounds = sounds;
+        _animations = animations;
         _stepsPerSecond = constants.FramesPerSecond;
     }
 
@@ -48,14 +53,15 @@ public sealed class SuperSceneWriter
     public static string EffectName(string scene) => scene + "-effect";
 
     /// <param name="sounds">The ids of the sound assets, by name.</param>
-    public static void Write(IReadOnlyList<SuperSceneSource> sources, VsExeConstants constants, IReadOnlyDictionary<string, Guid> sounds)
+    public static void Write(IReadOnlyList<SuperSceneSource> sources, VsExeConstants constants, IReadOnlyDictionary<string, Guid> sounds, SuperSceneAnimations animations)
     {
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(constants);
         ArgumentNullException.ThrowIfNull(sounds);
+        ArgumentNullException.ThrowIfNull(animations);
         System.IO.Directory.CreateDirectory(Path.Combine(EngineEnvironment.ProjectPath, Directory));
         foreach (SuperSceneSource source in sources)
-            new SuperSceneWriter(source, constants, sounds).Write();
+            new SuperSceneWriter(source, constants, sounds, animations).Write();
     }
 
     private void Write()
@@ -68,7 +74,7 @@ public sealed class SuperSceneWriter
             EntityName = BattleArenaCamera.EntityName, TrackName = CameraName(_source.Name), FollowName = "$" + SuperSceneRoles.Stage,
         });
         actions.Actions.Add(new PlayEffectCutsceneActionData { EffectAssetId = effect, EntityName = "$" + SuperSceneRoles.Stage });
-        foreach ((int role, string name) in new[] { (0, SuperSceneRoles.Attacker), (3, SuperSceneRoles.Target) })
+        foreach ((int role, string name) in new[] { (SuperSceneSource.AttackerRole, SuperSceneRoles.Attacker), (SuperSceneSource.TargetRole, SuperSceneRoles.Target) })
         {
             string track = SuperSceneRoles.TrackName(_source.Number, name);
             Save(PathOf(track) + ".transformtrack", track, FighterTrack(role));
@@ -80,6 +86,7 @@ public sealed class SuperSceneWriter
             actions.Actions.AddRange(Tints(role, name));
         }
 
+        actions.Actions.AddRange(Flashes());
         actions.Actions.AddRange(Sounds());
         actions.Actions.Add(At(_source.Recording.Steps.Count, new EventCutsceneActionData { Name = SuperSceneRoles.EndEvent }));
         // The last picture stays while the game fades it out.
@@ -189,18 +196,8 @@ public sealed class SuperSceneWriter
     }
 
     /// <summary>The game shows the animation: the scene does not know the character of a role.</summary>
-    private IEnumerable<CutsceneActionData> Animations(int role, string name)
-    {
-        IReadOnlyList<SceneFighterState> states = StatesOf(role);
-        for (int step = 0; step < states.Count; step++)
-        {
-            if (step > 0 && states[step].Sequence == states[step - 1].Sequence)
-                continue;
-            string animation = SuperSceneAnimations.NameOf(states[step].Sequence)
-                ?? throw new NotSupportedException($"'{_source.Name}': the sequence {states[step].Sequence} of the {name} has no animation.");
-            yield return At(step, new EventCutsceneActionData { Name = SuperSceneRoles.AnimationEvent(name), Payload = animation });
-        }
-    }
+    private IEnumerable<CutsceneActionData> Animations(int role, string name) => _animations.CuesOf(_source.Number, role)
+        .Select(cue => At(cue.Step, new EventCutsceneActionData { Name = SuperSceneRoles.AnimationEvent(name), Payload = cue.Animation }));
 
     private IEnumerable<CutsceneActionData> Tints(int role, string name)
     {
@@ -228,6 +225,36 @@ public sealed class SuperSceneWriter
         var at = new AtCutsceneActionData { Seconds = (float)Seconds(step) };
         at.Actions.AddRange(actions);
         return at;
+    }
+
+    // ---- The colours over the whole picture ----
+
+    private IEnumerable<CutsceneActionData> Flashes()
+    {
+        foreach (SceneFlash flash in _source.Shapes.Flashes)
+        {
+            IReadOnlyList<SceneKey> keys = flash.Colors;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                bool moves = i + 1 < keys.Count && !keys[i].Holds;
+                yield return Fade(keys[i].Step, keys[i].Value, moves ? keys[i + 1].Value : keys[i].Value, moves ? keys[i + 1].Step - keys[i].Step : 0);
+            }
+
+            yield return Fade(flash.EndStep, [0, 0, 0, 0], [0, 0, 0, 0], 0);
+
+            AtCutsceneActionData Fade(int step, double[] from, double[] to, int steps) => At(step, new FadeScreenCutsceneActionData
+            {
+                From = Color(from), To = Color(to), DurationSeconds = (float)Seconds(steps), Layer = ScreenEffectLayer.AboveUI,
+                BlendMode = flash.Blend switch
+                {
+                    SceneBlend.Additive => SpriteBlendMode.Additive,
+                    SceneBlend.Subtractive => SpriteBlendMode.Subtractive,
+                    _ => SpriteBlendMode.AlphaBlend,
+                },
+            });
+        }
+
+        static Color Color(double[] value) => new((byte)Math.Round(value[0]), (byte)Math.Round(value[1]), (byte)Math.Round(value[2]), (byte)Math.Round(value[3]));
     }
 
     // ---- The sounds ----
@@ -271,8 +298,16 @@ public sealed class SuperSceneWriter
                     case SceneSoundKind.VoicePlay:
                         yield return At(step, Play($"voice-clip-{sound.Sound:D4}", 1, null));
                         break;
-                    case SceneSoundKind.VoiceLoad or SceneSoundKind.FighterVoice:
-                        // The engine loads by itself, and the animation of the fighter asks for its shout.
+                    case SceneSoundKind.FighterVoice:
+                        // The game knows the voice of the fighter who plays the role.
+                        yield return At(step, new EventCutsceneActionData
+                        {
+                            Name = SuperSceneRoles.ShoutEvent(sound.Channel == SuperSceneSource.AttackerRole ? SuperSceneRoles.Attacker : SuperSceneRoles.Target),
+                            Payload = sound.Sound.ToString(CultureInfo.InvariantCulture),
+                        });
+                        break;
+                    case SceneSoundKind.VoiceLoad:
+                        // The engine loads by itself.
                         break;
                     default:
                         throw new NotSupportedException($"'{_source.Name}': a sound '{sound.Kind}' at the step {step}.");

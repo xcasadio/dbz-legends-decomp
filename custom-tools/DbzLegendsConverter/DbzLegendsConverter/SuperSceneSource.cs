@@ -4,10 +4,16 @@ namespace DbzLegendsConverter;
 
 /// <summary>One scene played off line, ready to be written.</summary>
 /// <param name="Name">The name of its cutscene, which starts the names of its assets.</param>
-public sealed record SuperSceneSource(int Number, string Name, SceneRecording Recording, IReadOnlyList<SceneLayer> Layers, SceneSpace Space)
+/// <param name="Attackers">The characters who play it.</param>
+public sealed record SuperSceneSource(int Number, string Name, IReadOnlyList<int> Attackers, SceneRecording Recording, SceneShapes Shapes, SceneSpace Space)
 {
+    /// <summary>The roles that every scene has.</summary>
+    public const int AttackerRole = 0, TargetRole = 3;
+
+    public IReadOnlyList<SceneLayer> Layers => Shapes.Layers;
+
     /// <summary>The scenes the project has. The others give their result without being shown.</summary>
-    public static readonly IReadOnlyList<int> Written = [33];
+    public static readonly IReadOnlyList<int> Written = [11, 16, 17, 18, 21, 22, 25, 28, 30, 33, 34, 36, 37, 39, 50];
 
     public static readonly string PaletteFile = Path.Combine("CHR_DATA", "CH_EF_P0.B");
 
@@ -25,13 +31,14 @@ public sealed record SuperSceneSource(int Number, string Name, SceneRecording Re
         byte[] ReadFile(string name) => File.ReadAllBytes(Path.Combine(inputs.InputDirectory, name));
         SceneActor Actor(int character) => new(character, ReadFile(constants.FighterFiles[character - 1]));
 
-        int attacker = Enumerable.Range(1, SuperSceneConstants.CharacterCount).First(character => scenes.CharacterScenes[character - 1].Contains(number));
+        int[] attackers = Enumerable.Range(1, SuperSceneConstants.CharacterCount).Where(character => scenes.CharacterScenes[character - 1].Contains(number)).ToArray();
+        int attacker = attackers[0];
         // The scene is the same whatever the target: its commands never read who it is.
         var cast = new SceneCast(Actor(attacker), Actor(attacker == 1 ? 2 : 1), [], []);
         SceneRecording recording = new SceneEvaluator(PsxExecutable.Open(inputs.VsExePath), ReadFile(scene.File), scene.Name, cast).Run();
         var memory = new SceneVideoMemory();
         memory.LoadBattle(ReadFile(ConverterInputs.EffectPicture), ReadFile(PaletteFile));
         SceneSpace space = SceneSpace.Of(recording);
-        return new SuperSceneSource(number, SuperSceneRoles.CutsceneName(number), recording, SceneLayers.Build(recording, memory, space), space);
+        return new SuperSceneSource(number, SuperSceneRoles.CutsceneName(number), attackers, recording, SceneLayers.Build(recording, memory, space), space);
     }
 }

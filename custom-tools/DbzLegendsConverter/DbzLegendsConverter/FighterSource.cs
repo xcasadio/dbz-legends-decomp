@@ -25,9 +25,10 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
     public const string IdleInAir = "idle-air";
 
     /// <summary>Reads the archives named in VS.EXE, each one once.</summary>
+    /// <param name="scenes">The animations of the super attack scenes, or null for none.</param>
     /// <exception cref="InvalidDataException">An archive cannot be read, or its idle state is not the expected one; the
     /// message names the file.</exception>
-    public static IReadOnlyList<FighterSource> ReadAll(ConverterInputs inputs, VsExeConstants constants)
+    public static IReadOnlyList<FighterSource> ReadAll(ConverterInputs inputs, VsExeConstants constants, SuperSceneAnimations? scenes = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(constants);
@@ -35,8 +36,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
         byte[] vsExe = File.ReadAllBytes(inputs.VsExePath);
         FighterFlightAnimations.CheckStreams(inputs.VsExePath);
         FighterMeleeStreams.Check(PsxExecutable.Open(inputs.VsExePath), ConverterInputs.VsExe);
-        IReadOnlySet<string> attackers = SuperSceneAnimations.Users(constants, SuperSceneConstants.Read(inputs.VsExePath));
-        return constants.FighterFiles.Distinct().Select(name => Read(inputs, constants, vsExe, name, attackers.Contains(name))).ToArray();
+        return constants.FighterFiles.Distinct().Select(name => Read(inputs, constants, vsExe, name, scenes?.DefinitionsOf(name) ?? [])).ToArray();
     }
 
     /// <summary>The shadow of the fighters: black at 50 %, on a transparent background.</summary>
@@ -63,7 +63,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
         return new PsxImageDecoder.RgbaImage(group.Width, group.Height, rgba);
     }
 
-    private static FighterSource Read(ConverterInputs inputs, VsExeConstants constants, byte[] vsExe, string name, bool playsScenes)
+    private static FighterSource Read(ConverterInputs inputs, VsExeConstants constants, byte[] vsExe, string name, IReadOnlyList<FighterMeleeAnimations.Definition> scenes)
     {
         FighterArchive archive = FighterArchiveLoader.Read(File.ReadAllBytes(Path.Combine(inputs.InputDirectory, name)), vsExe, name);
         if (archive.FirstStreamAddress != VsExeConstants.IdleStreamAddress)
@@ -77,7 +77,7 @@ public sealed record FighterSource(string Code, IReadOnlyList<FighterAnimation> 
                 ReadIdle(archive, name, IdleInAir, constants.IdleInAir),
                 .. FighterFlightAnimations.Read(archive, name),
                 .. FighterMeleeAnimations.Read(archive, name),
-                .. playsScenes ? FighterMeleeAnimations.Read(archive, name, SuperSceneAnimations.Definitions) : [],
+                .. FighterMeleeAnimations.Read(archive, name, scenes),
             ]);
     }
 

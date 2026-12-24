@@ -79,8 +79,7 @@ public sealed class FighterWorldTests(ConvertedProject project) : IClassFixture<
 
     [Fact]
     public void Each_animation_of_a_fighter_has_one_set_of_directions()
-        // One fighter has the two animations of a super attack scene.
-        => Assert.Equal(36 * 24 + 2, project.Files.Values.Count(file =>
+        => Assert.Equal(36 * 24, project.Files.Values.Count(file =>
             file.StartsWith(FighterWriter.Directory + Path.DirectorySeparatorChar) && file.EndsWith(".directionalAnim2d")));
 
     [Theory]

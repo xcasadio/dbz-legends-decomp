@@ -32,20 +32,25 @@ public sealed record SceneLayer(
     IReadOnlyList<SceneKey> Position, IReadOnlyList<SceneKey> Angles, IReadOnlyList<SceneKey> Scale, IReadOnlyList<SceneKey> Color,
     IReadOnlyList<SceneKey> Cell, IReadOnlyList<SceneKey> Visible);
 
+/// <summary>What a scene draws, apart from its fighters.</summary>
+public sealed record SceneShapes(IReadOnlyList<SceneLayer> Layers, IReadOnlyList<SceneFlash> Flashes);
+
 /// <summary>
 /// Makes the meshes of a scene from what the game draws at each step. An element whose corners or colours change on their own
-/// has no mesh that moves as a whole: it is refused.
+/// has a mesh for each of its poses, shown in turn as the game does.
 /// </summary>
 public static class SceneLayers
 {
-    // More pictures than that is not a picture that changes but one that slides.
+    // The pictures of a mesh are side by side in one texture.
     private const int MaximumCells = 32;
+
+    private const int MaximumTextureSize = 4096;
 
     private const int OwnColor = 128;
 
     /// <param name="memory">What the battle has loaded before the scene.</param>
     /// <exception cref="NotSupportedException">An element cannot be made; the message names it.</exception>
-    public static IReadOnlyList<SceneLayer> Build(SceneRecording recording, SceneVideoMemory memory, SceneSpace space)
+    public static SceneShapes Build(SceneRecording recording, SceneVideoMemory memory, SceneSpace space)
     {
         ArgumentNullException.ThrowIfNull(recording);
         ArgumentNullException.ThrowIfNull(memory);
@@ -68,9 +73,73 @@ public static class SceneLayers
             }
         }
 
-        return elements.Select((element, index) => (element, Frames: frames[index])).Where(static pair => pair.Frames.Count > 0)
-            .SelectMany(pair => Build(recording, pair.element, pair.Frames, space)).ToArray();
+        // Two elements of an entry can start with the same primitive and not have as many.
+        HashSet<SceneElement> longer = [.. elements.GroupBy(static element => (element.Entry, element.FirstPrimitive, element.Instance)).SelectMany(static group => group.Skip(1))];
+        (SceneElement element, List<Frame> Frames)[] drawn = elements.Select((element, index) => (element, Frames: frames[index])).Where(static pair => pair.Frames.Count > 0).ToArray();
+        return new SceneShapes(drawn.Where(static pair => !IsFlash(pair.Frames))
+            .SelectMany(pair => ByBlend(pair.Frames).SelectMany(ByPose).SelectMany((frames, part) => Build(recording, NameOf(pair.element, part), frames, space))).ToArray(),
+            drawn.Where(static pair => IsFlash(pair.Frames)).SelectMany(static pair =>
+                SceneFlash.Of(pair.Frames.Select(static frame => (frame.Step, frame.Primitives[0], frame.Pictures[0].Content)).ToArray())).ToArray());
+
+        string NameOf(SceneElement element, int part) => $"{element.Entry}-{element.FirstPrimitive}" + (longer.Contains(element) ? $"-of-{element.Count}" : "")
+            + (element.Instance > 0 ? $"-{element.Instance}" : "") + (part > 0 ? $"-part-{part}" : "");
     }
+
+    private static bool IsFlash(List<Frame> frames)
+        => frames.All(static frame => frame.Primitives.Length == 1 && SceneFlash.Covers(frame.Primitives[0], frame.Pictures[0].Content));
+
+    /// <summary>A mesh has one blend mode: the primitives of each mode are a mesh of their own.</summary>
+    private static IEnumerable<List<Frame>> ByBlend(List<Frame> frames) => frames
+        .SelectMany(static frame => Enumerable.Range(0, frame.Primitives.Length).GroupBy(index => (frame.Primitives[index].TexturePage >> 5, frame.Primitives[index].SemiTransparent, frame.Primitives[index].RawTexture))
+            .Select(group => (Key: $"{group.Key}:{string.Join(',', group)}",
+                Frame: new Frame(frame.Step, group.Select(index => frame.Primitives[index]).ToArray(), group.Select(index => frame.Pictures[index]).ToArray()))))
+        .GroupBy(static part => part.Key, static part => part.Frame).Select(static group => group.ToList());
+
+    /// <summary>
+    /// The meshes of an element that changes its shape or the pattern of its colours: one for each, shown at its own steps. The
+    /// steps of a mesh differ by a scale, a move and a tint only, and it has no more pictures than a texture can hold.
+    /// </summary>
+    private static IEnumerable<List<Frame>> ByPose(List<Frame> frames)
+    {
+        IEnumerable<List<Frame>> shapes = AreRectangles(frames) ? [frames] : Split(frames, ShapeOf, static (reference, shape) => FitShape(reference, shape) is not null);
+        return shapes.SelectMany(static part => Split(part, ColorsOf, static (reference, colors) => FitColor(reference, colors) is not null)).SelectMany(ByPictures)
+            .OrderBy(static part => part[0].Step);
+
+        // The largest ones first: the others are made from them, and lose nothing.
+        static IEnumerable<List<Frame>> Split(List<Frame> frames, Func<Frame, double[][]> read, Func<double[][], double[][], bool> fits)
+        {
+            var groups = new List<(double[][] Reference, List<Frame> Frames)>();
+            foreach ((Frame frame, double[][] values) in frames.Select(frame => (frame, read(frame)))
+                .OrderByDescending(static pair => Enumerable.Range(0, 3).Sum(axis => pair.Item2.Max(value => value[axis]) - pair.Item2.Min(value => Math.Min(value[axis], 0)))))
+            {
+                int kinds = frame.Primitives.Length;
+                (double[][] Reference, List<Frame> Frames) group = groups.FirstOrDefault(group => group.Frames[0].Primitives.Length == kinds
+                    && group.Frames[0].Primitives.Zip(frame.Primitives).All(static pair => pair.First.Kind == pair.Second.Kind) && fits(group.Reference, values));
+                if (group.Frames is null)
+                    groups.Add(group = (values, []));
+                group.Frames.Add(frame);
+            }
+
+            return groups.Select(static group => group.Frames.OrderBy(static frame => frame.Step).ToList());
+        }
+
+        static IEnumerable<List<Frame>> ByPictures(List<Frame> frames)
+        {
+            Dictionary<string, int> numbers = [];
+            foreach (Frame frame in frames)
+                numbers.TryAdd(PicturesKey(frame), numbers.Count);
+            return frames.GroupBy(frame => numbers[PicturesKey(frame)] / MaximumCells).Select(static group => group.ToList());
+        }
+    }
+
+    private static bool AreRectangles(List<Frame> frames) => frames.All(static frame => frame.Primitives.Length == 1 && IsUpright(frame.Primitives[0]))
+        && frames.Select(CellKey).Distinct().Count() <= MaximumCells;
+
+    private static double[][] ShapeOf(Frame frame) => frame.Primitives.SelectMany(Corners).Select(static corner => corner.ToArray()).ToArray();
+
+    private static double[][] ColorsOf(Frame frame) => frame.Primitives.SelectMany(static primitive =>
+        new[] { primitive.Color0, primitive.Color1, primitive.Color2, primitive.Color3 }.Take(primitive.Kind == 0 ? 4 : 3).Select(color =>
+        primitive.RawTexture ? [OwnColor, OwnColor, OwnColor] : new double[] { color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF })).ToArray();
 
     /// <summary>What an element shows at a step.</summary>
     private sealed record Frame(int Step, ScenePrimitive[] Primitives, Picture[] Pictures);
@@ -114,17 +183,12 @@ public static class SceneLayers
         return corners.P0 == corners.P1 && corners.P1 == corners.P2;
     }
 
-    private static IEnumerable<SceneLayer> Build(SceneRecording recording, SceneElement element, List<Frame> frames, SceneSpace space)
+    private static IEnumerable<SceneLayer> Build(SceneRecording recording, string name, List<Frame> frames, SceneSpace space)
     {
-        string name = $"{element.Entry}-{element.FirstPrimitive}" + (element.Instance > 0 ? $"-{element.Instance}" : "");
         if (frames.Any(static frame => frame.Primitives.Any(static primitive => primitive.Placement is null)))
             throw Refuse("is placed on the screen");
-        if (frames.Any(frame => frame.Primitives.Any(primitive => primitive.TexturePage >> 5 != frames[0].Primitives[0].TexturePage >> 5
-                || primitive.RawTexture != frames[0].Primitives[0].RawTexture)))
-            throw Refuse("mixes several blend modes");
 
-        (Sheet sheet, IReadOnlyList<ShapeFit> shapes) = frames.All(static frame => frame.Primitives.Length == 1 && IsUpright(frame.Primitives[0]))
-            && frames.Select(static frame => CellKey(frame)).Distinct().Count() is var cells and <= MaximumCells
+        (Sheet sheet, IReadOnlyList<ShapeFit> shapes) = AreRectangles(frames)
             ? (Sheet.OfRectangles(frames), Enumerable.Repeat(ShapeFit.None, frames.Count).ToArray())
             : OfMesh(frames, Refuse);
         (double[][] colors, double[][] factors) = FitColors(frames, Refuse);
@@ -199,39 +263,55 @@ public static class SceneLayers
         public static readonly ShapeFit None = new(new ScenePlace(1, 1, 1), default);
     }
 
-    private static (Sheet, IReadOnlyList<ShapeFit>) OfMesh(List<Frame> frames, Func<string, Exception> refuse)
+    /// <summary>How a shape comes from another one, or null when it does not.</summary>
+    private static ShapeFit? FitShape(double[][] reference, double[][] shape)
     {
-        ScenePrimitive[] model = frames[0].Primitives;
-        if (frames.Any(frame => !frame.Primitives.Zip(model).All(static pair => pair.First.Kind == pair.Second.Kind
-                && (pair.First.Uv0, pair.First.Uv1, pair.First.Uv2, pair.First.Uv3) == (pair.Second.Uv0, pair.Second.Uv1, pair.Second.Uv2, pair.Second.Uv3))))
-            throw refuse("slides its picture");
-        if (frames.Select(static frame => string.Join(',', frame.Pictures.Select(static picture => picture.Number))).Distinct().Count() > MaximumCells)
-            throw refuse("has too many pictures");
-
-        double[][][] shapes = frames.Select(static frame => frame.Primitives.SelectMany(Corners).Select(static corner => corner.ToArray()).ToArray()).ToArray();
-        var scales = new double[3][];
-        var offsets = new double[3][];
-        var widest = new double[3][];
+        var scale = new double[3];
+        var offset = new double[3];
         for (int axis = 0; axis < 3; axis++)
         {
-            double[][] values = shapes.Select(shape => shape.Select(corner => corner[axis]).ToArray()).ToArray();
-            double[] reference = widest[axis] = values.MaxBy(static step => step.Max() - step.Min())!;
-            int low = Array.IndexOf(reference, reference.Min()), high = Array.IndexOf(reference, reference.Max());
-            double width = reference[high] - reference[low];
-            scales[axis] = values.Select(step => width == 0 ? 1 : (step[high] - step[low]) / width).ToArray();
-            offsets[axis] = values.Select((step, index) => step[low] - reference[low] * scales[axis][index]).ToArray();
-            for (int index = 0; index < values.Length; index++)
+            int low = 0, high = 0;
+            for (int corner = 1; corner < reference.Length; corner++)
             {
-                if (values[index].Zip(reference).Any(pair => Math.Abs(pair.Second * scales[axis][index] + offsets[axis][index] - pair.First) > 2 * SceneKeys.PlaceTolerance))
-                    throw refuse("moves its corners on their own");
+                if (reference[corner][axis] < reference[low][axis])
+                    low = corner;
+                if (reference[corner][axis] > reference[high][axis])
+                    high = corner;
+            }
+
+            double width = reference[high][axis] - reference[low][axis];
+            scale[axis] = width == 0 ? 1 : (shape[high][axis] - shape[low][axis]) / width;
+            offset[axis] = shape[low][axis] - reference[low][axis] * scale[axis];
+            for (int corner = 0; corner < reference.Length; corner++)
+            {
+                if (Math.Abs(reference[corner][axis] * scale[axis] + offset[axis] - shape[corner][axis]) > 2 * SceneKeys.PlaceTolerance)
+                    return null;
             }
         }
 
-        ScenePlace[] mesh = Enumerable.Range(0, widest[0].Length).Select(corner => new ScenePlace(widest[0][corner], widest[1][corner], widest[2][corner])).ToArray();
-        return (Sheet.OfMesh(frames, mesh), frames.Select((_, index) => new ShapeFit(
-            new ScenePlace(scales[0][index], scales[1][index], scales[2][index]),
-            new ScenePlace(offsets[0][index], offsets[1][index], offsets[2][index]))).ToArray());
+        return new ShapeFit(new ScenePlace(scale[0], scale[1], scale[2]), new ScenePlace(offset[0], offset[1], offset[2]));
     }
+
+    private static (Sheet, IReadOnlyList<ShapeFit>) OfMesh(List<Frame> frames, Func<string, Exception> refuse)
+    {
+        double[][][] shapes = frames.Select(ShapeOf).ToArray();
+        double[][] reference = shapes.MaxBy(static shape => Enumerable.Range(0, 3).Sum(axis => shape.Max(corner => corner[axis]) - shape.Min(corner => Math.Min(corner[axis], 0))))!;
+        Sheet sheet = Sheet.OfMesh(frames, reference.Select(static corner => new ScenePlace(corner[0], corner[1], corner[2])).ToArray());
+        if (sheet.IsTooLarge)
+            throw refuse("has pictures too large for a texture");
+        return (sheet, shapes.Select(shape => FitShape(reference, shape) ?? throw refuse("moves its corners on their own")).ToArray());
+    }
+
+    /// <summary>The corners of the picture of a primitive, from the corner of what it shows.</summary>
+    private static (int X, int Y)[] PictureCorners(ScenePrimitive primitive, Picture picture)
+        => new[] { primitive.Uv0, primitive.Uv1, primitive.Uv2, primitive.Uv3 }.Take(primitive.Kind == 0 ? 4 : 3)
+            .Select(uv => ((uv & 0xFF) - picture.Left, (uv >> 8) - picture.Top)).ToArray();
+
+    /// <summary>The same for two primitives that show the same picture the same way.</summary>
+    private static string PictureKey(Frame frame, int index)
+        => $"{frame.Pictures[index].Number}:{string.Join(' ', PictureCorners(frame.Primitives[index], frame.Pictures[index]))}";
+
+    private static string PicturesKey(Frame frame) => string.Join(',', Enumerable.Range(0, frame.Primitives.Length).Select(index => PictureKey(frame, index)));
 
     private static IEnumerable<ScenePlace> Corners(ScenePrimitive primitive)
     {
@@ -240,34 +320,40 @@ public static class SceneLayers
         return points.Select(static point => new ScenePlace(point.X, -point.Y, -point.Z));
     }
 
+    /// <summary>What multiplies colours to make other ones, by channel, or null when they are not made that way.</summary>
+    private static double[]? FitColor(double[][] reference, double[][] colors)
+    {
+        var factors = new double[3];
+        for (int channel = 0; channel < 3; channel++)
+        {
+            int high = 0;
+            for (int corner = 1; corner < reference.Length; corner++)
+            {
+                if (reference[corner][channel] > reference[high][channel])
+                    high = corner;
+            }
+
+            factors[channel] = reference[high][channel] == 0 ? 1 : colors[high][channel] / reference[high][channel];
+            for (int corner = 0; corner < reference.Length; corner++)
+            {
+                if (Math.Abs(reference[corner][channel] * factors[channel] - colors[corner][channel]) > 2 * SceneKeys.ColorTolerance)
+                    return null;
+            }
+        }
+
+        return factors;
+    }
+
     /// <summary>The colours of the mesh, and what multiplies them at each step.</summary>
     private static (double[][] Mesh, double[][] Factors) FitColors(List<Frame> frames, Func<string, Exception> refuse)
     {
-        bool isRaw = frames[0].Primitives[0].RawTexture;
-        double[][][] steps = frames.Select(frame => frame.Primitives.SelectMany(static primitive =>
-            new[] { primitive.Color0, primitive.Color1, primitive.Color2, primitive.Color3 }.Take(primitive.Kind == 0 ? 4 : 3)).Select(color =>
-            isRaw ? [OwnColor, OwnColor, OwnColor] : new double[] { color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF }).ToArray()).ToArray();
-        double[][] mesh = steps[0].Select(static _ => new double[3]).ToArray(), factors = steps.Select(static _ => new double[3]).ToArray();
+        double[][][] steps = frames.Select(ColorsOf).ToArray();
+        double[][] reference = steps.MaxBy(static step => Enumerable.Range(0, 3).Sum(channel => step.Max(color => color[channel])))!;
         // The colours of a mesh go up to 255; a brighter one is in the factor.
-        double brightest = Math.Max(OwnColor, steps.Max(static step => step.Max(static color => color.Max())));
-        for (int channel = 0; channel < 3; channel++)
-        {
-            double[][] values = steps.Select(step => step.Select(color => color[channel]).ToArray()).ToArray();
-            double[] reference = values.MaxBy(static step => step.Max())!;
-            int high = Array.IndexOf(reference, reference.Max());
-            for (int index = 0; index < values.Length; index++)
-            {
-                double factor = reference[high] == 0 ? 1 : values[index][high] / reference[high];
-                if (values[index].Zip(reference).Any(pair => Math.Abs(pair.Second * factor - pair.First) > 2 * SceneKeys.ColorTolerance))
-                    throw refuse("changes the colours of its corners on their own");
-                factors[index][channel] = factor * brightest;
-            }
-
-            for (int corner = 0; corner < mesh.Length; corner++)
-                mesh[corner][channel] = reference[corner] * 255 / brightest;
-        }
-
-        return (mesh, factors);
+        double brightest = Math.Max(OwnColor, reference.Max(static color => color.Max()));
+        double[][] factors = steps.Select(step => (FitColor(reference, step) ?? throw refuse("changes the colours of its corners on their own"))
+            .Select(factor => factor * brightest).ToArray()).ToArray();
+        return (reference.Select(color => color.Select(value => value * 255 / brightest).ToArray()).ToArray(), factors);
     }
 
     /// <summary>The pictures of an element, in cells of the same size, and the mesh that shows the first one.</summary>
@@ -340,31 +426,27 @@ public static class SceneLayers
             }
         }
 
-        /// <summary>The pictures of the primitives one under the other, each one once; a cell per palette.</summary>
+        /// <summary>The pictures of the primitives one under the other, each one once; a cell for each set of pictures.</summary>
         /// <param name="corners">The corners of the mesh, in the order of the primitives.</param>
         public static Sheet OfMesh(List<Frame> frames, ScenePlace[] corners)
         {
-            Frame model = frames[0];
-            var tops = new Dictionary<(ushort, ushort, int, int, int, int), int>();
-            int width = model.Pictures.Max(static picture => picture.Width), height = 0;
+            ScenePrimitive[] model = frames[0].Primitives;
+            var tiles = new Dictionary<string, Tile>();
+            var tileOf = new Tile[model.Length];
             var faces = new List<Corner[]>();
-            var topOf = new int[model.Primitives.Length];
-            int corner = 0;
-            for (int i = 0; i < model.Primitives.Length; i++)
+            int width = 0, height = 0, corner = 0;
+            for (int i = 0; i < model.Length; i++)
             {
-                ScenePrimitive primitive = model.Primitives[i];
-                Picture picture = model.Pictures[i];
-                var key = (primitive.TexturePage, primitive.Clut, picture.Left, picture.Top, picture.Width, picture.Height);
-                if (!tops.TryGetValue(key, out int top))
+                string key = $"{model[i].Kind}/{string.Join('/', frames.Select(frame => PictureKey(frame, i)))}";
+                if (!tiles.TryGetValue(key, out Tile? tile))
                 {
-                    tops[key] = top = height;
-                    height += picture.Height + 2 * Margin;
+                    tiles[key] = tile = Tile.Of(frames, i, height);
+                    height += tile.Height + 2 * Margin;
+                    width = Math.Max(width, tile.Width);
                 }
 
-                topOf[i] = top;
-                ushort[] uvs = [primitive.Uv0, primitive.Uv1, primitive.Uv2, primitive.Uv3];
-                faces.Add(uvs.Take(primitive.Kind == 0 ? 4 : 3).Select(uv => new Corner(corners[corner++],
-                    Along((uv & 0xFF) - picture.Left, picture.Width), top + Margin + Along((uv >> 8) - picture.Top, picture.Height))).ToArray());
+                tileOf[i] = tile;
+                faces.Add(tile.Corners.Select(point => new Corner(corners[corner++], Along(point.X, tile.Width), tile.Top + Margin + Along(point.Y, tile.Height))).ToArray());
             }
 
             var cells = new List<(PsxImageDecoder.RgbaImage, bool[])>();
@@ -372,7 +454,7 @@ public static class SceneLayers
             var cellOf = new int[frames.Count];
             for (int i = 0; i < frames.Count; i++)
             {
-                string key = string.Join(',', frames[i].Pictures.Select(static picture => picture.Number));
+                string key = PicturesKey(frames[i]);
                 if (!numbers.TryGetValue(key, out cellOf[i]))
                 {
                     numbers[key] = cellOf[i] = cells.Count;
@@ -389,16 +471,22 @@ public static class SceneLayers
             {
                 var rgba = new byte[width * height * 4];
                 var isBlended = new bool[width * height];
-                for (int i = 0; i < frame.Pictures.Length; i++)
+                var drawn = new HashSet<Tile>();
+                for (int i = 0; i < tileOf.Length; i++)
                 {
+                    Tile tile = tileOf[i];
+                    if (!drawn.Add(tile))
+                        continue;
                     ScenePicture picture = frame.Pictures[i].Content;
-                    for (int y = -Margin; y < picture.Image.Height + Margin; y++)
+                    (int X, int Y)[] shown = PictureCorners(frame.Primitives[i], frame.Pictures[i]);
+                    for (int y = -Margin; y < tile.Height + Margin; y++)
                     {
                         for (int x = 0; x < width; x++)
                         {
                             // The edges go on around the picture.
-                            int from = Math.Clamp(y, 0, picture.Image.Height - 1) * picture.Image.Width + Math.Min(x, picture.Image.Width - 1);
-                            int to = (topOf[i] + Margin + y) * width + x;
+                            (int column, int row) = tile.Source(shown, Math.Min(x, tile.Width - 1), Math.Clamp(y, 0, tile.Height - 1));
+                            int from = Math.Clamp(row, 0, picture.Image.Height - 1) * picture.Image.Width + Math.Clamp(column, 0, picture.Image.Width - 1);
+                            int to = (tile.Top + Margin + y) * width + x;
                             picture.Image.Rgba.AsSpan(from * 4, 4).CopyTo(rgba.AsSpan(to * 4));
                             isBlended[to] = picture.IsBlended[from];
                         }
@@ -409,7 +497,45 @@ public static class SceneLayers
             }
         }
 
+        /// <summary>
+        /// Where the pictures of a primitive are in the cells. The mesh keeps its coordinates when the cell changes: pictures that
+        /// lie another way, or of another size, are laid again on one rectangle, as large as the largest one.
+        /// </summary>
+        private sealed record Tile(int Top, int Width, int Height, IReadOnlyList<(int X, int Y)> Corners, bool IsLaidAgain)
+        {
+            public static Tile Of(List<Frame> frames, int index, int top)
+            {
+                (int X, int Y)[][] corners = frames.Select(frame => PictureCorners(frame.Primitives[index], frame.Pictures[index])).ToArray();
+                if (corners.All(shown => shown.SequenceEqual(corners[0])))
+                    return new Tile(top, frames[0].Pictures[index].Width, frames[0].Pictures[index].Height, corners[0], false);
+
+                int width = corners.Max(static shown => Length(shown[0], shown[1])) + 1, height = corners.Max(static shown => Length(shown[0], shown[2])) + 1;
+                (int, int)[] laid = [(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)];
+                return new Tile(top, width, height, laid.Take(corners[0].Length).ToArray(), true);
+
+                static int Length((int X, int Y) from, (int X, int Y) to) => Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
+            }
+
+            /// <summary>The pixel of a picture at a place of the tile.</summary>
+            public (int X, int Y) Source(IReadOnlyList<(int X, int Y)> shown, int x, int y)
+            {
+                if (!IsLaidAgain)
+                    return (x, y);
+                double across = Width == 1 ? 0.5 : x / (Width - 1.0), down = Height == 1 ? 0.5 : y / (Height - 1.0);
+                return (At(static point => point.X), At(static point => point.Y));
+
+                int At(Func<(int X, int Y), int> axis)
+                {
+                    double first = axis(shown[0]), toRight = axis(shown[1]) - first, toBottom = axis(shown[2]) - first;
+                    double both = shown.Count == 4 ? axis(shown[3]) - first - toRight - toBottom : 0;
+                    return (int)Math.Round(first + toRight * across + toBottom * down + both * across * down);
+                }
+            }
+        }
+
         private int CellWidth => _width + 2 * Margin;
+
+        public bool IsTooLarge => CellWidth * CellCount > MaximumTextureSize || _height + 2 * Margin > MaximumTextureSize;
 
         /// <summary>The faces, over the first cell. Their coordinates go from 0 to 1 over the whole picture.</summary>
         public IReadOnlyList<SceneFace> Faces(double[][] colors)
