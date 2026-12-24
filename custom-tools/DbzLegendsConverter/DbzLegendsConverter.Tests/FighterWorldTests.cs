@@ -78,8 +78,9 @@ public sealed class FighterWorldTests(ConvertedProject project) : IClassFixture<
     }
 
     [Fact]
-    public void Each_animation_has_one_set_of_directions()
-        => Assert.Equal(36 * 10, project.Files.Values.Count(file => file.StartsWith(FighterWriter.Directory, StringComparison.Ordinal) && file.EndsWith(".directionalAnim2d")));
+    public void Each_animation_of_a_fighter_has_one_set_of_directions()
+        => Assert.Equal(36 * 10, project.Files.Values.Count(file =>
+            file.StartsWith(FighterWriter.Directory + Path.DirectorySeparatorChar) && file.EndsWith(".directionalAnim2d")));
 
     [Theory]
     [MemberData(nameof(Worlds))]
@@ -180,7 +181,8 @@ public sealed class FighterWorldTests(ConvertedProject project) : IClassFixture<
         foreach (AnimatedSpriteComponent fighter in Fighters(entities).Where(fighter => fighter.LocalPosition.Y == 0))
         {
             string code = Path.GetFileName(project.Files[fighter.DirectionalAnimationAssetIds[0]]).Split('-')[0];
-            int rows = FighterWorldWriter.RowsBelowGroundPoint(project.Fighters.Single(source => source.Code == code));
+            FighterSource drawn = project.Fighters.Single(source => source.Code == code);
+            int rows = new[] { FighterSource.IdleOnGround, FighterSource.IdleInAir }.Max(animation => FighterWorldWriter.RowsBelowGroundPoint(drawn, animation));
             Assert.True(FeetAreInFront(shot, fighter.LocalPosition, rows, fighter.DepthOffset));
             // Without the offset the ground cuts them: the test sees the defect it is for.
             if (rows > 0)

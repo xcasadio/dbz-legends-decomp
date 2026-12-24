@@ -16,12 +16,19 @@ public sealed class PlayerOrderSource : IFighterOrderSource
     public const string GuardAction = "guard";
     public const string ShootAction = "ranged-attack";
 
+    // The sequences of the same file: two quick presses of a direction.
+    public const string DashUpSequence = "dash-up";
+    public const string DashBackSequence = "dash-back";
+    public const string DashLeftSequence = "dash-left";
+    public const string DashRightSequence = "dash-right";
+
     private readonly Func<string, bool> _isPressed;
     private readonly Func<string, bool> _isJustPressed;
     private bool _forwardPressed;
     private bool _backPressed;
     private bool _powerPressed;
     private bool _shootPressed;
+    private DashSide? _dash;
 
     public PlayerOrderSource(PlayerInput input)
         : this((input ?? throw new ArgumentNullException(nameof(input))).IsActionPressed, input.IsActionJustPressed)
@@ -45,10 +52,19 @@ public sealed class PlayerOrderSource : IFighterOrderSource
         _backPressed |= _isJustPressed(BackAction);
         _powerPressed |= _isJustPressed(PowerAction);
         _shootPressed |= _isJustPressed(ShootAction);
+        _dash = _isJustPressed(DashUpSequence) ? DashSide.Up
+            : _isJustPressed(DashBackSequence) ? DashSide.Back
+            : _isJustPressed(DashLeftSequence) ? DashSide.Left
+            : _isJustPressed(DashRightSequence) ? DashSide.Right
+            : _dash;
     }
 
     /// <summary>Forgets the presses nobody read, before a player gets the control of a fighter.</summary>
-    public void Clear() => _forwardPressed = _backPressed = _powerPressed = _shootPressed = false;
+    public void Clear()
+    {
+        _forwardPressed = _backPressed = _powerPressed = _shootPressed = false;
+        _dash = null;
+    }
 
     public FighterOrders Read(in FighterView view, float seconds)
     {
@@ -63,6 +79,7 @@ public sealed class PlayerOrderSource : IFighterOrderSource
                 BackPressed = _backPressed,
                 Power = _powerPressed || _isPressed(PowerAction),
                 PowerPressed = _powerPressed,
+                Dash = _dash,
             },
             Guard = _isPressed(GuardAction),
             Shoot = _shootPressed || _isPressed(ShootAction),

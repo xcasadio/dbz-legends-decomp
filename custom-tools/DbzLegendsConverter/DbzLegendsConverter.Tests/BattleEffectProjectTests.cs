@@ -52,8 +52,19 @@ public sealed class BattleEffectProjectTests(ConvertedProject project) : IClassF
             Assert.Equal(steps, emitter.Renderer.Flipbook.FrameCount);
             Assert.Equal(steps / Rate, emitter.Initial.Lifetime.Max, 0.002);
             Assert.Equal(isMirrored ? 1 : 0, emitter.Flip.XProbability);
-            Assert.EndsWith(source + ".texture", project.Files[emitter.Renderer.TextureAssetId]);
+            Assert.EndsWith(BattleEffectWriter.PathOf(BattleEffectWriter.SheetName(source), ".texture"), project.Files[emitter.Renderer.TextureAssetId]);
         }
+    }
+
+    [Fact]
+    public void The_catalog_finds_each_asset_of_the_effects_by_its_name()
+    {
+        ILookup<string, string> files = project.Json("AssetInfos.json")["asset_infos"]!
+            .ToLookup(info => (string)info["name"]!, info => (string)info["file_name"]!);
+        string[] shared = files.Where(name => name.Count() > 1 && name.Any(file => file.StartsWith(BattleEffectWriter.Directory + Path.DirectorySeparatorChar)))
+            .Select(name => $"{name.Key}: {string.Join(", ", name)}").ToArray();
+
+        Assert.Empty(shared);
     }
 
     [Fact]

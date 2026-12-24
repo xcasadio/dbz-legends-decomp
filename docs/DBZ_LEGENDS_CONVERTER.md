@@ -60,11 +60,14 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
   screens. The writer also writes those of the VS menus.
 - `DbzLegendsConverter/VsSelectConstants.cs`, `VsSelectSource.cs` — the places, sizes and tables of the two VS menus, with
   the same instruction check, and their images and sprites.
+- `DbzLegendsConverter/VsScreens.cs`, `VsModeSelectUiWriter.cs`, `VsTeamSelectUiWriter.cs`, `VsDepartureMotion.cs`,
+  `BattleResultUiWriter.cs`, `FighterRosterWriter.cs` — the screens of the VS mode, the departure for the battle, the result
+  screen, and the list of the fighters.
 - `DbzLegendsConverter/DefaultsLabel.cs` — the label 初期設定, which the game does not have: two characters of the font
   Yuji Boku drawn over a label of the game. The license of the font is written to `Licenses/` of the project.
 - `DbzLegendsConverter/PlayerSettingsWriter.cs` — the settings of the player (`player-settings.userSettings`): the audio
   output, the difficulty and the buttons of both players, with the defaults of `SLPS_003.55`.
-- `DbzLegendsConverter/GameInputWriter.cs` — the actions of the fight and their default buttons
+- `DbzLegendsConverter/GameInputWriter.cs` — the actions of the fight and of the choice of the teams, with their default buttons
   (`game-input.buttonsMapping`).
 - `DbzLegendsConverter/OptionsMessages.cs` — the messages of the save and of the load.
 - `DbzLegendsConverter/ButtonScreenMotion.cs`, `ButtonScreenUiWriter.cs` — how the button screen comes and goes, and the
@@ -132,18 +135,22 @@ not exist, battle sizes that cannot be used, an idle state that is not the expec
   world starts. The mode menu and the options screen both open over it, so the music goes on between them and stops with
   the world.
 - Its startup cutscene, `Cutscenes/main-menu-start.cutscene`, has one `OpenScreen` action, on `ModeSelect`.
+- Three worlds are made the same way for what follows a battle: `VsSelect.world` opens `VsTeamSelect` and
+  `ModeSelect.world` opens `ModeSelectReturn` on VSバトル, both with `menu-music`; `BattleResult.world` opens `BattleResult`
+  with `result-music`.
 
 ## Mode select menu
 
 Two screens show the same menu. `Screens/mode_select.uiscreen` (`ModeSelect`) plays the whole entrance and starts on
-Zキャンペーン; `Screens/mode_select_return.uiscreen` (`ModeSelectReturn`) plays the short one and starts on オプション. Each
-has its XAML. The options screen goes back to the second one.
+Zキャンペーン; `Screens/mode_select_return.uiscreen` (`ModeSelectReturn`) plays the short one and starts on the row its
+parameter `row` names, `options` (default) or `versus`. Each has its XAML. The options screen and the choice of the VS mode
+go back to the second one.
 
 - Images, from `SUB/USAGI.B`: `mode-sheet` (176x232: title, rows, empty plate), one `mode-portrait-*-sheet` a row (80x48)
   and `mode-ball-sheet` (84x70). The band, the logo and the marble panel are on `menu-sheet`, which the options screen
   uses too. The portrait of the campaign is the first of nine: the others follow the progression, which does not exist yet.
 - A row is a `Button` with its dimmed image; its light image and its portrait are two `focus_markers`. Up and down go
-  around. Zキャンペーン and VSバトル have no command yet (author decision of 2026-12-23), and Cancel does nothing.
+  around. Zキャンペーン has no command yet (author decision of 2026-12-23), and Cancel does nothing.
 - The entrance lasts 108 game images, 1.805 s, and holds the input until its end. The game moves by groups of four images,
   one long step and three short ones; here each move is even between its first and its last image, at most 9 pixels away
   from the game. The bands slide with the animation `Walls`. The flash is a white layer that fades out evenly in
@@ -191,8 +198,8 @@ parameter. Both are written by the same code and open over the options.
   once; only セーブ writes it.
 - The row 初期設定, which the game does not have, puts the 11 buttons of that player back (`reset_setting`).
 - Right, Left and Start are actions of `game-input.buttonsMapping` that no row changes. The menus have a mapping of their
-  own, so exchanging Circle and Cross does not change them. No action of the fight has a key of the keyboard: the game gives
-  none.
+  own, so exchanging Circle and Cross does not change them. Each action of the fight also has a key, a choice
+  of the project: the game has no keyboard.
 - The entrance and the exit (32.5 images each) follow BuildButtonConfigScreen @ 0x8002C048 and UnwindButtonConfigScreen
   @ 0x8002C7BC; a test compares them with places read in PCSX-Redux.
 - What differs from the game: the values of the options fade under the background instead of sliding out; the line of the
@@ -220,18 +227,29 @@ Gamepads one and two both drive the menus (`UIGamePads` of the project file).
 
 ## VS menus
 
-The images and sprites of the choice of the VS mode and of the choice of the teams (`docs/VS_SELECT_STUDY.md`). Their screens
-are not generated yet (`openspec/changes/add-vs-character-select`).
+The images and sprites of the choice of the VS mode and of the choice of the teams (`docs/VS_SELECT_STUDY.md`). Each
+screen has a class in `DbzLegendsGame.Menus`, named by `screen_class_name`; its data hold the layout and the animations.
 
 - 6 images and 47 sprites from `SUB/USAGI.B`: background, title, rows, panels, plates, cross, 設定終了, バトルスタート and one
   portrait for each of the 35 characters of the list.
 - The band and the logo of the mode menu (`menu-band`, `menu-logo`) stay visible on both screens.
+- `Screens/vs_mode_select.uiscreen` (`VsModeSelect`, class `VsModeSelectScreen`): three rows. The class chooses the first
+  row (the last mode, or 1P VS 2P with two gamepads) and keeps the choice in `GameSession`. The parameter `arrival` (`menu`
+  or `teams`) chooses the entrance.
+- `Screens/vs_team_select.uiscreen` (`VsTeamSelect`, class `VsTeamSelectScreen`): six places, a cursor for each player. No
+  element takes the focus: the class reads the `menu-*` actions of each player in `game-input` and gives them to
+  `TeamSelection`. The command `Start` plays the departure, then the class asks the session for the battle.
+- The game plays the end of the mode menu and the start of the next screen together; here one follows the other (+0.535 s).
+- `Battle/fighter-roster.typeddata`: the 38 fighters, the 35 a player can choose first, in the order of the game, with their
+  portrait. `Battle/team-select-settings.typeddata`: the repeat of a held direction, the level of what is dimmed, and the
+  fade of the music.
 
 ## Result screen
 
 Two images from `SUB/VSEXT.B`: `vs-result-background-sheet` (320x240) and `vs-result-letters-sheet` (256x96). Five sprites:
-`vs-result-background`, `vs-result-1p`, `vs-result-2p`, `vs-result-com` and `vs-result-win`. The screen itself is not generated
-yet.
+`vs-result-background`, `vs-result-1p`, `vs-result-2p`, `vs-result-com` and `vs-result-win`. 
+`Screens/battle_result.uiscreen` (`BattleResult`, class `BattleResultScreen`) shows the winner of `GameSession.LastResult`,
+then three buttons with text: REMATCH, FIGHTER SELECT and MODE SELECT. The game has no such choice and goes back to the title.
 
 ## Menu music
 
@@ -240,7 +258,7 @@ yet.
 stereo is refused (exit code 4). `MainMenu.world` plays it.
 
 `Audio/result-music.wav` and `.sound` are track 5 of the disc, the music of the result screen, with the same checks. It is
-streamed on the `Music` bus and played once, as in the game. No world plays it yet.
+streamed on the `Music` bus and played once, as in the game. `BattleResult.world` plays it.
 
 ## Title screen layout
 

@@ -19,7 +19,8 @@ internal sealed class FlyingBody
     }
 
     public FighterFlight Flight { get; }
-    public Vector3 Position => _body.Position;
+    /// <summary>Set by what moves the fighter besides its flight.</summary>
+    public Vector3 Position { get => _body.Position; set => _body.Position = value; }
     public Vector3 Opponent { get; set; }
     public double Time { get; private set; }
 

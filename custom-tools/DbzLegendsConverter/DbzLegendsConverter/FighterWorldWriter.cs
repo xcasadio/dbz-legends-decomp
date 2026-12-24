@@ -116,15 +116,18 @@ public static class FighterWorldWriter
     /// <param name="farthest">The largest distance of a fighter from the middle of the arena.</param>
     public static float DepthOffset(FighterSource fighter, VsExeConstants constants, BattleArenaShot shot, float farthest)
     {
-        double sight = Math.Atan2(shot.EyeHeight, shot.Radius + farthest);
-        return (float)(RowsBelowGroundPoint(fighter) * constants.FighterUnitsPerPixel / Math.Sin(sight)) + ShadowDepthOffset;
+        int rows = Math.Max(RowsBelowGroundPoint(fighter, FighterSource.IdleOnGround), RowsBelowGroundPoint(fighter, FighterSource.IdleInAir));
+        return DepthOffset(rows, constants, Math.Atan2(shot.EyeHeight, shot.Radius + farthest));
     }
 
-    /// <summary>The rows of visible pixels under the ground point, in the pictures of the fighter at rest.</summary>
-    public static int RowsBelowGroundPoint(FighterSource fighter)
-        => fighter.Animations
-            .Where(animation => animation.Name is FighterSource.IdleOnGround or FighterSource.IdleInAir)
-            .SelectMany(animation => animation.Views).SelectMany(view => view)
+    /// <param name="rows">The rows of visible pixels under the ground point.</param>
+    /// <param name="sight">The smallest angle at which the camera sees the ground under a fighter, in radians.</param>
+    public static float DepthOffset(int rows, VsExeConstants constants, double sight)
+        => (float)(rows * constants.FighterUnitsPerPixel / Math.Sin(sight)) + ShadowDepthOffset;
+
+    /// <summary>The rows of visible pixels under the ground point, in the pictures of an animation.</summary>
+    public static int RowsBelowGroundPoint(FighterSource fighter, string animation)
+        => fighter.Animations.Single(candidate => candidate.Name == animation).Views.SelectMany(view => view)
             .Max(picture => Math.Max(0, VisibleHeight(picture.Image) - (FighterArchiveLoader.LocalOrigin - picture.Group.LocalY)));
 
     // The number of rows down to the last one that has a visible pixel.
@@ -182,7 +185,20 @@ public static class FighterWorldWriter
     }
 
     /// <summary>A disc that lies on the ground, under the fighter, whatever its height.</summary>
-    private static Entity BuildShadow(string worldName, string name, float x, float z, VsExeConstants constants)
+    internal static Entity BuildShadow(string worldName, string name, float x, float z, VsExeConstants constants)
+    {
+        StaticSpriteComponent sprite = Sprite(worldName, name, ShadowName);
+        sprite.LocalPosition = new Vector3(x, 0, z);
+        sprite.LocalOrientation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathHelper.PiOver2);
+        sprite.LocalScale = new Vector3(constants.ShadowUnitsPerPixel, constants.ShadowUnitsPerPixel, 1);
+        sprite.BlendMode = SpriteBlendMode.AlphaBlend;
+        sprite.Translucent = true;
+        sprite.DepthOffset = ShadowDepthOffset;
+        return new Entity(Ids.For($"entity:{worldName}:{name}")) { Name = name, RootComponent = sprite };
+    }
+
+    /// <summary>A component that shows a sprite of the project.</summary>
+    internal static StaticSpriteComponent Sprite(string worldName, string name, string spriteName)
     {
         var sprite = new StaticSpriteComponent();
         // The name of a sprite can only be given through the data.
@@ -190,7 +206,7 @@ public static class FighterWorldWriter
         {
             ["id"] = Ids.For($"component:{worldName}:{name}").ToString(),
             ["name"] = name,
-            ["spriteDataName"] = ShadowName,
+            ["spriteDataName"] = spriteName,
             ["coordinates"] = new JObject
             {
                 ["position"] = new JObject { ["x"] = 0, ["y"] = 0, ["z"] = 0 },
@@ -199,13 +215,7 @@ public static class FighterWorldWriter
             },
             ["children_component"] = new JArray(),
         });
-        sprite.LocalPosition = new Vector3(x, 0, z);
-        sprite.LocalOrientation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathHelper.PiOver2);
-        sprite.LocalScale = new Vector3(constants.ShadowUnitsPerPixel, constants.ShadowUnitsPerPixel, 1);
-        sprite.BlendMode = SpriteBlendMode.AlphaBlend;
-        sprite.Translucent = true;
-        sprite.DepthOffset = ShadowDepthOffset;
-        return new Entity(Ids.For($"entity:{worldName}:{name}")) { Name = name, RootComponent = sprite };
+        return sprite;
     }
 
     private static void Save(object asset, Guid id, string name, string relativePath)

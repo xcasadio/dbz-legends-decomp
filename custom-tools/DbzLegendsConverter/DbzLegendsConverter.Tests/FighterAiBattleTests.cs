@@ -18,7 +18,7 @@ public class FighterAiBattleTests(ITestOutputHelper output)
     private static readonly FighterAiVariants Variants = FighterAiDataWriter.Variants(Constants, StepsPerSecond);
     private static readonly FighterAiProfileTable Profiles = FighterAiDataWriter.Profiles(Constants);
     private static readonly FighterFlightTable Flights =
-        BattleFlightDataWriter.Fighters(BattleFlightConstants.Read(GameData.File(ConverterInputs.VsExe)), StepsPerSecond);
+        BattleFlightDataWriter.Fighters(BattleFlightConstants.Read(GameData.File(ConverterInputs.VsExe)), VsExeConstants.Read(GameData.File(ConverterInputs.VsExe)));
 
     private static SimpleBattle Battle(int difficulty, int[] teams, int seed, int rate = 60) => new(teams, rate,
         (fighter, random) => new FighterAi(Settings, Variants, Profiles, difficulty, fighter, random),

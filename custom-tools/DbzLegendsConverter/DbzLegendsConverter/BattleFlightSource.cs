@@ -15,11 +15,10 @@ public sealed record BattleFlightSource(BattleFlightConstants Constants, IReadOn
 /// <summary>Writes the assets of the flight. The catalog is not saved here: the project writer saves it once.</summary>
 public static class BattleFlightWriter
 {
-    /// <param name="stepsPerSecond">The rate of the game, whose values are per step.</param>
-    public static void Write(BattleFlightSource flight, double stepsPerSecond)
+    public static void Write(BattleFlightSource flight, VsExeConstants constants)
     {
         ArgumentNullException.ThrowIfNull(flight);
         BattleArenaCloudWriter.Write(flight.Clouds);
-        BattleFlightDataWriter.Write(flight.Constants, stepsPerSecond);
+        BattleFlightDataWriter.Write(flight.Constants, constants);
     }
 }

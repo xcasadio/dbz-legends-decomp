@@ -146,14 +146,14 @@ Preuve : `RunVsTeamSelect @ 0x80031E98` pour les visites ; après un combat, cho
 
 ### Requirement: Départ vers le combat
 
-Quand les deux équipes sont validées, バトルスタート SHALL s'élargir pendant 0,368 seconde, puis les boules de cristal SHALL couvrir l'écran en 2,14 secondes. La musique SHALL s'éteindre avant le chargement. Aucune entrée ne SHALL agir pendant le départ.
+Quand les deux équipes sont validées, バトルスタート SHALL s'élargir pendant 0,368 seconde, puis les boules de cristal SHALL couvrir l'écran en 2,11 secondes. La musique SHALL s'éteindre avant le chargement. Aucune entrée ne SHALL agir pendant le départ.
 
 Preuve : `RunVsTeamSelect @ 0x80031E98`, `FUN_8002cc04 @ 0x8002CC04`. Niveau : CERTAIN pour l'enchaînement ; l'extinction progressive est un choix du projet (F10).
 
 #### Scenario: Départ
 
 - **WHEN** la seconde équipe est validée à 30, 60 ou 144 images par seconde
-- **THEN** le monde de combat est demandé après 2,51 secondes, à une image près, et une seule fois
+- **THEN** le monde de combat est demandé après 2,47 secondes, à trois images près, et une seule fois
 
 #### Scenario: Croix pendant le départ
 

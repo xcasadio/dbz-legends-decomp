@@ -1,4 +1,5 @@
 using CasaEngine.Framework.Cutscenes;
+using CasaEngine.Framework.Scene.Cameras;
 using CasaEngine.Framework.Scene.Entities;
 using CasaEngine.Framework.Scene.Entities.Components;
 using Microsoft.Xna.Framework;
@@ -30,6 +31,15 @@ public static class BattleArenaCamera
     private const float NearPlane = 16;
     private const float FarPlane = 8192;
 
+    // The framing of the fight (add-battle-flight, design, decision 6): values adjusted to come near the distances of the game
+    // for the whole arena, not values of the game.
+    private const float CombatRadius = 79;
+    private const float CombatNearest = 728;
+    private const float CombatTargetHeight = 93.4f;
+    private const float CombatHalfLifeSeconds = 0.05f;
+    private static readonly Vector2 CombatFramingSize = new(0.791f, 0.471f);
+    private static readonly Vector2 CombatScreenPosition = new(0, 0.012f);
+
     /// <summary>The opening shot of a battle.</summary>
     public static BattleArenaShot Opening(VsExeConstants constants)
         => new(constants.CameraTargetHeight, constants.CameraDistance, Radians(constants.CameraPitch));
@@ -60,6 +70,27 @@ public static class BattleArenaCamera
             LocalOrientation = turn * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -(float)shot.Pitch),
         };
         return new Entity(Ids.For($"entity:{worldName}:{EntityName}")) { Name = EntityName, RootComponent = camera };
+    }
+
+    /// <summary>The framing of the fight, for the camera of an arena: it keeps the fighters in the picture.</summary>
+    /// <param name="targets">The names of the fighters, when the world has them.</param>
+    public static void AddCombatFraming(Entity camera, BattleFlightConstants flight, params string[] targets)
+    {
+        ArgumentNullException.ThrowIfNull(camera);
+        ArgumentNullException.ThrowIfNull(flight);
+        // The yaw is the side of the eye: 0 is +Z. A negative pitch looks down.
+        camera.AddComponent(new OrbitCameraComponent { Yaw = (float)Radians(flight.CombatYaw), Pitch = -(float)Radians(flight.CombatPitch) });
+        var group = new TargetGroupCameraComponent
+        {
+            FramingSize = CombatFramingSize,
+            ScreenPosition = CombatScreenPosition,
+            TargetOffset = new Vector3(0, CombatTargetHeight, 0),
+            TargetHalfLifeSeconds = CombatHalfLifeSeconds,
+            DistanceHalfLifeSeconds = CombatHalfLifeSeconds,
+        };
+        group.SetDistanceRange(CombatNearest, (flight.CombatDistanceLimit + flight.CombatDistanceBias) / 2f);
+        group.SetNamedTargets(targets.Select(name => new CameraGroupTargetData(name, CombatRadius)).ToArray());
+        camera.AddComponent(group);
     }
 
     /// <summary>The camera turns around the focus without end.</summary>

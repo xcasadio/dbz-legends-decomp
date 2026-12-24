@@ -45,8 +45,8 @@ public static class Program
         IReadOnlyList<FighterSource> fighters;
         PsxImageDecoder.RgbaImage fighterShadow;
         BattleSoundSource sounds;
-        BattleHudSource hud;
         SuperSceneConstants superScenes;
+        BattleHudSource hud;
         try
         {
             titleScreen = TitleScreenSource.Read(inputs.TitleBPath);
@@ -73,8 +73,8 @@ public static class Program
             arenas = BattleArenaSource.ReadAll(inputs);
             fighters = FighterSource.ReadAll(inputs, battleConstants);
             fighterShadow = FighterSource.ReadShadow(inputs, battleConstants);
-            hud = BattleHudSource.Read(inputs);
             kiAttacks = KiAttackSource.Read(inputs, battleConstants);
+            hud = BattleHudSource.Read(inputs);
             sounds = BattleSoundSource.Read(inputs);
             superScenes = SuperSceneConstants.Read(inputs.VsExePath);
             inputs.Require(superScenes.Scenes.Where(scene => scene.IsUsed).Select(scene => scene.File).Distinct());

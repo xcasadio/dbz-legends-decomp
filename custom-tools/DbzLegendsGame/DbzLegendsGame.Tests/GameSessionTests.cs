@@ -24,7 +24,7 @@ public class GameSessionTests
             Assert.Equal(arena, _session.Configuration.Arena);
         }
 
-        Assert.Equal(Enumerable.Range(1, 8).Select(GameWorlds.OfArena), _worlds);
+        Assert.Equal(Enumerable.Range(1, 8).Select(BattleArenas.WorldPath), _worlds);
         Assert.Equal(8, _worlds.Distinct().Count());
     }
 
@@ -40,7 +40,7 @@ public class GameSessionTests
 
         _session.Rematch();
 
-        Assert.Equal([GameWorlds.OfArena(6), GameWorlds.BattleResult, GameWorlds.OfArena(6)], _worlds);
+        Assert.Equal([BattleArenas.WorldPath(6), GameWorlds.BattleResult, BattleArenas.WorldPath(6)], _worlds);
         Assert.Equal(configuration, _session.Configuration);
         Assert.Null(_session.LastResult);
     }
@@ -52,7 +52,7 @@ public class GameSessionTests
         _session.StartBattle(Battle(3));
         _session.EndBattle(new BattleResult(BattleSide.Team1, Battle(3)));
         _session.ReturnToModeSelect();
-        Assert.Equal([GameWorlds.OfArena(2)], _worlds);
+        Assert.Equal([BattleArenas.WorldPath(2)], _worlds);
         Assert.Equal(2, _session.Configuration.Arena);
         Assert.Null(_session.LastResult);
 
@@ -61,7 +61,7 @@ public class GameSessionTests
         _session.OnWorldLoaded();
         _session.ReturnToFighterSelect();
 
-        Assert.Equal([GameWorlds.OfArena(2), GameWorlds.ModeSelect, GameWorlds.VsSelect], _worlds);
+        Assert.Equal([BattleArenas.WorldPath(2), GameWorlds.ModeSelect, GameWorlds.VsSelect], _worlds);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class GameSessionTests
     [Theory]
     [InlineData(0)]
     [InlineData(9)]
-    public void AnUnknownArenaHasNoWorld(int arena) => Assert.Throws<ArgumentOutOfRangeException>(() => GameWorlds.OfArena(arena));
+    public void AnUnknownArenaHasNoWorld(int arena) => Assert.Throws<ArgumentOutOfRangeException>(() => BattleArenas.WorldPath(arena));
 
     private static BattleConfiguration Battle(int arena)
         => VsBattleTests.At(VsBattle.Create(VsMode.PlayerVsAi, [1, 2, 3, 4, 5, 6], BattleDifficulty.Normal, new Random(1)), arena);

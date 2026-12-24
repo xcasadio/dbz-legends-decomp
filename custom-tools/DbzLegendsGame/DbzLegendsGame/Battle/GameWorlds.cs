@@ -1,6 +1,6 @@
 namespace DbzLegendsGame.Battle;
 
-/// <summary>The worlds the game goes to by name, as the asset catalog writes them.</summary>
+/// <summary>The menu worlds the game goes to by name, as the asset catalog writes them. The arenas are in <see cref="BattleArenas"/>.</summary>
 public static class GameWorlds
 {
     /// <summary>The choice of the fighters, after a battle.</summary>
