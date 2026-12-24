@@ -31,6 +31,7 @@ public sealed record BattleMeleeSettings : IJsonOnDeserialized
     public required MeleeAttack LaunchForward { get; init; }
     public required MeleeRush Rush { get; init; }
     public required MeleeChase Chase { get; init; }
+    public required MeleeDust Dust { get; init; }
     public required MeleeReactions Reactions { get; init; }
     public required MeleeCombo Combo { get; init; }
 
@@ -147,6 +148,24 @@ public sealed record MeleeChase : IJsonOnDeserialized
     public required float MinimumSeconds { get; init; }
 
     void IJsonOnDeserialized.OnDeserialized() => MeleeCheck.Positive(Speed, Distance, MinimumSeconds);
+}
+
+/// <summary>The dust of a fighter that slides on the ground.</summary>
+public sealed record MeleeDust : IJsonOnDeserialized
+{
+    /// <summary>The time between two clouds.</summary>
+    public required float SpacingSeconds { get; init; }
+
+    /// <summary>A chase raises dust for the first of these times, then again each time the second one has passed.</summary>
+    public required float ChaseSeconds { get; init; }
+    public required float ChaseCycleSeconds { get; init; }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        MeleeCheck.Positive(SpacingSeconds, ChaseSeconds);
+        if (!(ChaseSeconds <= ChaseCycleSeconds && float.IsFinite(ChaseCycleSeconds)))
+            throw new JsonException("A chase must raise dust for a part of its cycle.");
+    }
 }
 
 /// <summary>What the blows do to a fighter.</summary>

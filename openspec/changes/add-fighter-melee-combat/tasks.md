@@ -61,12 +61,33 @@ Commandes :
   - Fait : vérifiée par la session : `BattleSpace` (corps des combattants), `FighterCombatAnimator` (phases d'attaque et réactions), membres de lecture sur `BattleFighters` ; coup léger, lourd vers le haut et rafale complète avec le vrai contrôleur à 30, 60 et 144 images par seconde ; 293 tests. Pas de balayage de forme : les volumes de la physique ne suivent les combattants qu'une fois par image, une requête dépendrait donc de la cadence ; le coup est comparé au volume à la place du pas courant.
 - [x] ✅ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
   - Fait : vérifiée par la session : `PlayerOrderSource` lit les séquences de `game-input.buttonsMapping` (direction puis attaque, demi-tours, trois attaques, direction double puis ki, direction puis garde, cinq gardes), avec les durées du jeu ; tableau des ordres corrigé dans `docs/FIGHTER_MELEE_COMBAT.md` (lourd vers l'avant : à l'opposé, puis vers l'adversaire). Tests des deux côtés du regard à 30, 60 et 144 images par seconde. Écarts : l'échappée accepte les quatre directions dans tous les états ; une direction latérale contraire pendant le lourd vers l'avant n'abandonne pas la poursuite. Garde, contre, échappée et appel sont testés, pas encore vus à l'écran.
-- [ ] 🧪 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.
-  - Fait : vérifiée par la session : `BattleSounds` joue un bruitage par événement (coups, coups gardés, contre, projection) et les cris à partir des événements d'animation ; `BattleSoundBank` garde les sons chargés. Tests à 30, 60 et 144 images par seconde. Dans `fighter-melee.json`, le niveau audio du processus, lu dans Windows, monte à chaque coup qui touche ; personne n'a encore écouté le résultat. Attend le moteur : un événement placé à 0 s ne part pas, donc les cris des coups légers et du lourd vers l'avant et le bruit du rebond sont muets.
+- [x] ✅ 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.
+  - Fait : vérifiée par la session : `BattleSounds` joue un bruitage par événement (coups, coups gardés, contre, projection) et les cris à partir des événements d'animation ; `BattleSoundBank` garde les sons chargés. Tests à 30, 60 et 144 images par seconde. Dans `fighter-melee.json`, le niveau audio du processus, lu dans Windows, monte à chaque coup qui touche ; personne n'a encore écouté le résultat.
+  - Sons placés à 0 s : corrigés dans le moteur (a5b8a89cd). Vérifiés par la session dans `fighter-melee.json` : le niveau audio monte pour un coup léger qui rate, donc pour le cri seul, avec deux niveaux différents selon le cri, et au départ du lourd vers l'avant. Le bruit du rebond part de la même façon, mais il tombe dans la traîne du son du coup : le niveau audio ne permet pas de l'isoler.
+- [x] ✅ 5.4 Dire quand naissent la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence (tâche 5.3 de `add-fighter-ki-attacks`, confiée à cette branche par le coordinateur). Validation : un test par effet, au sol et en l'air, à toute cadence.
+  - Fait : vérifiée par la session : `FighterEffects` et `FighterEffect.PlayOn`, sans second `BattleEffects` ni seconde rémanence ; événements `Smoke` et `Dust` dans les animations ; durées dans `melee-settings`. Tests à 30, 60 et 144 images par seconde. Pas encore vu à l'écran : le branchement dans `BattleGameplayMode` passe par `BattleKi`.
+  - Rythme de la poussière en vol : le flux la fait naître à chaque pas (0x801023E0, pas 1 et 2 d'une boucle de 2 pas), pas toutes les 2 images comme noté dans `add-fighter-ki-attacks`, tâche 1.1.
+  - Défaut corrigé au passage : la réponse à un lourd contré frappait aussitôt quand l'adversaire était près ; elle garde maintenant ses 4 pas d'approche, comme la mesure (impact 15 pas après).
 
 ## 6. Essai
 
 - [x] ✅ 6.1 Ajouter un monde d'essai, à deux joueurs ou contre un adversaire immobile. Validation : conversion complète, lancement, captures hors de git.
   - Fait : vérifiée par la session : `fighter-melee.json`, adversaire immobile. Conversion complète, lancement et deux planches de captures (hors de git) : coup léger, chancellement, lourds vers le haut et vers le bas, poursuite, chute et relevé ; un lourd vers l'avant a été demandé, son départ est visible. Rafales non vues à l'écran. Sans sons.
-- [ ] ⚠️ 6.2 Comparer avec le jeu : coup léger, trois lourds, trois rafales, chaîne complète. Validation : tableau des écarts ici ; essai par l'auteur.
-  - Bloquée par la tâche 6.1.
+- [ ] 🧪 6.2 Comparer avec le jeu : coup léger, trois lourds, trois rafales, chaîne complète. Validation : tableau des écarts ici ; essai par l'auteur.
+  - Fait : vérifiée par la session, en chiffres. Colonne « jeu » : mesures et lectures de `docs/FIGHTER_MELEE_COMBAT.md`. Colonne « converti » : règles et vrai contrôleur du moteur, à 60 pas par seconde, relevés par une sonde non conservée. Un impact est compté depuis le début de l'ordre ; un pas de la version convertie dure 0,017 s.
+
+  | Cas | Jeu | Converti | Écart |
+  |---|---|---|---|
+  | Coup léger à 60 : impact, fin, recul | 0,00 s ; 0,75 s ; 16 unités | 0,02 s ; 0,77 s ; 16 unités | 1 pas |
+  | Coup léger : contacts | 6 à 9, chacun pour un sixième | 1, pour le total | voulu (spec) |
+  | Vers le haut, à 150 : impact, fin après l'impact, montée | 0,45 s ; 0,40 s ; 640 unités | 0,47 s ; 0,42 s ; 640 unités | 1 pas |
+  | Vers le bas, à 500 de haut : impact, fin après l'impact | 0,50 s ; 0,65 s | 0,52 s ; 0,67 s | 1 pas |
+  | Vers le bas : de l'impact au relevé, puis relevé | 60 pas, 3,01 s ; 0,50 s | 2,95 s ; 0,53 s | −0,06 s : le jeu arrondit la chute au pas |
+  | Vers l'avant, approche entière : impact | 1,00 s | non relevé : à 150, l'adversaire est rejoint pendant l'approche, impact à 0,87 s | saut lu aussi dans le jeu (0x80104070) |
+  | Vers l'avant : fin après l'impact, recul | 0,55 s ; 800 unités | 0,57 s ; 800 unités | 1 pas |
+  | Trois rafales : durée, déplacement | 5,62 s ; 400 en arrière, 200 en haut, 200 en bas | 5,62 s ; 400, 200, 200 | aucun |
+  | Rafales : contacts | 49 vers l'avant, environ 75 en cercle (calculé) | 50 | voulu (M3) |
+  | Chaîne haut, poursuite, avant, poursuite, bas : compteur | 2 puis 3 | 2 puis 3 | aucun |
+  | Chaîne : étourdissement par attaque comptée | 0,60 s | 0,63 s | 2 pas |
+
+  - Reste : la même chaîne côte à côte avec le jeu à l'écran, et l'essai global par l'auteur. La rafale vers l'avant a été vue à l'écran, demandée au clavier (captures hors de git) ; les deux rafales en cercle, non.

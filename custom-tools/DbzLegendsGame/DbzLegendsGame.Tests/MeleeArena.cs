@@ -19,14 +19,14 @@ internal sealed class MeleeArena : IGameplayEventListener
     {
         _seconds = 1f / rate;
         _hasLimits = hasLimits;
-        GameplayEventBus events = new();
-        events.Register(this);
-        Fighters = new BattleFighters(FlightValues.Settings, MeleeValues.Settings, _space, events, new Random(1));
+        Bus.Register(this);
+        Fighters = new BattleFighters(FlightValues.Settings, MeleeValues.Settings, _space, Bus, new Random(1));
         Add(Player, new Vector3(0, height, 0), Rival, volley);
         Add(Rival, new Vector3(distance, rivalHeight, 0), Player);
     }
 
     public BattleFighters Fighters { get; }
+    public GameplayEventBus Bus { get; } = new();
     public List<IBattleEvent> Events { get; } = [];
 
     public void Add(int seat, Vector3 position, int target, IKiBlastVolley? volley = null)
