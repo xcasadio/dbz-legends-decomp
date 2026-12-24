@@ -53,8 +53,7 @@ public static class FlightTrialWriter
             world.StartupCutsceneAssetId = arena.Opening;
 
             // The same for both, so that the nearer fighter is drawn in front.
-            int rows = Math.Max(RowsBelowGroundPoint(player, name), RowsBelowGroundPoint(opponent, name));
-            float depthOffset = FighterWorldWriter.DepthOffset(rows, constants, MathHelper.ToRadians((float)SmallestSight));
+            float depthOffset = DepthOffset([player, opponent], name, constants);
 
             Entity camera = BattleArenaCamera.BuildEntity(name, constants, opening);
             BattleArenaCamera.AddCombatFraming(camera, flight, FlightTrialMode.PlayerName, FlightTrialMode.OpponentName);
@@ -70,6 +69,11 @@ public static class FlightTrialWriter
             EditorAssetCatalogService.Add(world.Id, name, world.FileName);
         }
     }
+
+    /// <summary>How much nearer to the camera a world draws these fighters.</summary>
+    public static float DepthOffset(IEnumerable<FighterSource> fighters, string worldName, VsExeConstants constants)
+        => FighterWorldWriter.DepthOffset(
+            fighters.Select(fighter => RowsBelowGroundPoint(fighter, worldName)).DefaultIfEmpty().Max(), constants, MathHelper.ToRadians((float)SmallestSight));
 
     /// <summary>The rows of visible pixels under the ground point, in all the pictures a world shows.</summary>
     public static int RowsBelowGroundPoint(FighterSource fighter, string worldName)

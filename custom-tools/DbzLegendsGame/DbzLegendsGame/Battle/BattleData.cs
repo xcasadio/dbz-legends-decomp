@@ -14,6 +14,7 @@ public static class BattleData
     public const string FighterFlightSchema = "dbz-legends.fighter-flight";
     public const string KiAttackSettingsSchema = "dbz-legends.ki-attack-settings";
     public const string FighterKiAttackSchema = "dbz-legends.fighter-ki-attack";
+    public const string KiAttackAssetsSchema = "dbz-legends.ki-attack-assets";
     public const string FighterAiProfilesSchema = "dbz-legends.fighter-ai-profiles";
     public const string FighterAiVariantsSchema = "dbz-legends.fighter-ai-variants";
     public const string FighterAiSettingsSchema = "dbz-legends.fighter-ai-settings";
@@ -31,6 +32,9 @@ public static class BattleData
     // The names of the documents in the catalog.
     public const string FlightSettingsName = "flight-settings";
     public const string FighterFlightName = "fighter-flight";
+    public const string KiAttackSettingsName = "ki-attack-settings";
+    public const string FighterKiAttacksName = "fighter-ki-attacks";
+    public const string KiAttackAssetsName = "ki-attack-assets";
     public const string StageSettingsName = "stage-settings";
     public const string RulesName = "battle-rules";
     public const string HudSettingsName = "battle-hud-settings";
@@ -56,6 +60,7 @@ public static class BattleData
         schemas.Register<FighterFlightTable>(FighterFlightSchema, Version);
         schemas.Register<KiAttackSettings>(KiAttackSettingsSchema, Version);
         schemas.Register<FighterKiAttackTable>(FighterKiAttackSchema, Version);
+        schemas.Register<KiAttackAssets>(KiAttackAssetsSchema, Version);
         schemas.Register<FighterAiProfileTable>(FighterAiProfilesSchema, Version);
         schemas.Register<FighterAiVariants>(FighterAiVariantsSchema, Version);
         schemas.Register<FighterAiSettings>(FighterAiSettingsSchema, Version);

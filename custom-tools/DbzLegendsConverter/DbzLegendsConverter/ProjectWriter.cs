@@ -94,7 +94,10 @@ public static class ProjectWriter
             }
 
             BattleFlightWriter.Write(flight, battleConstants);
-            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond);
+            // In front of the fighters in all their pictures, those of the blows too.
+            KiAttackWriter.Write(kiAttacks, battleConstants.FramesPerSecond, FlightTrialWriter.DepthOffset(fighters, FlightTrialWriter.MeleeName, battleConstants));
+            if (fighterShadow is not null)
+                KiAttackTrialWriter.Write(arenaAssets, battleConstants, flight.Constants);
             FighterAiDataWriter.Write(ai, battleConstants.FramesPerSecond);
             if (melee is not null)
                 BattleMeleeDataWriter.Write(melee, battleConstants.FramesPerSecond);
@@ -113,6 +116,7 @@ public static class ProjectWriter
             if (fighterShadow is not null)
             {
                 // The same project, opened in a world of its own to try it.
+                ProjectSettingsHelper.Save(Path.Combine(fullOutput, KiAttackTrialWriter.Name + ".json"), Settings(KiAttackTrialWriter.WorldPath, ""));
                 foreach (string trial in FlightTrialWriter.Names)
                     ProjectSettingsHelper.Save(Path.Combine(fullOutput, trial + ".json"), Settings(FlightTrialWriter.WorldPath(trial), ""));
                 ProjectSettingsHelper.Save(Path.Combine(fullOutput, BattleTrialName + ".json"),
