@@ -11,13 +11,14 @@ using Microsoft.Xna.Framework;
 namespace DbzLegendsConverter;
 
 /// <summary>
-/// Writes the worlds where the flight is tried: the arena, the places and the fighters of the duel, with an opponent on the
-/// ground or in the air. The catalog is not saved here: the project writer saves it once.
+/// Writes the worlds where the flight and the melee are tried: the arena, the places and the fighters of the duel, with an
+/// opponent on the ground or in the air. The catalog is not saved here: the project writer saves it once.
 /// </summary>
 public static class FlightTrialWriter
 {
     public const string GroundName = "fighter-flight";
     public const string AirName = "fighter-flight-air";
+    public const string MeleeName = "fighter-melee";
 
     // A choice for the trial: about half of the height of the arena.
     private const float AirHeight = 400;
@@ -25,7 +26,7 @@ public static class FlightTrialWriter
     // The smallest angle, in degrees, at which the camera of the fight sees the ground under a fighter.
     public const double SmallestSight = 4.5;
 
-    public static readonly IReadOnlyList<string> Names = [GroundName, AirName];
+    public static readonly IReadOnlyList<string> Names = [GroundName, AirName, MeleeName];
 
     public static string WorldPath(string name) => FighterWorldWriter.FilePath(name, ".world");
 
@@ -40,10 +41,6 @@ public static class FlightTrialWriter
         BattleArenaAssets arena = arenas.Single(assets => assets.Source.Number == FighterWorldWriter.DuelArena);
         FighterSource player = fighters.Single(source => source.Code == FighterWorldWriter.DuelPlayer);
         FighterSource opponent = fighters.Single(source => source.Code == FighterWorldWriter.DuelOpponent);
-        // The same for both, so that the nearer fighter is drawn in front.
-        int rows = Math.Max(RowsBelowGroundPoint(player), RowsBelowGroundPoint(opponent));
-        float depthOffset = FighterWorldWriter.DepthOffset(rows, constants, MathHelper.ToRadians((float)SmallestSight));
-
         // The axes of the game: y down, z away.
         var playerPlace = new Vector3(flight.PlayerStart.X, -flight.PlayerStart.Y, -flight.PlayerStart.Z);
         var opponentPlace = new Vector3(flight.OpponentStart.X, -flight.OpponentStart.Y, -flight.OpponentStart.Z);
@@ -52,8 +49,12 @@ public static class FlightTrialWriter
         {
             Vector3 place = opponentPlace + (name == AirName ? Vector3.UnitY * AirHeight : Vector3.Zero);
             World world = BattleArenaWorlds.Build(arena.Source, constants, name, WorldPath(name));
-            world.GameplayProxyClassName = typeof(FlightTrialScript).FullName;
+            world.GameplayProxyClassName = (name == MeleeName ? typeof(MeleeTrialScript) : typeof(FlightTrialScript)).FullName;
             world.StartupCutsceneAssetId = arena.Opening;
+
+            // The same for both, so that the nearer fighter is drawn in front.
+            int rows = Math.Max(RowsBelowGroundPoint(player, name), RowsBelowGroundPoint(opponent, name));
+            float depthOffset = FighterWorldWriter.DepthOffset(rows, constants, MathHelper.ToRadians((float)SmallestSight));
 
             Entity camera = BattleArenaCamera.BuildEntity(name, constants, opening);
             BattleArenaCamera.AddCombatFraming(camera, flight, FlightTrialMode.PlayerName, FlightTrialMode.OpponentName);
@@ -70,14 +71,15 @@ public static class FlightTrialWriter
         }
     }
 
-    /// <summary>The rows of visible pixels under the ground point, in all the pictures of a flight.</summary>
-    public static int RowsBelowGroundPoint(FighterSource fighter)
-        => Animations(fighter).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
+    /// <summary>The rows of visible pixels under the ground point, in all the pictures a world shows.</summary>
+    public static int RowsBelowGroundPoint(FighterSource fighter, string worldName)
+        => Animations(fighter, worldName).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
 
-    /// <summary>The animations of a flight, the one of the start of a battle first.</summary>
-    public static IEnumerable<string> Animations(FighterSource fighter)
+    /// <summary>The animations a world uses, the one of the start of a battle first: those of the blows only where there are blows.</summary>
+    public static IEnumerable<string> Animations(FighterSource fighter, string worldName)
         => fighter.Animations.Select(animation => animation.Name)
-            .Where(name => FighterMeleeAnimations.Definitions.All(melee => melee.Name != name)).OrderByDescending(name => name == FighterSource.IdleOnGround);
+            .Where(name => worldName == MeleeName || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
+            .OrderByDescending(name => name == FighterSource.IdleOnGround);
 
     /// <summary>A fighter that flies: its volume and its pictures on a root between its feet, moved by a character controller.</summary>
     private static Entity BuildFighter(string worldName, string name, FighterSource fighter, Vector3 place, Vector3 opponent,
@@ -106,7 +108,7 @@ public static class FlightTrialWriter
             DepthOffset = depthOffset,
             LocalScale = new Vector3(constants.FighterUnitsPerPixel),
         };
-        sprite.DirectionalAnimationAssetIds.AddRange(Animations(fighter).Select(animation => FighterWriter.DirectionalId(fighter.Code, animation)));
+        sprite.DirectionalAnimationAssetIds.AddRange(Animations(fighter, worldName).Select(animation => FighterWriter.DirectionalId(fighter.Code, animation)));
         root.AddChildComponent(sprite);
 
         var entity = new Entity(Ids.For($"entity:{worldName}:{name}")) { Name = name, RootComponent = root };

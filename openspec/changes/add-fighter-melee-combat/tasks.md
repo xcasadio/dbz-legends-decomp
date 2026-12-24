@@ -59,14 +59,14 @@ Commandes :
 
 - [x] ✅ 5.1 Brancher les règles sur les combattants : déplacement, balayage de forme, animations, événements. Validation : tests avec le vrai contrôleur ; scénarios des specs dans un monde.
   - Fait : vérifiée par la session : `BattleSpace` (corps des combattants), `FighterCombatAnimator` (phases d'attaque et réactions), membres de lecture sur `BattleFighters` ; coup léger, lourd vers le haut et rafale complète avec le vrai contrôleur à 30, 60 et 144 images par seconde ; 293 tests. Pas de balayage de forme : les volumes de la physique ne suivent les combattants qu'une fois par image, une requête dépendrait donc de la cadence ; le coup est comparé au volume à la place du pas courant.
-- [ ] ⚠️ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
-  - Bloquée par `add-battle-flight` 5.2, `add-input-sequence-recognition` et `add-runtime-input-rebinding`.
+- [x] ✅ 5.2 Écrire la source d'ordres de la manette : lourds, demi-tours, suites, garde, contre, échappée, appel. Validation : un test par ligne du tableau des ordres, pour les deux côtés du regard.
+  - Fait : vérifiée par la session : `PlayerOrderSource` lit les séquences de `game-input.buttonsMapping` (direction puis attaque, demi-tours, trois attaques, direction double puis ki, direction puis garde, cinq gardes), avec les durées du jeu ; tableau des ordres corrigé dans `docs/FIGHTER_MELEE_COMBAT.md` (lourd vers l'avant : à l'opposé, puis vers l'adversaire). Tests des deux côtés du regard à 30, 60 et 144 images par seconde. Écarts : l'échappée accepte les quatre directions dans tous les états ; une direction latérale contraire pendant le lourd vers l'avant n'abandonne pas la poursuite. Garde, contre, échappée et appel sont testés, pas encore vus à l'écran.
 - [ ] ⚠️ 5.3 Jouer les sons à partir des événements. Validation : un son par événement, à toute cadence.
   - Bloquée par les tâches 4.3 et 5.1.
 
 ## 6. Essai
 
-- [ ] ⚠️ 6.1 Ajouter un monde d'essai, à deux joueurs ou contre un adversaire immobile. Validation : conversion complète, lancement, captures hors de git.
-  - Bloquée par les tâches 5.1 à 5.3 et `add-target-group-camera`.
+- [x] ✅ 6.1 Ajouter un monde d'essai, à deux joueurs ou contre un adversaire immobile. Validation : conversion complète, lancement, captures hors de git.
+  - Fait : vérifiée par la session : `fighter-melee.json`, adversaire immobile. Conversion complète, lancement et deux planches de captures (hors de git) : coup léger, chancellement, lourds vers le haut et vers le bas, poursuite, chute et relevé ; un lourd vers l'avant a été demandé, son départ est visible. Rafales non vues à l'écran. Sans sons.
 - [ ] ⚠️ 6.2 Comparer avec le jeu : coup léger, trois lourds, trois rafales, chaîne complète. Validation : tableau des écarts ici ; essai par l'auteur.
   - Bloquée par la tâche 6.1.

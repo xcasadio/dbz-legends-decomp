@@ -50,7 +50,7 @@ public sealed class GameInputWriterTests : IDisposable
     public void Each_action_is_on_the_button_the_game_gives_it()
     {
         GameInputWriter.Write(SelectExeConstants.Read(GameData.File(ConverterInputs.SelectExe)),
-            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), 0.2f, Buttons.B, Buttons.A);
+            BootExeConstants.Read(GameData.File(ConverterInputs.BootExe)), 0.2f, 20, Buttons.B, Buttons.A);
         var mapping = new ButtonsMapping();
         mapping.Load(JObject.Parse(File.ReadAllText(Path.Combine(_output, GameInputWriter.RelativePath))));
 
@@ -76,7 +76,7 @@ public sealed class GameInputWriterTests : IDisposable
 
         Assert.Equal(
             [("dash-up", "chase"), ("dash-back", "distance"), ("dash-left", "left"), ("dash-right", "right")],
-            mapping.Sequences.Select(sequence => (sequence.Name, Assert.Single(sequence.Steps).Action)));
-        Assert.All(mapping.Sequences, sequence => Assert.Equal(InputSequenceStep.Repeat(sequence.Steps[0].Action, 2, 0.2f), sequence.Steps[0]));
+            mapping.Sequences.Take(4).Select(sequence => (sequence.Name, Assert.Single(sequence.Steps).Action)));
+        Assert.All(mapping.Sequences.Take(4), sequence => Assert.Equal(InputSequenceStep.Repeat(sequence.Steps[0].Action, 2, 0.2f), sequence.Steps[0]));
     }
 }
