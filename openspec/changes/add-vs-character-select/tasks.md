@@ -47,9 +47,9 @@ Les branches des menus et du combat sont réunies depuis le 2026-12-23 : 2.4 et 
 ## 5. Intégration
 
 - [x] ✅ 5.1 Générer `VsSelect.world` et `ModeSelect.world`. Validation : contrôles ; les deux mondes chargés avec le code du moteur. Dépend de 4.3. **Fait le 2026-12-24** : les deux mondes, avec leur écran et leur musique. Vérifié par la session : tests qui les chargent avec le code du moteur ; l'essai dans le jeu est noté en 5.4.
-- [ ] ⚠️ 5.2 Relier le départ au monde de combat. Validation : contrôles du jeu ; la configuration lue par le combat est celle du choix, pour les huit arènes. Dépend de 4.4. **Bloquée** par `add-battle-teams-and-hud` et `add-battle-arena-conversion`.
-- [ ] ⚠️ 5.3 Relier la fin du combat et la pause à la session. Validation : contrôles du jeu ; revanche, nouveau choix et menu, chacun deux fois de suite. Dépend de 4.5, 5.1 et 5.2. **Bloquée** par `add-battle-teams-and-hud`.
-- [ ] ⚠️ 5.4 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` et faire le parcours complet dans CasaEngine.Launcher, dans les trois modes, avec une puis deux manettes. Validation : aucune erreur au journal ; captures comparées au jeu ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 5.3.
+- [ ] ⚠️ 5.2 Relier le départ au monde de combat. Validation : contrôles du jeu ; la configuration lue par le combat est celle du choix, pour les huit arènes. Dépend de 4.4. **Bloquée** par `add-battle-teams-and-hud` et `add-battle-arena-conversion`. Côté menus, fait le 2026-12-24 : le départ demande le monde de l'arène tirée. Reste, dans `add-battle-teams-and-hud` 5.1, le mode de combat qui lit la configuration.
+- [ ] ⚠️ 5.3 Relier la fin du combat et la pause à la session. Validation : contrôles du jeu ; revanche, nouveau choix et menu, chacun deux fois de suite. Dépend de 4.5, 5.1 et 5.2. **Bloquée** par `add-battle-teams-and-hud`. Côté menus, fait le 2026-12-24 : résultat, revanche et nouveau choix essayés dans le vrai jeu, la fin du combat étant demandée par le programme d'essai. Restent les appels du combat (`add-battle-teams-and-hud` 5.5 et 6.4).
+- [ ] ⚠️ 5.4 Mettre à jour `docs/DBZ_LEGENDS_CONVERTER.md` et faire le parcours complet dans CasaEngine.Launcher, dans les trois modes, avec une puis deux manettes. Validation : aucune erreur au journal ; captures comparées au jeu ; `git status` sans fichier généré ; `openspec validate --all`. Dépend de 5.3. Premier essai de la session le 2026-12-24, avec le code du jeu, le projet converti et un clavier simulé, en 1P VS COM : titre, menu, mode, équipes, départ, arène, résultat 1P, revanche, résultat COM, nouveau choix (équipes gardées), retour au mode puis au menu. Restent CasaEngine.Launcher même, les deux autres modes et les manettes.
 - [ ] ⚠️ 5.5 Relecture indépendante et corrections. Validation : contrôles et contrôles du jeu. Dépend de 5.4.
 - [ ] ⚠️ 5.6 Recette de l'auteur. Validation : accord noté ici. Dépend de 5.5.
 
@@ -65,3 +65,4 @@ Aucune question en attente. Réponses du coordinateur, 2026-12-23 :
 ## Notes de travail
 
 - **Tests** : `testhost.exe` se figeait au lancement sur cette machine. Contournement : lancer `dotnet vstest` sur une copie de la sortie sans `testhost.exe`.
+- **Clavier et écran modal** : dans un jeu lancé, un écran modal donne un clavier vide aux actions de `game-input` (`InputRouter` : seul l'éditeur donne une source à la vue). Le choix des équipes n'est donc pas modal. Les manettes ne sont pas touchées.

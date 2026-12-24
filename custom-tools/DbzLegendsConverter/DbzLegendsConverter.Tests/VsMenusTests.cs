@@ -282,6 +282,14 @@ public sealed class VsMenusTests : IClassFixture<ConvertedMenus>, IDisposable
             (Selection.CursorOf(BattleSide.Team1), Selection.CursorOf(BattleSide.Team2)));
     }
 
+    // The host gives the keys to the actions by itself; the engine does not when a modal screen is open.
+    [Fact]
+    public void The_screen_lets_the_keyboard_reach_the_actions()
+    {
+        OpenTeams(VsMode.PlayerVsAi);
+        Assert.False(_host.Top.IsModal);
+    }
+
     [Fact]
     public void Both_players_choose_at_the_same_time()
     {
