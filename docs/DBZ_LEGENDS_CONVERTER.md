@@ -390,7 +390,8 @@ then press Play. The edit view opens near the origin, on the ground: move back, 
   keep the 320x240 display of the project.
 - Camera: 26.4 degree vertical field of view, picture shifted down by 0.4958 of its height (projection centre on line
   239), 1568 units from a point 352 units above the middle, 22.5 degrees down. `Arenas/arena-opening-camera.cutscene`,
-  shared by the 8 worlds, turns it around in 34.2 seconds, without end.
+  shared by the 8 worlds, turns it around in 34.2 seconds, without end. `Arenas/arena-battle-start.cutscene`, with
+  which the 8 worlds start, opens the display of the battle, then plays the same shot.
 
 Measured on arena 4 against PCSX-Redux captures (2026-12-23, three frozen angles, 320x240): the ground framing matches to
 half a pixel. Known differences:

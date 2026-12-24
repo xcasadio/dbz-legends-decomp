@@ -84,7 +84,7 @@ public static class ProjectWriter
                 battleConstants.FramesPerSecond, options.Motion.SubmitButton, options.Motion.CancelButton);
             PlayerSettingsWriter.Write(defaults);
             WriteEmptyWorld();
-            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants);
+            IReadOnlyList<BattleArenaAssets> arenaAssets = BattleArenaWriter.Write(arenas, battleConstants, flight.Constants, hasDisplay: hud is not null);
             FighterWriter.Write(fighters, battleConstants);
             if (fighterShadow is not null)
             {

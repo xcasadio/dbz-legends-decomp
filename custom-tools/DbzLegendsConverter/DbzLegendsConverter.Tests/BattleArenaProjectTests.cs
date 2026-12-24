@@ -10,6 +10,7 @@ using CasaEngine.Framework.Scene.Entities.Components;
 using CasaEngine.Framework.Scene.World;
 using DbzLegendsConverter;
 using DbzLegendsGame.Battle;
+using DbzLegendsGame.Battle.Hud;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Newtonsoft.Json.Linq;
@@ -402,9 +403,15 @@ public sealed class BattleArenaProjectTests(ConvertedProject project) : IClassFi
 
     [Theory]
     [MemberData(nameof(ArenaNumbers))]
-    public void Each_world_starts_with_the_camera_cutscene_from_its_first_position(int number)
+    public void Each_world_opens_the_display_then_plays_the_opening_shot_from_its_first_position(int number)
     {
-        Assert.Equal(BattleArenaWriter.OpeningPath, project.Files[LoadWorld(number).StartupCutsceneAssetId]);
+        Assert.Equal(BattleArenaWriter.BattleStartPath, project.Files[LoadWorld(number).StartupCutsceneAssetId]);
+        var cutscene = new CutsceneAsset();
+        cutscene.Load(project.Json(BattleArenaWriter.BattleStartPath));
+        Assert.True(cutscene.Validate().IsValid);
+        var steps = Assert.IsType<SequenceCutsceneActionData>(cutscene.RootAction);
+        Assert.Equal(BattleHudScreen.ScreenName, Assert.IsType<OpenScreenCutsceneActionData>(steps.Actions[0]).Target);
+        Assert.Equal(project.Json(BattleArenaWriter.OpeningPath)["root_action"]!.ToString(), project.Json(BattleArenaWriter.BattleStartPath)["root_action"]!["actions"]![1]!.ToString());
         SceneComponent camera = EntityOf(number, "camera").RootComponent;
         Assert.Equal(0, Vector3.Distance(new Vector3(0, 952.05f, 1448.64f), camera.LocalPosition), 0.01f);
     }
