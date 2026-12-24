@@ -33,6 +33,7 @@ public sealed class BattleGameplayMode(
     private readonly List<Actor> _actors = [];
     private readonly List<string> _framed = [];
     private BattleFighters _fighters = null!;
+    private BattleKi _ki = null!;
     private BattleDirector _director = null!;
     private BattleSteps _steps = null!;
     private BattleEntrance _entrance = null!;
@@ -77,6 +78,9 @@ public sealed class BattleGameplayMode(
         BattleConfiguration configuration = session.Configuration;
         Flow = new BattleFlow(configuration, documents.Rules);
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
+        CameraComponent view = Find(ArenaScript.CameraName).GetRequiredComponent<CameraComponent>();
+        _ki = new BattleKi(world, Flow, _fighters, Context.Events, BattleKiDocuments.Load(Game.AssetContentManager),
+            () => PlayerOrderSource.RightOf(view), new Random(random.Next()));
         for (int seat = 0; seat < BattleSeats.Count; seat++)
         {
             if (Flow.Roster.IsPresent(seat))
@@ -87,7 +91,13 @@ public sealed class BattleGameplayMode(
         Context.Events.Register(this);
         _director = new BattleDirector(Flow, _fighters, Context.Events, [PadOf(BattleSide.Team1)?.Orders, PadOf(BattleSide.Team2)?.Orders],
             documents.Ai, documents.SuperScenes, random);
-        _steps = new BattleSteps(world, _director.Update, Show);
+        _steps = new BattleSteps(world, seconds =>
+        {
+            _ki.UpdateBlasts(seconds);
+            _director.Update(seconds);
+            _ki.UpdateViews(seconds);
+        }, Show);
+        _ki.SmoothWith(_steps.Smooth);
         foreach (Actor actor in _actors)
         {
             _steps.Smooth(actor.Entity);
@@ -126,6 +136,7 @@ public sealed class BattleGameplayMode(
         SetPaused(false);
         _steps.Dispose();
         _director.Dispose();
+        _ki.Dispose();
         _track.Dispose();
         Context.Events.Unregister(this);
         keyboard?.Dispose();
@@ -225,6 +236,7 @@ public sealed class BattleGameplayMode(
             Target = roster.TargetOf(seat),
             Health = documents.Rules.MaximumHealth,
             Facing = Vector3.Normalize(facing with { Y = 0 }),
+            Volley = _ki.Add(seat, body, sprite, character),
         });
         _actors.Add(new Actor(seat, entity, body, sprite, new FighterCombatAnimator(sprite), Find(FighterName(seat) + ShadowSuffix)));
     }
@@ -248,6 +260,8 @@ public sealed class BattleGameplayMode(
             actor.Shadow.RootComponent.LocalPosition = place with { Y = 0 };
             actor.Animator.Show(_fighters, actor.Seat);
         }
+
+        _ki.Show();
     }
 
     /// <summary>A defeated fighter is not in the way of the others any more.</summary>

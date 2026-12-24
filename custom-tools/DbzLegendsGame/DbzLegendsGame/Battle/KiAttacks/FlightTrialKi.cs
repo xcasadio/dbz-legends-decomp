@@ -16,7 +16,7 @@ public sealed class FlightTrialKi : IDisposable
     private const int Blasts = 60;
 
     private readonly BattleEffects _effects;
-    private readonly KiBlastPhysicsContacts _contacts;
+    private readonly KiBlastBodyContacts _contacts = new();
     private readonly KiBlastField _field;
     private readonly Shooter[] _shooters;
     private float _time;
@@ -38,10 +38,9 @@ public sealed class FlightTrialKi : IDisposable
         var settings = BattleData.Load<KiAttackSettings>(content, BattleData.KiAttackSettingsName);
         var table = BattleData.Load<FighterKiAttackTable>(content, BattleData.FighterKiAttacksName);
         var random = new Random();
-        FlyingFighter[] fighters = [player, opponent];
         _effects = new BattleEffects(world, assets.Effects, settings.Effects, random);
-        _contacts = new KiBlastPhysicsContacts(world.PhysicsWorld, settings.BlastRadius,
-            entity => Array.Find(fighters, fighter => fighter.Body.Root.Owner == entity)?.Seat);
+        _contacts.Add(player.Seat, player.Body);
+        _contacts.Add(opponent.Seat, opponent.Body);
         _field = new KiBlastField(world, assets.Blast, settings, _contacts, new AlwaysHit(), random, Blasts, _effects.BlastImpact, smooth);
         _shooters = [Create(player, opponent), Create(opponent, player)];
 
@@ -53,7 +52,7 @@ public sealed class FlightTrialKi : IDisposable
             var view = new FighterKiView(world, spriteOf(fighter), assets, settings, stats, _effects, random);
             foreach (Entity entity in view.SmoothEntities)
                 smooth(entity);
-            return new Shooter(fighter, view, launcher, new KiBlastVolley(settings, stats, fighter.Flight.Energy, launcher, random));
+            return new Shooter(fighter, view, launcher, new KiBlastVolley(settings, stats, () => fighter.Flight.Energy, launcher, random));
         }
     }
 
@@ -93,7 +92,6 @@ public sealed class FlightTrialKi : IDisposable
         foreach (Shooter shooter in _shooters)
             shooter.View.Remove();
         _effects.Dispose();
-        _contacts.Dispose();
     }
 
     private sealed record Shooter(FlyingFighter Fighter, FighterKiView View, FighterKiBlastLauncher Launcher, KiBlastVolley Volley);

@@ -467,7 +467,9 @@ To see one effect, open its `.vfx` in CasaEngine.Editor. To see everything at on
 the ten auras in turn, in two forms, every short effect in turn, and 180 ki blasts, whose time goes to the log.
 
 In the trials of the flight below, the button of the ranged attack (X or Square; A, or Q on AZERTY) held then released sends
-ki blasts. The opponent does not react: the rules of the blows belong to the fight.
+ki blasts. The opponent does not react: the rules of the blows belong to the fight. In a battle (`battle.json`), `BattleKi` gives the
+six fighters their volleys, auras and sparks. A blast touches the body from the feet to the head, not the physics volume, which is
+centred on the feet.
 
 ## Flight
 

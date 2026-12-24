@@ -97,7 +97,7 @@ Commandes :
 - [x] ✅ 3.2 Écrire `KiBlastProjectile` : vol, durée de vie, filtre des cibles, déviation avec graine. La recherche de contact est une interface. Validation : tests des specs « Vol », « Impact », « Déviation » et « Boules qui se croisent », sans moteur physique.
   - Un coup passe par `IHitResolver` (contrat commun) : il n'y a pas d'événement `KiBlastHit`.
 - [x] ✅ 3.3 Brancher la recherche de contact sur `PhysicsWorld.ShapeSweep`. Validation : test avec un vrai monde physique, une cible et un sol, à 10 et 144 images par seconde.
-  - Les arènes n'ont encore aucun volume de collision : dans une arène, une boule ne s'arrête donc pas au sol.
+  - Remplacé en 5.1 par `KiBlastBodyContacts` : le volume physique est centré sur les pieds, donc une boule passait au-dessus (design, décision 3).
 - [x] ✅ 3.4 Écrire les courbes de l'aura : apparition, disparition, rotation, impulsion. Validation : tests contre les valeurs du jeu calculées pas à pas, et résultat égal aux trois fréquences.
   - Les valeurs suivent le temps écoulé depuis le dernier changement.
 
@@ -120,13 +120,15 @@ Commandes :
 
 ## 5. Intégration au combat
 
-- [ ] ⚠️ 5.1 Brancher la salve sur l'état de tir, et les réponses des cibles (touchée, déviée, traversée). Validation : test d'une salve complète entre deux combattants, ki compris.
-  - Bloquée par `add-fighter-melee-combat` : états, volumes de corps, réponse des cibles.
-- [ ] ⚠️ 5.2 Faire passer les coups par le vrai `IHitResolver` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
-  - Bloquée par `add-fighter-melee-combat` : événements des coups.
+- [x] ✅ 5.1 Brancher la salve sur l'état de tir, et les réponses des cibles (touchée, déviée, traversée). Validation : test d'une salve complète entre deux combattants, ki compris.
+  - `BattleKi` porte les salves, les boules et les auras du combat ; `BattleGameplayMode` la crée, l'appelle à chaque pas et la libère.
+  - Test : du bouton à la jauge, ki compris, à 30, 60 et 144 images par seconde ; une cible avec aura dévie les boules.
+  - **Défaut trouvé et corrigé** : le volume physique est centré sur les pieds, donc aucune boule ne touchait (design, décision 3).
+- [x] ✅ 5.2 Faire passer les coups par le vrai `IHitResolver` et jouer les étincelles de `HitLanded`. Validation : test de chaque sorte de coup, garde comprise.
+  - Test : une étincelle par sorte de coup, garde comprise. Une boule gardée joue l'effet 2, pas l'impact.
 - [ ] ⚠️ 5.3 Brancher la fumée, la poussière, les traits de vitesse, l'impulsion d'aura et la rémanence sur les événements d'animation. Validation : test de chaque événement et de la règle du sol.
-  - Bloquée par `add-fighter-melee-combat` : événements d'animation.
-- [ ] ⚠️ 5.4 Lire le camp et la cible des six combattants, et vider les effets au début d'une scène. Validation : test à trois contre trois, sans tir contre son camp.
-  - Bloquée par `add-battle-teams-and-hud`.
+  - Écrite par la session de `add-fighter-melee-combat` (`FighterEffects`), sur décision du coordinateur. `BattleKi` lui offre `Effects`, `PulseAura` et `SetLeavesImages`.
+- [x] ✅ 5.4 Lire le camp et la cible des six combattants, et vider les effets au début d'une scène. Validation : test à trois contre trois, sans tir contre son camp.
+  - Test à trois contre trois : personne ne touche son camp, les boules suivent la cible du moment, une scène commence sans boule, effet ni aura.
 - [ ] ⚠️ 5.5 Essai complet à 30, 60 et 144 images par seconde, avec les 38 numéros. Validation : liste des numéros vus, captures hors de git, temps de calcul noté ici.
-  - Bloquée par 5.1 à 5.4.
+  - Bloquée par 5.3.
