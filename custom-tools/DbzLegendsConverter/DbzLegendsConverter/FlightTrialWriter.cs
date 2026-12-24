@@ -70,14 +70,15 @@ public static class FlightTrialWriter
         }
     }
 
-    /// <summary>The rows of visible pixels under the ground point, in all the pictures of a trial.</summary>
-    public static int RowsBelowGroundPoint(FighterSource fighter, string trial)
-        => Animations(fighter, trial).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
+    /// <summary>The rows of visible pixels under the ground point, in all the pictures a fighter shows.</summary>
+    /// <param name="owner">The world or the entities the fighter is for.</param>
+    public static int RowsBelowGroundPoint(FighterSource fighter, string owner)
+        => Animations(fighter, owner).Max(animation => FighterWorldWriter.RowsBelowGroundPoint(fighter, animation));
 
-    /// <summary>The animations of a trial, the one of the start of a battle first. Only the melee shows the blows.</summary>
-    public static IEnumerable<string> Animations(FighterSource fighter, string trial)
+    /// <summary>The animations of a fighter, the one of the start of a battle first. The worlds of the flight have no blows.</summary>
+    public static IEnumerable<string> Animations(FighterSource fighter, string owner)
         => fighter.Animations.Select(animation => animation.Name)
-            .Where(name => trial == MeleeName || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
+            .Where(name => owner is not (GroundName or AirName) || FighterMeleeAnimations.Definitions.All(melee => melee.Name != name))
             .OrderByDescending(name => name == FighterSource.IdleOnGround);
 
     /// <summary>A fighter that flies: its volume and its pictures on a root between its feet, moved by a character controller.</summary>

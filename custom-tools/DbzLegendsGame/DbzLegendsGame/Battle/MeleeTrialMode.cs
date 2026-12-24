@@ -23,6 +23,8 @@ public sealed class MeleeTrialMode(BattleStageSettings stage) : GameplayMode
     private readonly List<Actor> _actors = [];
     private BattleFighters _fighters = null!;
     private BattleSteps? _steps;
+    private BattleSoundBank? _bank;
+    private BattleSounds? _sounds;
     private BattleEntrance _entrance = null!;
     private PlayerInput _input = null!;
     private PlayerOrderSource _orders = null!;
@@ -47,6 +49,8 @@ public sealed class MeleeTrialMode(BattleStageSettings stage) : GameplayMode
         var melees = Load<FighterMeleeTable>(BattleData.FighterMeleeName);
         _fighters = new BattleFighters(Load<BattleFlightSettings>(BattleData.FlightSettingsName),
             Load<BattleMeleeSettings>(BattleData.MeleeSettingsName), _space, Context.Events, new Random());
+        _bank = new BattleSoundBank(world.Game, world, BattleSounds.NamesOf(melees.Fighters));
+        _sounds = new BattleSounds(Context.Events, _bank.Play, new Random());
         Entity player = Find(FlightTrialMode.PlayerName), opponent = Find(FlightTrialMode.OpponentName);
         Add(PlayerSeat, player, OpponentSeat, opponent, flights, melees);
         Add(OpponentSeat, opponent, PlayerSeat, player, flights, melees);
@@ -82,6 +86,10 @@ public sealed class MeleeTrialMode(BattleStageSettings stage) : GameplayMode
     {
         _steps?.Dispose();
         _steps = null;
+        _sounds?.Dispose();
+        _sounds = null;
+        _bank?.Dispose();
+        _bank = null;
     }
 
     private Entity Find(string name)
@@ -94,12 +102,14 @@ public sealed class MeleeTrialMode(BattleStageSettings stage) : GameplayMode
     {
         AnimatedSpriteComponent sprite = entity.RootComponent.Children.OfType<AnimatedSpriteComponent>().Single();
         FighterFlightStats flight = flights.Of(FighterAnimator.CodeOf(sprite));
+        FighterMeleeStats melee = melees.Of(flight.Number);
+        _sounds!.Add(sprite, melee);
         var body = new FighterBody(entity);
         _space.Add(seat, body);
         _fighters.Add(seat, new FighterSetup
         {
             Flight = flight,
-            Melee = melees.Of(flight.Number),
+            Melee = melee,
             Body = body,
             Orders = IdleOrderSource.Instance,
             Target = target,

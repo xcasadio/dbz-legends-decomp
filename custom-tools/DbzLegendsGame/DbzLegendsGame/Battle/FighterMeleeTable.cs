@@ -29,6 +29,9 @@ public sealed record FighterMeleeStats : IJsonOnDeserialized
 {
     public required int Number { get; init; }
 
+    /// <summary>The shouts of the animations: the two strikes, a launch, a stagger, a fighter that is launched.</summary>
+    public static readonly IReadOnlyList<int> VoiceNumbers = [0, 1, 3, 4, 5];
+
     /// <summary>What an attack costs without the aura. With the aura it costs nothing more than the aura.</summary>
     public required MeleeAttackValues Ki { get; init; }
     public required float CounterKi { get; init; }
