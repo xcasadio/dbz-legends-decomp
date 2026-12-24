@@ -185,12 +185,13 @@ public sealed class SuperScenePlayer : ISuperSceneStage, IDisposable
     public void Dispose()
     {
         if (IsPlaying)
-            Restore();
-        if (_screen is not null)
         {
-            _screen.Clear();
-            _screen.Layer = _screenLayer;
+            Restore();
+            _screen?.Clear();
         }
+
+        if (_screen is not null)
+            _screen.Layer = _screenLayer;
 
         _director.EventRaised -= OnEvent;
         _director.Ended -= OnEnded;
