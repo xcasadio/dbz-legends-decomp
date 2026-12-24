@@ -26,7 +26,7 @@ public static class BattleFighterWriter
         foreach (FighterSource fighter in fighters)
         {
             string name = BattleGameplayMode.FighterAsset(fighter.Code);
-            Save(FlightTrialWriter.BuildFighter(Owner, name, fighter, FlightTrialWriter.Animations(fighter, FlightTrialWriter.MeleeName), Vector3.Zero, -Vector3.UnitZ, constants, depthOffset));
+            Save(FlightTrialWriter.BuildFighter(Owner, name, fighter, Vector3.Zero, -Vector3.UnitZ, constants, depthOffset));
         }
 
         Save(FighterWorldWriter.BuildShadow(Owner, BattleGameplayMode.ShadowAsset, 0, 0, constants));

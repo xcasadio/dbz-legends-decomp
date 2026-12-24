@@ -20,8 +20,9 @@ namespace DbzLegendsGame.Battle;
 /// <param name="pads">What the two players press.</param>
 /// <param name="random">Makes the choices of the battle.</param>
 /// <param name="keyboard">Released at the end of the battle.</param>
+/// <param name="bank">The sounds of the fighters, released at the end of the battle; null for a battle without them.</param>
 public sealed class BattleGameplayMode(
-    GameSession session, BattleDocuments documents, IReadOnlyList<BattlePad> pads, Random random, IDisposable? keyboard = null)
+    GameSession session, BattleDocuments documents, IReadOnlyList<BattlePad> pads, Random random, IDisposable? keyboard = null, BattleSoundBank? bank = null)
     : GameplayMode, IGameplayEventListener
 {
     public const string ShadowSuffix = "-shadow";
@@ -37,6 +38,7 @@ public sealed class BattleGameplayMode(
     private BattleSteps _steps = null!;
     private BattleEntrance _entrance = null!;
     private BattleTrack _track = null!;
+    private BattleSounds? _sounds;
     private TargetGroupCameraComponent _camera = null!;
     private float _framingRadius;
     private bool _isOver;
@@ -77,6 +79,8 @@ public sealed class BattleGameplayMode(
         BattleConfiguration configuration = session.Configuration;
         Flow = new BattleFlow(configuration, documents.Rules);
         _fighters = new BattleFighters(documents.Flight, documents.Melee, _space, Context.Events, new Random(random.Next()));
+        if (bank is not null)
+            _sounds = new BattleSounds(Context.Events, bank.Play, new Random(random.Next()));
         for (int seat = 0; seat < BattleSeats.Count; seat++)
         {
             if (Flow.Roster.IsPresent(seat))
@@ -127,6 +131,8 @@ public sealed class BattleGameplayMode(
         _steps.Dispose();
         _director.Dispose();
         _track.Dispose();
+        _sounds?.Dispose();
+        bank?.Dispose();
         Context.Events.Unregister(this);
         keyboard?.Dispose();
     }
@@ -215,11 +221,13 @@ public sealed class BattleGameplayMode(
         AnimatedSpriteComponent sprite = entity.RootComponent.Children.OfType<AnimatedSpriteComponent>().Single();
         var body = new FighterBody(entity);
         Vector3 facing = Find(FighterName(roster.TargetOf(seat))).RootComponent.Position - body.Position;
+        FighterMeleeStats melee = documents.FighterMelees.Of(character);
+        _sounds?.Add(sprite, melee);
         _space.Add(seat, body);
         _fighters.Add(seat, new FighterSetup
         {
             Flight = documents.FighterFlights.Of(character),
-            Melee = documents.FighterMelees.Of(character),
+            Melee = melee,
             Body = body,
             Orders = IdleOrderSource.Instance,
             Target = roster.TargetOf(seat),
