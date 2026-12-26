@@ -8,6 +8,7 @@
   <Project Path="../DbzLegendsAnalyser/PsxFormats/PsxFormats.csproj" />
   <Project Path="../DbzLegendsGame/DbzLegendsGame/DbzLegendsGame.csproj" />
   <Project Path="../DbzLegendsGame/DbzLegendsGame.Tests/DbzLegendsGame.Tests.csproj" />
+  <Project Path="../PsxSdkMonogame/PsxSpuCore/PsxSpuCore.csproj" />
   <Project Path="DbzLegendsConverter/DbzLegendsConverter.csproj" />
   <Project Path="DbzLegendsConverter.Tests/DbzLegendsConverter.Tests.csproj" />
 </Solution>

@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
-using CasaEngine.Framework.Audio.Psx;
+using PsxSpuCore;
 using PsxTools;
 
 namespace DbzLegendsConverter;
 
 /// <summary>
 /// The loudness of a held note over time, from the ADSR registers of its tone: attack, decay and sustain. The release is
-/// left to the battle, which fades the sounds it stops. The levels are those of the engine's <see cref="PsxSpu"/>.
+/// left to the battle, which fades the sounds it stops. The levels are those of <see cref="PsxSpu"/>.
 /// </summary>
 public sealed class AdsrEnvelope
 {

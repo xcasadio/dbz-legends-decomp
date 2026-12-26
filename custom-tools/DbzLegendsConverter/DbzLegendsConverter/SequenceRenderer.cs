@@ -1,4 +1,4 @@
-using CasaEngine.Framework.Audio.Psx;
+using PsxSpuCore;
 using PsxTools;
 
 namespace DbzLegendsConverter;

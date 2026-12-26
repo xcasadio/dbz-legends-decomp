@@ -31,3 +31,9 @@
 - The tempo and the instruments cannot change during a battle; only the volume and the usual effects of the engine can.
 - The converter depends on `PsxSpu`. If the engine drops it, the converter must keep its own copy.
 - Measured against the emulator, the battle music is 0.17 % faster and at most 1.6 dB brighter above 5000 Hz.
+
+## Update, 2026-12-26
+
+`PsxSpu` leaves CasaEngine. The converter does not keep its own copy: it references the `PsxSpuCore` project of the
+`PsxSdkMonogame` submodule, which holds the computation taken from the engine, the noise clock fix included. The WAV files
+of a conversion are identical before and after the change.
